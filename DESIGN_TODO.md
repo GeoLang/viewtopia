@@ -1438,9 +1438,11 @@ nothing to install stays, so no proj-sys. Settled:
   method code, with no PROJ string between. proj4rs, proj4wkt and
   crs-definitions go, grids are read by projicio (GeoTIFF grids through
   terrano, which does not depend on projicio).
-- `convert` raises when no EPSG operation covers the point, naming the pair.
-  `convert_allowing_ballpark` returns PROJ's ballpark answer (latitude and
-  longitude kept, no datum shift).
+- `convert` answers as PROJ's `proj_trans` does on a
+  `proj_create_crs_to_crs` object, the ballpark operation included (owner
+  2026-11-28, reversing the strict default). The strict modes are opt-in
+  and named after PROJ's options: `ALLOW_BALLPARK=NO` (cs2cs
+  `--no-ballpark`) and `ONLY_BEST=YES` (cs2cs `--only-best`).
 - Time-dependent operations are candidates only with an epoch, through
   `Transform::at_epoch(from, to, epoch)`. Without one they are left out, no
   epoch is assumed (PROJ uses the reference epoch).
@@ -1598,6 +1600,10 @@ proven before the next:
     GeoTIFF geoid and vertical offset grids join the grid store, method
     1149. `projicio-vertical-operations.py`: 6548 of 7284 cases agree, 696
     both refuse, 40 fail in the 4c operations below, which raise.
+- [ ] P-options: port PROJ's default and its two options as above.
+  `convert_allowing_ballpark` goes, then a caller round moves tiletopia and
+  geoplumb back to `convert`, and geodukt, panoptes and viewtopia to PROJ's
+  behaviour.
 - [ ] 4c. Remaining grids: velocity grids (10540, 10541, 10542 on
   ca_nrc_NAD83v70VG.tif), deformation models, NADCON5 3D and the TIN
   methods (10703, fi_nls_ykj_etrs35fin.json).
