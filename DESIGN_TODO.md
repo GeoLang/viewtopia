@@ -1531,11 +1531,12 @@ proven before the next:
   engineering CRSs, in the registry, the model, PROJJSON and WKT, and the 798
   operations touching a non-geodetic CRS through the factory and P-ops.
   Split in two, since one agent's context does not hold all of it.
-  - [ ] P-vertical-objects (worktree projicio-vertical, brief
-    `briefs/projicio-vertical-objects.md`), in parallel with P-grid part 2:
-    the objects and the 798 operation records in the registry, the model,
-    PROJJSON and every WKT dialect, the factory building each object. Proof:
-    PROJJSON and WKT equal projinfo for every object in scope.
+  - [x] P-vertical-objects (projicio 57e6a14): the objects and the 797
+    current operation records in the registry, the model, PROJJSON and every
+    WKT dialect, the factory building each object. `projicio-wkt.py` passes
+    all 7199 CRSs in every dialect, `projicio-authority-factory.py` all 9267
+    objects. `create_operations` raises for vertical, compound and
+    engineering CRSs until P-vertical-ops.
   - [ ] P-vertical-ops, after P-grid part 2: the factory builds the 798
     operations, P-ops selects vertical, compound and 3D pairs, vertical
     grid readers join P-grid's store. Proof against cct.
@@ -1549,6 +1550,15 @@ proven before the next:
     `create_geodetic_datum(6747)` (Greenland 1996) fails where projinfo
     succeeds. The generator selects every current vertical and engineering
     datum, so geodetic datums should match (P-vertical-objects audit).
+  - [ ] WKT1 COMPD_CS of a horizontal CRS and its own geographic CRS: PROJ
+    identifies the 2D CRS against the registry before writing, so a
+    registered one such as UTM 31N + WGS 84 keeps its AUTHORITY. projicio
+    has no identify step and drops it. The geographic CRS match uses
+    `Equivalent` where PROJ compares STRICT.
+  - [ ] A WKT BOUNDCRS with a vertical source keeps the method name
+    "Geographic3D to GravityRelatedHeight". PROJ's
+    `buildTransformationForBoundCRS` swaps it to "GravityRelatedHeight to
+    Geographic3D" and handles `dealWithEPSGCodeForInterpolationCRSParameter`.
 - [ ] 5. Callers: geoplumb, geodukt, panoptes, tiletopia on the new API. Track
   H resumes with `Crs.definition` as canonical PROJJSON in place of a PROJ
   string.
