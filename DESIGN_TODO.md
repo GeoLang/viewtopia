@@ -1551,22 +1551,33 @@ proven before the next:
   - [ ] The registry holds only the geodetic datums a current CRS uses, so
     `create_geodetic_datum(6747)` (Greenland 1996) fails where projinfo
     succeeds. The generator selects every current vertical and engineering
-    datum, so geodetic datums should match (P-vertical-objects audit).
-  - [ ] P-identify (worktree projicio-identify, brief
-    `briefs/projicio-identify.md`), in parallel with P-vertical-ops and
-    P-switch: `identify` for geodetic and projected CRSs, `Criterion::Strict`,
-    and the two items below. Proof: identify equal to `projinfo --identify`.
+    datum, so geodetic datums should match (P-vertical-objects audit). 6747
+    is the only current EPSG geodetic datum no current CRS uses.
+  - [ ] proj.db's PROJ-authority operations between EPSG CRSs the registry
+    leaves out: 24 grid (methods 1113, 1126, 9665, 1060, 1025), 21 other
+    (9616 and PROJ string methods) and 2 of 64 concatenated. One of them,
+    `PROJ:EPSG_6364_TO_EPSG_5703`, is projinfo's 16th candidate from
+    EPSG:5703 to EPSG:4979. Needs P-vertical-ops' factory.
+  - [x] P-identify (projicio 759ee61): `Crs::identify` for geographic,
+    geocentric and projected CRSs, `Criterion::Strict`, datum alias
+    matching, projected aliases in esri_names.tsv (2.2 MB), and the two
+    items below. `projicio-identify.py` passes all 12852 inputs over 6426
+    CRSs. Left: vertical and compound identify, deprecated CRSs the registry
+    does not define, the projected text-definition search.
+  - [ ] The operation factory drops a candidate equal to the previous one
+    under `Criterion::Equivalent` (`candidates_equivalent`), where PROJ's
+    `filterAndSort` compares STRICT.
   - [x] geotiff-reader leading IFDs (geotiff-reader 34b82a5):
     `GeoTiffDirectories::open_before_refusal`. projicio wires it after
     P-vertical-ops lands, and terrano-core's `From<geotiff_reader::Error>`
     needs an arm for the new `Error::Unsupported` when terrano moves off
     rev 743a653.
-  - [ ] WKT1 COMPD_CS of a horizontal CRS and its own geographic CRS: PROJ
+  - [x] WKT1 COMPD_CS of a horizontal CRS and its own geographic CRS: PROJ
     identifies the 2D CRS against the registry before writing, so a
     registered one such as UTM 31N + WGS 84 keeps its AUTHORITY. projicio
     has no identify step and drops it. The geographic CRS match uses
     `Equivalent` where PROJ compares STRICT.
-  - [ ] A WKT BOUNDCRS with a vertical source keeps the method name
+  - [x] A WKT BOUNDCRS with a vertical source keeps the method name
     "Geographic3D to GravityRelatedHeight". PROJ's
     `buildTransformationForBoundCRS` swaps it to "GravityRelatedHeight to
     Geographic3D" and handles `dealWithEPSGCodeForInterpolationCRSParameter`.
