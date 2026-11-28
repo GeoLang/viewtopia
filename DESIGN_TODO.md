@@ -1575,6 +1575,14 @@ proven before the next:
   `Transform` 3256 (32.6%). Heights (992) and epochs (523) are refused by
   the example, and P-ops runs no grid operation yet (NAD83 291 and NAD27
   191 cases over 1 cm), which P-switch wires to P-grid's store.
+  Rerun at projicio d4e15f9 with the proj-data grids (results in
+  `gdal-gaps/logs/proj-agreement-full-d4e15f9-{candidate,transform}/`): the
+  candidate engine passes 8801 of 9981 (88.2%), CRSs 89.6%, operations
+  84.6%, and `Transform` 6487 (65.0%), its failures mostly heights (992),
+  epochs (523) and PROJ ballpark answers `convert` refuses (982). Old two
+  scores on the candidate engine: from EPSG:4326 97.6% within 1 cm, operation
+  pairs 96.3%. Candidate failures left: 523 epochs (4d), 128 horizontal over
+  1 cm, 20 heights, vertical CRS cases that cannot place an area of use.
 - [x] 4b. Vertical and compound: vertical datums and CRSs, compound CRSs,
   engineering CRSs, in the registry, the model, PROJJSON and WKT, and the 798
   operations touching a non-geodetic CRS through the factory and P-ops.
