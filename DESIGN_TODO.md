@@ -1556,9 +1556,11 @@ proven before the next:
     `briefs/projicio-identify.md`), in parallel with P-vertical-ops and
     P-switch: `identify` for geodetic and projected CRSs, `Criterion::Strict`,
     and the two items below. Proof: identify equal to `projinfo --identify`.
-  - [ ] geotiff-reader leading IFDs (worktree geotiff-reader-leading-ifds,
-    brief `briefs/geotiff-reader-leading-ifds.md`): the item below, then
-    projicio wires it.
+  - [x] geotiff-reader leading IFDs (geotiff-reader 34b82a5):
+    `GeoTiffDirectories::open_before_refusal`. projicio wires it after
+    P-vertical-ops lands, and terrano-core's `From<geotiff_reader::Error>`
+    needs an arm for the new `Error::Unsupported` when terrano moves off
+    rev 743a653.
   - [ ] WKT1 COMPD_CS of a horizontal CRS and its own geographic CRS: PROJ
     identifies the 2D CRS against the registry before writing, so a
     registered one such as UTM 31N + WGS 84 keeps its AUTHORITY. projicio
