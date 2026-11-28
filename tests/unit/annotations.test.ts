@@ -1,6 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, renderHook, cleanup } from '@testing-library/react';
-import * as maplibregl from 'maplibre-gl';
 import {
   useAnnotationsMapLibre,
   annotationMarkerElement,
@@ -18,11 +17,29 @@ const annotation = (over: Partial<Annotation> = {}): Annotation => ({
   ...over,
 });
 
-/**
- * Enough of a map for the real maplibregl.Marker to attach to and for the hook
- * to bind a click on. Marker projects through the transform, so the pieces it
- * reaches for are all here.
- */
+// maplibre-gl Marker projects through private map fields that change between minor releases
+vi.mock('maplibre-gl', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('maplibre-gl')>();
+  class Marker {
+    element: HTMLElement;
+    constructor(options: { element: HTMLElement }) {
+      this.element = options.element;
+    }
+    setLngLat() {
+      return this;
+    }
+    addTo(map: { getCanvasContainer: () => HTMLElement }) {
+      map.getCanvasContainer().appendChild(this.element);
+      return this;
+    }
+    remove() {
+      this.element.remove();
+      return this;
+    }
+  }
+  return { ...actual, Marker };
+});
+
 function fakeMap() {
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -30,7 +47,6 @@ function fakeMap() {
   return {
     container,
     getCanvasContainer: () => container,
-    getContainer: () => container,
     getCanvas: () => ({ style: {} as CSSStyleDeclaration }),
     on: (type: string, handler: (event: unknown) => void) => {
       const set = listeners.get(type) ?? new Set();
@@ -40,24 +56,9 @@ function fakeMap() {
     off: (type: string, handler: (event: unknown) => void) => {
       listeners.get(type)?.delete(handler);
     },
-    loaded: () => true,
-    isMoving: () => false,
-    project: () => new maplibregl.Point(10, 20),
-    getTerrain: () => null,
-    terrain: null,
-    _camera: {
-      transform: {
-        lngLatToCameraDepth: () => 0.5,
-        getCoveringTilesDetailsProvider: () => ({ allowWorldCopies: () => false }),
-      },
-    },
-    _getUIString: () => '',
-    _requestDomTask: (task: () => void) => task(),
-    // markers register a map click of their own, so fire the shape both they
-    // and the placement handler read
     fireClick: (lng: number, lat: number) => {
       for (const handler of [...(listeners.get('click') ?? [])]) {
-        handler({ lngLat: { lng, lat }, originalEvent: { target: container } });
+        handler({ lngLat: { lng, lat } });
       }
     },
   };
