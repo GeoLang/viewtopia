@@ -1498,7 +1498,7 @@ proven before the next:
   design, grids (no GeoTIFF reading yet), and about 300 Helmert and
   concatenated cases each. Results in
   `gdal-gaps/logs/proj-agreement-projicio-candidate-operations/`.
-- [ ] 3a. P-grid, moved up from wave 4 (owner, 2026-11-27): projicio's own
+- [x] 3a. P-grid, moved up from wave 4 (owner, 2026-11-27): projicio's own
   grid store and readers for NTv2, NTv1, CTable2 and PROJ's horizontal
   GeoTIFF grids, ported from `grids.cpp` and
   `apply_gridshift.cpp`, for the horizontal grid methods of registry
@@ -1513,12 +1513,10 @@ proven before the next:
     terrano 81d9f75): `GeoTiffDirectories` reads every IFD with
     NewSubfileType, georeferencing and GDAL_METADATA, equal to gdalinfo on
     all 387 proj-data GeoTIFFs. geoplumb, tiletopia and panoptes follow.
-  - [ ] P-grid part 2 (worktree projicio-grid2, brief
-    `briefs/projicio-grid2.md`): projicio reads proj-data's horizontal
-    GeoTIFF grids through geotiff-reader, adds NADCON5 2D (1074, 13
-    operations) and the IGN geocentric grid (1087, 9), and the proof runs
-    over all 305 horizontal grid operations (9615 167, 9613 113, 1074 13,
-    1087 9, 9614 3) with the proj-data .tif files.
+  - [x] P-grid part 2 (projicio db6dec9): projicio reads proj-data's
+    horizontal GeoTIFF grids through geotiff-reader, adds NADCON5 2D (1074)
+    and the IGN geocentric grid (1087). `projicio-grid-operations.py` passes
+    all 305 horizontal grid operations against cct, 0 skipped.
 - [ ] 3b. P-switch, after P-ops and P-grid: `Transform::new` on the new
   engine, PROJ strings as legacy input through a PROJStringParser port,
   crs-definitions, proj4rs and proj4wkt removed, wasm embeds the registry
@@ -1559,6 +1557,10 @@ proven before the next:
     "Geographic3D to GravityRelatedHeight". PROJ's
     `buildTransformationForBoundCRS` swaps it to "GravityRelatedHeight to
     Geographic3D" and handles `dealWithEPSGCodeForInterpolationCRSParameter`.
+  - [ ] geotiff-reader's `GeoTiffDirectories::open` fails the whole file on
+    one IFD it refuses (no georeferencing, unknown codec, bad GDAL_METADATA,
+    truncated chain). PROJ stops there and keeps the grids before it. Needs
+    an `open` that returns the IFDs read before the first failure.
 - [ ] 5. Callers: geoplumb, geodukt, panoptes, tiletopia on the new API. Track
   H resumes with `Crs.definition` as canonical PROJJSON in place of a PROJ
   string.
