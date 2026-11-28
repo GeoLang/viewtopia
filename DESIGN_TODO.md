@@ -1543,10 +1543,30 @@ proven before the next:
     horizontal GeoTIFF grids through geotiff-reader, adds NADCON5 2D (1074)
     and the IGN geocentric grid (1087). `projicio-grid-operations.py` passes
     all 305 horizontal grid operations against cct, 0 skipped.
-- [ ] 3b. P-switch, after P-ops and P-grid: `Transform::new` on the new
-  engine, PROJ strings as legacy input through a PROJStringParser port,
-  crs-definitions, proj4rs and proj4wkt removed, wasm embeds the registry
-  and keeps its JS calls, comparison rerun.
+- [x] 3b. P-switch (projicio 8d06c0e): `Transform::new` on the new engine,
+  PROJ strings through a PROJStringParser port, crs-definitions, proj4rs and
+  proj4wkt removed, the `registry` feature gone, wasm embeds the registry
+  (5.3 MB, was 1.2 MB). `Transform` stays 2D and raises `UnsupportedCrs` for
+  geocentric, 3D, vertical, compound and engineering CRSs. gie manifest: 76
+  more GIGS cases pass, 19 on deprecated EPSG:2192 and 11 NTF to NTF (Paris)
+  points outside its area dropped. Proofs: wkt 7199, identify 12852, grid
+  operations 305, grid 360, vertical operations unchanged. P-parity (projicio
+  d4e15f9) fixed the PROJ parity workflow it broke: Helmert chains run as
+  PROJ's cart, helmert and inverse cart steps, optimized as
+  `PROJStringFormatter::toString` does (zero helmert, step beside its inverse,
+  WGS84 and GRS80 cart pair, push and pop), and the parity tests compare with
+  `convert_allowing_ballpark`. Left: the other toString rules (helmert beside
+  its inverse, summing 3-parameter helmerts, unitconvert and axisswap), and
+  steps of geocentric Helmerts, grids, offsets and projections stay opaque.
+- [ ] Deprecated CRSs: `Transform` refuses the 525 deprecated EPSG CRSs (151
+  geodetic, 362 projected, 12 other) PROJ builds and the old engine accepted,
+  since the registry holds no definition for them. Old .prj files carry
+  these.
+- [ ] Compound and 3D CRSs through `Transform`: tiletopia now refuses
+  compound IFC map CRSs such as EPSG:7415 (common in Dutch IFC) and LAS files
+  tagged EPSG:4979, which the old engine ran through their horizontal part.
+  cs2cs converts both. Owner decision: `Transform` takes the horizontal
+  component, or callers do.
 - [ ] 4a. P-measure: proj-agreement covers the full scope: every current
   EPSG CRS of every kind and all 2782 operations, with heights, geocentric
   coordinates and coordinate epochs, so every later wave has a number. Can
@@ -1577,17 +1597,14 @@ proven before the next:
   Helmert as PROJ handles it, epochs through every path.
 - [ ] 4e. Every remaining PROJ quirk the full scores show, until both reach
   100%.
-  - [ ] The registry holds only the geodetic datums a current CRS uses, so
-    `create_geodetic_datum(6747)` (Greenland 1996) fails where projinfo
-    succeeds. The generator selects every current vertical and engineering
-    datum, so geodetic datums should match (P-vertical-objects audit). 6747
-    is the only current EPSG geodetic datum no current CRS uses.
-  - [ ] proj.db's PROJ-authority operations between EPSG CRSs the registry
-    leaves out: 24 grid (methods 1113, 1126, 9665, 1060, 1025), 21 other
-    (9616 and PROJ string methods) and 2 of 64 concatenated. One of them,
-    `PROJ:EPSG_6364_TO_EPSG_5703`, is projinfo's 16th candidate from
-    EPSG:5703 to EPSG:4979. P-vertical-ops' factory builds them once the
-    registry holds them.
+  - [x] P-registry-proj (projicio 3a80dc1): every current EPSG geodetic
+    datum (6747 added), the 24 PROJ-authority grid and 17 Vertical Offset
+    operations between EPSG CRSs, `OperationCode::parse`, and duplicate
+    candidates keyed as PROJ's string writes them (EPSG:5628 to EPSG:4979
+    lists projinfo's 3). Out: the 4 S-JTSK PROJ string operations and the 2
+    concatenated ones built on them. Proofs: authority factory 10106 objects,
+    vertical operations 839 operations with 70 failures, all on the 4c grids
+    (the 3 PROJ twins of 10540 to 10542 join them).
   - [ ] Operation selection branches P-vertical-ops raises on: a BoundCRS
     with a vertical base to a geographic CRS, a compound CRS with a BoundCRS
     component (the usual `+geoidgrids` case), and a vertical CRS or datum
@@ -1620,9 +1637,13 @@ proven before the next:
     one IFD it refuses (no georeferencing, unknown codec, bad GDAL_METADATA,
     truncated chain). PROJ stops there and keeps the grids before it. Needs
     an `open` that returns the IFDs read before the first failure.
-- [ ] 5. Callers: geoplumb, geodukt, panoptes, tiletopia on the new API. Track
-  H resumes with `Crs.definition` as canonical PROJJSON in place of a PROJ
-  string.
+- [x] 5. Callers on projicio 8d06c0e: geoplumb d30b5ff and 4e4b552 (crs kind
+  from the registry, `Reproject` warps and projects through the ballpark
+  operation as gdalwarp does), tiletopia (ballpark as GDAL, geocentric
+  through `GeocentricConversion`), geodukt (reproject and buffer raise
+  instead of returning the input), panoptes (lock), viewtopia (wasm
+  re-vendored, NAD27 converts by Helmert without a grid). Track H resumes
+  with `Crs.definition` as canonical PROJJSON in place of a PROJ string.
 - [ ] 6. P-bench, after P-switch, on hercules only: a bench of bulk
   transforms (a few hundred thousand points) through projicio and PROJ for a
   Helmert pair, a grid pair, a projected pair and a WKT input, plus
