@@ -1548,6 +1548,13 @@ proven before the next:
     `create_geodetic_datum(6747)` (Greenland 1996) fails where projinfo
     succeeds. The generator selects every current vertical and engineering
     datum, so geodetic datums should match (P-vertical-objects audit).
+  - [ ] P-identify (worktree projicio-identify, brief
+    `briefs/projicio-identify.md`), in parallel with P-vertical-ops and
+    P-switch: `identify` for geodetic and projected CRSs, `Criterion::Strict`,
+    and the two items below. Proof: identify equal to `projinfo --identify`.
+  - [ ] geotiff-reader leading IFDs (worktree geotiff-reader-leading-ifds,
+    brief `briefs/geotiff-reader-leading-ifds.md`): the item below, then
+    projicio wires it.
   - [ ] WKT1 COMPD_CS of a horizontal CRS and its own geographic CRS: PROJ
     identifies the 2D CRS against the registry before writing, so a
     registered one such as UTM 31N + WGS 84 keeps its AUTHORITY. projicio
