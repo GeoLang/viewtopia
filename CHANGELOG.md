@@ -306,6 +306,13 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-11-28: the image overlay converts `.prj` corners through projicio 8d06c0e, which
+  picks the operation `cs2cs` 9.8.1 picks. A NAD27 `.prj` places with no grid through
+  PROJ's Helmert operation, and `/grids/` is fetched only when the transform raises. A
+  dropped `.gsb` is used when its file name is one PROJ accepts for a grid whose
+  operation covers the corners, and the drop zone says so. A failed conversion reads
+  "could not convert the corners from the .prj coordinate system to lon/lat", and a grid
+  that could not be loaded is reported with projicio's error.
 - 2026-11-06: 3D Tiles layers load with `maximumScreenSpaceError` 24 instead of
   CesiumJS's 16. Untextured primitives without normals are lit from face normals
   taken from screen-space derivatives of the eye position, which draws tiletopia's

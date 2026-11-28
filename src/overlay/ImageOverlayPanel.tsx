@@ -229,7 +229,7 @@ export function ImageOverlayPanel({ onClose }: { onClose: () => void }) {
         >
           <Text size="xs" c="dimmed" ta="center">
             Drop a plan image or PDF here, with its world file, .prj and .gsb datum grid if you
-            have them
+            have them. A .gsb must keep the file name PROJ uses for it, such as ntv2_0.gsb
           </Text>
           <FileButton onChange={(files) => files && void handleFiles(files)} accept={OVERLAY_ACCEPT.join(',')} multiple>
             {(props) => (

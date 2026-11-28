@@ -3,23 +3,20 @@ import { missing_grids, register_grid } from './wasm/projicio_wasm';
 /**
  * Datum shift grids, fetched when a transform turns out to need one.
  *
- * projicio ships no grid data, so a CRS like NAD27 only transforms once a `.gsb`
- * is registered with the wasm module. The names projicio reports are alternatives:
- * any single one of them satisfies the definition, so the first that loads wins.
  * Registration lasts for the life of the page.
  */
 
 const GRID_URL_PREFIX = '/grids/';
 
-/** Thrown when the CRS needs a grid and none of its alternatives could be loaded. */
 export class GridsUnavailableError extends Error {
   readonly gridsTried: string[];
 
-  constructor(gridsTried: string[]) {
+  constructor(gridsTried: string[], transformError: unknown) {
+    const reason = transformError instanceof Error ? transformError.message : String(transformError);
     super(
-      `this coordinate system needs a datum shift grid: tried ${gridsTried.join(', ')} under ` +
-        `${GRID_URL_PREFIX}, any one of which would do. supply one as a .gsb sidecar ` +
-        'alongside the .prj',
+      `${reason}, and none of the datum shift grids its operations use could be loaded: tried ` +
+        `${gridsTried.join(', ')} under ${GRID_URL_PREFIX}. supply the one covering this area ` +
+        'as a .gsb sidecar alongside the .prj, under its name in that list',
     );
     this.name = 'GridsUnavailableError';
     this.gridsTried = gridsTried;
@@ -67,5 +64,5 @@ export async function registerMissingGrids(spec: string, transformError: unknown
       return;
     }
   }
-  throw new GridsUnavailableError(missing);
+  throw new GridsUnavailableError(missing, transformError);
 }

@@ -53,7 +53,7 @@ expands at run time:
 | infrastructure | Terraform for the AWS deployment (§2.9) | none | `terraform.yml` is its only CI workflow |
 | renovate-config | shared Renovate policy | none | every code repo extends `default.json`, GeoLang.github.io and proj4rs do not |
 | GeoLang.github.io | website and developer documentation | none | static site, no CI workflow |
-| proj4rs | fork of `3liz/proj4rs`, no local checkout | not counted | projicio pins it by git rev under `[patch.crates-io]` for NTv2 parsing on wasm32 |
+| proj4rs | fork of `3liz/proj4rs`, no local checkout | not counted | no GeoLang crate depends on it, projicio reads NTv2 grids itself |
 
 **Current headline risks:**
 - **terravista has no GPU backend.** The Android library fetches tiles over HTTP and draws

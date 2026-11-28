@@ -1,195 +1,6 @@
 /* @ts-self-types="./projicio_wasm.d.ts" */
 
-export class Point {
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        PointFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_point_free(ptr, 0);
-    }
-    /**
-     * @returns {number}
-     */
-    get x() {
-        const ret = wasm.__wbg_get_point_x(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @returns {number}
-     */
-    get y() {
-        const ret = wasm.__wbg_get_point_y(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @returns {number}
-     */
-    get z() {
-        const ret = wasm.__wbg_get_point_z(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @param {number} x
-     * @param {number} y
-     * @param {number} z
-     */
-    constructor(x, y, z) {
-        const ret = wasm.point_new(x, y, z);
-        this.__wbg_ptr = ret;
-        PointFinalization.register(this, this.__wbg_ptr, this);
-        return this;
-    }
-    /**
-     * @param {number} arg0
-     */
-    set x(arg0) {
-        wasm.__wbg_set_point_x(this.__wbg_ptr, arg0);
-    }
-    /**
-     * @param {number} arg0
-     */
-    set y(arg0) {
-        wasm.__wbg_set_point_y(this.__wbg_ptr, arg0);
-    }
-    /**
-     * @param {number} arg0
-     */
-    set z(arg0) {
-        wasm.__wbg_set_point_z(this.__wbg_ptr, arg0);
-    }
-}
-if (Symbol.dispose) Point.prototype[Symbol.dispose] = Point.prototype.free;
-
-export class Projection {
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        ProjectionFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_projection_free(ptr, 0);
-    }
-    /**
-     * @returns {string}
-     */
-    get axis() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const ret = wasm.projection_axis(this.__wbg_ptr);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
-        } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * @returns {boolean}
-     */
-    get isGeocentric() {
-        const ret = wasm.projection_isGeocentric(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
-     * @returns {boolean}
-     */
-    get isLatlon() {
-        const ret = wasm.projection_isLatlon(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
-     * @returns {boolean}
-     */
-    get isNormalizedAxis() {
-        const ret = wasm.projection_isNormalizedAxis(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
-     * @param {string} defn
-     */
-    constructor(defn) {
-        const ptr0 = passStringToWasm0(defn, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.projection_new(ptr0, len0);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        this.__wbg_ptr = ret[0];
-        ProjectionFinalization.register(this, this.__wbg_ptr, this);
-        return this;
-    }
-    /**
-     * @returns {string}
-     */
-    get projName() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const ret = wasm.projection_projName(this.__wbg_ptr);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
-        } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * @returns {number}
-     */
-    get to_meter() {
-        const ret = wasm.projection_to_meter(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @returns {string}
-     */
-    get units() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const ret = wasm.projection_units(this.__wbg_ptr);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
-        } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-        }
-    }
-}
-if (Symbol.dispose) Projection.prototype[Symbol.dispose] = Projection.prototype.free;
-
 /**
- * Read a binary NTv2 from Dataview.
- *
- * Note: only NTv2 file format are supported.
- * @param {string} key
- * @param {DataView} view
- */
-export function add_nadgrid(key, view) {
-    const ptr0 = passStringToWasm0(key, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-    const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.add_nadgrid(ptr0, len0, view);
-    if (ret[1]) {
-        throw takeFromExternrefTable0(ret[0]);
-    }
-}
-
-export function main() {
-    wasm.main();
-}
-
-/**
- * The grid names a CRS needs registering before it can transform, sorted.
- *
- * Empty means registration is not what stands in the way. The spec is what
- * `transform_coordinates` takes on either side.
  * @param {string} spec
  * @returns {string[]}
  */
@@ -197,16 +8,15 @@ export function missing_grids(spec) {
     const ptr0 = passStringToWasm0(spec, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
     const len0 = WASM_VECTOR_LEN;
     const ret = wasm.missing_grids(ptr0, len0);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
     var v2 = getArrayJsValueFromWasm0(ret[0], ret[1]).slice();
     wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
     return v2;
 }
 
 /**
- * Register an NTv2 grid, under the name definitions refer to it by.
- *
- * The bytes are the contents of a `.gsb` file, parsed here so a bad one is reported
- * now rather than at the first transform. A name can be registered once.
  * @param {string} name
  * @param {Uint8Array} bytes
  */
@@ -222,7 +32,6 @@ export function register_grid(name, bytes) {
 }
 
 /**
- * The names of every grid registered so far, sorted.
  * @returns {string[]}
  */
 export function registered_grids() {
@@ -230,46 +39,6 @@ export function registered_grids() {
     var v1 = getArrayJsValueFromWasm0(ret[0], ret[1]).slice();
     wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
     return v1;
-}
-
-/**
- * @param {string} src
- * @returns {string}
- */
-export function toProjstring(src) {
-    let deferred3_0;
-    let deferred3_1;
-    try {
-        const ptr0 = passStringToWasm0(src, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.toProjstring(ptr0, len0);
-        var ptr2 = ret[0];
-        var len2 = ret[1];
-        if (ret[3]) {
-            ptr2 = 0; len2 = 0;
-            throw takeFromExternrefTable0(ret[2]);
-        }
-        deferred3_0 = ptr2;
-        deferred3_1 = len2;
-        return getStringFromWasm0(ptr2, len2);
-    } finally {
-        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
-    }
-}
-
-/**
- * @param {Projection} src
- * @param {Projection} dst
- * @param {Point} point
- */
-export function transform(src, dst, point) {
-    _assertClass(src, Projection);
-    _assertClass(dst, Projection);
-    _assertClass(point, Point);
-    const ret = wasm.transform(src.__wbg_ptr, dst.__wbg_ptr, point.__wbg_ptr);
-    if (ret[1]) {
-        throw takeFromExternrefTable0(ret[0]);
-    }
 }
 
 /**
@@ -300,40 +69,6 @@ function __wbg_get_imports() {
             const ret = Error(getStringFromWasm0(arg0, arg1));
             return ret;
         },
-        __wbg___wbindgen_throw_1506f2235d1bdba0: function(arg0, arg1) {
-            throw new Error(getStringFromWasm0(arg0, arg1));
-        },
-        __wbg_buffer_73b2875bda406771: function(arg0) {
-            const ret = arg0.buffer;
-            return ret;
-        },
-        __wbg_byteLength_a11ecb8fecf41dbd: function(arg0) {
-            const ret = arg0.byteLength;
-            return ret;
-        },
-        __wbg_byteOffset_820bb0f42a39b97d: function(arg0) {
-            const ret = arg0.byteOffset;
-            return ret;
-        },
-        __wbg_length_4a591ecaa01354d9: function(arg0) {
-            const ret = arg0.length;
-            return ret;
-        },
-        __wbg_new_with_byte_offset_and_length_d836f26d916dd9ad: function(arg0, arg1, arg2) {
-            const ret = new Uint8Array(arg0, arg1 >>> 0, arg2 >>> 0);
-            return ret;
-        },
-        __wbg_parseFloat_daa3e29bcf9b82dd: function(arg0, arg1) {
-            const ret = parseFloat(getStringFromWasm0(arg0, arg1));
-            return ret;
-        },
-        __wbg_parseInt_4654c4783fed600a: function(arg0, arg1, arg2) {
-            const ret = parseInt(getStringFromWasm0(arg0, arg1), arg2);
-            return ret;
-        },
-        __wbg_prototypesetcall_3249fc62a0fafa30: function(arg0, arg1, arg2) {
-            Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), arg2);
-        },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
@@ -355,19 +90,6 @@ function __wbg_get_imports() {
     };
 }
 
-const PointFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_point_free(ptr, 1));
-const ProjectionFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_projection_free(ptr, 1));
-
-function _assertClass(instance, klass) {
-    if (!(instance instanceof klass)) {
-        throw new Error(`expected instance of ${klass.name}`);
-    }
-}
-
 function getArrayF64FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return getFloat64ArrayMemory0().subarray(ptr / 8, ptr / 8 + len);
@@ -382,11 +104,6 @@ function getArrayJsValueFromWasm0(ptr, len) {
     }
     wasm.__externref_drop_slice(ptr, len);
     return result;
-}
-
-function getArrayU8FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 let cachedDataViewMemory0 = null;

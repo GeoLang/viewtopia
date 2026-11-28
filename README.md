@@ -763,22 +763,29 @@ Minimal host page:
 
 ## Datum Shift Grids
 
-A `.prj` naming a datum like NAD27 needs an NTv2 grid before its coordinates can be
-projected, and no grid data ships with the app. When a transform turns out to need one,
-the viewer fetches `/grids/<name>` for each name projicio reports, using the name
-exactly as reported (`conus`, `ntv2_0.gsb`). Those names are alternatives, so the first
-one that loads is enough, and it stays registered for the life of the page.
+No grid data ships with the app. projicio picks the operation `cs2cs` picks, so a `.prj`
+naming a datum like NAD27 converts with no grid through the Helmert operation PROJ uses
+when no grids are installed, which proj.db rates at 7 to 10 m in the lower 48 states.
+A registered grid is used where
+its operation covers the corners.
+
+Grids are fetched only when the transform raises. The viewer then fetches
+`/grids/<name>` for each name projicio reports, which is every name PROJ accepts for
+each grid the candidate operations use (`us_noaa_conus.tif`, `conus`, `ntv2_0.gsb`), in
+operation order. It registers the first one that loads, keeps it for the life of the
+page, and retries the transform once.
 
 Put the files where that path resolves:
 
 ```bash
-public/grids/conus            # local dev, served by vite
+public/grids/ntv2_0.gsb       # local dev, served by vite
 ```
 
 For a deployment, mount a grids directory at `/grids/` or bake it into the image.
 
-When no grid is served, the image overlay panel takes a `.gsb` dropped alongside the
-image and its `.prj`.
+The image overlay panel also takes a `.gsb` dropped alongside the image and its `.prj`,
+registered before the transform runs. Its file name must be one PROJ accepts for the
+grid, such as `ntv2_0.gsb`.
 
 ---
 

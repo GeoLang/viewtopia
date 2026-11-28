@@ -16,8 +16,7 @@ async function projicioReady(): Promise<void> {
   await ready;
 }
 
-/** Register a user supplied datum grid under its filename, which is the name a
- * definition's +nadgrids list matches against. */
+/** Register a user supplied datum grid under its filename. */
 export async function registerDroppedGrid(name: string, bytes: Uint8Array): Promise<void> {
   await projicioReady();
   register_grid(name, bytes);
@@ -35,7 +34,7 @@ async function toLonLat(projectionWkt: string, flat: Float64Array): Promise<Floa
         throw afterGrids;
       }
       throw new Error(
-        `could not read the .prj coordinate system: ${afterGrids instanceof Error ? afterGrids.message : String(afterGrids)}`,
+        `could not convert the corners from the .prj coordinate system to lon/lat: ${afterGrids instanceof Error ? afterGrids.message : String(afterGrids)}`,
       );
     }
   }

@@ -97,21 +97,21 @@ test('a dropped .gsb datum grid georeferences a nad27 plan', async ({ page }) =>
 
   await panel.locator('input[type="file"]').setInputFiles([
     { name: 'site.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG },
-    { name: 'site.pgw', mimeType: 'text/plain', buffer: Buffer.from('0.001\n0\n0\n-0.001\n-100\n35\n') },
+    { name: 'site.pgw', mimeType: 'text/plain', buffer: Buffer.from('0.001\n0\n0\n-0.001\n-100\n50\n') },
     { name: 'site.prj', mimeType: 'text/plain', buffer: Buffer.from(NAD27_PRJ) },
-    // the filename is how a definition's grid list finds it, so it carries a
-    // name nad27 actually asks for
+    // proj.db names ntv2_0.gsb for EPSG:1693, NAD27 to WGS 84 (33), whose area of use is Canada
     {
       name: 'ntv2_0.gsb',
       mimeType: 'application/octet-stream',
-      buffer: Buffer.from(syntheticNtv2(30, 40, 90, 110, 1, 1, 2)),
+      buffer: Buffer.from(syntheticNtv2(45, 55, 90, 110, 1, 1, 2)),
     },
   ]);
   await expect(panel.getByTestId('overlay-source')).toContainText('datum grid');
 
-  // the synthetic grid shifts 2 arc seconds west and 1 north off the nad27 corners
+  // PROJ_DATA=<proj.db and this grid as ntv2_0.gsb> cs2cs -d 9 EPSG:4267 EPSG:4326 <<< '50.0005 -100.0005'
+  // prints 50.000777778 -100.001055556, and 50.000561950 -100.000830181 with no grid
   await expect(panel.getByTestId('overlay-west')).toHaveValue(/-100\.00105/, { timeout: 30000 });
-  await expect(panel.getByTestId('overlay-north')).toHaveValue(/35\.00077/);
+  await expect(panel.getByTestId('overlay-north')).toHaveValue(/50\.00077/);
 });
 
 test('a projected world file without a .prj reports the missing sidecar', async ({ page }) => {

@@ -25,8 +25,6 @@ afterEach(() => {
 const NAD27_PRJ =
   'GEOGCS["NAD27",DATUM["North_American_Datum_1927",SPHEROID["Clarke 1866",6378206.4,294.9786982138982,AUTHORITY["EPSG","7008"]],AUTHORITY["EPSG","6267"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4267"]]';
 
-const ARC_SECOND = 1 / 3600;
-
 /** A projstring needing every named grid, none of which any other test registers. */
 function specNeeding(...gridNames: string[]): string {
   return `+proj=longlat +ellps=clrk66 +nadgrids=${gridNames.map((name) => `@${name}`).join(',')}`;
@@ -78,13 +76,15 @@ describe('registerMissingGrids', () => {
     expect(registered_grids()).not.toContain('absent-first.gsb');
   });
 
-  it('names every grid it tried when none can be loaded', async () => {
+  it('names the transform error and every grid it tried when none can be loaded', async () => {
     serveGrids({});
     const spec = specNeeding('nowhere-a.gsb', 'nowhere-b.gsb');
+    const transformError = new Error('no coordinate operation covers the point');
 
-    const failure = await rejection(registerMissingGrids(spec, new Error('x')));
+    const failure = await rejection(registerMissingGrids(spec, transformError));
 
     expect(failure).toBeInstanceOf(GridsUnavailableError);
+    expect(failure.message).toContain(transformError.message);
     expect(failure.message).toContain('nowhere-a.gsb');
     expect(failure.message).toContain('nowhere-b.gsb');
     expect(failure.message).toContain('/grids/');
@@ -113,10 +113,8 @@ describe('registerMissingGrids', () => {
 });
 
 describe('cornersToLonLat with a datum shift grid', () => {
-  it('fetches the grid a NAD27 .prj needs and applies its shift', async () => {
-    // the lower 48, shifting every point 1 arc second north and 2 arc seconds west
-    const conus = syntheticNtv2(20, 50, 60, 130, 10, 1, 2);
-    const { calls } = serveGrids({ conus });
+  it('converts a NAD27 .prj with no grid and fetches none', async () => {
+    const { fetchGrid } = serveGrids({});
 
     const corners = await cornersToLonLat(
       [
@@ -128,12 +126,38 @@ describe('cornersToLonLat with a datum shift grid', () => {
       NAD27_PRJ,
     );
 
-    expect(calls[0]).toBe('alaska');
-    expect(calls).toContain('conus');
-    expect(registered_grids()).toContain('conus');
-    expect(corners[0][0]).toBeCloseTo(-100 - 2 * ARC_SECOND, 9);
-    expect(corners[0][1]).toBeCloseTo(35 + 1 * ARC_SECOND, 9);
-    expect(corners[2][0]).toBeCloseTo(-99 - 2 * ARC_SECOND, 9);
-    expect(corners[2][1]).toBeCloseTo(34 + 1 * ARC_SECOND, 9);
+    expect(fetchGrid).not.toHaveBeenCalled();
+    // PROJ_DATA=<directory holding only proj.db> cs2cs -d 12 EPSG:4267 EPSG:4326 <<< $'35 -100\n34 -99'
+    // prints 35.000081670799 -100.000388755243 and 34.000107176338 -99.000354764184
+    expect(corners[0][0]).toBeCloseTo(-100.000388755243, 8);
+    expect(corners[0][1]).toBeCloseTo(35.000081670799, 8);
+    expect(corners[2][0]).toBeCloseTo(-99.000354764184, 8);
+    expect(corners[2][1]).toBeCloseTo(34.000107176338, 8);
+  });
+
+  it('fetches the grid a +nadgrids definition needs and applies its shift', async () => {
+    // 20N to 50N and 60W to 130W, shifting every point 1 arc second north and 2 arc seconds west
+    const grid = syntheticNtv2(20, 50, 60, 130, 10, 1, 2);
+    const { calls } = serveGrids({ 'corners-shift.gsb': grid });
+
+    const corners = await cornersToLonLat(
+      [
+        [-100, 35],
+        [-99, 35],
+        [-99, 34],
+        [-100, 34],
+      ],
+      specNeeding('corners-shift.gsb'),
+    );
+
+    expect(calls).toEqual(['corners-shift.gsb']);
+    expect(registered_grids()).toContain('corners-shift.gsb');
+    // PROJ_DATA=<proj.db and this grid as corners-shift.gsb> cs2cs -d 12 +proj=longlat +ellps=clrk66
+    // +nadgrids=@corners-shift.gsb +to EPSG:4326 <<< $'-100 35\n-99 34'
+    // prints 35.000277777788 -100.000555555577 and 34.000277777788 -99.000555555577
+    expect(corners[0][0]).toBeCloseTo(-100.000555555577, 9);
+    expect(corners[0][1]).toBeCloseTo(35.000277777788, 9);
+    expect(corners[2][0]).toBeCloseTo(-99.000555555577, 9);
+    expect(corners[2][1]).toBeCloseTo(34.000277777788, 9);
   });
 });
