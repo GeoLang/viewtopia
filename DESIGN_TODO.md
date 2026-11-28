@@ -1524,7 +1524,11 @@ proven before the next:
 - [ ] 4a. P-measure: proj-agreement covers the full scope: every current
   EPSG CRS of every kind and all 2782 operations, with heights, geocentric
   coordinates and coordinate epochs, so every later wave has a number. Can
-  run before P-switch.
+  run before P-switch. First full-scope run at db6dec9: the new engine
+  (`candidate_operations_batch`) passes 6133 of 9981 (61.4%), the legacy
+  `Transform` 3256 (32.6%). Heights (992) and epochs (523) are refused by
+  the example, and P-ops runs no grid operation yet (NAD83 291 and NAD27
+  191 cases over 1 cm), which P-switch wires to P-grid's store.
 - [ ] 4b. Vertical and compound: vertical datums and CRSs, compound CRSs,
   engineering CRSs, in the registry, the model, PROJJSON and WKT, and the 798
   operations touching a non-geodetic CRS through the factory and P-ops.
