@@ -6,11 +6,11 @@ import { IndoorPanel } from '../../src/components/tools/IndoorPanel';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAuthStore } from '../../src/features/auth/store';
 
-window.matchMedia = vi.fn().mockReturnValue({
-  matches: false,
+window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+  matches: query === '(prefers-reduced-motion: reduce)',
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
-});
+}));
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -74,7 +74,8 @@ function clickMap(lng: number, lat: number) {
 
 async function panel() {
   const view = render(
-    <MantineProvider env="test">
+    // mantine transitions start no timers only with reduced motion on, env="test" still starts them
+    <MantineProvider env="test" theme={{ respectReducedMotion: true }}>
       <IndoorPanel onClose={() => {}} />
     </MantineProvider>,
   );
