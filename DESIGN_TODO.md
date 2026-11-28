@@ -1529,7 +1529,7 @@ proven before the next:
   `Transform` 3256 (32.6%). Heights (992) and epochs (523) are refused by
   the example, and P-ops runs no grid operation yet (NAD83 291 and NAD27
   191 cases over 1 cm), which P-switch wires to P-grid's store.
-- [ ] 4b. Vertical and compound: vertical datums and CRSs, compound CRSs,
+- [x] 4b. Vertical and compound: vertical datums and CRSs, compound CRSs,
   engineering CRSs, in the registry, the model, PROJJSON and WKT, and the 798
   operations touching a non-geodetic CRS through the factory and P-ops.
   Split in two, since one agent's context does not hold all of it.
@@ -1539,11 +1539,14 @@ proven before the next:
     all 7199 CRSs in every dialect, `projicio-authority-factory.py` all 9267
     objects. `create_operations` raises for vertical, compound and
     engineering CRSs until P-vertical-ops.
-  - [ ] P-vertical-ops, after P-grid part 2: the factory builds the 798
-    operations, P-ops selects vertical, compound and 3D pairs, vertical
-    grid readers join P-grid's store. Proof against cct.
-- [ ] 4c. Remaining grids: geoid and vertical offset grids (GeoTIFF, gtx),
-  velocity grids, deformation models, NADCON5 3D and the TIN methods.
+  - [x] P-vertical-ops (projicio fbab76e): the factory builds all 797
+    operations, selection covers vertical, compound and 3D pairs, GTX and
+    GeoTIFF geoid and vertical offset grids join the grid store, method
+    1149. `projicio-vertical-operations.py`: 6548 of 7284 cases agree, 696
+    both refuse, 40 fail in the 4c operations below, which raise.
+- [ ] 4c. Remaining grids: velocity grids (10540, 10541, 10542 on
+  ca_nrc_NAD83v70VG.tif), deformation models, NADCON5 3D and the TIN
+  methods (10703, fi_nls_ykj_etrs35fin.json).
 - [ ] 4d. Dynamic CRSs: point motion operations, plate motion, time-specific
   Helmert as PROJ handles it, epochs through every path.
 - [ ] 4e. Every remaining PROJ quirk the full scores show, until both reach
@@ -1557,7 +1560,13 @@ proven before the next:
     leaves out: 24 grid (methods 1113, 1126, 9665, 1060, 1025), 21 other
     (9616 and PROJ string methods) and 2 of 64 concatenated. One of them,
     `PROJ:EPSG_6364_TO_EPSG_5703`, is projinfo's 16th candidate from
-    EPSG:5703 to EPSG:4979. Needs P-vertical-ops' factory.
+    EPSG:5703 to EPSG:4979. P-vertical-ops' factory builds them once the
+    registry holds them.
+  - [ ] Operation selection branches P-vertical-ops raises on: a BoundCRS
+    with a vertical base to a geographic CRS, a compound CRS with a BoundCRS
+    component (the usual `+geoidgrids` case), and a vertical CRS or datum
+    without an identifier that PROJ looks up by name. Grid files mixing
+    GEOGRAPHIC_3D_OFFSET and HORIZONTAL_OFFSET grids are refused.
   - [x] P-identify (projicio 759ee61): `Crs::identify` for geographic,
     geocentric and projected CRSs, `Criterion::Strict`, datum alias
     matching, projected aliases in esri_names.tsv (2.2 MB), and the two
