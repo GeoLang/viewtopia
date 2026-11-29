@@ -1407,25 +1407,14 @@ time, each track proven before the next.
   NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
-- [ ] Every remaining difference the full scores show, until both reach 100%.
-  `candidate_operations_batch` and `transform_batch` each fail 7 of 9977 at projicio
-  893d8e9, with cs2cs on the default PROJ_DATA and `--proj-data /usr/share/proj`, both
-  with the full grids: RT90 to ETRS89 (16 cm) and six NAD83(CSRS) v2 and v3 to v4
-  operations (5 to 6 cm), all the replaced-operation rule below.
+- [ ] The 25 compound CRS failures in an agreement run with PROJ_DATA holding only proj.db
+  and proj.ini, a separate score from the full-grid one, which reaches 9977 of 9977 in
+  both batches at projicio 63a18bb. Not diagnosed.
 - [ ] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
   model with a depth target, and vertical steps other than a geoid grid or a unit factor
   of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
 - [ ] Two places in search/vertical.rs build `CandidateOperation::new(forward.clone()).inverse()`
   and lose the forward operation that `inverted_steps` keeps, as `promoted_to_3d` did.
-- [ ] Port `useOnlyReplacedOperations`: search through an intermediate CRS when every
-  direct operation found has "Replaced by" in its remarks. The registry keeps operation
-  remarks (owner 2026-11-29: the text, not a flag), so operation PROJJSON and WKT carry
-  them and the authority-factory proof stops dropping operation remarks. 176 current
-  operations have "Replaced by" remarks. EPSG:1437 RT90 to ETRS89 (1) is 16 cm off
-  because PROJ ranks RT90 to SWEREF99 (1) + SWEREF99 to ETRS89 (1) first. The six
-  NAD83(CSRS) v2 and v3 to v4 operation cases (5 to 6 cm) are the same rule: 10708 and
-  10712 have no PROJ grid alternative, the replaced velocity grid operations are left, and
-  PROJ ranks the 0 m route through NAD83(CORS96), a no-op, first.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
 - [ ] Name a horizontal, vertical, horizontal candidate "<vertical> using <horizontal>" when
