@@ -1417,9 +1417,6 @@ time, each track proven before the next.
   NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
-- [ ] The 25 compound CRS failures in an agreement run with PROJ_DATA holding only proj.db
-  and proj.ini, a separate score from the full-grid one, which reaches 9977 of 9977 in
-  both batches at projicio 63a18bb. Not diagnosed.
 - [ ] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
   model with a depth target, and vertical steps other than a geoid grid or a unit factor
   of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
