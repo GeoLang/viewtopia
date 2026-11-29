@@ -1430,6 +1430,10 @@ time, each track proven before the next.
   allocation profiler (dhat or heaptrack), and the wasm build in the browser's performance
   panel. Needs `perf_event_paranoid` on hercules to allow perf. Fix what the profiles show,
   rerun the bench.
+- [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
+  has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
+  fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
+  Needs `convert_batch` to run each step over the whole slice.
 
 ### verne, the next adapter
 
