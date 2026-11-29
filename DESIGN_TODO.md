@@ -1421,19 +1421,6 @@ time, each track proven before the next.
   48 cm), six NAD83(CSRS) v2 and v3 to v4 heights (5 to 6 cm), RT90 to ETRS89 (16 cm),
   S-JTSK to S-JTSK/05 (36 cm) and ETRF93 (2 cm). `transform_batch` fails 32 more, all grad,
   Ferro, polar and Krovak CRSs whose own axes and units the batch passes as degrees.
-- [ ] Proof gaps at c2e8149, in flight:
-  - `projicio-registry.py` predates the registry holding every current operation, the
-    vertical, compound and engineering CRSs and unrounded floats.
-  - The registry leaves out the 18 extents proj.db has without a bounding box, where PROJ's
-    factory keeps their description (WKT2 `AREA` with no `BBOX`), on 16 deprecated objects.
-  - `projicio-authority-factory.py` misses projinfo's WKT1 refusals, which PROJ 9.8.1 prints
-    on stderr with exit status 0.
-  - `projicio-identify.py` compares projinfo's ESRI and IGNF candidates, outside the EPSG
-    registry.
-  - The WKT reader renames "ETRS89 / ..." projected CRSs through ESRI aliases only, where
-    PROJ searches every alias, so the deprecated ETRS89 / NTM zones (EPSG:4855 to 4880) do
-    not read as ETRS89-NOR [EUREF89].
-  - EPSG:32663 with every id removed identifies as EPSG:4087 with confidence 25, PROJ 100.
 - [ ] The 4 S-JTSK PROJ string operations and the 2 concatenated operations built on them,
   which the registry leaves out.
 - [ ] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
