@@ -1418,11 +1418,10 @@ time, each track proven before the next.
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
 - [ ] Every remaining difference the full scores show, until both reach 100%.
-  `candidate_operations_batch` fails 20 of 9977 at projicio 26c3186, run on hercules with
+  `candidate_operations_batch` fails 10 of 9977 at projicio 95f8080, run on hercules with
   cs2cs on the default PROJ_DATA and `--proj-data /usr/share/proj`, both with the full grids:
-  the NAD83 to WGS 84 (52) and (55) state planes and five NAD83(HARN) operations (2 to
-  48 cm), six NAD83(CSRS) v2 and v3 to v4 heights (5 to 6 cm), RT90 to ETRS89 (16 cm),
-  S-JTSK to S-JTSK/05 (36 cm) and ETRF93 (2 cm). `transform_batch` fails 32 more, all grad,
+  S-JTSK to S-JTSK/05 (36 cm), RT90 to ETRS89 (16 cm), six NAD83(CSRS) v2 and v3 to v4
+  heights (5 to 6 cm) and EPSG:4979 to ETRF93 7922 and 7923 (2 cm). `transform_batch` fails 32 more, all grad,
   Ferro, polar and Krovak CRSs whose own axes and units the batch passes as degrees.
 - [ ] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
   model with a depth target, and vertical steps other than a geoid grid or a unit factor
