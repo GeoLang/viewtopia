@@ -1394,311 +1394,45 @@ own worktree. Gates run one at a time on hercules through
 
 ### projicio as a PROJ replacement
 
-Baseline from `projicio/tools/proj-agreement` on hercules (PROJ 9.8.1 with
-proj-data grids, EPSG v12.029, projicio 066626a), 5957 current EPSG geographic
-2D and projected CRSs from EPSG:4326: 49.7% within 1 cm of cs2cs, 61.6% within
-1 m, 19.5% over 1 m, 18.9% refused. 872 refusals are codes crs-definitions
-0.5.0 does not have (GSK-2011, NAD83(CSRS) v2 to v8, RGF93 v2, SRGI2013, the
-ETRS89 national realizations). Of the 1162 over 1 m, PROJ has only a ballpark
-operation for 155. The largest groups PROJ has a real operation for: NAD83
-(HARN) 354, NAD83 297, Pulkovo 1942 193, NAD83(CSRS) 69, ED50 32, Korean 1985
-12 at 393 m. NAD27 is 190 refused for want of a grid. Results in
-`/home/aaron/tmp/geolang-fix/gdal-gaps/logs/proj-agreement-projicio/`.
+Goal: 100% parity with PROJ 9.8.1 over everything current in proj.db's EPSG data, 1080
+geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and all 2782
+operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
+time, each track proven before the next.
 
-Goal (owner, 2026-11-27, raised from 80% the same day): projicio stops being
-a PROJ.4-string clone, so NAD83 is never WGS 84, and reaches 100% parity with
-PROJ 9.8.1 over everything current in proj.db's EPSG data: 1080 geodetic
-(geographic 2D and 3D, geocentric), 5346 projected, 298 vertical, 460
-compound and 15 engineering CRSs, and all 2782 operations. Parity means
-cs2cs's answer within 1 cm, height included where a CRS has one, at points in
-the area of use, or a refusal where PROJ refuses. It is measured from
-EPSG:4326 (EPSG:4979 for 3D and compound targets) to every CRS, and for every
-operation from its source CRS to its target CRS, with a coordinate epoch for
-dynamic CRSs. The first two scores (geographic 2D and projected, operations
-between geographic 2D CRSs) are the 80% goal this replaced. Pure Rust with
-nothing to install stays, so no proj-sys. Settled:
-
-- The CRS model is ISO 19111 as PROJ 6+, WKT2 and PROJJSON have it: a
-  geographic CRS is a datum (EPSG code, ellipsoid, prime meridian), axes and
-  units, a projected CRS is a base geographic CRS, a conversion (EPSG method
-  code and parameters with units) and axes. Datum identity is the EPSG datum
-  code. EPSG codes are built from the proj.db registry, WKT1 (GDAL and ESRI),
-  WKT2 2015 and 2019 and PROJJSON parse straight into the model. A PROJ
-  string is legacy input only: `+datum=` maps to the EPSG datum, `+towgs84`
-  becomes an attached transformation to WGS 84 (PROJ's BoundCRS). The
-  canonical text form is PROJJSON.
-- Ported from PROJ (MIT, notice kept on each ported file) rather than written
-  from the specs: the object model, `io.cpp`'s readers and writers, and
-  `coordinateoperationfactory.cpp`'s candidates, pivots and `SortFunction`
-  (grids available, known accuracy, larger area of use, better accuracy).
-  Tests use projinfo and cs2cs output as the oracle. Vertical, compound,
-  derived and engineering CRSs stay out until later. Clone at
-  `/home/aaron/tmp/proj-read/PROJ`.
-- Projections are ported from PROJ's `src/projections` and keyed by EPSG
-  method code, with no PROJ string between. proj4rs, proj4wkt and
-  crs-definitions go, grids are read by projicio (GeoTIFF grids through
-  terrano, which does not depend on projicio).
-- `convert` answers as PROJ's `proj_trans` does on a
-  `proj_create_crs_to_crs` object, the ballpark operation included (owner
-  2026-11-28, reversing the strict default). The strict modes are opt-in
-  and named after PROJ's options: `ALLOW_BALLPARK=NO` (cs2cs
-  `--no-ballpark`) and `ONLY_BEST=YES` (cs2cs `--only-best`). The default
-  is PROJ with its shipped proj.ini, `only_best_default = off` (owner
-  2026-11-28): operations whose grid is missing are left out before
-  selection, with no second search. `proj_trans` still retries the next
-  operation when one fails, up to three. Track P-proj-ini.
-- Time-dependent operations are candidates only with an epoch, through
-  `Transform::at_epoch(from, to, epoch)`. Without one they are left out, no
-  epoch is assumed (PROJ uses the reference epoch).
-- wasm embeds the registry, the `registry` feature and the wasm-only path go.
-- H1's stopped patch (`/home/aaron/tmp/geolang-fix/patches/projicio-custom-crs.patch`)
-  has a projection table with GeoTIFF, WKT1, CF and EPSG method and parameter
-  codes for 13 methods, with sources, worth reusing. It found proj4wkt drops
-  PRIMEM, reads LCC 1SP and polar stereographic B wrongly, and proj4rs
-  ignores `+k_0` (253 crs-definitions entries).
-
-Waves, code-only agents in worktrees, gates one at a time on hercules, each
-proven before the next:
-
-- [x] 0. proj-agreement two scores at projicio 9ad0f76: from
-  EPSG:4326 49.7% within 1 cm (5957 CRSs), operation pairs 21.3% (1658
-  operations between geographic 2D CRSs, 1124 touching 3D or geocentric CRSs
-  not measured). Pairs over 1 cm or refused: Helmert 834, grid 305,
-  concatenated 140, prime meridian rotations 26 (projicio ignores
-  non-Greenwich meridians and the grad, EPSG:4807 to 4275 comes back
-  unchanged).
-- [x] 1a. P-reg (projicio ea35c74): the registry, pinned to PROJ 9.8.1 and
-  EPSG v12.029, holds the definitions behind all 6426 current geodetic and
-  projected CRSs and the 1985 current EPSG operations between geodetic CRSs
-  with their steps. Every record equals proj.db field by field after the
-  generator's 15-digit rounding. Left for P-ops: the 798 current operations
-  touching a non-geodetic CRS, and PROJ-authority operations between EPSG
-  CRSs (64 concatenated, 24 grid), which the u32 EPSG codes cannot hold.
-- [x] 1b. P-proj (projicio 16b16df): `from_epsg_method`, 38 of 43 methods,
-  the other 5 PROJ 9.8.1 refuses too. All 5346 current EPSG projected CRSs
-  from proj.db's parameters: 5323 within 1 mm of cs2cs (worst 0.135 mm).
-- [x] 1c. P-model (projicio 72d4cf5): `iso19111` types, PROJJSON read and
-  write, `is_equivalent_to`. All 6426 current EPSG geodetic and projected
-  CRSs round-trip projinfo's PROJJSON byte for byte. Left: LCC 1SP/2SP and
-  Mercator A/B equivalence (needs `convertToOtherMethod`), implicit-CS
-  relaxation for WKT1 bases, standalone transformations.
-- [x] 1d. P-gie (projicio db92f99): a runner for PROJ's `test/gie` and
-  `test/gigs` files (IOGP GIGS, expected values independent of PROJ), copied
-  in, with a per-file report and a manifest of passing cases that must not
-  regress. Its case counts equal PROJ gie's on all 56 files. Baseline: GIGS
-  580 of 1866 pass, 322 fail, 964 skipped (646 PROJ strings, 237 grids, 81
-  heights), test/gie 4 of 6856. The `init=epsg:A inv step init=epsg:B`
-  pipelines run as `Transform::new`, the `.failing` files included. Targets:
-  GIGS 5100 after P-proj, GIGS 5200 and `epsg_no_grid.gie` after P-ops,
-  `builtins.gie` for every ported method once legacy PROJ strings parse.
-  PROJ's C++ unit tests (`test_io.cpp`, `test_crs.cpp`,
-  `test_operationfactory.cpp`) are ported by the track porting their code.
-- After wave 1 (projicio 790652a, results in
-  `gdal-gaps/logs/proj-agreement-projicio-post-wave1/`): from EPSG:4326
-  49.7% within 1 cm, operation pairs 21.3%, both unchanged. Only two CRSs
-  moved: 4087 from 24 km off to within 1 mm, and 6932 from refused to
-  within 1 mm. Transform does not use waves 1 and 2 until P-switch.
-- [x] 2a. P-wkt (projicio 4c20a57): WKT1 GDAL and ESRI, WKT2 2015 and 2019,
-  read and write, ported from `io.cpp`. Also LCC 1SP/2SP and Mercator A/B
-  equivalence (`convertToOtherMethod`) and the implicit-CS relaxation for
-  WKT1 bases. Proof passes for all 6426 CRSs in every dialect: writes equal
-  projinfo byte for byte from the same input, reads equal projinfo reading
-  the same WKT. `Transform` still reads WKT through proj4wkt until P-switch.
-- [x] 2b. P-fac (projicio 00e31f9): `iso19111::authority_factory` ported
-  from `factory.cpp`, plus standalone operation PROJJSON. Registry format 2
-  adds the 84 PROJ-authority operations between EPSG geodetic CRSs (62
-  concatenated, 22 Helmert) and datum anchor epochs. The factory's PROJJSON
-  equals projinfo 9.8.1 byte for byte for all 6426 CRSs and 2068 operations,
-  scope, area and remarks left out. The blob holds extent names, not
-  projinfo's area descriptions (about 290 KB more). Left: vertical and
-  compound steps, chains starting or ending at a projected CRS, the inverse
-  of point motion.
-- [x] 2c. P-exec (projicio 790652a): `transformation_from_epsg_method` and
-  `geocentric_transformation_from_epsg_method`, the non-grid methods of
-  current EPSG operations between geodetic CRSs, ported from PROJ
-  `helmert.cpp`, `cart.cpp` and `affine.cpp`. Of 1445 operations, 1403 are
-  within 1 mm of cct running projinfo's pipeline (worst 0.105 mm). The 42
-  time-specific ones (1065, 1066) are refused, as PROJ 9.8.1 refuses them.
-  The 5 velocity-grid ones (1143) wait for wave 4. For 2D CRSs, P-ops keeps
-  the input height, since `forward` returns the computed one.
-- [x] 2d. P-ops (projicio b06a4f2): `operation_factory::CandidateOperations`
-  with PROJ's candidate search, `SortFunction` order and per-point
-  selection, `convert`, `convert_allowing_ballpark` and an epoch
-  constructor. On the old two scores with `convert`: from EPSG:4326 73.6%
-  within 1 cm (was 49.7%), operation pairs 63.2% (was 21.3%). Left: 595
-  cases where PROJ's answer is a ballpark one, which `convert` refuses by
-  design, grids (no GeoTIFF reading yet), and about 300 Helmert and
-  concatenated cases each. Results in
-  `gdal-gaps/logs/proj-agreement-projicio-candidate-operations/`.
-- [x] 3a. P-grid, moved up from wave 4 (owner, 2026-11-27): projicio's own
-  grid store and readers for NTv2, NTv1, CTable2 and PROJ's horizontal
-  GeoTIFF grids, ported from `grids.cpp` and
-  `apply_gridshift.cpp`, for the horizontal grid methods of registry
-  operations. It lands before P-switch so viewtopia's `register_grid` and
-  `missing_grids` keep working when proj4rs goes. Proof: every such
-  operation against cct with the proj-data grids.
-  - [x] NTv2, NTv1, CTable2 readers and methods 9613, 9614, 9615
-    (worktree projicio-grid, gated locally, not committed): the proof
-    `gdal-gaps/proofs/projicio-grid.py` passes, 36 operations over the 16
-    proj-datumgrid-1.8 grids within 1 mm of cct in both directions.
-  - [x] T-gridtiff and the geotiff-reader split (geotiff-reader 743a653,
-    terrano 81d9f75): `GeoTiffDirectories` reads every IFD with
-    NewSubfileType, georeferencing and GDAL_METADATA, equal to gdalinfo on
-    all 387 proj-data GeoTIFFs. geoplumb, tiletopia and panoptes follow.
-  - [x] P-grid part 2 (projicio db6dec9): projicio reads proj-data's
-    horizontal GeoTIFF grids through geotiff-reader, adds NADCON5 2D (1074)
-    and the IGN geocentric grid (1087). `projicio-grid-operations.py` passes
-    all 305 horizontal grid operations against cct, 0 skipped.
-- [x] 3b. P-switch (projicio 8d06c0e): `Transform::new` on the new engine,
-  PROJ strings through a PROJStringParser port, crs-definitions, proj4rs and
-  proj4wkt removed, the `registry` feature gone, wasm embeds the registry
-  (5.3 MB, was 1.2 MB). `Transform` stays 2D and raises `UnsupportedCrs` for
-  geocentric, 3D, vertical, compound and engineering CRSs. gie manifest: 76
-  more GIGS cases pass, 19 on deprecated EPSG:2192 and 11 NTF to NTF (Paris)
-  points outside its area dropped. Proofs: wkt 7199, identify 12852, grid
-  operations 305, grid 360, vertical operations unchanged. P-parity (projicio
-  d4e15f9) fixed the PROJ parity workflow it broke: Helmert chains run as
-  PROJ's cart, helmert and inverse cart steps, optimized as
-  `PROJStringFormatter::toString` does (zero helmert, step beside its inverse,
-  WGS84 and GRS80 cart pair, push and pop), and the parity tests compare with
-  `convert_allowing_ballpark`. Left: the other toString rules (helmert beside
-  its inverse, summing 3-parameter helmerts, unitconvert and axisswap), and
-  steps of geocentric Helmerts, grids, offsets and projections stay opaque.
-- [ ] Deprecated CRSs: `Transform` refuses the 525 deprecated EPSG CRSs (151
-  geodetic, 362 projected, 12 other) PROJ builds and the old engine accepted,
-  since the registry holds no definition for them. Old .prj files carry
-  these. Owner decision 2026-11-28: the registry holds them and `Transform`
-  builds them as PROJ does. Track P-deprecated.
-- [ ] Compound and 3D CRSs through `Transform`: tiletopia now refuses
-  compound IFC map CRSs such as EPSG:7415 (common in Dutch IFC) and LAS files
-  tagged EPSG:4979, which the old engine ran through their horizontal part.
-  cs2cs converts both. Owner decision 2026-11-28: `Transform` runs full 3D
-  as PROJ does, heights included. Track P-3d. Owner 2026-11-28: one 3D
-  `Transform::convert(Coord3d) -> Coord3d` and `convert_batch(&[Coord3d])`,
-  the 2D `convert(x, y)` goes, callers pass z 0 for a 2D point.
-- [ ] 4a. P-measure: proj-agreement covers the full scope: every current
-  EPSG CRS of every kind and all 2782 operations, with heights, geocentric
-  coordinates and coordinate epochs, so every later wave has a number. Can
-  run before P-switch. First full-scope run at db6dec9: the new engine
-  (`candidate_operations_batch`) passes 6133 of 9981 (61.4%), the legacy
-  `Transform` 3256 (32.6%). Heights (992) and epochs (523) are refused by
-  the example, and P-ops runs no grid operation yet (NAD83 291 and NAD27
-  191 cases over 1 cm), which P-switch wires to P-grid's store.
-  Rerun at projicio d4e15f9 with the proj-data grids (results in
-  `gdal-gaps/logs/proj-agreement-full-d4e15f9-{candidate,transform}/`): the
-  candidate engine passes 8801 of 9981 (88.2%), CRSs 89.6%, operations
-  84.6%, and `Transform` 6487 (65.0%), its failures mostly heights (992),
-  epochs (523) and PROJ ballpark answers `convert` refuses (982). Old two
-  scores on the candidate engine: from EPSG:4326 97.6% within 1 cm, operation
-  pairs 96.3%. Candidate failures left: 523 epochs (4d), 128 horizontal over
-  1 cm, 20 heights, vertical CRS cases that cannot place an area of use.
-- [x] 4b. Vertical and compound: vertical datums and CRSs, compound CRSs,
-  engineering CRSs, in the registry, the model, PROJJSON and WKT, and the 798
-  operations touching a non-geodetic CRS through the factory and P-ops.
-  Split in two, since one agent's context does not hold all of it.
-  - [x] P-vertical-objects (projicio 57e6a14): the objects and the 797
-    current operation records in the registry, the model, PROJJSON and every
-    WKT dialect, the factory building each object. `projicio-wkt.py` passes
-    all 7199 CRSs in every dialect, `projicio-authority-factory.py` all 9267
-    objects. `create_operations` raises for vertical, compound and
-    engineering CRSs until P-vertical-ops.
-  - [x] P-vertical-ops (projicio fbab76e): the factory builds all 797
-    operations, selection covers vertical, compound and 3D pairs, GTX and
-    GeoTIFF geoid and vertical offset grids join the grid store, method
-    1149. `projicio-vertical-operations.py`: 6548 of 7284 cases agree, 696
-    both refuse, 40 fail in the 4c operations below, which raise.
-- [x] P-options (projicio 3677ebb): `convert` answers as `proj_trans` with
-  no proj.ini, `with_options` takes `CrsToCrsOptions { allow_ballpark,
-  only_best }`, `convert_allowing_ballpark` is gone. `Transform` full scope
-  65.0% to 73.1%. Left: the caller round moves tiletopia and geoplumb back
-  to `convert`, and geodukt, panoptes and viewtopia to PROJ's behaviour.
-- [x] P-epochs (projicio c976ec4): epochs reach the agreement examples and
-  single operations, velocity grid and point motion steps raise naming the
-  grid. Candidate engine full scope 88.2% to 96.0%. The time-specific
-  methods 1065 and 1066 stay refused, PROJ 9.8.1 never runs them.
-- [ ] 4c. Remaining grids: velocity grids (10540, 10541, 10542 on
-  ca_nrc_NAD83v70VG.tif), deformation models, NADCON5 3D and the TIN
-  methods (10703, fi_nls_ykj_etrs35fin.json). Split: P-tin (TIN JSON and
-  NADCON5 3D) runs beside P-epochs, the velocity grid and deformation model
-  methods follow P-epochs, since they need its epoch plumbing.
-- [ ] 4d. Dynamic CRSs: point motion operations, plate motion, time-specific
-  Helmert as PROJ handles it, epochs through every path. P-epochs: epochs
-  through selection and execution, the time-dependent and time-specific
-  Helmert methods (873 agreement cases refused with "coordinate epochs are
-  not supported yet" at d4e15f9).
-- [x] P-horizontal (projicio 6332c3b), P-tin (projicio 47d16a8) and
-  P-deprecated (projicio 6a5f50a) landed.
-- [ ] 4e tracks running beside P-epochs and P-tin, all cut from d4e15f9:
-  P-horizontal (128 CRS and 55 operation cases over 1 cm, horizontal,
-  GDA94 and GDA2020 1.81 m, Aratu, Batavia, NAD83 PA11, the other toString
-  rules) and P-vertical-selection (the 9 vertical CRSs refused for want of
-  an area of use, 20 heights and 4 geocentric over 1 cm, the selection
-  branches below that raise, `candidates_equivalent` compared STRICT).
-- [ ] 4e. Every remaining PROJ quirk the full scores show, until both reach
-  100%. Known divergence (owner 2026-11-28): EPSG:4979 to the Kumul 34,
-  Kiunga, POM96 and POM08 heights (7651, 7652, 7832, 7841). PROJ 9.8.1
-  refuses with "Mismatched units between step 4 and 5", its geogoffset
-  step runs after the coordinates are back in degrees. projicio answers,
-  the agreement run reports these apart from failures. Reported as
-  OSGeo/PROJ#4956.
-  - [x] P-registry-proj (projicio 3a80dc1): every current EPSG geodetic
-    datum (6747 added), the 24 PROJ-authority grid and 17 Vertical Offset
-    operations between EPSG CRSs, `OperationCode::parse`, and duplicate
-    candidates keyed as PROJ's string writes them (EPSG:5628 to EPSG:4979
-    lists projinfo's 3). Out: the 4 S-JTSK PROJ string operations and the 2
-    concatenated ones built on them. Proofs: authority factory 10106 objects,
-    vertical operations 839 operations with 70 failures, all on the 4c grids
-    (the 3 PROJ twins of 10540 to 10542 join them).
-  - [ ] Operation selection branches P-vertical-ops raises on: a BoundCRS
-    with a vertical base to a geographic CRS, a compound CRS with a BoundCRS
-    component (the usual `+geoidgrids` case), and a vertical CRS or datum
-    without an identifier that PROJ looks up by name. Grid files mixing
-    GEOGRAPHIC_3D_OFFSET and HORIZONTAL_OFFSET grids are refused.
-  - [x] P-identify (projicio 759ee61): `Crs::identify` for geographic,
-    geocentric and projected CRSs, `Criterion::Strict`, datum alias
-    matching, projected aliases in esri_names.tsv (2.2 MB), and the two
-    items below. `projicio-identify.py` passes all 12852 inputs over 6426
-    CRSs. Left: vertical and compound identify, deprecated CRSs the registry
-    does not define, the projected text-definition search.
-  - [ ] The operation factory drops a candidate equal to the previous one
-    under `Criterion::Equivalent` (`candidates_equivalent`), where PROJ's
-    `filterAndSort` compares STRICT.
-  - [x] geotiff-reader leading IFDs (geotiff-reader 34b82a5):
-    `GeoTiffDirectories::open_before_refusal`. projicio wires it after
-    P-vertical-ops lands, and terrano-core's `From<geotiff_reader::Error>`
-    needs an arm for the new `Error::Unsupported` when terrano moves off
-    rev 743a653.
-  - [x] WKT1 COMPD_CS of a horizontal CRS and its own geographic CRS: PROJ
-    identifies the 2D CRS against the registry before writing, so a
-    registered one such as UTM 31N + WGS 84 keeps its AUTHORITY. projicio
-    has no identify step and drops it. The geographic CRS match uses
-    `Equivalent` where PROJ compares STRICT.
-  - [x] A WKT BOUNDCRS with a vertical source keeps the method name
-    "Geographic3D to GravityRelatedHeight". PROJ's
-    `buildTransformationForBoundCRS` swaps it to "GravityRelatedHeight to
-    Geographic3D" and handles `dealWithEPSGCodeForInterpolationCRSParameter`.
-  - [ ] geotiff-reader's `GeoTiffDirectories::open` fails the whole file on
-    one IFD it refuses (no georeferencing, unknown codec, bad GDAL_METADATA,
-    truncated chain). PROJ stops there and keeps the grids before it. Needs
-    an `open` that returns the IFDs read before the first failure.
-- [x] 5. Callers on projicio 8d06c0e: geoplumb d30b5ff and 4e4b552 (crs kind
-  from the registry, `Reproject` warps and projects through the ballpark
-  operation as gdalwarp does), tiletopia (ballpark as GDAL, geocentric
-  through `GeocentricConversion`), geodukt (reproject and buffer raise
-  instead of returning the input), panoptes (lock), viewtopia (wasm
-  re-vendored, NAD27 converts by Helmert without a grid). Track H resumes
-  with `Crs.definition` as canonical PROJJSON in place of a PROJ string.
-- [ ] 6. P-bench, after P-switch, on hercules only: a bench of bulk
-  transforms (a few hundred thousand points) through projicio and PROJ for a
-  Helmert pair, a grid pair, a projected pair and a WKT input, plus
-  `Transform::new` timed alone. Profile the slow cases with a sampling
-  profiler on `perf` (samply or cargo-flamegraph, current releases checked
-  first) and an allocation profiler (dhat or heaptrack), and the wasm build
-  in the browser's performance panel. Needs `perf_event_paranoid` on
-  hercules to allow perf. Fix what the profiles show, rerun the bench.
-- [ ] Out of scope: world projections without an EPSG method (robin,
-  natearth, wintri, eck4, igh, ortho, gnom, sinu, eqdc, ob_tran) and PROJ
-  strings as more than legacy input.
+- [~] P-deformation: velocity grids (1113, 1114), deformation models (1079), geocentric
+  translation grids (1142, 1143, 1144) and point motion (1139, 1141) with `CRS@epoch`.
+  Audit fixes and rebase onto master running, then a rebase over P-proj-ini and P-3d.
+- [ ] The epoch change inside a datum pivot and between compound CRSs
+  (coordinateoperationfactory.cpp:3184).
+- [ ] `Transform::between_epochs`.
+- [ ] On hercules: copy PROJ 9.8.1's proj.ini into `~/geolang-build/proj-db-only`, run the
+  full-scope agreement on master's `candidate_operations_batch` and `transform_batch`, and
+  run the proofs in `gdal-gaps/proofs`.
+- [ ] Every remaining difference the full scores show, until both reach 100%.
+- [ ] The 4 S-JTSK PROJ string operations and the 2 concatenated operations built on them,
+  which the registry leaves out.
+- [ ] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
+  search.
+- [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
+  none: one hub equal to the other horizontal CRS, and the interpolation CRS taken from
+  the shared hub.
+- [ ] Run the gie 3D cases, which the runner skips.
+- [ ] projicio's GeoTIFF grid reader calls `GeoTiffDirectories::open`, which fails the
+  whole file on one IFD it refuses. Use `open_before_refusal` (geotiff-reader 34b82a5),
+  as PROJ keeps the grids before the refusal.
+- [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
+  when terrano moves off geotiff-reader 743a653.
+- [ ] Caller round on projicio master: geoplumb first, then tiletopia, geodukt, panoptes
+  and the viewtopia wasm re-vendor. `convert` takes and returns `Coord3d`,
+  `convert_allowing_ballpark` is replaced by `with_options`, and `convert` answers where it
+  raised. viewtopia's `tests/unit/overlay-grids.test.ts` comment names proj-db-only.
+- [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
+  through projicio and PROJ for a Helmert pair, a grid pair, a projected pair and a WKT
+  input, plus `Transform::new` timed alone. Profile the slow cases with a sampling
+  profiler on `perf` (samply or cargo-flamegraph, current releases checked first) and an
+  allocation profiler (dhat or heaptrack), and the wasm build in the browser's performance
+  panel. Needs `perf_event_paranoid` on hercules to allow perf. Fix what the profiles show,
+  rerun the bench.
 
 ### verne, the next adapter
 

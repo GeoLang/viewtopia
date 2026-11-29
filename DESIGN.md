@@ -1226,6 +1226,51 @@ reserved concurrency (the account quota is 10 and an overlapping run is a no-op)
 hitting the wake URL costs at most the always-up rate and the budget alarm catches it, and
 the global daily counters in geolang-api are in memory so a restart resets them.
 
+### 2.10 projicio (CRS engine)
+
+projicio is a pure Rust port of PROJ 9.8.1 with nothing to install, so no proj-sys. Its
+target is cs2cs's answer within 1 cm, height included, or a refusal where PROJ refuses, for
+every current EPSG CRS and operation in proj.db. `projicio/tools/proj-agreement` measures
+it from EPSG:4326 (EPSG:4979 for 3D and compound targets) to every CRS, and for every
+operation from its source CRS to its target CRS, with a coordinate epoch for dynamic CRSs.
+
+- **Model.** ISO 19111 as PROJ 6+, WKT2 and PROJJSON have it. A geographic CRS is a datum
+  (EPSG code, ellipsoid, prime meridian), axes and units. A projected CRS is a base
+  geographic CRS, a conversion (EPSG method code and parameters with units) and axes. Datum
+  identity is the EPSG datum code, so NAD83 is never WGS 84. Vertical, compound,
+  engineering and bound CRSs are in the model.
+- **Input.** EPSG codes from the embedded registry, WKT1 GDAL and ESRI, WKT2 2015 and 2019,
+  and PROJJSON. A PROJ string is legacy input: `+datum=` maps to the EPSG datum and
+  `+towgs84` becomes a BoundCRS to WGS 84. PROJJSON is the canonical text form.
+- **Registry.** `tools/gen-epsg-registry` generates it from PROJ 9.8.1's proj.db (EPSG
+  v12.029), and CI checks that it regenerates byte for byte. It holds every EPSG CRS,
+  deprecated ones included, every current EPSG operation, and the PROJ-authority operations
+  between EPSG CRSs. The wasm build embeds it.
+- **Ported, not rewritten.** The object model, `io.cpp`'s readers and writers,
+  `factory.cpp`, `coordinateoperationfactory.cpp`'s candidate search, pivots and
+  `SortFunction`, `crs_to_crs.cpp`'s per-point selection, the projections in
+  `src/projections` keyed by EPSG method code with no PROJ string between, and the grid
+  readers: NTv2, NTv1, CTable2, GeoTIFF through geotiff-reader, and TIN JSON. Each ported
+  file has PROJ's MIT notice.
+- **`Transform`.** `convert(Coord3d) -> Coord3d` and `convert_batch(&[Coord3d])` for every
+  CRS kind, and a 2D point passes z 0. `convert` answers as `proj_trans` on a
+  `proj_create_crs_to_crs` object with PROJ's shipped proj.ini: operations whose grid is
+  not registered are left out, ballpark operations are candidates, and up to three
+  operations are tried. The strict modes are opt-in through `CrsToCrsOptions`: `allow_ballpark: false`
+  (cs2cs `--no-ballpark`) and `only_best: true` (cs2cs `--only-best`).
+- **Epochs.** Time-dependent operations are candidates only with an epoch, through
+  `Transform::at_epoch`. Without one they are left out, where PROJ uses the reference epoch.
+- **Grids.** The caller registers grids, viewtopia through `register_grid` with the names
+  `missing_grids` lists. projicio fetches nothing.
+- **Known divergence.** EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651,
+  7652, 7832, 7841): PROJ 9.8.1 refuses with "Mismatched units between step 4 and 5",
+  because its geogoffset step runs after the coordinates are back in degrees. projicio
+  answers, and the agreement run reports these apart from failures (OSGeo/PROJ#4956).
+- **Out of scope.** World projections without an EPSG method (robin, natearth, wintri,
+  eck4, igh, ortho, gnom, sinu, eqdc, ob_tran).
+- **Tests.** projinfo, cs2cs and cct output is the oracle. PROJ's `test/gie` and the IOGP
+  GIGS files run through a runner with a manifest of passing cases that must not regress.
+
 ---
 
 ## 3. Roadmap: phases
