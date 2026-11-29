@@ -763,13 +763,15 @@ Minimal host page:
 
 ## Datum Shift Grids
 
-No grid data ships with the app. projicio picks the operation `cs2cs` picks, so a `.prj`
-naming a datum like NAD27 converts with no grid through the Helmert operation PROJ uses
-when no grids are installed, which proj.db rates at 7 to 10 m in the lower 48 states.
-A registered grid is used where
+No grid data ships with the app. projicio converts as `cs2cs` does with PROJ's shipped
+`proj.ini` and no grids installed, so a `.prj` naming a datum like NAD27 converts with no
+grid through the Helmert operation, which proj.db rates at 7 to 10 m in the lower 48
+states. Where every operation but the ballpark one needs a grid, as for NAD27(76) in
+Ontario, the corners convert with no datum shift at all. A registered grid is used where
 its operation covers the corners.
 
-Grids are fetched only when the transform raises. The viewer then fetches
+Grids are fetched only when the transform raises, which a missing grid alone does not
+cause. A `+nadgrids` definition raises when its grids are missing. The viewer then fetches
 `/grids/<name>` for each name projicio reports, which is every name PROJ accepts for
 each grid the candidate operations use (`us_noaa_conus.tif`, `conus`, `ntv2_0.gsb`), in
 operation order. It registers the first one that loads, keeps it for the life of the

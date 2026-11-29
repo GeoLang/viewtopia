@@ -127,7 +127,7 @@ describe('cornersToLonLat with a datum shift grid', () => {
     );
 
     expect(fetchGrid).not.toHaveBeenCalled();
-    // PROJ_DATA=<directory holding only proj.db> cs2cs -d 12 EPSG:4267 EPSG:4326 <<< $'35 -100\n34 -99'
+    // PROJ_DATA=<directory holding only proj.db and proj.ini> cs2cs -d 12 EPSG:4267 EPSG:4326 <<< $'35 -100\n34 -99'
     // prints 35.000081670799 -100.000388755243 and 34.000107176338 -99.000354764184
     expect(corners[0][0]).toBeCloseTo(-100.000388755243, 8);
     expect(corners[0][1]).toBeCloseTo(35.000081670799, 8);

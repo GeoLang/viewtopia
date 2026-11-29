@@ -306,6 +306,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-11-29: the image overlay converts `.prj` corners through projicio c55522a, which
+  answers as `cs2cs` does with PROJ's shipped `proj.ini`. A `.prj` whose only operation
+  besides the ballpark one needs a grid, such as NAD27(76) (EPSG:4608), places with no
+  datum shift and fetches no grid, where it used to raise and fetch `/grids/`. A
+  `+nadgrids` definition with missing grids still raises and fetches them.
 - 2026-11-28: the image overlay converts `.prj` corners through projicio 8d06c0e, which
   picks the operation `cs2cs` 9.8.1 picks. A NAD27 `.prj` places with no grid through
   PROJ's Helmert operation, and `/grids/` is fetched only when the transform raises. A

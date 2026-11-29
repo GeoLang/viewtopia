@@ -1399,6 +1399,17 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
+- [ ] Decide where projicio and its callers match PROJ and where they diverge for a better
+  answer. Parity is the target for now. Known cases:
+  - `convert` answers with the ballpark operation when the grid of a better operation is
+    not registered, as `cs2cs` does with no grids installed. The image overlay then places
+    a NAD27(76) (EPSG:4608) `.prj` in Ontario with no datum shift and never fetches
+    `/grids/`, since only a raise triggers the fetch. Diverging means fetching the names
+    `missing_grids` lists before converting, as PROJ does with `network=on`, at the cost
+    of `/grids/` requests for every NAD27 `.prj`, or refusing ballpark where a grid
+    operation exists.
+  - EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights, where projicio answers and
+    PROJ 9.8.1 refuses (DESIGN.md §2.10, OSGeo/PROJ#4956).
 - [ ] The epoch change inside a datum pivot and between compound CRSs
   (coordinateoperationfactory.cpp:3184).
 - [ ] `Transform::between_epochs`.
@@ -1419,9 +1430,6 @@ time, each track proven before the next.
   as PROJ keeps the grids before the refusal.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
-- [ ] Re-vendor the viewtopia wasm build onto projicio c55522a: `convert` answers where it
-  raised, and `transform_coordinates` raises for geocentric and vertical targets.
-  `tests/unit/overlay-grids.test.ts` has a comment naming proj-db-only.
 - [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
   through projicio and PROJ for a Helmert pair, a grid pair, a projected pair and a WKT
   input, plus `Transform::new` timed alone. Profile the slow cases with a sampling
