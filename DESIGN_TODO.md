@@ -1445,7 +1445,8 @@ nothing to install stays, so no proj-sys. Settled:
   `--no-ballpark`) and `ONLY_BEST=YES` (cs2cs `--only-best`). The default
   is PROJ with its shipped proj.ini, `only_best_default = off` (owner
   2026-11-28): operations whose grid is missing are left out before
-  selection, with no second search and no retry. Track P-proj-ini.
+  selection, with no second search. `proj_trans` still retries the next
+  operation when one fails, up to three. Track P-proj-ini.
 - Time-dependent operations are candidates only with an epoch, through
   `Transform::at_epoch(from, to, epoch)`. Without one they are left out, no
   epoch is assumed (PROJ uses the reference epoch).
@@ -1572,8 +1573,9 @@ proven before the next:
   compound IFC map CRSs such as EPSG:7415 (common in Dutch IFC) and LAS files
   tagged EPSG:4979, which the old engine ran through their horizontal part.
   cs2cs converts both. Owner decision 2026-11-28: `Transform` runs full 3D
-  as PROJ does, heights included. Track P-3d starts once P-options lands,
-  since both change `Transform`'s constructor and convert.
+  as PROJ does, heights included. Track P-3d. Owner 2026-11-28: one 3D
+  `Transform::convert(Coord3d) -> Coord3d` and `convert_batch(&[Coord3d])`,
+  the 2D `convert(x, y)` goes, callers pass z 0 for a 2D point.
 - [ ] 4a. P-measure: proj-agreement covers the full scope: every current
   EPSG CRS of every kind and all 2782 operations, with heights, geocentric
   coordinates and coordinate epochs, so every later wave has a number. Can
@@ -1624,6 +1626,8 @@ proven before the next:
   through selection and execution, the time-dependent and time-specific
   Helmert methods (873 agreement cases refused with "coordinate epochs are
   not supported yet" at d4e15f9).
+- [x] P-horizontal (projicio 6332c3b), P-tin (projicio 47d16a8) and
+  P-deprecated (projicio 6a5f50a) landed.
 - [ ] 4e tracks running beside P-epochs and P-tin, all cut from d4e15f9:
   P-horizontal (128 CRS and 55 operation cases over 1 cm, horizontal,
   GDA94 and GDA2020 1.81 m, Aratu, Batavia, NAD83 PA11, the other toString
