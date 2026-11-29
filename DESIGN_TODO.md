@@ -1435,8 +1435,21 @@ time, each track proven before the next.
   EPSG:4979 to 9464 lists "WGS 84 to GDA2020 (3) + GDA2020 to AHD height (1) + Inverse of
   GDA94 to GDA2020 (1)" where projinfo lists "GDA2020 to AHD height (1) using GDA94 to
   GDA2020 (1)".
-- [ ] The 4 S-JTSK PROJ string operations and the 2 concatenated operations built on them,
-  which the registry leaves out.
+- [ ] Run the 8 PROJ-authority operations whose method is PROJ:PROJString (4 S-JTSK to
+  S-JTSK/05 projected pairs, 4 ETRS89 3D to S-JTSK Krovak + Baltic 1957 height) and the 2
+  concatenated operations built on them (PROJ:S_JTSK_GEOG_TO_S_JTSK05_GEOG,
+  PROJ:ETRS89_TO_S_JTSK_E_N), as PROJ 9.8.1 does. cs2cs answers EPSG:5241 (36 cm off) with
+  S_JTSK_GEOG_TO_S_JTSK05_GEOG. Owner 2026-11-29: in scope, an exception to the rule that
+  PROJ strings beyond legacy input are out of scope, limited to the pipelines proj.db holds.
+  - Registry format v7 keeps each PROJString operation with its pipeline text, CRSs,
+    accuracy and usages, where gen-epsg-registry leaves them out.
+  - A PROJString transformation is built as PROJ's `PROJBasedOperation` is, with its
+    inverse, name, PROJJSON and WKT as projinfo writes them.
+  - A pipeline reader and executor for the steps these 8 use: axisswap with negative
+    orders, unitconvert, krovak, mod_krovak, generic gridshift on
+    cz_cuzk_table_-y-x_3_v1710.tif, push, pop, set, cart, helmert, vgridshift, with +inv,
+    +omit_fwd and +omit_inv. Any other step raises.
+  - Done when EPSG:5241 matches cs2cs and both agreement runs show no new failure.
 - [ ] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
   search.
 - [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
