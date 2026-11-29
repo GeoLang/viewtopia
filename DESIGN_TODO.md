@@ -1419,10 +1419,9 @@ time, each track proven before the next.
   as PROJ keeps the grids before the refusal.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
-- [ ] Caller round on projicio master: geoplumb first, then tiletopia, geodukt, panoptes
-  and the viewtopia wasm re-vendor. `convert` takes and returns `Coord3d`,
-  `convert_allowing_ballpark` is replaced by `with_options`, and `convert` answers where it
-  raised. viewtopia's `tests/unit/overlay-grids.test.ts` comment names proj-db-only.
+- [ ] Re-vendor the viewtopia wasm build onto projicio c55522a: `convert` answers where it
+  raised, and `transform_coordinates` raises for geocentric and vertical targets.
+  `tests/unit/overlay-grids.test.ts` has a comment naming proj-db-only.
 - [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
   through projicio and PROJ for a Helmert pair, a grid pair, a projected pair and a WKT
   input, plus `Transform::new` timed alone. Profile the slow cases with a sampling
