@@ -1631,7 +1631,12 @@ proven before the next:
   an area of use, 20 heights and 4 geocentric over 1 cm, the selection
   branches below that raise, `candidates_equivalent` compared STRICT).
 - [ ] 4e. Every remaining PROJ quirk the full scores show, until both reach
-  100%.
+  100%. Known divergence (owner 2026-11-28): EPSG:4979 to the Kumul 34,
+  Kiunga, POM96 and POM08 heights (7651, 7652, 7832, 7841). PROJ 9.8.1
+  refuses with "Mismatched units between step 4 and 5", its geogoffset
+  step runs after the coordinates are back in degrees. projicio answers,
+  the agreement run reports these apart from failures. Reported as
+  OSGeo/PROJ#4956.
   - [x] P-registry-proj (projicio 3a80dc1): every current EPSG geodetic
     datum (6747 added), the 24 PROJ-authority grid and 17 Vertical Offset
     operations between EPSG CRSs, `OperationCode::parse`, and duplicate
