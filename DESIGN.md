@@ -1250,8 +1250,8 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
   `factory.cpp`, `coordinateoperationfactory.cpp`'s candidate search, pivots and
   `SortFunction`, `crs_to_crs.cpp`'s per-point selection, the projections in
   `src/projections` keyed by EPSG method code with no PROJ string between, and the grid
-  readers: NTv2, NTv1, CTable2, GeoTIFF through geotiff-reader, and TIN JSON. Each ported
-  file has PROJ's MIT notice.
+  readers: NTv2, NTv1, CTable2, GeoTIFF through geotiff-reader, TIN JSON, velocity grids
+  and deformation model master files. Each ported file has PROJ's MIT notice.
 - **`Transform`.** `convert(Coord3d) -> Coord3d` and `convert_batch(&[Coord3d])` for every
   CRS kind, and a 2D point passes z 0. `convert` answers as `proj_trans` on a
   `proj_create_crs_to_crs` object with PROJ's shipped proj.ini: operations whose grid is
@@ -1260,6 +1260,9 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
   (cs2cs `--no-ballpark`) and `only_best: true` (cs2cs `--only-best`).
 - **Epochs.** Time-dependent operations are candidates only with an epoch, through
   `Transform::at_epoch`. Without one they are left out, where PROJ uses the reference epoch.
+  `CandidateOperations::between_epochs` runs a CRS at one epoch to a CRS at another, as
+  cs2cs does with `EPSG:a@epoch`: point motion operations carry the epoch change, and every
+  other operation runs at the source epoch. An epoch change inside a datum pivot raises.
 - **Grids.** The caller registers grids, viewtopia through `register_grid` with the names
   `missing_grids` lists. projicio fetches nothing.
 - **Known divergence.** EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651,

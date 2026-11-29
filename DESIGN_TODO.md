@@ -1399,9 +1399,6 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
-- [~] P-deformation: velocity grids (1113, 1114), deformation models (1079), geocentric
-  translation grids (1142, 1143, 1144) and point motion (1139, 1141) with `CRS@epoch`.
-  Audit fixes and rebase onto master running, then a rebase over P-proj-ini and P-3d.
 - [ ] The epoch change inside a datum pivot and between compound CRSs
   (coordinateoperationfactory.cpp:3184).
 - [ ] `Transform::between_epochs`.
