@@ -1414,10 +1414,26 @@ time, each track proven before the next.
   NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
-- [ ] On hercules: copy PROJ 9.8.1's proj.ini into `~/geolang-build/proj-db-only`, run the
-  full-scope agreement on master's `candidate_operations_batch` and `transform_batch`, and
-  run the proofs in `gdal-gaps/proofs`.
-- [ ] Every remaining difference the full scores show, until both reach 100%.
+- [ ] Every remaining difference the full scores show, until both reach 100%. At c2e8149
+  `candidate_operations_batch` fails 27 of 9977: EPSG:9501 and 10660 (85 to 90 m through a
+  second pivot), the GDA2020 AVWS and AHD heights and PHD93 (1.8 m), CH1903 (Bern) (1.1 m),
+  the NAD83 to WGS 84 (52) and (55) state planes and five NAD83(HARN) operations (2 to
+  48 cm), six NAD83(CSRS) v2 and v3 to v4 heights (5 to 6 cm), RT90 to ETRS89 (16 cm),
+  S-JTSK to S-JTSK/05 (36 cm) and ETRF93 (2 cm). `transform_batch` fails 32 more, all grad,
+  Ferro, polar and Krovak CRSs whose own axes and units the batch passes as degrees.
+- [ ] Proof gaps at c2e8149, in flight:
+  - `projicio-registry.py` predates the registry holding every current operation, the
+    vertical, compound and engineering CRSs and unrounded floats.
+  - The registry leaves out the 18 extents proj.db has without a bounding box, where PROJ's
+    factory keeps their description (WKT2 `AREA` with no `BBOX`), on 16 deprecated objects.
+  - `projicio-authority-factory.py` misses projinfo's WKT1 refusals, which PROJ 9.8.1 prints
+    on stderr with exit status 0.
+  - `projicio-identify.py` compares projinfo's ESRI and IGNF candidates, outside the EPSG
+    registry.
+  - The WKT reader renames "ETRS89 / ..." projected CRSs through ESRI aliases only, where
+    PROJ searches every alias, so the deprecated ETRS89 / NTM zones (EPSG:4855 to 4880) do
+    not read as ETRS89-NOR [EUREF89].
+  - EPSG:32663 with every id removed identifies as EPSG:4087 with confidence 25, PROJ 100.
 - [ ] The 4 S-JTSK PROJ string operations and the 2 concatenated operations built on them,
   which the registry leaves out.
 - [ ] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
