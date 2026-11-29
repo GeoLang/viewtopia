@@ -1262,7 +1262,9 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
   `Transform::at_epoch`. Without one they are left out, where PROJ uses the reference epoch.
   `CandidateOperations::between_epochs` runs a CRS at one epoch to a CRS at another, as
   cs2cs does with `EPSG:a@epoch`: point motion operations carry the epoch change, and every
-  other operation runs at the source epoch. An epoch change inside a datum pivot raises.
+  other operation runs at the source epoch. Inside a datum pivot, the point motion operation
+  of the source pivot CRS, or else of the target pivot CRS, carries the epoch change, and the
+  steps after it run at the target epoch.
 - **Grids.** The caller registers grids, viewtopia through `register_grid` with the names
   `missing_grids` lists. projicio fetches nothing.
 - **Known divergence.** EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651,

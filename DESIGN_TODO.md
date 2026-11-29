@@ -1410,8 +1410,9 @@ time, each track proven before the next.
     operation exists.
   - EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights, where projicio answers and
     PROJ 9.8.1 refuses (DESIGN.md §2.10, OSGeo/PROJ#4956).
-- [ ] The epoch change inside a datum pivot and between compound CRSs
-  (coordinateoperationfactory.cpp:3184).
+- [ ] The epoch change between compound CRSs: point motion between epochs and the
+  NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
+  createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
 - [ ] On hercules: copy PROJ 9.8.1's proj.ini into `~/geolang-build/proj-db-only`, run the
   full-scope agreement on master's `candidate_operations_batch` and `transform_batch`, and
