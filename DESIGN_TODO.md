@@ -1442,7 +1442,10 @@ nothing to install stays, so no proj-sys. Settled:
   `proj_create_crs_to_crs` object, the ballpark operation included (owner
   2026-11-28, reversing the strict default). The strict modes are opt-in
   and named after PROJ's options: `ALLOW_BALLPARK=NO` (cs2cs
-  `--no-ballpark`) and `ONLY_BEST=YES` (cs2cs `--only-best`).
+  `--no-ballpark`) and `ONLY_BEST=YES` (cs2cs `--only-best`). The default
+  is PROJ with its shipped proj.ini, `only_best_default = off` (owner
+  2026-11-28): operations whose grid is missing are left out before
+  selection, with no second search and no retry. Track P-proj-ini.
 - Time-dependent operations are candidates only with an epoch, through
   `Transform::at_epoch(from, to, epoch)`. Without one they are left out, no
   epoch is assumed (PROJ uses the reference epoch).
@@ -1563,12 +1566,14 @@ proven before the next:
 - [ ] Deprecated CRSs: `Transform` refuses the 525 deprecated EPSG CRSs (151
   geodetic, 362 projected, 12 other) PROJ builds and the old engine accepted,
   since the registry holds no definition for them. Old .prj files carry
-  these.
+  these. Owner decision 2026-11-28: the registry holds them and `Transform`
+  builds them as PROJ does. Track P-deprecated.
 - [ ] Compound and 3D CRSs through `Transform`: tiletopia now refuses
   compound IFC map CRSs such as EPSG:7415 (common in Dutch IFC) and LAS files
   tagged EPSG:4979, which the old engine ran through their horizontal part.
-  cs2cs converts both. Owner decision: `Transform` takes the horizontal
-  component, or callers do.
+  cs2cs converts both. Owner decision 2026-11-28: `Transform` runs full 3D
+  as PROJ does, heights included. Track P-3d starts once P-options lands,
+  since both change `Transform`'s constructor and convert.
 - [ ] 4a. P-measure: proj-agreement covers the full scope: every current
   EPSG CRS of every kind and all 2782 operations, with heights, geocentric
   coordinates and coordinate epochs, so every later wave has a number. Can
@@ -1600,15 +1605,31 @@ proven before the next:
     GeoTIFF geoid and vertical offset grids join the grid store, method
     1149. `projicio-vertical-operations.py`: 6548 of 7284 cases agree, 696
     both refuse, 40 fail in the 4c operations below, which raise.
-- [ ] P-options: port PROJ's default and its two options as above.
-  `convert_allowing_ballpark` goes, then a caller round moves tiletopia and
-  geoplumb back to `convert`, and geodukt, panoptes and viewtopia to PROJ's
-  behaviour.
+- [x] P-options (projicio 3677ebb): `convert` answers as `proj_trans` with
+  no proj.ini, `with_options` takes `CrsToCrsOptions { allow_ballpark,
+  only_best }`, `convert_allowing_ballpark` is gone. `Transform` full scope
+  65.0% to 73.1%. Left: the caller round moves tiletopia and geoplumb back
+  to `convert`, and geodukt, panoptes and viewtopia to PROJ's behaviour.
+- [x] P-epochs (projicio c976ec4): epochs reach the agreement examples and
+  single operations, velocity grid and point motion steps raise naming the
+  grid. Candidate engine full scope 88.2% to 96.0%. The time-specific
+  methods 1065 and 1066 stay refused, PROJ 9.8.1 never runs them.
 - [ ] 4c. Remaining grids: velocity grids (10540, 10541, 10542 on
   ca_nrc_NAD83v70VG.tif), deformation models, NADCON5 3D and the TIN
-  methods (10703, fi_nls_ykj_etrs35fin.json).
+  methods (10703, fi_nls_ykj_etrs35fin.json). Split: P-tin (TIN JSON and
+  NADCON5 3D) runs beside P-epochs, the velocity grid and deformation model
+  methods follow P-epochs, since they need its epoch plumbing.
 - [ ] 4d. Dynamic CRSs: point motion operations, plate motion, time-specific
-  Helmert as PROJ handles it, epochs through every path.
+  Helmert as PROJ handles it, epochs through every path. P-epochs: epochs
+  through selection and execution, the time-dependent and time-specific
+  Helmert methods (873 agreement cases refused with "coordinate epochs are
+  not supported yet" at d4e15f9).
+- [ ] 4e tracks running beside P-epochs and P-tin, all cut from d4e15f9:
+  P-horizontal (128 CRS and 55 operation cases over 1 cm, horizontal,
+  GDA94 and GDA2020 1.81 m, Aratu, Batavia, NAD83 PA11, the other toString
+  rules) and P-vertical-selection (the 9 vertical CRSs refused for want of
+  an area of use, 20 heights and 4 geocentric over 1 cm, the selection
+  branches below that raise, `candidates_equivalent` compared STRICT).
 - [ ] 4e. Every remaining PROJ quirk the full scores show, until both reach
   100%.
   - [x] P-registry-proj (projicio 3a80dc1): every current EPSG geodetic
