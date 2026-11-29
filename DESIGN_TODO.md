@@ -1408,11 +1408,12 @@ time, each track proven before the next.
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
 - [ ] Every remaining difference the full scores show, until both reach 100%.
-  `candidate_operations_batch` fails 10 of 9977 at projicio 95f8080, run on hercules with
-  cs2cs on the default PROJ_DATA and `--proj-data /usr/share/proj`, both with the full grids:
-  S-JTSK to S-JTSK/05 (36 cm), RT90 to ETRS89 (16 cm), six NAD83(CSRS) v2 and v3 to v4
-  heights (5 to 6 cm) and EPSG:4979 to ETRF93 7922 and 7923 (2 cm). `transform_batch` fails 32 more, all grad,
-  Ferro, polar and Krovak CRSs whose own axes and units the batch passes as degrees.
+  `candidate_operations_batch` fails 7 of 9977 at projicio 1997a48, with cs2cs on the
+  default PROJ_DATA and `--proj-data /usr/share/proj`, both with the full grids, the same
+  on hercules and locally: RT90 to ETRS89 (16 cm) and six NAD83(CSRS) v2 and v3 to v4
+  operations (5 to 6 cm), all the replaced-operation rule below. `transform_batch` fails 32
+  more: grad, polar and Krovak CRSs, where the batch passes compare.py's degrees and axis
+  order to `Transform`, which takes the CRS's own units and PROJ's visualization order.
 - [ ] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
   model with a depth target, and vertical steps other than a geoid grid or a unit factor
   of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
@@ -1426,8 +1427,7 @@ time, each track proven before the next.
   because PROJ ranks RT90 to SWEREF99 (1) + SWEREF99 to ETRS89 (1) first. The six
   NAD83(CSRS) v2 and v3 to v4 operation cases (5 to 6 cm) are the same rule: 10708 and
   10712 have no PROJ grid alternative, the replaced velocity grid operations are left, and
-  PROJ ranks the 0 m route through NAD83(CORS96), a no-op, first. Start after
-  the PROJString registry change lands, both change the registry format.
+  PROJ ranks the 0 m route through NAD83(CORS96), a no-op, first.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
 - [ ] Name a horizontal, vertical, horizontal candidate "<vertical> using <horizontal>" when
@@ -1435,24 +1435,17 @@ time, each track proven before the next.
   EPSG:4979 to 9464 lists "WGS 84 to GDA2020 (3) + GDA2020 to AHD height (1) + Inverse of
   GDA94 to GDA2020 (1)" where projinfo lists "GDA2020 to AHD height (1) using GDA94 to
   GDA2020 (1)".
-- [ ] Run the 27 current operations whose method is PROJ:PROJString and the concatenated
-  operations built on them, as PROJ 9.8.1 does. 8 are PROJ-authority (4 S-JTSK to
-  S-JTSK/05 projected pairs, 4 ETRS89 3D to S-JTSK Krovak + Baltic 1957 height, used by
-  PROJ:S_JTSK_GEOG_TO_S_JTSK05_GEOG and PROJ:ETRS89_TO_S_JTSK_E_N), 19 are NKG-authority
-  Nordic intraplate steps (deformation with dt or t_epoch, one xyzgridshift). cs2cs answers
-  EPSG:5241 (36 cm off) with S_JTSK_GEOG_TO_S_JTSK05_GEOG, and EPSG:4979 to ETRF93 7922
-  and 7923 (2 cm off in Norway) through NKG:NO_2020_INTRAPLATE. Owner 2026-11-29: in scope, an exception to the rule that
-  PROJ strings beyond legacy input are out of scope, limited to the pipelines proj.db holds.
-  - Registry format v7 keeps each PROJString operation with its pipeline text, CRSs,
-    accuracy and usages, where gen-epsg-registry leaves them out.
-  - A PROJString transformation is built as PROJ's `PROJBasedOperation` is, with its
-    inverse, name, PROJJSON and WKT as projinfo writes them.
-  - A pipeline reader and executor for the steps these use: axisswap with negative
-    orders, unitconvert, krovak, mod_krovak, generic gridshift on
-    cz_cuzk_table_-y-x_3_v1710.tif, push, pop, set, cart, helmert, vgridshift,
-    deformation, xyzgridshift, with +inv, +omit_fwd and +omit_inv. Any other step raises.
-  - Done when EPSG:5241 and ETRF93 7922 and 7923 match cs2cs and both agreement runs show
-    no new failure.
+- [ ] The NKG operations through NKG CRSs: 3 PROJString operations (NKG_ETRF00_TO_ETRF2000,
+  NKG_ETRF14_TO_ETRF2014, and NKG_ETRF14_ETRF93_2000, the only xyzgridshift), 14 Helmerts
+  and 34 concatenated operations. They need NKG geocentric CRSs and datums in the registry.
+  No agreement case fails on them today.
+- [ ] Candidate search reaches the 4 PROJ:ETRS89_3D_TO_S_JTSK* operations only by
+  identifying their PROJ compound target CRSs, which needs `Crs::identify` for compound
+  CRSs. They load and run by code.
+- [ ] `PROJStringFormatter::toString`'s pair rules between unitconvert, axisswap, cart,
+  helmert, krovak, set, push and pop are not ported in iso19111/proj_pipeline.rs. The
+  inverse text of the 8 PROJ-authority operations matches projinfo, the NKG inverses are
+  unchecked.
 - [ ] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
   search.
 - [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
