@@ -1417,38 +1417,40 @@ time, each track proven before the next.
   NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
-- [~] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
-  model with a depth target, and vertical steps other than a geoid grid or a unit factor
-  of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
-  In flight: agent in .worktrees/projicio-search-rows (branch wt-projicio-search-rows), uncommitted there.
-- [~] Two places in search/vertical.rs build `CandidateOperation::new(forward.clone()).inverse()`
-  and lose the forward operation that `inverted_steps` keeps, as `promoted_to_3d` did.
-  In flight: agent in .worktrees/projicio-search-rows (branch wt-projicio-search-rows), uncommitted there.
+- [ ] `proj_string_step_count` still counts 0 for Vertical Offset using NEU velocity grid
+  (NTv2_Vel) inside a PROJ-based operation, geographic TIN (method 1145), and vertical
+  transformations outside PROJ-based operations (the `ExecutableStep::Vertical` arm of
+  `proj_string_steps`). A projected CRS's unitconvert never cancels, so a non-metre projected
+  CRS next to its own inverse counts too many steps. The geoid model with a depth target
+  branch has no test, as no real operation was found.
+- [ ] `ProjBasedOperation.steps` is built from `candidate.operation.clone()` in
+  search/vertical.rs, which drops each part's `inverted_steps`, and `inverse_step` for a
+  PROJ-based operation inverts each part again from scratch. Not checked whether any output
+  differs.
+- [ ] EPSG:7406 to 5498: projinfo lists the three "+ Ballpark geographic offset from NAD27 to
+  NAD83" candidates before the "ballpark vertical transformation" ones, projicio mixes them.
+  All count 5 steps.
+- [ ] Candidate search goes through NKG:ETRF14 only at an end, as the registry index connects
+  EPSG CRSs. projicio misses 2 candidates for EPSG:7789 to 7922, 2 for 8401 to 7922, 1 for 7789
+  to 7920, and the "(Helmert)" one for 9000 to 4258 and 7789 to 4258. The intermediate search
+  (`findsOpsInRegistryWithIntermediate`, `findOpsInRegistryDirectTo`) takes EPSG codes only,
+  so a PROJ compound end with no direct operation may miss chains too.
+- [ ] A geocentric source lists candidates projinfo does not: EPSG:7789 to 4258 has 9 of the
+  form "Conversion from ITRF2014 to ITRF2014 (geographic) + axis order change + ...", 8 of
+  them already at projicio e7837a2.
+- [ ] `CRS::getResolvedCRS`'s identifier branch and its geographic and projected name branches,
+  and `getExtentPossiblySynthetized` for a compound CRS with no domains.
+- [ ] `identify` on a compound CRS with a bound or engineering component raises "not ported",
+  where PROJ gives no candidates for that component. The projected text-definition search is
+  not ported either.
+- [ ] `PROJStringFormatter::toString` keeps the last noop as it counts steps, so two inverted
+  noops write `+proj=pipeline +step +inv +proj=noop`, where proj_pipeline.rs writes
+  `+proj=noop`.
+- [ ] gen-epsg-registry's `load_usages` skips extents of other authorities, such as the IGNF
+  extents of some PROJ Helmerts, without reporting them. The authority-factory proof's
+  `LEFT_OUT` list names PROJ string operations the registry has held since projicio 1997a48.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
-- [~] Name a horizontal, vertical, horizontal candidate "<vertical> using <horizontal>" when
-  the third step's inverse equals the first, as `createHorizVerticalHorizPROJBased` does.
-  EPSG:4979 to 9464 lists "WGS 84 to GDA2020 (3) + GDA2020 to AHD height (1) + Inverse of
-  GDA94 to GDA2020 (1)" where projinfo lists "GDA2020 to AHD height (1) using GDA94 to
-  GDA2020 (1)".
-  In flight: agent in .worktrees/projicio-search-rows (branch wt-projicio-search-rows), uncommitted there.
-- [~] The NKG operations through NKG CRSs: 3 PROJString operations (NKG_ETRF00_TO_ETRF2000,
-  NKG_ETRF14_TO_ETRF2014, and NKG_ETRF14_ETRF93_2000, the only xyzgridshift), 14 Helmerts
-  and 34 concatenated operations. They need NKG geocentric CRSs and datums in the registry.
-  No agreement case fails on them today.
-  In flight: agent in .worktrees/projicio-nkg-crs (branch wt-projicio-nkg-crs), uncommitted there.
-- [~] Candidate search reaches the 4 PROJ:ETRS89_3D_TO_S_JTSK* operations only by
-  identifying their PROJ compound target CRSs, which needs `Crs::identify` for compound
-  CRSs. They load and run by code.
-  In flight: agent in .worktrees/projicio-identify-compound (branch wt-projicio-identify-compound), uncommitted there.
-- [~] `PROJStringFormatter::toString`'s pair rules between unitconvert, axisswap, cart,
-  helmert, krovak, set, push and pop are not ported in iso19111/proj_pipeline.rs. The
-  inverse text of the 8 PROJ-authority operations matches projinfo, the NKG inverses are
-  unchecked.
-  In flight: agent in .worktrees/projicio-tostring-pairs (branch wt-projicio-tostring-pairs), uncommitted there.
-- [~] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
-  search.
-  In flight: agent in .worktrees/projicio-identify-compound (branch wt-projicio-identify-compound), uncommitted there.
 - [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
   none: one hub equal to the other horizontal CRS, and the interpolation CRS taken from
   the shared hub.
