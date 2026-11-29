@@ -1418,6 +1418,13 @@ time, each track proven before the next.
   of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
 - [ ] Two places in search/vertical.rs build `CandidateOperation::new(forward.clone()).inverse()`
   and lose the forward operation that `inverted_steps` keeps, as `promoted_to_3d` did.
+- [ ] Port `useOnlyReplacedOperations`: search through an intermediate CRS when every
+  direct operation found has "Replaced by" in its remarks. The registry keeps operation
+  remarks (owner 2026-11-29: the text, not a flag), so operation PROJJSON and WKT carry
+  them and the authority-factory proof stops dropping operation remarks. 176 current
+  operations have "Replaced by" remarks. EPSG:1437 RT90 to ETRS89 (1) is 16 cm off
+  because PROJ ranks RT90 to SWEREF99 (1) + SWEREF99 to ETRS89 (1) first. Start after
+  the PROJString registry change lands, both change the registry format.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
 - [ ] Name a horizontal, vertical, horizontal candidate "<vertical> using <horizontal>" when
