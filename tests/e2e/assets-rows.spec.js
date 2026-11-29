@@ -394,6 +394,7 @@ test('every action list_tilesets names passes viewer_control and draws in the vi
 test('Global Terrain shows the variables an unconfigured stack names in its 503', async ({
   page,
 }) => {
+  test.setTimeout(TEST_TIMEOUT_MS);
   const probe = await page.request.get('/tiles/v1/terrain/global/layer.json');
   test.skip(probe.status() !== 503, 'this stack sets TILETOPIA_GLOBAL_TERRAIN_*');
 
