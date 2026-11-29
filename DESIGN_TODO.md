@@ -1417,9 +1417,10 @@ time, each track proven before the next.
   NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
-- [ ] Every remaining difference the full scores show, until both reach 100%. At c2e8149
-  `candidate_operations_batch` fails 27 of 9977: EPSG:9501 and 10660 (85 to 90 m through a
-  second pivot), the GDA2020 AVWS and AHD heights and PHD93 (1.8 m), CH1903 (Bern) (1.1 m),
+- [ ] Every remaining difference the full scores show, until both reach 100%.
+  `candidate_operations_batch` fails 24 of 9977 at projicio a1f38b7, run on hercules with
+  cs2cs on the default PROJ_DATA and `--proj-data /usr/share/proj`, both with the full grids:
+  the GDA2020 AVWS and AHD heights and PHD93 (1.8 m), CH1903 (Bern) (1.1 m),
   the NAD83 to WGS 84 (52) and (55) state planes and five NAD83(HARN) operations (2 to
   48 cm), six NAD83(CSRS) v2 and v3 to v4 heights (5 to 6 cm), RT90 to ETRS89 (16 cm),
   S-JTSK to S-JTSK/05 (36 cm) and ETRF93 (2 cm). `transform_batch` fails 32 more, all grad,
