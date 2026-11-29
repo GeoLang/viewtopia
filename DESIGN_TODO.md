@@ -1418,13 +1418,24 @@ time, each track proven before the next.
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
 - [ ] Every remaining difference the full scores show, until both reach 100%.
-  `candidate_operations_batch` fails 24 of 9977 at projicio a1f38b7, run on hercules with
+  `candidate_operations_batch` fails 20 of 9977 at projicio 26c3186, run on hercules with
   cs2cs on the default PROJ_DATA and `--proj-data /usr/share/proj`, both with the full grids:
-  the GDA2020 AVWS and AHD heights and PHD93 (1.8 m), CH1903 (Bern) (1.1 m),
   the NAD83 to WGS 84 (52) and (55) state planes and five NAD83(HARN) operations (2 to
   48 cm), six NAD83(CSRS) v2 and v3 to v4 heights (5 to 6 cm), RT90 to ETRS89 (16 cm),
   S-JTSK to S-JTSK/05 (36 cm) and ETRF93 (2 cm). `transform_batch` fails 32 more, all grad,
   Ferro, polar and Krovak CRSs whose own axes and units the batch passes as degrees.
+- [ ] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
+  model with a depth target, and vertical steps other than a geoid grid or a unit factor
+  of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
+- [ ] Two places in search/vertical.rs build `CandidateOperation::new(forward.clone()).inverse()`
+  and lose the forward operation that `inverted_steps` keeps, as `promoted_to_3d` did.
+- [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
+  built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
+- [ ] Name a horizontal, vertical, horizontal candidate "<vertical> using <horizontal>" when
+  the third step's inverse equals the first, as `createHorizVerticalHorizPROJBased` does.
+  EPSG:4979 to 9464 lists "WGS 84 to GDA2020 (3) + GDA2020 to AHD height (1) + Inverse of
+  GDA94 to GDA2020 (1)" where projinfo lists "GDA2020 to AHD height (1) using GDA94 to
+  GDA2020 (1)".
 - [ ] The 4 S-JTSK PROJ string operations and the 2 concatenated operations built on them,
   which the registry leaves out.
 - [ ] `Crs::identify` for vertical and compound CRSs, and the projected text-definition
