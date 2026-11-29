@@ -1399,17 +1399,20 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
-- [ ] Decide where projicio and its callers match PROJ and where they diverge for a better
-  answer. Parity is the target for now. Known cases:
+- [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
+  callers match PROJ until then, and new cases go in this list:
   - `convert` answers with the ballpark operation when the grid of a better operation is
     not registered, as `cs2cs` does with no grids installed. The image overlay then places
     a NAD27(76) (EPSG:4608) `.prj` in Ontario with no datum shift and never fetches
-    `/grids/`, since only a raise triggers the fetch. Diverging means fetching the names
+    `/grids/`, since only a raise triggers the fetch. Better: fetch the names
     `missing_grids` lists before converting, as PROJ does with `network=on`, at the cost
-    of `/grids/` requests for every NAD27 `.prj`, or refusing ballpark where a grid
+    of `/grids/` requests for every NAD27 `.prj`, or refuse ballpark where a grid
     operation exists.
-  - EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights, where projicio answers and
-    PROJ 9.8.1 refuses (DESIGN.md §2.10, OSGeo/PROJ#4956).
+  - EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651, 7652, 7832, 7841).
+    PROJ 9.8.1 refuses with "Mismatched units between step 4 and 5", because its
+    geogoffset step runs after the conversion back to degrees. The compound target
+    EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
+    OSGeo/PROJ#4956).
 - [ ] The epoch change between compound CRSs: point motion between epochs and the
   NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
   createOperationsCompoundToGeog.
