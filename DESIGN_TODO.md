@@ -1423,7 +1423,10 @@ time, each track proven before the next.
   remarks (owner 2026-11-29: the text, not a flag), so operation PROJJSON and WKT carry
   them and the authority-factory proof stops dropping operation remarks. 176 current
   operations have "Replaced by" remarks. EPSG:1437 RT90 to ETRS89 (1) is 16 cm off
-  because PROJ ranks RT90 to SWEREF99 (1) + SWEREF99 to ETRS89 (1) first. Start after
+  because PROJ ranks RT90 to SWEREF99 (1) + SWEREF99 to ETRS89 (1) first. The six
+  NAD83(CSRS) v2 and v3 to v4 operation cases (5 to 6 cm) are the same rule: 10708 and
+  10712 have no PROJ grid alternative, the replaced velocity grid operations are left, and
+  PROJ ranks the 0 m route through NAD83(CORS96), a no-op, first. Start after
   the PROJString registry change lands, both change the registry format.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
