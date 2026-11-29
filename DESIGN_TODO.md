@@ -1408,12 +1408,10 @@ time, each track proven before the next.
   createOperationsCompoundToGeog.
 - [ ] `Transform::between_epochs`.
 - [ ] Every remaining difference the full scores show, until both reach 100%.
-  `candidate_operations_batch` fails 7 of 9977 at projicio 1997a48, with cs2cs on the
-  default PROJ_DATA and `--proj-data /usr/share/proj`, both with the full grids, the same
-  on hercules and locally: RT90 to ETRS89 (16 cm) and six NAD83(CSRS) v2 and v3 to v4
-  operations (5 to 6 cm), all the replaced-operation rule below. `transform_batch` fails 32
-  more: grad, polar and Krovak CRSs, where the batch passes compare.py's degrees and axis
-  order to `Transform`, which takes the CRS's own units and PROJ's visualization order.
+  `candidate_operations_batch` and `transform_batch` each fail 7 of 9977 at projicio
+  893d8e9, with cs2cs on the default PROJ_DATA and `--proj-data /usr/share/proj`, both
+  with the full grids: RT90 to ETRS89 (16 cm) and six NAD83(CSRS) v2 and v3 to v4
+  operations (5 to 6 cm), all the replaced-operation rule below.
 - [ ] `proj_string_step_count` still counts 0 for a projected interpolation CRS, a geoid
   model with a depth target, and vertical steps other than a geoid grid or a unit factor
   of 1 (VERTCON, vertical offsets), where PROJ's `FilterResults::sort` counts the pipeline.
