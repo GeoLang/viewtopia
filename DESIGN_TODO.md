@@ -825,6 +825,16 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 - [ ] **jung SLD filters.** SLD import reads no filters, and it matches only
       the literal `<se:Rule` element name.
 
+- [ ] **geoplumb CUDA output copy, waiting on ort.** ort 2.0.0-rc.15 deadlocks
+      when a borrowed device tensor (`TensorRefMut::from_raw`) goes to
+      `IoBinding::bind_input`. The binding clones it through an identity
+      session, whose own `bind_input` takes ort's global `SESSIONS` lock a
+      second time on the same thread. `OnnxModel` on CUDA uses a plain
+      `session.run` instead, with the output in ort's device memory and one
+      device-to-device copy into a cudarc buffer. When an ort release fixes the
+      clone, bind the input and a cudarc output buffer by device pointer and
+      drop the copy. Check ort's issues before filing it.
+
 ## Open decisions that are not bugs
 
 Deliberate scope calls, each a product decision rather than a defect to fix.
