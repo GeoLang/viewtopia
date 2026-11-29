@@ -110,17 +110,10 @@ Code-only work until hercules answers ssh, no builds and no tests before then:
   domain. From reading the config, not tested.
 - [ ] terrano: apply COG masks in `CogReader`, masked files are refused at `open`.
   Honour nonzero tiepoint raster coordinates (I, J).
-- [ ] geoplumb `read_chunk`: uses `pixel_width` for rows and treats overviews as
-  exact ladder multiples, so odd-sized GDAL files may place tiles under one
-  overview pixel off at the far edge, now that terrano selects those overviews.
-  From reading the code, check when geoplumb bumps terrano.
 - [ ] tiletopia Ion zips: a retile reads the absolute input path from the latest
   job, so it fails after the data directory moves. Keys with subdirectories answer
   403 at PUT, several models in one upload are refused where Ion merges them, and
   the 100 to 1 unpack limit refuses mostly-nodata rasters that compress further.
-- [ ] geoplumb `crates/geoplumb/src/elements/stac.rs`: name the asset and href when
-  `CogReader::open` fails in `read_asset` and `open`, through `Error::Source`. Nothing
-  matches on `Error::Terrano` as a pattern.
 - [ ] tiletopia `terrain_bundle.rs` turns a DEM void into elevation 0 with
   `unwrap_or(0.0)`, with no message on the job.
 - [ ] tiletopia CLI `Edge` prints `target/{}/release/tiletopia-cli` with the `{}`
@@ -157,7 +150,6 @@ Code-only work until hercules answers ssh, no builds and no tests before then:
   Dockerfile grok cargo, CloudFront Host.
   `tiletopia-terrain-facades` [terrain-inputs] synthetic relief fallback, UTM export, KML with no Model.
   `tiletopia-export-zip` [archives] `3dtiles_zip` export reads the asset through the archive code.
-  `geoplumb-stac-chunks` [geoplumb main] STAC href in errors, `read_chunk` row size and overviews.
   `collecta-blank-secret` [collecta-auth] and `interiora-blank-secret` [interiora-auth] refuse a
   whitespace-only secret at startup.
   Two read-only facade audits: tiletopia BIM tracks, and the viewer, geolang and third-wave tracks.
@@ -401,8 +393,6 @@ only when a user asks for it. Items already listed above are not repeated.
   Mercator is a series, 0.8 mm off at a UTM zone edge at 60°N.
 - [ ] panoptes: "pure Rust" (ONNX needs a system ONNX Runtime), and a CLI path
   to the ONNX detection engine (the library has it, no command reaches it).
-- [ ] geoplumb: a layer-file `cog` source read over HTTP range requests. It
-  takes a local path, and range reads are library-only.
 - [ ] collecta: glob patterns in the pattern constraint. It takes one leading
   or trailing `*`, otherwise an exact match.
 - [ ] interiora: full multi-floor support, reworded to what the code does.
