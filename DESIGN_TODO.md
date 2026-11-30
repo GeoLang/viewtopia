@@ -1384,7 +1384,8 @@ own worktree. Gates run one at a time on hercules through
        Then the tiletopia migration onto terrano's typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted.
-  In flight: H1 as two agents, geokeys in `.worktrees/projicio-h1-geokeys` and CF `grid_mapping` in `.worktrees/projicio-h1-cf`, uncommitted.
+  CF `grid_mapping` is on projicio master (0fa55ca, proof projicio-cf-grid-mapping).
+  In flight: H1 geokeys in `.worktrees/projicio-h1-geokeys`, uncommitted and untested.
 
 ### projicio as a PROJ replacement
 
@@ -1393,14 +1394,6 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
-- [~] Drop crs-definitions from geoplumb and geodukt, the last two repos that depend on it.
-  geoplumb's GeoPackage export (`elements/gpkg.rs`, the `gpkg_spatial_ref_sys` definition
-  and its EPSG:4326 row) and geodukt's shapefile `.prj` writer (`shapefile_io.rs`) look up
-  WKT1 by EPSG code in crs-definitions 0.5.0, and geoplumb's `tests/vector_files.rs` writes
-  its `.prj` fixtures from it. projicio's `create_coordinate_reference_system` and `to_wkt`
-  replace them, `Wkt1Gdal` for GeoPackage and `Wkt1Esri` for `.prj`, as GDAL writes them.
-  Prove the written files against ogr2ogr output on hercules.
-  In flight: one agent, `.worktrees/geoplumb-crs-definitions` and `.worktrees/geodukt-crs-definitions`, uncommitted.
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
   - `convert` answers with the ballpark operation when the grid of a better operation is
@@ -1421,15 +1414,24 @@ time, each track proven before the next.
     Helmerts (methods 1065 and 1066) and of five Geographic3D to Depth operations
     (EPSG:10154, 10155, 10350, 10466, 10680), and projicio refuses them too. Better: run
     them.
+  - A parsed "Inverse of" Helmert runs forward, because PROJ's `exportToPROJStringGeneric`
+    matches the Helmert by name and ignores the "Inverse of" prefix. `cs2cs` from the bound
+    PROJJSON of EPSG:6989 to EPSG:4326 at 32 35 gives 31.999630698 34.999300502, about
+    155 m from the 32.000369294 35.000699500 that EPSG:6989 itself gives. Better: run it
+    inverted.
 - [~] `identify` on a BoundCRS whose transformation is an INVERSE(EPSG) one, as
   `projinfo --boundcrs-to-wgs84` gives for EPSG:6989, 6990 and 6991 ("Inverse of WGS 84 to
   IG05/12 Intermediate CRS"). projinfo gives 70 and projicio 100, and with every id removed
   projicio raises. PROJ reads it as a plain `Transformation` whose method has no EPSG code,
-  so its PROJ string export throws and `_isEquivalentTo` fails against the registered
-  operation, which is an `InverseTransformation`. projicio's `Transformation::inverse()`
-  gives a plain `Transformation` with INVERSE(EPSG) ids, so the two are the same value.
-  Needs projicio's own inverses kept apart from a parsed one.
-  In flight: design only, an agent writes `/home/aaron/tmp/geolang-fix/scratch/inverse-identify-design.md`, no code.
+  writes its PROJ string as a forward Helmert where the registered operation, an
+  `InverseTransformation`, writes `+inv`, and `_isEquivalentTo` fails because only one side
+  is an inverse. projicio's `Transformation::inverse()` gives a plain `Transformation` with
+  INVERSE(EPSG) ids, so the two are the same value.
+  In flight: design A of `/home/aaron/tmp/geolang-fix/scratch/inverse-identify-design.md`, a
+  flag on `Transformation` for projicio's own inverses, committed in
+  `.worktrees/projicio-inverse-identify`, waiting for the gate. Left after it: a parsed
+  "Inverse of" 15-parameter time-dependent Helmert, or a Helmert whose name has "CF" or "PV"
+  only, still runs inverted, where PROJ's `exportToPROJStringGeneric` runs it forward.
 - [~] The PROJ string writer (`written_step` in proj_string_steps.rs) raises for gridshift,
   vgridshift, projection and affine steps and for the steps the step count keeps as
   `NeverCancelled` (deformation models and other PROJ string operators), where PROJ writes
@@ -1438,9 +1440,6 @@ time, each track proven before the next.
   writes `+b` for an ellipsoid defined by its semi-minor axis (`TODO` in
   `proj_ellipsoid_parameters`).
   In flight: `.worktrees/projicio-string-writer`, uncommitted.
-- [~] `normalized_for_visualization` swaps axes only for a geographic CRS and raises for a
-  projected or compound CRS whose axis order PROJ switches.
-  In flight: `.worktrees/projicio-normalize-visualization`, uncommitted.
 - [ ] Parity is untested for operations whose grid has no proj-data copy, since both sides
   refuse them at every point: 116 in projicio-operations-by-code, 75 in
   projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
