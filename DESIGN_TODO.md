@@ -1413,12 +1413,6 @@ time, each track proven before the next.
     geogoffset step runs after the conversion back to degrees. The compound target
     EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
     OSGeo/PROJ#4956).
-- [~] The epoch change between compound CRSs: point motion between epochs and the
-  NAD83(CSRS)v7 epoch cases of createOperationsCompoundToCompound and
-  createOperationsCompoundToGeog.
-  In flight: agent in .worktrees/projicio-compound-epochs (branch wt-projicio-compound-epochs), uncommitted there.
-- [~] `Transform::between_epochs`.
-  In flight: .worktrees/projicio-transform-epochs (branch wt-projicio-transform-epochs), uncommitted there.
 - [ ] `proj_string_step_count` still counts 0 for Vertical Offset using NEU velocity grid
   (NTv2_Vel) inside a PROJ-based operation, geographic TIN (method 1145), and vertical
   transformations outside PROJ-based operations (the `ExecutableStep::Vertical` arm of
