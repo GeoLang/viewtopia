@@ -1349,14 +1349,18 @@ own worktree. Gates run one at a time on hercules through
     strings match: NAD83, ETRS89 and GDA94 are not WGS 84, and projicio runs
     the real transformations between them. `epsg` is set when the input
     names a code, or when projicio's `identify` gives exactly one EPSG CRS
-    at confidence 100, which labels a codeless CRS on output. `Hash` must
+    at confidence 100, which labels a codeless CRS on output. A shapefile
+    `.prj` takes the only match at 90 or more, as GDAL's `FindBestMatch`
+    does, which geoplumb's shapefile reader does already. `Hash` must
     agree with that equality. `Crs::WGS84` and `WEB_MERCATOR` become
     functions.
   - projicio-core reads and writes PROJJSON and WKT1 GDAL, WKT1 ESRI and
     WKT2 as projinfo does, reads PROJ strings, and gives the EPSG match
-    through `identify`. H1 adds GeoTIFF user-defined geokeys to and from a
-    projicio `Crs`, and CF `grid_mapping` attributes to a `Crs`, both checked
-    against GDAL 3.12 on hercules.
+    through `identify`. H1 added `Crs::from_geokeys` and `Crs::to_geokeys`
+    (proof projicio-geokeys) and `Crs::from_cf_grid_mapping` and
+    `to_cf_grid_mapping` (proof projicio-cf-grid-mapping), both against GDAL
+    3.12.4 on hercules. `to_geokeys` raises where GDAL writes no plain keys,
+    naming the method.
   - terrano reads and writes the GeoKeyDirectory, double and ascii params as
     typed data in `GeoTiffMetadata`, computes `epsg() -> Option<u16>` from the
     keys so the two never disagree, and knows no projections. tiletopia
@@ -1369,7 +1373,8 @@ own worktree. Gates run one at a time on hercules through
     WKT VLR. A compound CRS keeps its horizontal part.
   - `--crs`, `/export?crs=` and layer-file `crs` take any of the four forms.
     Spill files store the definition. GeoTIFF export writes user-defined
-    geokeys and GeoPackage export writes WKT1 GDAL for a CRS with no `epsg`.
+    geokeys and GeoPackage export writes WKT1 GDAL with axes
+    (`to_wkt_with_axes`, as for a coded CRS) for a CRS with no `epsg`.
     A CRS that has no geokey form is refused on GeoTIFF export, naming its
     projection method.
   - Proofs: codeless public files where they exist (Daymet NetCDF lcc, 3DEP
@@ -1377,15 +1382,17 @@ own worktree. Gates run one at a time on hercules through
     (`gdal_translate -a_srs`, ogr2ogr `-t_srs`, Daymet to Zarr by xarray, a
     STAC item over the custom GeoTIFF), each against GDAL 3.12 on hercules.
   - Waves, each gated, proven and pushed before the next:
-    1. H1 projicio geokeys and CF `grid_mapping`.
-    2. H3 geoplumb `Crs` across every element, spill, the three CRS inputs,
+    1. H1 projicio geokeys and CF `grid_mapping`. Done: 0fa55ca and e35dadd.
+    2. First terrano moves from geotiff-reader 743a653 to 34b82a5, the rev
+       projicio pins, since terrano re-exports geotiff-reader's
+       `GeoKeyDirectory` and projicio's `from_geokeys` and `to_geokeys` take
+       34b82a5's, a different type. Then H3 geoplumb `Crs` across every
+       element, spill, the three CRS inputs,
        GeoTIFF, shapefile, GeoPackage and GDAL sources, GeoTIFF and
        GeoPackage export. One agent, the type change cannot land in parts.
        Then the tiletopia migration onto terrano's typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted.
-  H1 is on projicio master: CF `grid_mapping` (0fa55ca, proof projicio-cf-grid-mapping) and
-  geokeys (e35dadd, proof projicio-geokeys).
 
 ### projicio as a PROJ replacement
 
@@ -1452,7 +1459,7 @@ time, each track proven before the next.
   and their parameters are compared as f64 where PROJ compares the printed strings. No
   proj.db candidate has such a pair.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
-  when terrano moves off geotiff-reader 743a653.
+  when terrano moves off geotiff-reader 743a653, the first step of track H wave 2.
 - [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
   pairs and the run). At projicio 2d1a07c, in ns per point against PROJ 9.8.1: Helmert 205
   against 248, NAD27 to NAD83 over CONUS 214 against 215, UTM 18N 131 against 140, ESRI
