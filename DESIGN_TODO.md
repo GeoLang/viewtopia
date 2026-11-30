@@ -1413,47 +1413,25 @@ time, each track proven before the next.
     geogoffset step runs after the conversion back to degrees. The compound target
     EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
     OSGeo/PROJ#4956).
-- [~] `proj_string_step_count` still counts 0 for Vertical Offset using NEU velocity grid
-  (NTv2_Vel) inside a PROJ-based operation, geographic TIN (method 1145), and vertical
-  transformations outside PROJ-based operations (the `ExecutableStep::Vertical` arm of
-  `proj_string_steps`). A projected CRS's unitconvert never cancels, so a non-metre projected
-  CRS next to its own inverse counts too many steps. The geoid model with a depth target
-  branch has no test, as no real operation was found.
-  In flight: .worktrees/projicio-step-counts (branch wt-projicio-step-counts), code-only agent, patch in geolang-fix/patches.
-- [~] `ProjBasedOperation.steps` is built from `candidate.operation.clone()` in
-  search/vertical.rs, which drops each part's `inverted_steps`, and `inverse_step` for a
-  PROJ-based operation inverts each part again from scratch. Not checked whether any output
-  differs.
-  In flight: .worktrees/projicio-step-counts (branch wt-projicio-step-counts), code-only agent, patch in geolang-fix/patches.
-- [~] EPSG:7406 to 5498: projinfo lists the three "+ Ballpark geographic offset from NAD27 to
-  NAD83" candidates before the "ballpark vertical transformation" ones, projicio mixes them.
-  All count 5 steps.
-  In flight: .worktrees/projicio-geocentric-order (branch wt-projicio-geocentric-order), code-only agent, patch in geolang-fix/patches.
-- [~] Candidate search goes through NKG:ETRF14 only at an end, as the registry index connects
-  EPSG CRSs. projicio misses 2 candidates for EPSG:7789 to 7922, 2 for 8401 to 7922, 1 for 7789
-  to 7920, and the "(Helmert)" one for 9000 to 4258 and 7789 to 4258. The intermediate search
-  (`findsOpsInRegistryWithIntermediate`, `findOpsInRegistryDirectTo`) takes EPSG codes only,
-  so a PROJ compound end with no direct operation may miss chains too.
-  In flight: .worktrees/projicio-nkg-intermediate (branch wt-projicio-nkg-intermediate), code-only agent, patch in geolang-fix/patches.
-- [~] A geocentric source lists candidates projinfo does not: EPSG:7789 to 4258 has 9 of the
-  form "Conversion from ITRF2014 to ITRF2014 (geographic) + axis order change + ...", 8 of
-  them already at projicio e7837a2.
-  In flight: .worktrees/projicio-geocentric-order (branch wt-projicio-geocentric-order), code-only agent, patch in geolang-fix/patches.
-- [~] `CRS::getResolvedCRS`'s identifier branch and its geographic and projected name branches,
-  and `getExtentPossiblySynthetized` for a compound CRS with no domains.
-  In flight: .worktrees/projicio-resolved-crs (branch wt-projicio-resolved-crs), code-only agent, patch in geolang-fix/patches.
-- [~] `identify` on a compound CRS with a bound or engineering component raises "not ported",
-  where PROJ gives no candidates for that component. The projected text-definition search is
-  not ported either.
-  In flight: .worktrees/projicio-resolved-crs (branch wt-projicio-resolved-crs), code-only agent, patch in geolang-fix/patches.
-- [~] `PROJStringFormatter::toString` keeps the last noop as it counts steps, so two inverted
-  noops write `+proj=pipeline +step +inv +proj=noop`, where proj_pipeline.rs writes
-  `+proj=noop`.
-  In flight: .worktrees/projicio-step-counts (branch wt-projicio-step-counts), code-only agent, patch in geolang-fix/patches.
-- [~] gen-epsg-registry's `load_usages` skips extents of other authorities, such as the IGNF
-  extents of some PROJ Helmerts, without reporting them. The authority-factory proof's
-  `LEFT_OUT` list names PROJ string operations the registry has held since projicio 1997a48.
-  In flight: .worktrees/projicio-registry-usages (branch wt-projicio-registry-usages), code-only agent, patch in geolang-fix/patches.
+- [ ] The datum pivot (`candidates_for_datum` in `createOperationsWithDatumPivot`) lists
+  candidate CRSs for EPSG datums only, so NKG:ETRF14 to EPSG:4258, 27 candidates in
+  projinfo, is not covered.
+- [ ] `ProjBasedOperation.steps` after inversion names a part that was itself an inverse
+  "Inverse of Inverse of X", where PROJ keeps "X", for example in EPSG:4979 to 4326+5703.
+  No step count, pipeline key, grid name or result differs. Matching PROJ means keeping the
+  forward parts and an inverse flag, as `PROJBasedOperation::inverse` does.
+- [ ] A DERIVED_FROM geoid operation registered with a lon-lat source, such as RGNC15 in
+  EPSG:4979 to 9351, counts 5 steps where PROJ writes 3 with no axisswap. Affine steps never
+  cancel beside their inverse, where PROJ cancels them.
+- [ ] `identify` on a BoundCRS to WGS 84 whose base identifies as a geodetic or projected
+  CRS raises. An OSGB36 COMPD_CS with TOWGS84 gives EPSG:7405 at 25 in projinfo. Needs
+  `normalizeForVisualization`, PROJ string export of operations and operation equivalence.
+- [ ] The lookup by name `buildCRSIds` does inside the search for a CRS without
+  identifiers, such as the base CRS of a projected CRS.
+- [ ] The identify proof covers no engineering CRS or BoundCRS component. Add the 15 EPSG
+  engineering CRSs and `projinfo --boundcrs-to-wgs84 -o PROJJSON` compound CRSs with ids
+  removed. A candidate-operations proof over inputs without ids and over `-o WKT1_GDAL`
+  inputs would cover `getResolvedCRS`.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
 - [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
