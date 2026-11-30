@@ -1344,8 +1344,10 @@ own worktree. Gates run one at a time on hercules through
     `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
     once at input from EPSG, WKT, PROJJSON or a PROJ string. Two CRSs with
     codes are equal only when the codes are equal, two without codes when
-    the definitions are equal, so two spellings of one codeless CRS never
-    add a reproject. Different codes stay different even where their proj4
+    the definitions are equal as text, which `Hash` can agree with. Two
+    spellings of one codeless CRS, a WKT1 `.prj` and STAC PROJJSON, write
+    different PROJJSON names and ids, so they add a reproject, which
+    projicio runs as a no-op transform. Different codes stay different even where their proj4
     strings match: NAD83, ETRS89 and GDA94 are not WGS 84, and projicio runs
     the real transformations between them. `epsg` is set when the input
     names a code, or when projicio's `identify` gives exactly one EPSG CRS
@@ -1386,13 +1388,14 @@ own worktree. Gates run one at a time on hercules through
     2. First terrano moves from geotiff-reader 743a653 to 34b82a5, the rev
        projicio pins, since terrano re-exports geotiff-reader's
        `GeoKeyDirectory` and projicio's `from_geokeys` and `to_geokeys` take
-       34b82a5's, a different type. Then H3 geoplumb `Crs` across every
+       34b82a5's, a different type (terrano c814f8e). Then H3 geoplumb `Crs` across every
        element, spill, the three CRS inputs,
        GeoTIFF, shapefile, GeoPackage and GDAL sources, GeoTIFF and
        GeoPackage export. One agent, the type change cannot land in parts.
        Then the tiletopia migration onto terrano's typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
-    4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted.
+    4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted. panoptes:
+       geoplumb lock bump onto the new `Crs`.
 
 ### projicio as a PROJ replacement
 
@@ -1458,8 +1461,6 @@ time, each track proven before the next.
 - [ ] Affine steps beside their inverse cancel only in the step count. They still both run,
   and their parameters are compared as f64 where PROJ compares the printed strings. No
   proj.db candidate has such a pair.
-- [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
-  when terrano moves off geotiff-reader 743a653, the first step of track H wave 2.
 - [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
   pairs and the run). At projicio 2d1a07c, in ns per point against PROJ 9.8.1: Helmert 205
   against 248, NAD27 to NAD83 over CONUS 214 against 215, UTM 18N 131 against 140, ESRI
