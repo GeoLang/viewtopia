@@ -1468,11 +1468,17 @@ time, each track proven before the next.
   pairs and the run). At projicio 685fed0, in ns per point against PROJ 9.8.1: Helmert 198
   against 245, NAD27 to NAD83 over CONUS 253 against 213, UTM 18N 130 against 140, ESRI
   WKT 149 against 152. A repeat `Transform::new` takes 250 to 280 µs against PROJ's 9 to
-  11 ms, except UTM 18N, where PROJ takes 102 µs. Left: the grid pair gap, which is one
-  block cache lock and Arc clone per point and the nested `Vec` lookup per node, the UTM
-  18N build, an allocation profiler (dhat or heaptrack), and the wasm build in the
-  browser's performance panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on
+  11 ms, except UTM 18N, where PROJ takes 102 µs. Left: the wasm build in the browser's
+  performance panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on
   hercules, `perf record -g` fails.
+  - [ ] P-grid-cache: the grid pair spends one `Mutex<VecDeque>` lock and one `Arc` clone
+    per point in `GeoTiffFile::cached_block`. Each `GeoTiffRaster` gets one `OnceLock` per
+    block, decoded on first use and kept for the life of the grid with no size limit (owner
+    approved), and `BlockReader` borrows the block.
+  - [ ] P-arc-crs: about 40% of the UTM 18N build is `malloc`, `free` and `memmove`, from
+    deep clones of `Crs` held as `Box<Crs>` in operations (24 fields in `iso19111`, about
+    55 clone sites in `operation_factory`). Operations hold `Arc<Crs>` as PROJ holds
+    `CRSNNPtr`. Done when the repeat build of every bench pair drops and the gate passes.
 - [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
   fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
