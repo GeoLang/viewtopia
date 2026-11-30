@@ -1338,8 +1338,8 @@ own worktree. Gates run one at a time on hercules through
 `gdal-gaps/hercules-gate.sh`, then the proof, then fast-forward and push.
 
 - [~] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
-  end. terrano reads and writes typed geokeys (H2, terrano f3d2d05). Next is
-  H1 in projicio, then H3. tiletopia-geokeys patch waits for H3. Settled:
+  end. terrano reads and writes typed geokeys (H2, terrano f3d2d05), and H1 is
+  done. Next is H3. tiletopia-geokeys patch waits for H3. Settled:
   - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
     `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
     once at input from EPSG, WKT, PROJJSON or a PROJ string. Two CRSs with
@@ -1384,8 +1384,8 @@ own worktree. Gates run one at a time on hercules through
        Then the tiletopia migration onto terrano's typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted.
-  CF `grid_mapping` is on projicio master (0fa55ca, proof projicio-cf-grid-mapping).
-  In flight: H1 geokeys in `.worktrees/projicio-h1-geokeys`, uncommitted and untested.
+  H1 is on projicio master: CF `grid_mapping` (0fa55ca, proof projicio-cf-grid-mapping) and
+  geokeys (e35dadd, proof projicio-geokeys).
 
 ### projicio as a PROJ replacement
 
