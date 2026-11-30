@@ -1413,38 +1413,47 @@ time, each track proven before the next.
     geogoffset step runs after the conversion back to degrees. The compound target
     EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
     OSGeo/PROJ#4956).
-- [ ] `proj_string_step_count` still counts 0 for Vertical Offset using NEU velocity grid
+- [~] `proj_string_step_count` still counts 0 for Vertical Offset using NEU velocity grid
   (NTv2_Vel) inside a PROJ-based operation, geographic TIN (method 1145), and vertical
   transformations outside PROJ-based operations (the `ExecutableStep::Vertical` arm of
   `proj_string_steps`). A projected CRS's unitconvert never cancels, so a non-metre projected
   CRS next to its own inverse counts too many steps. The geoid model with a depth target
   branch has no test, as no real operation was found.
-- [ ] `ProjBasedOperation.steps` is built from `candidate.operation.clone()` in
+  In flight: .worktrees/projicio-step-counts (branch wt-projicio-step-counts), code-only agent, patch in geolang-fix/patches.
+- [~] `ProjBasedOperation.steps` is built from `candidate.operation.clone()` in
   search/vertical.rs, which drops each part's `inverted_steps`, and `inverse_step` for a
   PROJ-based operation inverts each part again from scratch. Not checked whether any output
   differs.
-- [ ] EPSG:7406 to 5498: projinfo lists the three "+ Ballpark geographic offset from NAD27 to
+  In flight: .worktrees/projicio-step-counts (branch wt-projicio-step-counts), code-only agent, patch in geolang-fix/patches.
+- [~] EPSG:7406 to 5498: projinfo lists the three "+ Ballpark geographic offset from NAD27 to
   NAD83" candidates before the "ballpark vertical transformation" ones, projicio mixes them.
   All count 5 steps.
-- [ ] Candidate search goes through NKG:ETRF14 only at an end, as the registry index connects
+  In flight: .worktrees/projicio-geocentric-order (branch wt-projicio-geocentric-order), code-only agent, patch in geolang-fix/patches.
+- [~] Candidate search goes through NKG:ETRF14 only at an end, as the registry index connects
   EPSG CRSs. projicio misses 2 candidates for EPSG:7789 to 7922, 2 for 8401 to 7922, 1 for 7789
   to 7920, and the "(Helmert)" one for 9000 to 4258 and 7789 to 4258. The intermediate search
   (`findsOpsInRegistryWithIntermediate`, `findOpsInRegistryDirectTo`) takes EPSG codes only,
   so a PROJ compound end with no direct operation may miss chains too.
-- [ ] A geocentric source lists candidates projinfo does not: EPSG:7789 to 4258 has 9 of the
+  In flight: .worktrees/projicio-nkg-intermediate (branch wt-projicio-nkg-intermediate), code-only agent, patch in geolang-fix/patches.
+- [~] A geocentric source lists candidates projinfo does not: EPSG:7789 to 4258 has 9 of the
   form "Conversion from ITRF2014 to ITRF2014 (geographic) + axis order change + ...", 8 of
   them already at projicio e7837a2.
-- [ ] `CRS::getResolvedCRS`'s identifier branch and its geographic and projected name branches,
+  In flight: .worktrees/projicio-geocentric-order (branch wt-projicio-geocentric-order), code-only agent, patch in geolang-fix/patches.
+- [~] `CRS::getResolvedCRS`'s identifier branch and its geographic and projected name branches,
   and `getExtentPossiblySynthetized` for a compound CRS with no domains.
-- [ ] `identify` on a compound CRS with a bound or engineering component raises "not ported",
+  In flight: .worktrees/projicio-resolved-crs (branch wt-projicio-resolved-crs), code-only agent, patch in geolang-fix/patches.
+- [~] `identify` on a compound CRS with a bound or engineering component raises "not ported",
   where PROJ gives no candidates for that component. The projected text-definition search is
   not ported either.
-- [ ] `PROJStringFormatter::toString` keeps the last noop as it counts steps, so two inverted
+  In flight: .worktrees/projicio-resolved-crs (branch wt-projicio-resolved-crs), code-only agent, patch in geolang-fix/patches.
+- [~] `PROJStringFormatter::toString` keeps the last noop as it counts steps, so two inverted
   noops write `+proj=pipeline +step +inv +proj=noop`, where proj_pipeline.rs writes
   `+proj=noop`.
-- [ ] gen-epsg-registry's `load_usages` skips extents of other authorities, such as the IGNF
+  In flight: .worktrees/projicio-step-counts (branch wt-projicio-step-counts), code-only agent, patch in geolang-fix/patches.
+- [~] gen-epsg-registry's `load_usages` skips extents of other authorities, such as the IGNF
   extents of some PROJ Helmerts, without reporting them. The authority-factory proof's
   `LEFT_OUT` list names PROJ string operations the registry has held since projicio 1997a48.
+  In flight: .worktrees/projicio-registry-usages (branch wt-projicio-registry-usages), code-only agent, patch in geolang-fix/patches.
 - [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
 - [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
