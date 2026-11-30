@@ -1419,27 +1419,9 @@ time, each track proven before the next.
     PROJJSON of EPSG:6989 to EPSG:4326 at 32 35 gives 31.999630698 34.999300502, about
     155 m from the 32.000369294 35.000699500 that EPSG:6989 itself gives. Better: run it
     inverted.
-- [~] `identify` on a BoundCRS whose transformation is an INVERSE(EPSG) one, as
-  `projinfo --boundcrs-to-wgs84` gives for EPSG:6989, 6990 and 6991 ("Inverse of WGS 84 to
-  IG05/12 Intermediate CRS"). projinfo gives 70 and projicio 100, and with every id removed
-  projicio raises. PROJ reads it as a plain `Transformation` whose method has no EPSG code,
-  writes its PROJ string as a forward Helmert where the registered operation, an
-  `InverseTransformation`, writes `+inv`, and `_isEquivalentTo` fails because only one side
-  is an inverse. projicio's `Transformation::inverse()` gives a plain `Transformation` with
-  INVERSE(EPSG) ids, so the two are the same value.
-  In flight: design A of `/home/aaron/tmp/geolang-fix/scratch/inverse-identify-design.md`, a
-  flag on `Transformation` for projicio's own inverses, committed in
-  `.worktrees/projicio-inverse-identify`, waiting for the gate. Left after it: a parsed
-  "Inverse of" 15-parameter time-dependent Helmert, or a Helmert whose name has "CF" or "PV"
-  only, still runs inverted, where PROJ's `exportToPROJStringGeneric` runs it forward.
-- [~] The PROJ string writer (`written_step` in proj_string_steps.rs) raises for gridshift,
-  vgridshift, projection and affine steps and for the steps the step count keeps as
-  `NeverCancelled` (deformation models and other PROJ string operators), where PROJ writes
-  them. `identify` hits it on a candidate operation: deprecated EPSG:8449 bound to WGS 84
-  with every id removed raises, where projinfo gives 70, 25 and 25. The writer also never
-  writes `+b` for an ellipsoid defined by its semi-minor axis (`TODO` in
-  `proj_ellipsoid_parameters`).
-  In flight: `.worktrees/projicio-string-writer`, uncommitted.
+- [ ] A parsed "Inverse of" 15-parameter time-dependent Helmert, or a Helmert whose name has
+  "CF" or "PV" only, still runs inverted, where PROJ's `exportToPROJStringGeneric` runs it
+  forward.
 - [ ] Parity is untested for operations whose grid has no proj-data copy, since both sides
   refuse them at every point: 116 in projicio-operations-by-code, 75 in
   projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
