@@ -1338,8 +1338,9 @@ own worktree. Gates run one at a time on hercules through
 `gdal-gaps/hercules-gate.sh`, then the proof, then fast-forward and push.
 
 - [~] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
-  end. terrano reads and writes typed geokeys (H2, terrano f3d2d05), and H1 is
-  done. Next is H3. tiletopia-geokeys patch waits for H3. Settled:
+  end. terrano reads and writes typed geokeys (H2, terrano f3d2d05), and H1 and
+  H3 are done. Next are the custom-crs.sh gaps below, then the tiletopia
+  migration (tiletopia-geokeys patch). Settled:
   - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
     `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
     once at input from EPSG, WKT, PROJJSON or a PROJ string. Two CRSs with
@@ -1349,9 +1350,8 @@ own worktree. Gates run one at a time on hercules through
     different PROJJSON names and ids, so they add a reproject, which
     projicio runs as a no-op transform. Different codes stay different even where their proj4
     strings match: NAD83, ETRS89 and GDA94 are not WGS 84, and projicio runs
-    the real transformations between them. `epsg` is set when the input
-    names a code, or when projicio's `identify` gives exactly one EPSG CRS
-    at confidence 100, which labels a codeless CRS on output. A shapefile
+    the real transformations between them. `epsg` is set only when the input
+    names a code, as GDAL does. A shapefile
     `.prj` takes the only match at 90 or more, as GDAL's `FindBestMatch`
     does, which geoplumb's shapefile reader does already. `Hash` must
     agree with that equality. `Crs::WGS84` and `WEB_MERCATOR` become
@@ -1392,10 +1392,32 @@ own worktree. Gates run one at a time on hercules through
        element, spill, the three CRS inputs,
        GeoTIFF, shapefile, GeoPackage and GDAL sources, GeoTIFF and
        GeoPackage export. One agent, the type change cannot land in parts.
-       Then the tiletopia migration onto terrano's typed geokeys.
+       Done: geoplumb 93a6c94, on projicio c9965bb, which runs a codeless
+       conversion's method by name and its inverse as PROJ does (proof
+       projicio-stripped-ids). Then the tiletopia migration onto terrano's
+       typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted. panoptes:
        geoplumb lock bump onto the new `Crs`.
+  - Left from custom-crs.sh on 93a6c94, each a gated commit before the
+    tiletopia migration:
+    - GeoPackage export of a codeless CRS runs GDAL's `AutoIdentifyEPSG`, as
+      the GPKG driver does: the GEOGCS authority from `GetEPSGGeogCS` (proj.db
+      name, WGS and NAD names, datum 6xxx to 4xxx, first axis north only), and
+      the EPSG row for UTM on WGS 84, NAD27, NAD83, WGS 72 and polar
+      stereographic 3995 and 3031. Port in projicio with a proof against osr.
+      lv95 fails without it, missing `AUTHORITY["EPSG","4150"]`.
+    - Raster writes differ from `gdalwarp -r bilinear -et 0` by up to 10 m,
+      about 5% of pixels within 1 cm, for lcc, lv95 and utm_ftus alike, and
+      master gives the same for EPSG:2056. Cause not found yet.
+    - Reproject's source window follows GDAL's `ComputeSourceWindow`: 21
+      samples per edge, a 23x23 grid when any fails, the envelope of the
+      points that transform, raise when fewer than 5 do. `Transform::plan`
+      returns `Result`. `local_scale` raises. A `spread` that cannot project
+      dirties everything below the reproject.
+    - A `cog` or `gdal` pull far coarser than the coarsest overview reads that
+      overview and resamples it, as gdalwarp does, where it now raises
+      `SourceSamplingTooLarge`.
 
 ### projicio as a PROJ replacement
 
