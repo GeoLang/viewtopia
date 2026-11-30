@@ -1413,11 +1413,34 @@ time, each track proven before the next.
     geogoffset step runs after the conversion back to degrees. The compound target
     EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
     OSGeo/PROJ#4956).
-- [~] `identify` on a BoundCRS to WGS 84 whose base identifies as a geodetic or projected
-  CRS raises. An OSGB36 COMPD_CS with TOWGS84 gives EPSG:7405 at 25 in projinfo. Needs
-  `normalizeForVisualization`, PROJ string export of operations and operation equivalence.
-  In flight: .worktrees/projicio-bound-identify (branch wt-projicio-bound-identify, on the
-  tree of 725b42f), code-only agent, patch geolang-fix/patches/projicio-bound-identify.patch.
+  - Run by code, EPSG:9499 ETRS89 to GHA height (2) fails in `cs2cs` with the same
+    "Mismatched units between step 4 and 5", and projicio refuses it too. Better: answer.
+  - PROJ 9.8.1 raises "Unimplemented" writing the PROJ string of the time-specific
+    Helmerts (methods 1065 and 1066) and of five Geographic3D to Depth operations
+    (EPSG:10154, 10155, 10350, 10466, 10680), and projicio refuses them too. Better: run
+    them.
+- [ ] `identify` on a BoundCRS whose transformation is an INVERSE(EPSG) one, as
+  `projinfo --boundcrs-to-wgs84` gives for EPSG:6989, 6990 and 6991 ("Inverse of WGS 84 to
+  IG05/12 Intermediate CRS"). projinfo gives 70 and projicio 100, and with every id removed
+  projicio raises. PROJ reads it as a plain `Transformation` whose method has no EPSG code,
+  so its PROJ string export throws and `_isEquivalentTo` fails against the registered
+  operation, which is an `InverseTransformation`. projicio's `Transformation::inverse()`
+  gives a plain `Transformation` with INVERSE(EPSG) ids, so the two are the same value.
+  Needs projicio's own inverses kept apart from a parsed one.
+- [ ] The PROJ string writer (`written_step` in proj_string_steps.rs) raises for gridshift,
+  vgridshift, projection and affine steps and for the steps the step count keeps as
+  `NeverCancelled` (deformation models and other PROJ string operators), where PROJ writes
+  them. `identify` hits it on a candidate operation: deprecated EPSG:8449 bound to WGS 84
+  with every id removed raises, where projinfo gives 70, 25 and 25. The writer also never
+  writes `+b` for an ellipsoid defined by its semi-minor axis (`TODO` in
+  `proj_ellipsoid_parameters`).
+- [ ] `normalized_for_visualization` swaps axes only for a geographic CRS and raises for a
+  projected or compound CRS whose axis order PROJ switches.
+- [ ] Parity is untested for operations whose grid has no proj-data copy, since both sides
+  refuse them at every point: 116 in projicio-operations-by-code, 75 in
+  projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
+  velocity operations on `NAD83v80VG.gvb`). projicio-grid-operations also refuses
+  EPSG:7000, whose proj-data grid is not installed where the proof runs.
 - [ ] The duplicate-removal key (`proj_based_step_keys` and `single_operation_key`) still
   differs from PROJ's exported PROJ string in three places: end heights in merged unchanged
   runs, a factor-1 Change of Vertical Unit, and VERTCON-type vgridshift keyed by method. No
