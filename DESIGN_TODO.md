@@ -1432,15 +1432,19 @@ time, each track proven before the next.
   engineering CRSs and `projinfo --boundcrs-to-wgs84 -o PROJJSON` compound CRSs with ids
   removed. A candidate-operations proof over inputs without ids and over `-o WKT1_GDAL`
   inputs would cover `getResolvedCRS`.
-- [ ] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
+- [~] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
   built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
-- [ ] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
+  In flight: .worktrees/projicio-chain-accuracy (branch wt-projicio-chain-accuracy), code-only agent, patch in geolang-fix/patches.
+- [~] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
   none: one hub equal to the other horizontal CRS, and the interpolation CRS taken from
   the shared hub.
-- [ ] Run the gie 3D cases, which the runner skips.
-- [ ] projicio's GeoTIFF grid reader calls `GeoTiffDirectories::open`, which fails the
+  In flight: .worktrees/projicio-bound-compound-tests (branch wt-projicio-bound-compound-tests), code-only agent, patch in geolang-fix/patches.
+- [~] Run the gie 3D cases, which the runner skips.
+  In flight: .worktrees/projicio-gie-3d (branch wt-projicio-gie-3d), code-only agent, patch in geolang-fix/patches.
+- [~] projicio's GeoTIFF grid reader calls `GeoTiffDirectories::open`, which fails the
   whole file on one IFD it refuses. Use `open_before_refusal` (geotiff-reader 34b82a5),
   as PROJ keeps the grids before the refusal.
+  In flight: .worktrees/projicio-geotiff-refusal (branch wt-projicio-geotiff-refusal), code-only agent, patch in geolang-fix/patches.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
 - [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
