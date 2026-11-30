@@ -1338,30 +1338,25 @@ own worktree. Gates run one at a time on hercules through
 `gdal-gaps/hercules-gate.sh`, then the proof, then fast-forward and push.
 
 - [ ] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
-  end. Paused after H2 (terrano f3d2d05) until "projicio as a PROJ
-  replacement" reaches wave 5, which replaces the PROJ-string `definition`
-  below with canonical PROJJSON and the projicio conversions with the ISO
-  19111 model. tiletopia-geokeys patch waits there. Settled:
+  end. terrano reads and writes typed geokeys (H2, terrano f3d2d05). Next is
+  H1 in projicio, then H3. tiletopia-geokeys patch waits for H3. Settled:
   - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
-    `definition` is a normalized PROJ string built once at input from EPSG,
-    WKT, PROJJSON or a PROJ string. Normalization changes spelling only
-    (no-op flags, number format, parameter order) and keeps `+datum=` as
-    written. Two CRSs with codes are equal only when the codes are equal,
-    two without codes when the definitions are equal, so two spellings of
-    one codeless CRS never add a reproject. Different codes with one proj4
-    string stay different: crs-definitions 0.5.0 has 2110 of 6186 codes
-    sharing a definition, and the ETRS89 group of 157 is the datums the
-    proj4 model treats as WGS84 (NAD83, ETRS89, GDA94), while PROJ has real
-    transformations between them (53 candidates for 4269 to 4326). `epsg` is
-    set when the input names a code, or when the definition equals exactly
-    one table entry, which labels a codeless CRS on output. `Hash` must
+    `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
+    once at input from EPSG, WKT, PROJJSON or a PROJ string. Two CRSs with
+    codes are equal only when the codes are equal, two without codes when
+    the definitions are equal, so two spellings of one codeless CRS never
+    add a reproject. Different codes stay different even where their proj4
+    strings match: NAD83, ETRS89 and GDA94 are not WGS 84, and projicio runs
+    the real transformations between them. `epsg` is set when the input
+    names a code, or when projicio's `identify` gives exactly one EPSG CRS
+    at confidence 100, which labels a codeless CRS on output. `Hash` must
     agree with that equality. `Crs::WGS84` and `WEB_MERCATOR` become
     functions.
-  - projicio-core gains PROJ normalization and one projection table keyed by
-    PROJ name, with the GeoTIFF coordinate transformation code, WKT1 name, CF
-    `grid_mapping_name` and parameter names. From it: PROJJSON to PROJ,
-    GeoTIFF user-defined geokeys to and from PROJ, PROJ to WKT1, CF
-    grid_mapping attributes to PROJ, and the unique EPSG match.
+  - projicio-core reads and writes PROJJSON and WKT1 GDAL, WKT1 ESRI and
+    WKT2 as projinfo does, reads PROJ strings, and gives the EPSG match
+    through `identify`. H1 adds GeoTIFF user-defined geokeys to and from a
+    projicio `Crs`, and CF `grid_mapping` attributes to a `Crs`, both checked
+    against GDAL 3.12 on hercules.
   - terrano reads and writes the GeoKeyDirectory, double and ascii params as
     typed data in `GeoTiffMetadata`, computes `epsg() -> Option<u16>` from the
     keys so the two never disagree, and knows no projections. tiletopia
@@ -1374,18 +1369,19 @@ own worktree. Gates run one at a time on hercules through
     WKT VLR. A compound CRS keeps its horizontal part.
   - `--crs`, `/export?crs=` and layer-file `crs` take any of the four forms.
     Spill files store the definition. GeoTIFF export writes user-defined
-    geokeys and GeoPackage export writes WKT1 for a CRS with no `epsg`. A
-    projection missing from the table is refused on export naming it.
+    geokeys and GeoPackage export writes WKT1 GDAL for a CRS with no `epsg`.
+    A CRS that has no geokey form is refused on GeoTIFF export, naming its
+    projection method.
   - Proofs: codeless public files where they exist (Daymet NetCDF lcc, 3DEP
     COPC, ogr2ogr ESRI `.prj`), else real data with a CRS assigned by GDAL
     (`gdal_translate -a_srs`, ogr2ogr `-t_srs`, Daymet to Zarr by xarray, a
     STAC item over the custom GeoTIFF), each against GDAL 3.12 on hercules.
   - Waves, each gated, proven and pushed before the next:
-    1. H1 projicio-core table and conversions, H2 terrano geokeys plus the
-       tiletopia migration, in parallel.
+    1. H1 projicio geokeys and CF `grid_mapping`.
     2. H3 geoplumb `Crs` across every element, spill, the three CRS inputs,
        GeoTIFF, shapefile, GeoPackage and GDAL sources, GeoTIFF and
        GeoPackage export. One agent, the type change cannot land in parts.
+       Then the tiletopia migration onto terrano's typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted.
 
@@ -1396,6 +1392,13 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
+- [ ] Drop crs-definitions from geoplumb and geodukt, the last two repos that depend on it.
+  geoplumb's GeoPackage export (`elements/gpkg.rs`, the `gpkg_spatial_ref_sys` definition
+  and its EPSG:4326 row) and geodukt's shapefile `.prj` writer (`shapefile_io.rs`) look up
+  WKT1 by EPSG code in crs-definitions 0.5.0, and geoplumb's `tests/vector_files.rs` writes
+  its `.prj` fixtures from it. projicio's `create_coordinate_reference_system` and `to_wkt`
+  replace them, `Wkt1Gdal` for GeoPackage and `Wkt1Esri` for `.prj`, as GDAL writes them.
+  Prove the written files against ogr2ogr output on hercules.
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
   - `convert` answers with the ballpark operation when the grid of a better operation is
@@ -1465,20 +1468,22 @@ time, each track proven before the next.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
 - [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
-  pairs and the run). At projicio 685fed0, in ns per point against PROJ 9.8.1: Helmert 198
-  against 245, NAD27 to NAD83 over CONUS 253 against 213, UTM 18N 130 against 140, ESRI
-  WKT 149 against 152. A repeat `Transform::new` takes 250 to 280 µs against PROJ's 9 to
-  11 ms, except UTM 18N, where PROJ takes 102 µs. Left: the wasm build in the browser's
-  performance panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on
-  hercules, `perf record -g` fails.
-  - [ ] P-grid-cache: the grid pair spends one `Mutex<VecDeque>` lock and one `Arc` clone
-    per point in `GeoTiffFile::cached_block`. Each `GeoTiffRaster` gets one `OnceLock` per
-    block, decoded on first use and kept for the life of the grid with no size limit (owner
-    approved), and `BlockReader` borrows the block.
-  - [ ] P-arc-crs: about 40% of the UTM 18N build is `malloc`, `free` and `memmove`, from
-    deep clones of `Crs` held as `Box<Crs>` in operations (24 fields in `iso19111`, about
-    55 clone sites in `operation_factory`). Operations hold `Arc<Crs>` as PROJ holds
-    `CRSNNPtr`. Done when the repeat build of every bench pair drops and the gate passes.
+  pairs and the run). At projicio 2d1a07c, in ns per point against PROJ 9.8.1: Helmert 205
+  against 248, NAD27 to NAD83 over CONUS 214 against 215, UTM 18N 131 against 140, ESRI
+  WKT 145 against 152. A repeat `Transform::new` takes 140, 181, 76 and 223 µs, against
+  PROJ's 9.3, 10.1, 0.1 and 11.2 ms. Left: the wasm build in the browser's performance
+  panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on hercules,
+  `perf record -g` fails.
+  - [ ] Build cost left after `Arc<Crs>`, from a counting-allocator profiler at
+    `/home/aaron/tmp/projicio-arc-crs-profile` (`<from> <to> <builds> <sample-every>
+    <depth> [grid files]`, built through `hercules-cargo.sh`, which puts it beside the
+    projicio copy its path dependency names): every registry operation builds its source and target CRS
+    fresh in `operation_common`, 40 to 70% of what is left, where PROJ caches CRSs,
+    datums, ellipsoids, prime meridians and coordinate systems by code (factory.cpp
+    `getCRSFromCache` and the other `get*FromCache`). `filter_results` and
+    `filter_and_sort` copy every kept `CandidateOperation`, `filter_and_sort` twice.
+    `DatumEnsemble::as_datum` builds a reference frame inside every
+    `GeodeticDatum::is_equivalent_to`, about 10% of the UTM 18N build.
 - [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
   fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
