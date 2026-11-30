@@ -1413,51 +1413,35 @@ time, each track proven before the next.
     geogoffset step runs after the conversion back to degrees. The compound target
     EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
     OSGeo/PROJ#4956).
-- [~] The datum pivot (`candidates_for_datum` in `createOperationsWithDatumPivot`) lists
-  candidate CRSs for EPSG datums only, so NKG:ETRF14 to EPSG:4258, 27 candidates in
-  projinfo, is not covered.
-  In flight: .worktrees/projicio-nkg-datum-pivot (branch wt-projicio-nkg-datum-pivot), code-only agent, patch in geolang-fix/patches.
-- [~] `ProjBasedOperation.steps` after inversion names a part that was itself an inverse
-  "Inverse of Inverse of X", where PROJ keeps "X", for example in EPSG:4979 to 4326+5703.
-  No step count, pipeline key, grid name or result differs. Matching PROJ means keeping the
-  forward parts and an inverse flag, as `PROJBasedOperation::inverse` does.
-  In flight: .worktrees/projicio-step-leftovers (branch wt-projicio-step-leftovers), code-only agent, patch in geolang-fix/patches.
-- [~] A DERIVED_FROM geoid operation registered with a lon-lat source, such as RGNC15 in
-  EPSG:4979 to 9351, counts 5 steps where PROJ writes 3 with no axisswap. Affine steps never
-  cancel beside their inverse, where PROJ cancels them.
-  In flight: .worktrees/projicio-step-leftovers (branch wt-projicio-step-leftovers), code-only agent, patch in geolang-fix/patches.
-- [ ] `identify` on a BoundCRS to WGS 84 whose base identifies as a geodetic or projected
+- [~] `identify` on a BoundCRS to WGS 84 whose base identifies as a geodetic or projected
   CRS raises. An OSGB36 COMPD_CS with TOWGS84 gives EPSG:7405 at 25 in projinfo. Needs
   `normalizeForVisualization`, PROJ string export of operations and operation equivalence.
-- [~] The lookup by name `buildCRSIds` does inside the search for a CRS without
-  identifiers, such as the base CRS of a projected CRS.
-  In flight: .worktrees/projicio-search-leftovers (branch wt-projicio-search-leftovers), code-only agent, patch in geolang-fix/patches.
-- [~] The identify proof covers no engineering CRS or BoundCRS component. Add the 15 EPSG
-  engineering CRSs and `projinfo --boundcrs-to-wgs84 -o PROJJSON` compound CRSs with ids
-  removed. A candidate-operations proof over inputs without ids and over `-o WKT1_GDAL`
-  inputs would cover `getResolvedCRS`.
-  In flight: .worktrees/projicio-small-cleanups (branch wt-projicio-small-cleanups), code-only agent, patch in geolang-fix/patches.
-- [~] `pipeline_key` keys a PROJ-based operation (interpolation CRS text around its steps)
-  and a plain transformation differently even when PROJ writes one PROJ string for both, so
-  EPSG:4979 to 9707 lists EPSG:9708 beside 10084, where projinfo drops 9708 (`projinfo -o
-  PROJ` of both is the same vgridshift pipeline). The BoundCRS test for the hub equal to the
-  other horizontal CRS waits on this, in geolang-fix/patches/projicio-bound-compound-branch1-held.patch.
-  In flight: .worktrees/projicio-dedupe-key (branch wt-projicio-dedupe-key), code-only agent, patch in geolang-fix/patches.
-- [~] Two-step chains through an intermediate CRS (`operations_through_crs` and the general
-  intermediate path) run both halves at the context's source and target epochs, where PROJ
-  runs the first half at the source epoch and the second at the target epoch. No input was
-  found where results differ.
-  In flight: .worktrees/projicio-search-leftovers (branch wt-projicio-search-leftovers), code-only agent, patch in geolang-fix/patches.
-- [~] No test for PROJ's other interpolation sub-case of createOperationsCompoundToCompound: a
-  BoundCRS source whose hub equals the target's geographic CRS, with a target that is not a
-  BoundCRS.
-  In flight: .worktrees/projicio-search-leftovers (branch wt-projicio-search-leftovers), code-only agent, patch in geolang-fix/patches.
-- [~] `candidate::accuracy_text` and `authority_factory::proj_to_string` both port PROJ's
-  `toString(double)`, and only the second falls back to 14 digits on ten nines. Merge them.
-  In flight: .worktrees/projicio-small-cleanups (branch wt-projicio-small-cleanups), code-only agent, patch in geolang-fix/patches.
-- [~] gie: the 4 height cases of `epsg_grid.gie` (lines 18, 50, 59, 84) skip as their grids
-  are not registered, and cases under a PROJ string `operation` do not run at all.
-  In flight: .worktrees/projicio-small-cleanups (branch wt-projicio-small-cleanups), code-only agent, patch in geolang-fix/patches.
+  In flight: .worktrees/projicio-bound-identify (branch wt-projicio-bound-identify, on the
+  tree of 725b42f), code-only agent, patch geolang-fix/patches/projicio-bound-identify.patch.
+- [ ] The duplicate-removal key (`proj_based_step_keys` and `single_operation_key`) still
+  differs from PROJ's exported PROJ string in three places: end heights in merged unchanged
+  runs, a factor-1 Change of Vertical Unit, and VERTCON-type vgridshift keyed by method. No
+  agreement input shows it.
+- [ ] `geoid_model_grid_shift` in execution.rs duplicates `vertical_grid_steps` in
+  proj_string_steps.rs. Merge them.
+- [ ] gie cases under a PROJ string `operation` do not run. They need a general PROJ string
+  executor: `ProjPipeline` has 13 operators, runs forward only and is pub(super).
+- [ ] `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
+  the context's authorities.
+- [ ] The lookup by name `createGeodeticCRSFromDatum` does for a geodetic datum without an
+  identifier is not ported.
+- [ ] The first step `findsOpsInRegistryWithIntermediate` takes to a candidate CRS of the
+  source datum still passes epochs, where PROJ searches it without.
+- [ ] Name or identifier matches inside the search to ESRI, IGNF, IAU or OGC CRSs get no
+  code, where PROJ searches that CRS's operations (`TODO` in search.rs).
+- [ ] An error building a matched registry CRS inside the search raises, where PROJ catches
+  it and goes on.
+- [ ] `to_projjson` raises for a PROJ-based operation. PROJ writes the method name
+  "PROJ-based operation method (approximate): <PROJ string>", which needs a PROJ string
+  writer for PROJ-based operations.
+- [ ] Affine steps beside their inverse cancel only in the step count. They still both run,
+  and their parameters are compared as f64 where PROJ compares the printed strings. No
+  proj.db candidate has such a pair.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
 - [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
