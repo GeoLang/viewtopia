@@ -1465,12 +1465,13 @@ time, each track proven before the next.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
 - [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
-  pairs and the run). At projicio 6cd702d, in ns per point against PROJ 9.8.1: Helmert 224
-  against 246, NAD27 to NAD83 over CONUS 306 against 213, UTM 18N 130 against 140, ESRI
-  WKT 148 against 151. A repeat `Transform::new` takes 250 to 280 µs against PROJ's 9 to
-  11 ms, except UTM 18N, where PROJ takes 102 µs. Left: the grid pair gap, the UTM 18N
-  build, an allocation profiler (dhat or heaptrack), and the wasm build in the browser's
-  performance panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on
+  pairs and the run). At projicio 685fed0, in ns per point against PROJ 9.8.1: Helmert 198
+  against 245, NAD27 to NAD83 over CONUS 253 against 213, UTM 18N 130 against 140, ESRI
+  WKT 149 against 152. A repeat `Transform::new` takes 250 to 280 µs against PROJ's 9 to
+  11 ms, except UTM 18N, where PROJ takes 102 µs. Left: the grid pair gap, which is one
+  block cache lock and Arc clone per point and the nested `Vec` lookup per node, the UTM
+  18N build, an allocation profiler (dhat or heaptrack), and the wasm build in the
+  browser's performance panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on
   hercules, `perf record -g` fails.
 - [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
