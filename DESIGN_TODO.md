@@ -1474,21 +1474,10 @@ time, each track proven before the next.
 - [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
   pairs and the run). At projicio 2d1a07c, in ns per point against PROJ 9.8.1: Helmert 205
   against 248, NAD27 to NAD83 over CONUS 214 against 215, UTM 18N 131 against 140, ESRI
-  WKT 145 against 152. A repeat `Transform::new` takes 140, 181, 76 and 223 µs, against
-  PROJ's 9.3, 10.1, 0.1 and 11.2 ms. Left: the wasm build in the browser's performance
+  WKT 145 against 152. A repeat `Transform::new` takes 72, 118, 22 and 46 µs at projicio
+  07e4f8e, against PROJ's 9.3, 10.1, 0.1 and 11.2 ms. Left: the wasm build in the browser's performance
   panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on hercules,
   `perf record -g` fails.
-  - [~] Build cost left after `Arc<Crs>`, from a counting-allocator profiler at
-    `/home/aaron/tmp/projicio-arc-crs-profile` (`<from> <to> <builds> <sample-every>
-    <depth> [grid files]`, built through `hercules-cargo.sh`, which puts it beside the
-    projicio copy its path dependency names): every registry operation builds its source and target CRS
-    fresh in `operation_common`, 40 to 70% of what is left, where PROJ caches CRSs,
-    datums, ellipsoids, prime meridians and coordinate systems by code (factory.cpp
-    `getCRSFromCache` and the other `get*FromCache`). `filter_results` and
-    `filter_and_sort` copy every kept `CandidateOperation`, `filter_and_sort` twice.
-    `DatumEnsemble::as_datum` builds a reference frame inside every
-    `GeodeticDatum::is_equivalent_to`, about 10% of the UTM 18N build.
-    In flight: `.worktrees/projicio-build-cache`, uncommitted.
 - [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
   fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
