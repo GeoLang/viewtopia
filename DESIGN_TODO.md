@@ -949,9 +949,6 @@ full-extent pull back into features.
   pull window of a node under a reproject is the projected extent. Delete
   `geodukt-transforms/src/reproject.rs`. buffer.rs keeps its own aeqd projection,
   which is internal to the buffer.
-- [ ] Slice 2, expression as a geoplumb element. `expression` computes a property per
-  feature, so it runs per fragment like `VecSchema`. Port it into geoplumb's
-  vec_ops, map it in the router, delete geodukt's copy. Served layer files gain it.
 - [ ] Slice 3, readers. geodukt-io's GeoJSON and GeoPackage readers go through the
   readers geoplumb's `geojson` and `gpkg` sources use, as Shapefile and CSV already
   do. geodukt keeps only its writers that geoplumb lacks.
@@ -1467,13 +1464,14 @@ time, each track proven before the next.
   proj.db candidate has such a pair.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
-- [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
-  through projicio and PROJ for a Helmert pair, a grid pair, a projected pair and a WKT
-  input, plus `Transform::new` timed alone. Profile the slow cases with a sampling
-  profiler on `perf` (samply or cargo-flamegraph, current releases checked first) and an
-  allocation profiler (dhat or heaptrack), and the wasm build in the browser's performance
-  panel. Needs `perf_event_paranoid` on hercules to allow perf. Fix what the profiles show,
-  rerun the bench.
+- [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
+  pairs and the run). At projicio 6cd702d, in ns per point against PROJ 9.8.1: Helmert 224
+  against 246, NAD27 to NAD83 over CONUS 306 against 213, UTM 18N 130 against 140, ESRI
+  WKT 148 against 151. A repeat `Transform::new` takes 250 to 280 µs against PROJ's 9 to
+  11 ms, except UTM 18N, where PROJ takes 102 µs. Left: the grid pair gap, the UTM 18N
+  build, an allocation profiler (dhat or heaptrack), and the wasm build in the browser's
+  performance panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on
+  hercules, `perf record -g` fails.
 - [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
   fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
