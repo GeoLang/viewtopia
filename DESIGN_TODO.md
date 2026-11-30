@@ -1337,7 +1337,7 @@ Every remaining item, as tracks. Each track is one code-only agent in its
 own worktree. Gates run one at a time on hercules through
 `gdal-gaps/hercules-gate.sh`, then the proof, then fast-forward and push.
 
-- [ ] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
+- [~] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
   end. terrano reads and writes typed geokeys (H2, terrano f3d2d05). Next is
   H1 in projicio, then H3. tiletopia-geokeys patch waits for H3. Settled:
   - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
@@ -1384,6 +1384,7 @@ own worktree. Gates run one at a time on hercules through
        Then the tiletopia migration onto terrano's typed geokeys.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted.
+  In flight: H1 as two agents, geokeys in `.worktrees/projicio-h1-geokeys` and CF `grid_mapping` in `.worktrees/projicio-h1-cf`, uncommitted.
 
 ### projicio as a PROJ replacement
 
@@ -1392,13 +1393,14 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
-- [ ] Drop crs-definitions from geoplumb and geodukt, the last two repos that depend on it.
+- [~] Drop crs-definitions from geoplumb and geodukt, the last two repos that depend on it.
   geoplumb's GeoPackage export (`elements/gpkg.rs`, the `gpkg_spatial_ref_sys` definition
   and its EPSG:4326 row) and geodukt's shapefile `.prj` writer (`shapefile_io.rs`) look up
   WKT1 by EPSG code in crs-definitions 0.5.0, and geoplumb's `tests/vector_files.rs` writes
   its `.prj` fixtures from it. projicio's `create_coordinate_reference_system` and `to_wkt`
   replace them, `Wkt1Gdal` for GeoPackage and `Wkt1Esri` for `.prj`, as GDAL writes them.
   Prove the written files against ogr2ogr output on hercules.
+  In flight: one agent, `.worktrees/geoplumb-crs-definitions` and `.worktrees/geodukt-crs-definitions`, uncommitted.
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
   - `convert` answers with the ballpark operation when the grid of a better operation is
@@ -1419,7 +1421,7 @@ time, each track proven before the next.
     Helmerts (methods 1065 and 1066) and of five Geographic3D to Depth operations
     (EPSG:10154, 10155, 10350, 10466, 10680), and projicio refuses them too. Better: run
     them.
-- [ ] `identify` on a BoundCRS whose transformation is an INVERSE(EPSG) one, as
+- [~] `identify` on a BoundCRS whose transformation is an INVERSE(EPSG) one, as
   `projinfo --boundcrs-to-wgs84` gives for EPSG:6989, 6990 and 6991 ("Inverse of WGS 84 to
   IG05/12 Intermediate CRS"). projinfo gives 70 and projicio 100, and with every id removed
   projicio raises. PROJ reads it as a plain `Transformation` whose method has no EPSG code,
@@ -1427,15 +1429,18 @@ time, each track proven before the next.
   operation, which is an `InverseTransformation`. projicio's `Transformation::inverse()`
   gives a plain `Transformation` with INVERSE(EPSG) ids, so the two are the same value.
   Needs projicio's own inverses kept apart from a parsed one.
-- [ ] The PROJ string writer (`written_step` in proj_string_steps.rs) raises for gridshift,
+  In flight: design only, an agent writes `/home/aaron/tmp/geolang-fix/scratch/inverse-identify-design.md`, no code.
+- [~] The PROJ string writer (`written_step` in proj_string_steps.rs) raises for gridshift,
   vgridshift, projection and affine steps and for the steps the step count keeps as
   `NeverCancelled` (deformation models and other PROJ string operators), where PROJ writes
   them. `identify` hits it on a candidate operation: deprecated EPSG:8449 bound to WGS 84
   with every id removed raises, where projinfo gives 70, 25 and 25. The writer also never
   writes `+b` for an ellipsoid defined by its semi-minor axis (`TODO` in
   `proj_ellipsoid_parameters`).
-- [ ] `normalized_for_visualization` swaps axes only for a geographic CRS and raises for a
+  In flight: `.worktrees/projicio-string-writer`, uncommitted.
+- [~] `normalized_for_visualization` swaps axes only for a geographic CRS and raises for a
   projected or compound CRS whose axis order PROJ switches.
+  In flight: `.worktrees/projicio-normalize-visualization`, uncommitted.
 - [ ] Parity is untested for operations whose grid has no proj-data copy, since both sides
   refuse them at every point: 116 in projicio-operations-by-code, 75 in
   projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
@@ -1474,7 +1479,7 @@ time, each track proven before the next.
   PROJ's 9.3, 10.1, 0.1 and 11.2 ms. Left: the wasm build in the browser's performance
   panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on hercules,
   `perf record -g` fails.
-  - [ ] Build cost left after `Arc<Crs>`, from a counting-allocator profiler at
+  - [~] Build cost left after `Arc<Crs>`, from a counting-allocator profiler at
     `/home/aaron/tmp/projicio-arc-crs-profile` (`<from> <to> <builds> <sample-every>
     <depth> [grid files]`, built through `hercules-cargo.sh`, which puts it beside the
     projicio copy its path dependency names): every registry operation builds its source and target CRS
@@ -1484,6 +1489,7 @@ time, each track proven before the next.
     `filter_and_sort` copy every kept `CandidateOperation`, `filter_and_sort` twice.
     `DatumEnsemble::as_datum` builds a reference frame inside every
     `GeodeticDatum::is_equivalent_to`, about 10% of the UTM 18N build.
+    In flight: `.worktrees/projicio-build-cache`, uncommitted.
 - [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
   fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
