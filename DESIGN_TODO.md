@@ -1432,19 +1432,22 @@ time, each track proven before the next.
   engineering CRSs and `projinfo --boundcrs-to-wgs84 -o PROJJSON` compound CRSs with ids
   removed. A candidate-operations proof over inputs without ids and over `-o WKT1_GDAL`
   inputs would cover `getResolvedCRS`.
-- [~] `accuracy_as_proj_reports` reads only stored accuracies, so a concatenated operation
-  built without them reports -1 where PROJ's `createComputeMetadata` stores the sum.
-  In flight: .worktrees/projicio-chain-accuracy (branch wt-projicio-chain-accuracy), code-only agent, patch in geolang-fix/patches.
-- [~] Tests for the two BoundCRS branches of createOperationsCompoundToCompound that have
-  none: one hub equal to the other horizontal CRS, and the interpolation CRS taken from
-  the shared hub.
-  In flight: .worktrees/projicio-bound-compound-tests (branch wt-projicio-bound-compound-tests), code-only agent, patch in geolang-fix/patches.
-- [~] Run the gie 3D cases, which the runner skips.
-  In flight: .worktrees/projicio-gie-3d (branch wt-projicio-gie-3d), code-only agent, patch in geolang-fix/patches.
-- [~] projicio's GeoTIFF grid reader calls `GeoTiffDirectories::open`, which fails the
-  whole file on one IFD it refuses. Use `open_before_refusal` (geotiff-reader 34b82a5),
-  as PROJ keeps the grids before the refusal.
-  In flight: .worktrees/projicio-geotiff-refusal (branch wt-projicio-geotiff-refusal), code-only agent, patch in geolang-fix/patches.
+- [ ] `pipeline_key` keys a PROJ-based operation (interpolation CRS text around its steps)
+  and a plain transformation differently even when PROJ writes one PROJ string for both, so
+  EPSG:4979 to 9707 lists EPSG:9708 beside 10084, where projinfo drops 9708 (`projinfo -o
+  PROJ` of both is the same vgridshift pipeline). The BoundCRS test for the hub equal to the
+  other horizontal CRS waits on this, in geolang-fix/patches/projicio-bound-compound-branch1-held.patch.
+- [ ] Two-step chains through an intermediate CRS (`operations_through_crs` and the general
+  intermediate path) run both halves at the context's source and target epochs, where PROJ
+  runs the first half at the source epoch and the second at the target epoch. No input was
+  found where results differ.
+- [ ] No test for PROJ's other interpolation sub-case of createOperationsCompoundToCompound: a
+  BoundCRS source whose hub equals the target's geographic CRS, with a target that is not a
+  BoundCRS.
+- [ ] `candidate::accuracy_text` and `authority_factory::proj_to_string` both port PROJ's
+  `toString(double)`, and only the second falls back to 14 digits on ten nines. Merge them.
+- [ ] gie: the 4 height cases of `epsg_grid.gie` (lines 18, 50, 59, 84) skip as their grids
+  are not registered, and cases under a PROJ string `operation` do not run at all.
 - [ ] terrano-core's `From<geotiff_reader::Error>` needs an arm for `Error::Unsupported`
   when terrano moves off geotiff-reader 743a653.
 - [ ] P-bench, on hercules only: a bench of bulk transforms (a few hundred thousand points)
