@@ -18,23 +18,13 @@
 
 ---
 
-## In flight: cargo-deny advisories and the geoplumb bump
+## In flight: cargo-deny advisories
 
 Each worktree in `/home/aaron/src/GeoLang/.worktrees/<name>` holds an agent's unstaged
 change, gated on hercules (Fedora 45, GDAL 3.13) with `gdal-gaps/hercules-gate.sh`, then
 fast-forwarded onto master. panoptes's gate needs
 `ORT_DYLIB_PATH=/home/aaron/geolang-build/onnxruntime/onnxruntime/capi/libonnxruntime.so.1.20.1`.
 
-- [~] chrono to jiff 1.0.3 in first-party code, JSON timestamps unchanged. Left: worktrees
-  `collecta-jiff`, `fluvius-jiff` and `tiletopia-jiff`. tiletopia's gets the chrono
-  RUSTSEC-2026-0543 ignore, naming cron, dae-parser, las, martin-core, object_store and
-  the scheduler's cron call.
-- [~] tiletopia onto geoplumb ef1d3eb: the source-window `Transform` signatures and
-  `Source::extent` for `DemSource` and `ImageryCogSource`, written in worktree
-  `tiletopia-geoplumb-bump`. Blocked on martin-core 0.11 to 0.19 (worktree
-  `tiletopia-martin`, on the jiff commit): geoplumb's rusqlite 0.43 needs
-  sqlite-compressions 0.4, which only mbtiles 0.24 and martin-core 0.18 or later use.
-  Order: jiff, martin, then the geoplumb bump on top.
 - [ ] fenestra's GPU path draws no `TextSymbolizer` label, since jung-vello v0.1.0 has no
   text and fenestra builds its `SceneBuilder` without a font. CI has no adapter and
   renders on the CPU path, which draws labels, so only a host with a GPU shows it, and
@@ -1471,33 +1461,31 @@ time, each track proven before the next.
   projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
   velocity operations on `NAD83v80VG.gvb`). projicio-grid-operations also refuses
   EPSG:7000, whose proj-data grid is not installed where the proof runs.
-- [ ] The duplicate-removal key (`proj_based_step_keys` and `single_operation_key`) still
-  differs from PROJ's exported PROJ string in three places: end heights in merged unchanged
-  runs, a factor-1 Change of Vertical Unit, and VERTCON-type vgridshift keyed by method. No
-  agreement input shows it.
-- [ ] `geoid_model_grid_shift` in execution.rs duplicates `vertical_grid_steps` in
-  proj_string_steps.rs. Merge them.
-- [ ] gie cases under a PROJ string `operation` do not run. They need a general PROJ string
-  executor: `ProjPipeline` has 13 operators, runs forward only and is pub(super).
+- [ ] The duplicate-removal key still differs from PROJ's exported PROJ string in three
+  places. A geoid model transformation and a VERTCON one get different keys where PROJ
+  prints the same vgridshift. Affine operations are keyed by method. An "Inverse of" Change
+  of Vertical Unit written as affine is keyed `s33=1/f`.
+- [ ] gie cases with an operator or option the PROJ string executor does not run still
+  fail. 1538 cases pass, listed in `tests/data/gie_passing.txt`. Missing: about 150
+  projections, `+init=`, ortho (EPSG method 9840), non-polar stere, omerc two-point and
+  `no_rot`, tmerc `approx` and `algo`, krovak `czech`, helmert `theta`, `towgs84` and
+  `exact`, affine beyond 2D, unitconvert with time units, grid lists, and `+datum`,
+  `+towgs84`, `+nadgrids` and `+geoidgrids` on steps.
+- [ ] The PROJ string executor reads `ellps` with `f`, `e` or `es` through io.cpp
+  `buildDatum`, where PROJ's operation path uses ell_set.cpp. ellipsoid.gie line 167 is off
+  by 147 m.
 - [ ] `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
-  the context's authorities.
-- [ ] The lookup by name `createGeodeticCRSFromDatum` does for a geodetic datum without an
-  identifier is not ported.
-- [ ] The first step `findsOpsInRegistryWithIntermediate` takes to a candidate CRS of the
-  source datum still passes epochs, where PROJ searches it without.
+  the context's authorities. The registry holds only EPSG and PROJ CRSs, so this needs the
+  generator to add the ESRI, IGNF, IAU_2015 and OGC CRSs, which grows the registry and the
+  wasm build.
 - [ ] Name or identifier matches inside the search to ESRI, IGNF, IAU or OGC CRSs get no
-  code, where PROJ searches that CRS's operations (`TODO` in search.rs).
-- [ ] An error building a matched registry CRS inside the search raises, where PROJ catches
-  it and goes on.
-- [ ] `to_projjson` raises for a PROJ-based operation. PROJ writes the method name
-  "PROJ-based operation method (approximate): <PROJ string>", which needs a PROJ string
-  writer for PROJ-based operations.
-- [ ] Affine steps beside their inverse cancel only in the step count. They still both run,
-  and their parameters are compared as f64 where PROJ compares the printed strings. No
-  proj.db candidate has such a pair.
-- [ ] `GenericShiftGridSet::grid_at` calls `metadata_item("TYPE", None)` for every point,
-  a search through the GDAL metadata strings. It is 4.6% of the NAD27 to NAD83 wasm
-  profile, and native runs the same lookup. Read the type once when the grid set loads.
+  code, where PROJ searches that CRS's operations (`TODO` in search.rs). Same registry
+  growth as the row above.
+- [ ] A name match inside the search to an NKG geographic CRS gets no code, though the
+  registry holds the NKG geodetic CRSs: `registered_crs_code` in search.rs maps only EPSG
+  and PROJ rows.
+- [ ] The search catches an error building a matched registry CRS as PROJ does, but no test
+  covers it, since no proj.db input raises there.
 - [ ] In wasm, `f64::hypot` comes from compiler_builtins' libm, which runs `fma` in
   software: 21% of the UTM 18N forward and 32% of the ESRI WKT (tmerc inverse) wasm
   profiles. Native uses glibc's. A faster wasm hypot changes wasm results, so compare it
