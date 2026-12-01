@@ -18,6 +18,25 @@
 
 ---
 
+## In flight: cargo-deny advisories and the geoplumb bump
+
+Code-only agents in `/home/aaron/src/GeoLang/.worktrees/<name>` off each repo's master,
+following `/home/aaron/tmp/geolang-fix/AGENT_RULES.md`, patches to
+`/home/aaron/tmp/geolang-fix/patches/<name>.patch`. One gate per repo on hercules once it
+runs Fedora 45 with GDAL 3.13.
+
+- [~] `deny.toml` ignores with a reason: chrono RUSTSEC-2026-0543 where chrono comes only
+  through gdal, las, cron or dae-parser, paste RUSTSEC-2024-0436 in geoplumb, geodukt,
+  panoptes and tiletopia.
+- [~] chrono to jiff 1.0.3 in first-party code, JSON timestamps unchanged. Worktrees
+  `collecta-jiff`, `fluvius-jiff`, `tiletopia-jiff`, `fenestra-jiff` and `geodukt-jiff`.
+- [~] tiletopia and panoptes onto geoplumb 8c31f21: the source-window `Transform`
+  signatures (62fdef1) and `Source::extent` for tiletopia's `DemSource` and
+  `ImageryCogSource`. Worktrees `tiletopia-geoplumb-bump` and `panoptes-geoplumb-bump`.
+- [~] geoplumb and verne-gdb take `gdal` from georust/gdal c0a6266b9, since gdal 0.19.0
+  on crates.io fails to compile against GDAL 3.13 (georust/gdal#715). Uncommitted in
+  both repos, waiting on the Fedora 45 gate.
+
 ## In flight: fixes from the 2026-11-13 review of Grok's commits
 
 The review of tiletopia 5957c73 and viewtopia dfc49778 and the eight commits
