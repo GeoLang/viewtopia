@@ -1251,6 +1251,38 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
+PROJ string executor waves. Baseline at projicio 69fcc11 (`gie_report`, log
+`/home/aaron/tmp/geolang-fix/scratch/gie-report-69fcc11.txt`): test/gie 726 of 6856 cases
+pass, 1220 skipped. GIGS 809 of 1866. Port source `/home/aaron/tmp/proj-read/PROJ-9.8.1`.
+Briefs `/home/aaron/tmp/geolang-fix/briefs/projicio-gie-<track>.md`, worktrees
+`.worktrees/projicio-gie-<track>` cut from master 69fcc11, patches applied with
+`git apply --3way` in wave order, gated once per wave with `scratch/projicio-gate-hercules.sh`
+(or the local agreement scripts after 8 pm). Agreement stays 9977 of 9977 and 9981 of 9981,
+and `gie_passing.txt` is regenerated with `gie_report --manifest` at each gate.
+
+Wave 6, in parallel:
+1. `native`: projections with no EPSG method. A table from PROJ name to a constructor of a
+   `Projection` built from the step's parameters, which `projection` in proj_pipeline.rs
+   falls back to. fwd.cpp and inv.cpp around it (`lam0`, `a` scaling, `x_0`, `y_0`,
+   `k_0`, `over`, `geoc`), the shared helpers PROJ's projections call (pj_mlfn, pj_msfn,
+   pj_tsfn, pj_phi2, pj_qsfn, pj_authlat, aasin and friends), ell_set.cpp's ellipsoid
+   parameters (`R_A`, `R_V`, `R_a`, `R_g`, `R_h`, `R_lat_a`, `R_lat_g`, `b`, `rf`, `f`, `e`,
+   `es`), which also closes the ellipsoid.gie 147 m row, and a first set of projections
+   from builtins.gie.
+2. `grids`: the gie runner registers the PROJ test files the suites name (71 under
+   `tests/`, 3.5 MB in PROJ's data/tests), vendored beside `proj-gie/`.
+3. `init`: `+init=epsg:<code>` steps expand as PROJ 9.8.1 does without init files, 646
+   GIGS cases.
+4. `legacy-datum`: `+towgs84`, `+datum`, `+nadgrids`, `+geoidgrids` on steps, helmert
+   `exact` with position_vector or rates, helmert `theta`.
+5. `options`: ortho ellipsoidal (EPSG method 9840), non-polar stere, omerc two-point and
+   `no_rot`, tmerc `approx` and `algo`, krovak `czech`, affine beyond 2D, unitconvert
+   time units.
+
+Wave 7, after wave 6 is gated: the rest of builtins.gie and more_builtins.gie's
+projections on the `native` table, split by family across agents, then adams_*, guyou,
+peirce_q, spilhaus, hourglass, interrupted and ob_tran.
+
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
   - `convert` answers with the ballpark operation when the grid of a better operation is
