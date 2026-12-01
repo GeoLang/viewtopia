@@ -18,19 +18,27 @@
 
 ---
 
-## In flight: cargo-deny advisories
+## Follow-ups from the cargo-deny advisory fixes
 
-Each worktree in `/home/aaron/src/GeoLang/.worktrees/<name>` holds an agent's unstaged
-change, gated on hercules (Fedora 45, GDAL 3.13) with `gdal-gaps/hercules-gate.sh`, then
-fast-forwarded onto master. panoptes's gate needs
-`ORT_DYLIB_PATH=/home/aaron/geolang-build/onnxruntime/onnxruntime/capi/libonnxruntime.so.1.20.1`.
+`cargo deny check advisories` passes in all 22 repos. The survey is
+`/home/aaron/tmp/geolang-fix/scratch/deny-survey.sh <log dir>`, summarized by
+`scratch/deny-summary.sh <log dir>`.
 
-- [ ] fenestra's GPU path draws no `TextSymbolizer` label, since jung-vello v0.1.0 has no
-  text and fenestra builds its `SceneBuilder` without a font. CI has no adapter and
-  renders on the CPU path, which draws labels, so only a host with a GPU shows it, and
-  `renderer::tests::text_symbolizer_draws_label_from_property` fails on hercules's
-  lavapipe. Fix with the jung bump: a jung-vello with `SceneBuilder::with_font`, passed
-  the bundled Caladea.
+- [ ] tiletopia's plugin registry routes store and enable plugin manifests, but nothing
+  runs a plugin: `PluginRegistry::load_dylib` in tiletopia-core plugin.rs has no caller.
+  README's route table says plugin routes are admin-only "because a plugin runs
+  server-wide". Wire a runner or delete the routes and the `plugin-dylib` feature.
+- [ ] tiletopia-server lists nubis-core as a dependency and uses none of it.
+  tiletopia-ingest's `thin_voxel`, `remove_outliers` and `ground_filter` have no callers.
+- [ ] fenestra's GPU path draws a black dot of radius 5 under every labelled point and a
+  1 px black stroke under every labelled line, since a `TextSymbolizer` layer sets no
+  fill or stroke and jung-vello defaults both to black.
+- [ ] collecta-server requires quick-xml 0.41 and calamine 0.39 requires 0.42, so the
+  lock holds both, a `cargo deny` bans warning. Moving collecta-server to 0.42 means
+  porting the OpenRosa xform and instance code to 0.42's `str` names.
+- [ ] itinera's `main` returns `Box<dyn Error>`, so loading a pre-postcard graph prints
+  `UnknownFormat { magic: "itinera-graph-v2", rebuild_command: "itinera import" }` where
+  the `Display` text says to rebuild it.
 
 ## In flight: fixes from the 2026-11-13 review of Grok's commits
 
@@ -1353,7 +1361,8 @@ own worktree. Gates run one at a time on hercules through
 
 - [~] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
   end. terrano reads and writes typed geokeys (H2, terrano f3d2d05), and H1 and
-  H3 are done. Next are the custom-crs.sh gaps below, then the tiletopia
+  H3 are done, and custom-crs.sh passes against GDAL 3.13.3 on geoplumb
+  3a37db9, every raster within 0.24 mm of gdalwarp. Next is the tiletopia
   migration (tiletopia-geokeys patch). Settled:
   - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
     `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
@@ -1413,13 +1422,6 @@ own worktree. Gates run one at a time on hercules through
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted. panoptes:
        geoplumb lock bump onto the new `Crs`.
-  - Left from custom-crs.sh on geoplumb 8c31f21, where raster reads, GeoTIFF
-    CRSs, vector reads and writes and the `gpkg_spatial_ref_sys` rows all
-    match GDAL 3.12.4: raster writes differ from `gdalwarp -r bilinear -et 0`
-    by up to 9.7 m (lcc), 7.1 m (lv95) and 8.2 m (utm_ftus), with 4.7 to 5.4%
-    of pixels within 1 cm. The difference is attributed to the GDAL 3.12 and
-    3.13 warpers (XSCALE and YSCALE) but no run against 3.13 shows it. Pick
-    the reference GDAL first: hercules on 3.13.x, or local GDAL 3.13.
 
 ### projicio as a PROJ replacement
 
