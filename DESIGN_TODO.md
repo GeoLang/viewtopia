@@ -1483,14 +1483,22 @@ time, each track proven before the next.
 - [ ] Affine steps beside their inverse cancel only in the step count. They still both run,
   and their parameters are compared as f64 where PROJ compares the printed strings. No
   proj.db candidate has such a pair.
-- [ ] P-bench, on hercules only, with projicio's `tools/proj-bench` (its README has the
-  pairs and the run). At projicio 2d1a07c, in ns per point against PROJ 9.8.1: Helmert 205
-  against 248, NAD27 to NAD83 over CONUS 214 against 215, UTM 18N 131 against 140, ESRI
-  WKT 145 against 152. A repeat `Transform::new` takes 72, 118, 22 and 46 µs at projicio
-  07e4f8e, against PROJ's 9.3, 10.1, 0.1 and 11.2 ms. Left: the wasm build in the browser's performance
-  panel. `perf record -e cycles:u` works at `perf_event_paranoid` 2 on hercules,
-  `perf record -g` fails.
-- [ ] SIMD batch path after P-bench, if projection math dominates: proj-rs v1.2.6 (MIT)
+- [ ] `GenericShiftGridSet::grid_at` calls `metadata_item("TYPE", None)` for every point,
+  a search through the GDAL metadata strings. It is 4.6% of the NAD27 to NAD83 wasm
+  profile, and native runs the same lookup. Read the type once when the grid set loads.
+- [ ] In wasm, `f64::hypot` comes from compiler_builtins' libm, which runs `fma` in
+  software: 21% of the UTM 18N forward and 32% of the ESRI WKT (tmerc inverse) wasm
+  profiles. Native uses glibc's. A faster wasm hypot changes wasm results, so compare it
+  against PROJ before taking it.
+- [ ] SIMD batch path, if projection math dominates. P-bench at projicio 6171a53 on
+  hercules, Helmert, NAD27 to NAD83 over CONUS, UTM 18N and ESRI WKT, in ns per point:
+  native 206, 211, 132, 149 against PROJ 9.8.1's 249, 213, 140, 152 (projicio's
+  `tools/proj-bench`). wasm in headless Chromium through `transform_coordinates`, which
+  converts point by point: 207, 303, 203, 282 (`tools/proj-bench/wasm`). A repeat build takes 68, 158, 21 and 42 µs
+  native, 160, 340, 65 and 120 µs in wasm. The first build in a page takes 34 to 78 ms
+  after 190 to 250 ms of wasm fetch, compile and grid registration. viewtopia converts
+  four corners per overlay, so only the build times reach a user there. `perf record -e
+  cycles:u` works at `perf_event_paranoid` 2 on hercules, `perf record -g` fails. proj-rs v1.2.6 (MIT)
   has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
   fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
   Needs `convert_batch` to run each step over the whole slice.
