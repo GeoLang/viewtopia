@@ -40,88 +40,9 @@
   `UnknownFormat { magic: "itinera-graph-v2", rebuild_command: "itinera import" }` where
   the `Display` text says to rebuild it.
 
-## In flight: fixes from the 2026-11-13 review of Grok's commits
+## Open bugs from the 2026-11 audit
 
-The review of tiletopia 5957c73 and viewtopia dfc49778 and the eight commits
-before it is `/home/aaron/tmp/geolang-fix/grok-review-2026-11-13.md`. Numbers
-below are its finding numbers. Nothing is committed. Viewer fixes are written
-in detached worktrees under `/home/aaron/src/GeoLang/.worktrees/review-*`, then
-applied to the main tree and gated once with typecheck, Biome and vitest.
-
-viewtopia: every finding except 7 and 19 is fixed in the main tree,
-uncommitted. Typecheck and Biome are clean, and vitest passed 250 files and
-3035 tests.
-
-tiletopia: every finding is fixed in the working tree, uncommitted, together
-with global buildings and the Overpass retry. On hercules the CI fmt and clippy
-commands are clean, and `cargo test --all` with CI's features passed 1473 tests
-in 45 binaries. Run that gate with `-j 6`, since default jobs ran this machine
-and hercules out of memory. The gate script is
-`/home/aaron/tmp/geolang-fix/hercules-gate/review-gate.sh`, its log is
-`/home/aaron/tmp/geolang-fix/osm-buildings-proof/test-gate-3.log`.
-
-Items 4 to 29 were fixed in four tracks, each in a worktree under
-`/home/aaron/src/GeoLang/.worktrees/tt-review-*`, and the patches are in
-`/home/aaron/tmp/geolang-fix/tt-review-*.patch`:
-
-- `split`: 4, 5, 11, 19, and 29's temp dir.
-- `edits`: 6, 7, 10, 16, 17, 18, 27, and 29's key numbering and escapes. Merged
-  by hand over the `ifc` track in `ifc_edit.rs` and `edits.rs`.
-- `ifc`: 12, 13, 15, 25.
-- `misc`: 8, 9, 14, 20, 22, 23, 26, 28, and the drawing route and README section
-  shape from the facade list.
-- 24: section DXF polylines carry elevation and extrusion, and y sections and
-  drawings are drawn with height up.
-
-Closed after the tracks: edits re-read the asset under the write lock that
-`run_job` holds while it marks the asset tiling, and a moved element gets its
-own copy of an `IfcLocalPlacement` another product uses, taking its openings,
-fillings and parts along. The unused `axum-extra`, core `memmap2` and store
-`tiletopia-core` dependencies are removed.
-
-## In flight: audit fixes and Ion tiling gaps
-
-Stale as of 2026-11-13. This is the 2026-11-04 worktree list. Splats, DXF, CZML,
-JPEG 2000, the Ion upload route and global terrain are on master. The open Ion
-work is **Cesium Ion, what is left** under Plans.
-
-Started 2026-11-04. Nothing here is committed. Each repo's `git status` is the
-recovery path, and worktree patches are in `/home/aaron/tmp/geolang-fix/patches`.
-Every repo had an independent re-review on 2026-11-05 and its fixes are in the
-working trees, uncompiled. These tiletopia patches are not yet on main: splats,
-cad-vector-inputs, global-data, ion-upload, photogrammetry, jp2.
-The scripted gate is `/home/aaron/tmp/geolang-fix/gate.sh <repo>...` and
-`gate-light.sh`, results in `gate-logs/results.tsv`. The Ion proof harness is
-`/home/aaron/tmp/geolang-fix/ion-proof/run.sh` after a release build of
-`tiletopia-cli`. The publish script is `/home/aaron/tmp/geolang-fix/publish/`.
-
-Open in tiletopia, code being written 2026-11-05:
-
-- [~] streaming imagery tiling, so the decode cap of about 1930x1930 RGBA goes
-  away (owner chose streaming over a larger budget).
-- [~] glTF node transforms: meshes under transformed nodes are tiled at their
-  local origin.
-- [~] per-tile vertex compaction: every tile carries its whole material group's
-  vertices.
-- [~] Ion-created and catalog imagery assets left in `uploading` or `tiling`.
-
-Code-only work until hercules answers ssh, no builds and no tests before then:
-
-- [~] finish ion-upload and photogrammetry in their worktrees and write their
-  patches, restart jp2 from a fresh cut of main.
-- [~] apply splats, cad-vector-inputs and global-data to tiletopia main, then
-  ion-upload, photogrammetry and jp2 as each patch appears. One agent edits main.
-- [~] write `/home/aaron/tmp/geolang-fix/hercules-gate/run.sh` and its README.
-- [~] viewer: CZML assets, global terrain option, WMTS and TMS URLs on imagery
-  rows. `.jp2` in the picker and photo-set upload follow their tiletopia patches.
-- [~] publish prep: CHANGELOG drift and the four stale `publish.sh` rows.
-- [~] `TILETOPIA_ION_BASE_URL` is the viewer origin on every stack, proxies pass
-  `/v1/`, `/tiletopia_ion_uploads/` and the imagery service paths to tiletopia
-  with the path and Host unchanged, and an unset variable is an error.
-- [ ] move the NodeODM wait out of the job queue loop, after photogrammetry and
-  ion-upload are on main.
-- [ ] zip uploads on the Ion route, with path and size protection and a rule for
-  the main file, after ion-upload is on main.
+- [ ] move the NodeODM wait out of the job queue loop.
 - [ ] hosted stack, before Ion uploads go live: `complete_multipart_upload` joins
   parts before it answers, and on EFS a large upload may outlast the CloudFront
   origin and ALB timeouts. Set `origin_read_timeout` and `idle_timeout`, or answer
@@ -136,129 +57,29 @@ Code-only work until hercules answers ssh, no builds and no tests before then:
   job, so it fails after the data directory moves. Keys with subdirectories answer
   403 at PUT, several models in one upload are refused where Ion merges them, and
   the 100 to 1 unpack limit refuses mostly-nodata rasters that compress further.
-- [ ] tiletopia `terrain_bundle.rs` turns a DEM void into elevation 0 with
-  `unwrap_or(0.0)`, with no message on the job.
-- [ ] tiletopia CLI `Edge` prints `target/{}/release/tiletopia-cli` with the `{}`
-  unsubstituted, and the binary is named `tiletopia`.
-- [ ] tiletopia Dockerfile `grok` stage has no cargo, so Grok's mercury fast path
-  compiles to a no-op there, while the CI `jp2` job has cargo and builds it. CI
-  tests a different Grok build from the one the image ships.
+- [ ] tiletopia Dockerfile builds Grok with `-DGRK_BUILD_MERCURY=OFF`, since its `grok`
+  stage has no cargo, while the CI `jp2` job builds the mercury codec. CI tests a
+  different Grok build from the one the image ships.
 - [ ] tiletopia jp2: `read_layout` takes GML only from `header.asocs`, so a GML
   document in a plain XML box is refused as having no georeferencing. Check against
   real GDAL and Kakadu files.
-- [~] second wave, code only, each returning a patch for after the gate:
-  `tiletopia-bim-base` (geometry and tile patches merged, base for slices 2b and 5),
-  `tiletopia-followups` (recorded tiletopia defects), `terrano-masks`, `geodukt-sidecars`,
-  BIM proof harness and fixtures under `/home/aaron/tmp/geolang-fix/bim/proof`, and a
-  read-only security review of the Ion upload, zip and element routes.
-- [~] third wave, code only, patches for after the gate: `tiletopia-access` (owner checks
-  on asset reads, proposed and not yet approved, so the patch stays unapplied until the
-  owner says), `tiletopia-archives` (Ion clip, archive and export),
-  `tiletopia-asset-library` (labels, search, thumbnails, attribution),
-  `tiletopia-terrain-inputs` (terrain mosaics, `.dem`, `.flt`, `.kmz`),
-  `tiletopia-bim-streaming` (slice 2b), `tiletopia-bim-coordination` (slice 5 server side).
-  Viewer slices 3b and 5 start when the viewtopia-bim patch is final.
-- [ ] when hercules is up: run the gate, fix failures, run the Ion proof harness.
-- [~] fourth wave, code only, started 2026-11-05 while the first batch merges to main.
-  Each track is cut by `/home/aaron/tmp/geolang-fix/make-track.sh` from the worktree
-  named in brackets and returns `patches/<track>.patch`:
-  `tiletopia-bim-storey` [bim-base] storey elevation in `tree/children` and `elements/{id}`.
-  `tiletopia-bim-edges` [bim-streaming] CAD edges, memory-mapped IFC.
-  `tiletopia-bim-coordination-roles` [bim-coordination] BCF and version writes need edit rights.
-  `viewtopia-bim-coordination` [viewtopia-bim-mode] slice 5 viewer: BCF, versions, change reports, DXF.
-  `viewtopia-twin-from-elements` [viewtopia main] slice 4 twin rows from the element store.
-  `geolang-bim-evals` [geolang-bim] eval-duplex.ifc and its upload step, BIM mode catalogue entries.
-  `tiletopia-small-fixes` [tiletopia main] DEM void, CLI Edge path, jp2 GML in an XML box,
-  Dockerfile grok cargo, CloudFront Host.
-  `tiletopia-terrain-facades` [terrain-inputs] synthetic relief fallback, UTM export, KML with no Model.
-  `tiletopia-export-zip` [archives] `3dtiles_zip` export reads the asset through the archive code.
-  `collecta-blank-secret` [collecta-auth] and `interiora-blank-secret` [interiora-auth] refuse a
-  whitespace-only secret at startup.
-  Two read-only facade audits: tiletopia BIM tracks, and the viewer, geolang and third-wave tracks.
-  Added the same day: `tiletopia-bim-integration` holds bim-base with streaming, coordination,
-  coordination-roles and storey merged, because the coordination worktree was cut from a partial
-  base and does not compile alone. Merge bim-edges into it next. `tiletopia-bim-audit-fixes`
-  [bim-integration] fixes `audits/tiletopia-bim.md`. `terrano-overview-scale` [terrano main]:
-  GDAL overview IFDs carry no pixel scale, so terrano never selects a GDAL overview.
-  platform-auth gets one startup secret check, collecta and interiora call it.
-- [ ] exports in tiletopia, found by the fourth wave, not yet given a track: the terrain export
-  splits the DEM's own extent into tiles labelled `tms` that are not global TMS addresses, with
-  rows counted from the north, and writes voids as the tile minimum. Zipping the tree
-  `write_dem_bundle` builds would fix both. `glb` and `geojson` exports write placeholder
-  output that ignores the asset, `ExportEngine::new` seeds two demo jobs, and only `3dtiles_zip`
-  checks the asset's owner.
-- [ ] platform-auth `check_signing_secret` at startup in the other consumers, which accept a
-  whitespace secret today: tiletopia, ptolemy and agora (own `is_empty` and length checks),
-  geodukt and sibyl (no check), and fenestra, geokode and itinera on the set branch only, where
-  unset means auth off. interiora's lock pins mirror snapshot 857c58d without the function, so its
-  patch builds after `cargo update -p platform-auth` against the published crate.
-- [ ] twin rows from the element store insert and delete only. An element whose name, storey or
-  position changed keeps its old row.
-- [ ] storey `baseHeight` takes IFC Elevation relative to model z 0 and ignores the building's
-  own placement and `ElevationOfRefHeight`.
-
-Gate, then Ion proofs (upload, validator, CesiumJS screenshot per row), then one
-branch per repo and GitHub CI before master.
-
-Next Ion gaps, owner go-ahead 2026-11-05 for all four groups, code now and
-compiled at the gate. Each track works in `.worktrees/tiletopia-<slug>`, cut
-from the main checkout's working tree, and returns
-`/home/aaron/tmp/geolang-fix/patches/tiletopia-<slug>.patch`:
-
-- [~] ion-upload: `POST /v1/assets` answers an upload location,
-  `uploadComplete` queues the job, unknown types refused, stale uploads expire.
-- [~] imagery-services: WMTS and TMS for uploaded imagery beside XYZ.
-- [~] jp2: decode JPEG 2000 uploads through Grok, streaming imagery is on main.
-- [~] cad-vector-inputs: DXF, TopoJSON and CZML.
-- [~] splats: Gaussian splat PLY to 3D Tiles.
-- [~] photogrammetry: images to a textured mesh through an external tool.
-- [~] global-data: global terrain and buildings without an Ion account.
-
-Shared pieces, both new local repos that need creating on GitHub before anything
-that uses them can build in CI:
-
-- [~] `platform-crates`: `platform-auth` for JWT checks and `platform-webhook`
-  for signing and the private address guard from agora.
-- [~] `.github`: reusable Rust CI and release workflows, org profile, default
-  community files.
-
-One agent per repo, in the main checkout:
-
-- [~] agora, ptolemy, fenestra, geokode, itinera, interiora, geodukt, sibyl: use
-  `platform-auth` where the logic matches. agora and ptolemy also use
-  `platform-webhook`.
-- [~] itinera: one search for A* and Dijkstra, one haversine. ptolemy: one
-  haversine.
-- [~] doc fixes from the audit: infrastructure, ptolemy, agora, geodukt, geoplumb,
-  geolang, panoptes, terrano, interiora, GeoLang.github.io.
-- [~] reusable CI in every Rust repo whose `ci.yml` or `release.yml` matches.
-
-tiletopia, each in `.worktrees/tiletopia-<slug>`:
-
-- [~] compress: Draco through `draco-core`, `EXT_meshopt_compression`.
-- [~] ktx2: `KHR_texture_basisu` tile textures through `basisu_c_sys`.
-- [~] validator: CesiumGS `3d-tiles-validator` over fixtures in CI.
-- [~] imagery: uploaded imagery to XYZ tiles through geoplumb.
-- [~] terrain: uploaded DEM to a quantized-mesh bundle.
-- [~] dae: tile DAE uploads.
-- [~] cleanup: geometry on topoi, one haversine, canned routes deleted, docs.
-
-viewtopia, each in `.worktrees/viewtopia-<slug>`:
-
-- [~] docs: README, DESIGN, this file and the changelog against the 2026-11-04
-  audit.
-- [~] dedupe: draw and measure hooks, compose files, dead preview toggle, stale
-  `/ws` proxies.
-- [~] layers: open uploaded imagery and terrain assets in the viewer.
-
-After the gate:
-
+- [ ] exports in tiletopia: the terrain export splits the DEM's own extent into tiles
+  labelled `tms` that are not global TMS addresses, with rows counted from the north,
+  and writes voids as the tile minimum. Zipping the tree `write_dem_bundle` builds
+  would fix both. `glb` and `geojson` exports write placeholder output that ignores the
+  asset, `ExportEngine::new` seeds two demo jobs, and only `3dtiles_zip` checks the
+  asset's owner.
+- [ ] platform-auth `check_signing_secret` has no caller. The consumers accept a
+  whitespace secret today: tiletopia, ptolemy and agora (own `is_empty` and length
+  checks), geodukt and sibyl (no check), and fenestra, geokode and itinera on the set
+  branch only, where unset means auth off.
+- [ ] twin rows from the element store insert and delete only. An element whose name,
+  storey or position changed keeps its old row.
+- [ ] storey `baseHeight` takes IFC Elevation relative to model z 0 and ignores the
+  building's own placement and `ElevationOfRefHeight`.
 - [ ] natural earth through `run_workflow`, from reading the code and not yet run:
   geodukt `--caller-root` refuses those paths, neither deployment mounts natural
   earth on geodukt, and the failure is reported as missing credentials.
-
-Build order after review: push `platform-crates` and `.github`, run `cargo update`
-for `platform-auth` and `platform-webhook` in each consumer, then push the rest.
 
 ## Demo hardening
 
