@@ -25,9 +25,9 @@ following `/home/aaron/tmp/geolang-fix/AGENT_RULES.md`, patches to
 `/home/aaron/tmp/geolang-fix/patches/<name>.patch`. One gate per repo on hercules once it
 runs Fedora 45 with GDAL 3.13.
 
-- [~] `deny.toml` ignores with a reason: chrono RUSTSEC-2026-0543 where chrono comes only
-  through gdal, las, cron or dae-parser, paste RUSTSEC-2024-0436 in geoplumb, geodukt,
-  panoptes and tiletopia.
+- [~] `deny.toml` ignores: geoplumb's chrono and paste ignores are uncommitted beside the
+  gdal change. geodukt and tiletopia get the chrono RUSTSEC-2026-0543 ignore with their
+  jiff patches, since their own code uses chrono until then.
 - [~] chrono to jiff 1.0.3 in first-party code, JSON timestamps unchanged. Worktrees
   `collecta-jiff`, `fluvius-jiff`, `tiletopia-jiff`, `fenestra-jiff` and `geodukt-jiff`.
 - [~] tiletopia and panoptes onto geoplumb 8c31f21: the source-window `Transform`
