@@ -1399,25 +1399,13 @@ own worktree. Gates run one at a time on hercules through
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted. panoptes:
        geoplumb lock bump onto the new `Crs`.
-  - Left from custom-crs.sh on 93a6c94, each a gated commit before the
-    tiletopia migration:
-    - GeoPackage export of a codeless CRS runs GDAL's `AutoIdentifyEPSG`, as
-      the GPKG driver does: the GEOGCS authority from `GetEPSGGeogCS` (proj.db
-      name, WGS and NAD names, datum 6xxx to 4xxx, first axis north only), and
-      the EPSG row for UTM on WGS 84, NAD27, NAD83, WGS 72 and polar
-      stereographic 3995 and 3031. Port in projicio with a proof against osr.
-      lv95 fails without it, missing `AUTHORITY["EPSG","4150"]`.
-    - Raster writes differ from `gdalwarp -r bilinear -et 0` by up to 10 m,
-      about 5% of pixels within 1 cm, for lcc, lv95 and utm_ftus alike, and
-      master gives the same for EPSG:2056. Cause not found yet.
-    - Reproject's source window follows GDAL's `ComputeSourceWindow`: 21
-      samples per edge, a 23x23 grid when any fails, the envelope of the
-      points that transform, raise when fewer than 5 do. `Transform::plan`
-      returns `Result`. `local_scale` raises. A `spread` that cannot project
-      dirties everything below the reproject.
-    - A `cog` or `gdal` pull far coarser than the coarsest overview reads that
-      overview and resamples it, as gdalwarp does, where it now raises
-      `SourceSamplingTooLarge`.
+  - Left from custom-crs.sh on geoplumb 8c31f21, where raster reads, GeoTIFF
+    CRSs, vector reads and writes and the `gpkg_spatial_ref_sys` rows all
+    match GDAL 3.12.4: raster writes differ from `gdalwarp -r bilinear -et 0`
+    by up to 9.7 m (lcc), 7.1 m (lv95) and 8.2 m (utm_ftus), with 4.7 to 5.4%
+    of pixels within 1 cm. The difference is attributed to the GDAL 3.12 and
+    3.13 warpers (XSCALE and YSCALE) but no run against 3.13 shows it. Pick
+    the reference GDAL first: hercules on 3.13.x, or local GDAL 3.13.
 
 ### projicio as a PROJ replacement
 
