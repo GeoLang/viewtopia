@@ -30,8 +30,11 @@ fast-forwarded onto master. panoptes's gate needs
   RUSTSEC-2026-0543 ignore, naming cron, dae-parser, las, martin-core, object_store and
   the scheduler's cron call.
 - [~] tiletopia onto geoplumb ef1d3eb: the source-window `Transform` signatures and
-  `Source::extent` for `DemSource` and `ImageryCogSource`. Worktree
-  `tiletopia-geoplumb-bump`, then rebase `tiletopia-jiff` onto it.
+  `Source::extent` for `DemSource` and `ImageryCogSource`, written in worktree
+  `tiletopia-geoplumb-bump`. Blocked on martin-core 0.11 to 0.19 (worktree
+  `tiletopia-martin`, on the jiff commit): geoplumb's rusqlite 0.43 needs
+  sqlite-compressions 0.4, which only mbtiles 0.24 and martin-core 0.18 or later use.
+  Order: jiff, martin, then the geoplumb bump on top.
 - [ ] fenestra's GPU path draws no `TextSymbolizer` label, since jung-vello v0.1.0 has no
   text and fenestra builds its `SceneBuilder` without a font. CI has no adapter and
   renders on the CPU path, which draws labels, so only a host with a GPU shows it, and
