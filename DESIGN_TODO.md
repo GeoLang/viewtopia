@@ -20,22 +20,24 @@
 
 ## In flight: cargo-deny advisories and the geoplumb bump
 
-Code-only agents in `/home/aaron/src/GeoLang/.worktrees/<name>` off each repo's master,
-following `/home/aaron/tmp/geolang-fix/AGENT_RULES.md`, patches to
-`/home/aaron/tmp/geolang-fix/patches/<name>.patch`. One gate per repo on hercules once it
-runs Fedora 45 with GDAL 3.13.
+Each worktree in `/home/aaron/src/GeoLang/.worktrees/<name>` holds an agent's unstaged
+change, gated on hercules (Fedora 45, GDAL 3.13) with `gdal-gaps/hercules-gate.sh`, then
+fast-forwarded onto master. panoptes's gate needs
+`ORT_DYLIB_PATH=/home/aaron/geolang-build/onnxruntime/onnxruntime/capi/libonnxruntime.so.1.20.1`.
 
-- [~] `deny.toml` ignores: geoplumb's chrono and paste ignores are uncommitted beside the
-  gdal change. geodukt and tiletopia get the chrono RUSTSEC-2026-0543 ignore with their
-  jiff patches, since their own code uses chrono until then.
-- [~] chrono to jiff 1.0.3 in first-party code, JSON timestamps unchanged. Worktrees
-  `collecta-jiff`, `fluvius-jiff`, `tiletopia-jiff`, `fenestra-jiff` and `geodukt-jiff`.
-- [~] tiletopia and panoptes onto geoplumb 8c31f21: the source-window `Transform`
-  signatures (62fdef1) and `Source::extent` for tiletopia's `DemSource` and
-  `ImageryCogSource`. Worktrees `tiletopia-geoplumb-bump` and `panoptes-geoplumb-bump`.
-- [~] geoplumb and verne-gdb take `gdal` from georust/gdal c0a6266b9, since gdal 0.19.0
-  on crates.io fails to compile against GDAL 3.13 (georust/gdal#715). Uncommitted in
-  both repos, waiting on the Fedora 45 gate.
+- [~] chrono to jiff 1.0.3 in first-party code, JSON timestamps unchanged. Left: worktrees
+  `collecta-jiff`, `fluvius-jiff` and `tiletopia-jiff`. tiletopia's gets the chrono
+  RUSTSEC-2026-0543 ignore, naming cron, dae-parser, las, martin-core, object_store and
+  the scheduler's cron call.
+- [~] tiletopia onto geoplumb ef1d3eb: the source-window `Transform` signatures and
+  `Source::extent` for `DemSource` and `ImageryCogSource`. Worktree
+  `tiletopia-geoplumb-bump`, then rebase `tiletopia-jiff` onto it.
+- [ ] fenestra's GPU path draws no `TextSymbolizer` label, since jung-vello v0.1.0 has no
+  text and fenestra builds its `SceneBuilder` without a font. CI has no adapter and
+  renders on the CPU path, which draws labels, so only a host with a GPU shows it, and
+  `renderer::tests::text_symbolizer_draws_label_from_property` fails on hercules's
+  lavapipe. Fix with the jung bump: a jung-vello with `SceneBuilder::with_font`, passed
+  the bundled Caladea.
 
 ## In flight: fixes from the 2026-11-13 review of Grok's commits
 
