@@ -1251,22 +1251,20 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
-PROJ string executor waves. Baseline after wave 7 (`gie_report`, log
-`/home/aaron/tmp/geolang-fix/scratch/gie-report-wave7.txt`): test/gie 5430 of 6856 cases
-pass, 238 fail, 1188 skipped. GIGS 1483 of 1866, every case PROJ 9.8.1 passes. Port source
-`/home/aaron/tmp/proj-read/PROJ-9.8.1`.
+PROJ string executor waves. Baseline after wave 7 on PROJ 9.8.1's own test/gie and
+test/gigs (`gie_report`, log `/home/aaron/tmp/geolang-fix/scratch/gie-report-981.txt`):
+test/gie 5444 of 6753 cases pass, 130 fail, 1179 skipped. GIGS 1483 of 1866, every case PROJ
+9.8.1 passes. Port source `/home/aaron/tmp/proj-read/PROJ-9.8.1`.
 Briefs `/home/aaron/tmp/geolang-fix/briefs/projicio-gie-<track>.md`, worktrees
 `.worktrees/projicio-gie-<track>` cut from master, patches applied with `git apply --3way`
 in wave order, gated once per wave with `scratch/projicio-gate-hercules.sh` (or the local
 agreement scripts after 8 pm). Agreement stays 9977 of 9977 and 9981 of 9981, and
 `gie_passing.txt` is regenerated with `gie_report --manifest` at each gate. The manifest
-registers no proj-data grids, so epsg_grid.gie 18, 59 and 84 are added back by hand.
+registers no proj-data grids, so epsg_grid.gie 18 and 30 are added back by hand.
 
-- [ ] The copied gie files come from PROJ master 8cf4fde, and some of their cases test
-  master's code, which PROJ 9.8.1 fails too: tsea in builtins.gie, hourglass.gie (12 cases),
-  interrupted.gie (14), aitoff and wintri at builtins.gie 503 and 8505, and isea with
-  `+lat_0` and `+lon_0` at builtins.gie 3398 to 3403. Copying test/gie from PROJ 9.8.1 makes
-  the suite match the parity target.
+- [ ] krovak's inverse with `+ellps=GRS80` and no other parameter is about 2 cm off at
+  builtins.gie 3333, 3335, 3337 and 3339, where the forward passes. It runs through
+  `from_epsg_method`.
 - [ ] more_builtins.gie still raises on 17 cases, the first at line 44 with molodensky.
   Non-projection operators left unported there are the next executor wave.
 - [ ] ob_tran raises for an `+o_proj` of utm, omerc, krovak, mod_krovak or nzmg, whose
@@ -1275,9 +1273,6 @@ registers no proj-data grids, so epsg_grid.gie 18, 59 and 84 are added back by h
   ob_tran's output units.
 - [ ] isea's hex and di modes compute in `i64` and panic on overflow in debug builds for
   resolutions above about 60, where PROJ's C has undefined behaviour.
-- [ ] projicio's `license = "MPL-2.0"` leaves out `by_proj_name/patterson.rs`, which is
-  Apache-2.0 from PROJ's patterson.cpp with its text in LICENSES/Apache-2.0.txt. The SPDX
-  expression `MPL-2.0 AND Apache-2.0` names both.
 
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
@@ -1324,9 +1319,7 @@ registers no proj-data grids, so epsg_grid.gie 18, 59 and 84 are added back by h
   - hgridshift and vgridshift `+t_epoch` and `+t_final` (deformation.gie, 24 cases),
     deformation `+xy_grids` and `+z_grids`, xyzgridshift `+grid_ref`.
   - geotiff-reader reads little-endian TIFF only (geotiff_grids.gie 109, 116). Deformation
-    models with a projected definition CRS (defmodel.gie 64-85). tinshift_gpkg.gie needs
-    GeoPackage TINs that PROJ 9.8.1's data/tests lacks, and tinshift_gpkg_network.gie
-    needs cdn.proj.org.
+    models with a projected definition CRS (defmodel.gie 64-85).
   - `tests/data/defmodel/tests`, `tinshift/` and `horizontal_shift_grid/` hold copies of
     files now also in `proj-gie/tests`.
 - [ ] The cs2cs datum shift on steps (`cs2cs_datum_shift.rs`) differs from create.cpp
