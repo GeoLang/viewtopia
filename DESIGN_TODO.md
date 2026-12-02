@@ -1251,9 +1251,9 @@ geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and
 operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
 time, each track proven before the next.
 
-PROJ string executor waves. Baseline after wave 6 (`gie_report`, log
-`/home/aaron/tmp/geolang-fix/scratch/gie-report-wave6.txt`): test/gie 1516 of 6856 cases
-pass, 1188 skipped. GIGS 1432 of 1866. Port source `/home/aaron/tmp/proj-read/PROJ-9.8.1`.
+PROJ string executor waves. Baseline after wave 6 and the gie runner's init pipelines moving
+to the executor (`gie_report`, log `/home/aaron/tmp/geolang-fix/scratch/gie-report-initpair.txt`):
+test/gie 1516 of 6856 cases pass, 1188 skipped. GIGS 1483 of 1866. Port source `/home/aaron/tmp/proj-read/PROJ-9.8.1`.
 Briefs `/home/aaron/tmp/geolang-fix/briefs/projicio-gie-<track>.md`, worktrees
 `.worktrees/projicio-gie-<track>` cut from master, patches applied with `git apply --3way`
 in wave order, gated once per wave with `scratch/projicio-gate-hercules.sh` (or the local
@@ -1261,12 +1261,16 @@ agreement scripts after 8 pm). Agreement stays 9977 of 9977 and 9981 of 9981, an
 `gie_passing.txt` is regenerated with `gie_report --manifest` at each gate. The manifest
 registers no proj-data grids, so epsg_grid.gie 18, 59 and 84 are added back by hand.
 
-Wave 7: the rest of builtins.gie and more_builtins.gie's projections on the
-`projection/by_proj_name` table (36 names so far), split by family across agents, then
-adams_*, guyou, peirce_q, spilhaus, hourglass, interrupted and ob_tran. Before fanning
-out, add `pj_param`'s `i` and `s` readers to `ProjectionParameters` once. Setups that
-change `over` (calcofi) or the step's units (s2, sch) need fields `ProjNamedProjection`
-does not have. docs/guide.md "Projections by PROJ name" says how to add one.
+Wave 7, cut from projicio ef82850: every projection in PROJ 9.8.1's `pj_list.h` with no
+EPSG method onto the `projection/by_proj_name` table (36 names so far), seven tracks applied
+in this order, briefs `projicio-gie-<track>.md` beside the shared `projicio-gie-common.md`:
+pseudocylindrical-1 (16 names), pseudocylindrical-2 (26), conic (15, leac included),
+azimuthal (16, ups included), healpix-isea-som (7, adds `pj_param`'s `i` reader),
+interrupted-units (10, owns the `over`, `from_greenwich` and 3D changes calcofi, s2 and sch
+need in `ProjNamedProjection` and the executor) and adams-ob-tran (7, ob_tran builds its
+inner projection through `projection`). `s` is `ProjectionParameters::value`. Every track
+adds rows to `PROJ_NAMED_PROJECTIONS`, so the apply keeps both sides there, and the merge
+updates docs/guide.md's list of names.
 
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
@@ -1330,10 +1334,9 @@ does not have. docs/guide.md "Projections by PROJ name" says how to add one.
   - the ellipsoid `ProjPipeline` measures distances on ignores a bare `+datum` (NAD27 gives
     GRS80 where PROJ uses clrk66).
 - [ ] `+init=` expands `epsg:<code>` only. Other init files, IGNF, an `+init=` outside a
-  pipeline or next to `+proj=`, and `use_proj4_init_rules false` raise or are ignored. The
-  gie runner's `InitPair` shortcut still runs `step init=A inv step init=B` through
-  `Transform`, which applies datum shifts PROJ's init pipeline does not. Switch it to the
-  executor now that `+towgs84`, `+datum` and `+nadgrids=@null` run.
+  pipeline or next to `+proj=`, and `use_proj4_init_rules false` raise or are ignored. With
+  the rules false, PROJ 9.8.1 refuses `step init=epsg:<code>` at creation, so it fails every
+  case of the nine GIGS `.failing` files, where projicio passes 280 of them.
 - [ ] Projection options left after wave 6:
   - `Crs::from_proj_string` refuses `+approx`, `+algo`, non-polar stere, two-point omerc
     and `+no_rot`. It needs io.cpp's "Stereographic" and "Hotine Oblique Mercator Two
