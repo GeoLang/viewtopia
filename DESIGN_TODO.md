@@ -1301,11 +1301,11 @@ Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-wave9-c/`)
 Wave 10, the last wave: the open rows that are PROJ 9.9.0 behaviour projicio lacks. Code-only
 tracks in `.worktrees/projicio-990-<track>` cut from projicio 27c6da3, briefs
 `briefs/projicio-990-<track>.md`, shared rules `briefs/projicio-990-wave10-common.md`,
-patches applied with `git apply --3way` in this order: grid-options, crs-input, operations,
-pipeline-setup, projections. Each row below names its track. Out of this wave: the list of
-cases where projicio could answer better than PROJ, operations whose grid has no proj-data
-copy, the ESRI, IGNF, IAU and OGC registry growth (owner's call on registry and wasm size),
-unitconvert's loop on an infinite time, the wasm hypot and the SIMD batch path.
+patches applied with `git apply --3way` in this order: grid-options, crs-input,
+registry-authorities, operations, pipeline-setup, projections. Each row below names its track.
+Out of this wave: the list of cases where projicio could answer better than PROJ, operations
+whose grid has no proj-data copy, unitconvert's loop on an infinite time, the wasm hypot and
+the SIMD batch path.
 
 - [ ] grid-options: grid options PROJ 9.9.0 has and projicio refuses or reads differently: deformation
   `+grids` lists, `+t_final=now` in UTC where PROJ takes local time, hgridshift with only
@@ -1393,11 +1393,11 @@ unitconvert's loop on an infinite time, the wasm hypot and the SIMD batch path.
     merc, webmerc, cea, eqearth and tmerczoned run with `|lat_0|` over 90, where init.cpp
     refuses it for every projection. An unknown projection name raises
     `OperationNotExecutable`, where PROJ refuses it.
-- [ ] `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
+- [ ] registry-authorities: `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
   the context's authorities. The registry holds only EPSG and PROJ CRSs, so this needs the
   generator to add the ESRI, IGNF, IAU_2015 and OGC CRSs, which grows the registry and the
   wasm build.
-- [ ] Name or identifier matches inside the search to ESRI, IGNF, IAU or OGC CRSs get no
+- [ ] registry-authorities: name or identifier matches inside the search to ESRI, IGNF, IAU or OGC CRSs get no
   code, where PROJ searches that CRS's operations (`TODO` in search.rs). Same registry
   growth as the row above.
 - [ ] crs-input: a name match inside the search to an NKG geographic CRS gets no code, though the
