@@ -81,6 +81,41 @@
   geodukt `--caller-root` refuses those paths, neither deployment mounts natural
   earth on geodukt, and the failure is reported as missing credentials.
 
+## Follow-ups from the 2026-12-03 documentation audit
+
+- [ ] **Projicio registry CI uses the wrong PROJ archive.** The `registry`
+  job in `projicio/.github/workflows/ci.yml` pins 9.8.1, while
+  `tools/gen-epsg-registry/src/main.rs` and `epsg.provenance.json` require
+  9.9.0. A version bump alone also fails: the 9.9.0 archive reads its
+  SQL checksum from `data/sql/proj.db.sql.expected.md5`, and the workflow
+  extracts it from a `set(...)` statement that 9.9.0 removed. Verified
+  locally that using the 9.9.0 release archive and its checksum file builds
+  `proj.db` and regenerates the committed registry and provenance byte for byte.
+- [ ] **Ptolemy standalone Compose doubles the executable.** In
+  `ptolemy/docker-compose.yml` and `ptolemy/docker-compose.neon.yml`,
+  the service's `command` starts with
+  `ptolemy` even though the Dockerfile's `ENTRYPOINT` is already
+  `["ptolemy"]`. The command also places `--database-url` after
+  `serve`, although the flag belongs to the top-level CLI. Found by
+  reading both Compose files. As a control, the published v0.2.6 image
+  started with its default command and `DATABASE_URL` in the environment,
+  then imported and exported the demo roads dataset.
+- [ ] **Itinera CLI isochrone output mixes logs and GeoJSON on stdout.**
+  In `itinera/crates/itinera-cli/src/main.rs`, the `Isochrone` arm prints
+  timing and counts to stdout before the GeoJSON Feature. Running
+  `itinera isochrone --center 43.7345,7.4203 --max-seconds 600 --graph graph.bin | jq .`
+  on the Monaco graph reproducibly fails at the heading. Keep stdout
+  machine-readable if the CLI is intended for piping or redirection.
+- [ ] **TileTopia imagery is pending a release.** The published
+  `ghcr.io/geolang/tiletopia:latest` image accepts the example TIFF
+  upload but returns 404 for `/api/v1/assets/{id}/imagery/tilejson.json`.
+  The v0.4.4 tag predates the imagery router added in `6bea7f7`. Verify
+  the GeoTIFF example against the first image that carries the imagery API.
+- [ ] **GeoPlumb's Dockerfile still describes Projicio as using proj4rs.**
+  The comment above the runtime package installation predates the native
+  Projicio registry and the retirement of the GeoLang fork. The image's
+  runtime behavior is unaffected by the comment.
+
 ## Demo hardening
 
 Goal: a signed-up demo user cannot spend the budget, take the service from

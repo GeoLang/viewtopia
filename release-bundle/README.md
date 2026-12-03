@@ -4,8 +4,11 @@ The whole stack from published images. No source checkouts, no builds.
 
 ## Prerequisites
 
-Docker Engine with Compose v2. Nothing else. The images come from
-`ghcr.io/geolang/*` and the first `up` pulls all of them.
+- Docker Engine with a current Compose v2 release. The first `up` pulls
+  images from `ghcr.io/geolang/*`.
+- Bash, `openssl`, `curl`, and GNU `md5sum` for the example commands and the
+  OSM download helper. If you supply a verified OSM extract yourself, put it
+  at `data/region.osm.pbf` and skip the download helper.
 
 ## Run it
 
@@ -62,7 +65,9 @@ docker compose --env-file .env.platform -f docker-compose.platform.yml -f docker
 Routing builds its graph from the extract on first start. For a big metro that
 import runs for minutes and the container reports unhealthy meanwhile.
 
-5. Open http://localhost:5174.
+5. Open http://localhost:5174 and search for **Monte Carlo** to try the
+   Geokode index built from the Monaco extract. If you downloaded another
+   region, search for a place in that extract.
 
 ## The agent
 

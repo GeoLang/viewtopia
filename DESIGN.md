@@ -12,11 +12,11 @@
 
 ## 1. State of the suite
 
-GeoLang is 26 sibling repos under `/home/aaron/src/GeoLang/` (~250k LOC) plus a `proj4rs`
-fork that lives only on GitHub, a full Esri/Cesium-class platform, not an "LLM-over-GIS" toy.
-All 27 are public on GitHub. The 26 are **AGPL-3.0** and the fork keeps upstream's MIT or
-Apache-2.0. Every Rust repo carries standardized CI (fmt, clippy, test, cargo-deny,
-coverage, cross-platform). Geolang runs Ruff and its pytest suite in CI.
+The [GeoLang organization](https://github.com/orgs/GeoLang/repositories) hosts the
+product modules, shared crates, infrastructure, and documentation. Most modules
+use AGPL-3.0-or-later. Projicio and geotiff-reader use MPL-2.0, with
+`MPL-2.0 AND Apache-2.0` declared by `projicio-core`. The Rust projects use
+shared CI workflows where applicable. GeoLang runs Ruff and pytest in CI.
 
 The three big structural bets are **settled**:
 1. **Golden path proven and gated.** The full stack comes up from one compose file and a
@@ -51,9 +51,8 @@ expands at run time:
 | viewtopia | flagship viewer | 2,516 Vitest tests + 35 platform E2E | registry panels + plugin panels (§2.6) |
 | geolang | NL→GIS agent | 790 pytest functions | wired to ptolemy/itinera/geokode/geodukt (§2.4) |
 | infrastructure | Terraform for the AWS deployment (§2.9) | none | `terraform.yml` is its only CI workflow |
-| renovate-config | shared Renovate policy | none | every code repo extends `default.json`, GeoLang.github.io and proj4rs do not |
+| renovate-config | shared Renovate policy | none | active code repos opt in through `renovate.json` |
 | GeoLang.github.io | website and developer documentation | none | static site, no CI workflow |
-| proj4rs | fork of `3liz/proj4rs`, no local checkout | not counted | no GeoLang crate depends on it, projicio reads NTv2 grids itself |
 
 **Current headline risks:**
 - **terravista has no GPU backend.** The Android library fetches tiles over HTTP and draws
@@ -1228,7 +1227,8 @@ the global daily counters in geolang-api are in memory so a restart resets them.
 
 ### 2.10 projicio (CRS engine)
 
-projicio is a pure Rust port of PROJ 9.8.1 with nothing to install, so no proj-sys. Its
+Projicio is pure Rust. Its algorithms were ported from PROJ 9.8.1 and its
+current embedded registry comes from PROJ 9.9.0. Its
 target is cs2cs's answer within 1 cm, height included, or a refusal where PROJ refuses, for
 every current EPSG CRS and operation in proj.db. `projicio/tools/proj-agreement` measures
 it from EPSG:4326 (EPSG:4979 for 3D and compound targets) to every CRS, and for every
@@ -1242,8 +1242,8 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
 - **Input.** EPSG codes from the embedded registry, WKT1 GDAL and ESRI, WKT2 2015 and 2019,
   and PROJJSON. A PROJ string is legacy input: `+datum=` maps to the EPSG datum and
   `+towgs84` becomes a BoundCRS to WGS 84. PROJJSON is the canonical text form.
-- **Registry.** `tools/gen-epsg-registry` generates it from PROJ 9.8.1's proj.db (EPSG
-  v12.029), and CI checks that it regenerates byte for byte. It holds every EPSG CRS,
+- **Registry.** `tools/gen-epsg-registry` generates it from PROJ 9.9.0's proj.db (EPSG
+  v13.102). The generator's `--check` verifies reproducibility. It holds every EPSG CRS,
   deprecated ones included, every current EPSG operation, and the PROJ-authority operations
   between EPSG CRSs. The wasm build embeds it.
 - **Ported, not rewritten.** The object model, `io.cpp`'s readers and writers,
