@@ -1281,33 +1281,36 @@ own worktree. Gates run one at a time on hercules through
 
 ### projicio as a PROJ replacement
 
-Goal: 100% parity with PROJ 9.8.1 over everything current in proj.db's EPSG data, 1080
-geodetic, 5346 projected, 298 vertical, 460 compound and 15 engineering CRSs and all 2782
-operations, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a
-time, each track proven before the next.
+Goal: 100% parity with PROJ 9.9.0 (EPSG v13.102) over everything current in proj.db's EPSG
+data, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a time,
+each track proven before the next.
 
-PROJ string executor waves. Baseline after wave 7 on PROJ 9.8.1's own test/gie and
-test/gigs (`gie_report`, log `/home/aaron/tmp/geolang-fix/scratch/gie-report-981.txt`):
-test/gie 5444 of 6753 cases pass, 130 fail, 1179 skipped. GIGS 1483 of 1866, every case PROJ
-9.8.1 passes. Port source `/home/aaron/tmp/proj-read/PROJ-9.8.1`.
-Briefs `/home/aaron/tmp/geolang-fix/briefs/projicio-gie-<track>.md`, worktrees
-`.worktrees/projicio-gie-<track>` cut from master, patches applied with `git apply --3way`
-in wave order, gated once per wave with `scratch/projicio-gate-hercules.sh` (or the local
-agreement scripts after 8 pm). Agreement stays 9977 of 9977 and 9981 of 9981, and
-`gie_passing.txt` is regenerated with `gie_report --manifest` at each gate. The manifest
-registers no proj-data grids, so epsg_grid.gie 18 and 30 are added back by hand.
+Port source `/home/aaron/tmp/proj-read/PROJ-9.9.0`, a shallow clone of the tag, identical in
+`src` and `test/gie` to the release tarball. Fedora 45 has only proj-9.8.1, so the reference
+is a source build on hercules in `~/geolang-build/proj-9.9.0`
+(`scratch/build-proj-990-hercules.sh`), copied to `/home/aaron/tmp/proj-9.9.0` on the local
+box and run there through `scratch-scripts/proj990.sh <tool> <args>`. Its `libproj.so.25` has
+the soname of Fedora's, so GDAL 3.12.4 loads it through `LD_LIBRARY_PATH`.
 
-- [ ] krovak's inverse with `+ellps=GRS80` and no other parameter is about 2 cm off at
-  builtins.gie 3333, 3335, 3337 and 3339, where the forward passes. It runs through
-  `from_epsg_method`.
-- [ ] more_builtins.gie still raises on 17 cases, the first at line 44 with molodensky.
-  Non-projection operators left unported there are the next executor wave.
-- [ ] ob_tran raises for an `+o_proj` of utm, omerc, krovak, mod_krovak or nzmg, whose
-  PROJ setups set their own origin, and for an `+o_proj` that is not a projection or latlong.
-  `projection` in proj_pipeline.rs builds the rotated projection a second time to choose
-  ob_tran's output units.
-- [ ] isea's hex and di modes compute in `i64` and panic on overflow in debug builds for
-  resolutions above about 60, where PROJ's C has undefined behaviour.
+Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-wave9-c/`): agreement
+10410 of 10410 with grids and 10414 of 10414 without. test/gie 6847 of 6856, GIGS 1483 of
+1866, every case PROJ passes. Every proof passes. `gie_passing.txt` is regenerated with
+`gie_report --manifest` at each gate. Failing cases per file:
+`scratch-scripts/gie-failing-cases.sh`.
+
+- [ ] Grid options PROJ 9.9.0 has and projicio refuses or reads differently: deformation
+  `+grids` lists, `+t_final=now` in UTC where PROJ takes local time, hgridshift with only
+  missing optional grids, xyzgridshift grid lists, and gridshift's per-point errors on a band
+  or unit it cannot read.
+- [ ] Combined `urn:ogc:def:crs,crs:…,crs:…` URNs.
+- [ ] createOperationsDerivedTo for DerivedProjectedCRS. Operations through one raise.
+- [ ] PROJJSON writes no CS id, since `CartesianCs` holds no identifiers.
+- [ ] The 3D affine parametric transformation writes no unit or axis steps around its affine.
+- [ ] About 16 `by_proj_name` "no inverse" sites raise `ProjectionError`, not the errno PROJ
+  gives.
+- [ ] ob_tran with an `+o_proj` that is itself a pipeline.
+- Out unless the owner asks: tinshift_gpkg_network.gie 4 (needs network grid fetching), and 5
+  epsg_grid.gie cases whose `require_grid` is not in the system proj-data.
 
 - [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
   callers match PROJ until then, and new cases go in this list:
@@ -1319,13 +1322,13 @@ registers no proj-data grids, so epsg_grid.gie 18 and 30 are added back by hand.
     of `/grids/` requests for every NAD27 `.prj`, or refuse ballpark where a grid
     operation exists.
   - EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651, 7652, 7832, 7841).
-    PROJ 9.8.1 refuses with "Mismatched units between step 4 and 5", because its
+    PROJ 9.9.0 refuses with "Mismatched units between step 4 and 5", because its
     geogoffset step runs after the conversion back to degrees. The compound target
     EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
     OSGeo/PROJ#4956).
   - Run by code, EPSG:9499 ETRS89 to GHA height (2) fails in `cs2cs` with the same
     "Mismatched units between step 4 and 5", and projicio refuses it too. Better: answer.
-  - PROJ 9.8.1 raises "Unimplemented" writing the PROJ string of the time-specific
+  - PROJ 9.9.0 raises "Unimplemented" writing the PROJ string of the time-specific
     Helmerts (methods 1065 and 1066) and of five Geographic3D to Depth operations
     (EPSG:10154, 10155, 10350, 10466, 10680), and projicio refuses them too. Better: run
     them.
@@ -1346,17 +1349,8 @@ registers no proj-data grids, so epsg_grid.gie 18 and 30 are added back by hand.
   places. A geoid model transformation and a VERTCON one get different keys where PROJ
   prints the same vgridshift. Affine operations are keyed by method. An "Inverse of" Change
   of Vertical Unit written as affine is keyed `s33=1/f`.
-- [ ] gie cases the PROJ string executor fails on PROJ's test files (`tests/data/proj-gie/tests`):
-  - gridshift with a geographic grid runs in WHATEVER units, where gridshift.cpp sets
-    radians (gridshift.gie, 36 cases). gridshift `+interpolation` and `+no_z_transform`.
-  - grid lists in gridshift, vgridshift and `+geoidgrids` (gridshift.gie 182-189,
-    4D-API_cs2cs-style.gie 455).
-  - hgridshift and vgridshift `+t_epoch` and `+t_final` (deformation.gie, 24 cases),
-    deformation `+xy_grids` and `+z_grids`, xyzgridshift `+grid_ref`.
-  - geotiff-reader reads little-endian TIFF only (geotiff_grids.gie 109, 116). Deformation
-    models with a projected definition CRS (defmodel.gie 64-85).
-  - `tests/data/defmodel/tests`, `tinshift/` and `horizontal_shift_grid/` hold copies of
-    files now also in `proj-gie/tests`.
+- [ ] `tests/data/defmodel/tests`, `tinshift/` and `horizontal_shift_grid/` hold copies of
+  files also in `proj-gie/tests`.
 - [ ] The cs2cs datum shift on steps (`cs2cs_datum_shift.rs`) differs from create.cpp
   `cs2cs_emulation_setup` here:
   - it runs before `forward_prepared` and after `inverse_finalized`, so with `+geoc` the
@@ -1368,10 +1362,11 @@ registers no proj-data grids, so epsg_grid.gie 18 and 30 are added back by hand.
   - `+towgs84` on geocent raises. PROJ runs that helmert on angles.
   - the ellipsoid `ProjPipeline` measures distances on ignores a bare `+datum` (NAD27 gives
     GRS80 where PROJ uses clrk66).
-- [ ] `+init=` expands `epsg:<code>` only. Other init files, IGNF, an `+init=` outside a
+- [ ] `+init=` reads PROJ's init files from `data/proj-init` and `epsg:<code>` from the
+  registry. IGNF codes, an init file that names another `+init`, an `+init=` outside a
   pipeline or next to `+proj=`, and `use_proj4_init_rules false` raise or are ignored. With
-  the rules false, PROJ 9.8.1 refuses `step init=epsg:<code>` at creation, so it fails every
-  case of the nine GIGS `.failing` files, where projicio passes 280 of them.
+  the rules false, PROJ refuses `step init=epsg:<code>` at creation, so it fails every case
+  of the nine GIGS `.failing` files, where projicio passes 280 of them.
 - [ ] Projection options left after wave 6:
   - `Crs::from_proj_string` refuses `+approx`, `+algo`, non-polar stere, two-point omerc
     and `+no_rot`. It needs io.cpp's "Stereographic" and "Hotine Oblique Mercator Two
@@ -1386,9 +1381,9 @@ registers no proj-data grids, so epsg_grid.gie 18 and 30 are added back by hand.
   - unitconvert raises on an infinite time to decimalyear and a negative date to
     yyyymmdd, where PROJ loops.
   - `+geoc` on any projection and `+over` on a projection with an EPSG method raise.
-    merc with `lat_0` is refused by `from_epsg_method`, where PROJ ignores it
-    (builtins.gie 4567). An unknown projection name raises `OperationNotExecutable`,
-    where PROJ refuses it.
+    merc, webmerc, cea, eqearth and tmerczoned run with `|lat_0|` over 90, where init.cpp
+    refuses it for every projection. An unknown projection name raises
+    `OperationNotExecutable`, where PROJ refuses it.
 - [ ] `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
   the context's authorities. The registry holds only EPSG and PROJ CRSs, so this needs the
   generator to add the ESRI, IGNF, IAU_2015 and OGC CRSs, which grows the registry and the
