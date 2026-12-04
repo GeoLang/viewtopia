@@ -1281,9 +1281,9 @@ own worktree. Gates run one at a time on hercules through
 
 ### projicio as a PROJ replacement
 
-Goal: 100% parity with PROJ 9.9.0 (EPSG v13.102) over everything current in proj.db's EPSG
-data, as DESIGN.md §2.10 defines parity. Code-only agents in worktrees, one gate at a time,
-each track proven before the next.
+Done: projicio has 100% parity with PROJ 9.9.0 (EPSG v13.102) over everything current in
+proj.db's EPSG data, as DESIGN.md §2.10 defines parity. The backlog has no further waves.
+Each issue is taken up when a caller needs it, in a worktree and through the gate below.
 
 Port source `/home/aaron/tmp/proj-read/PROJ-9.9.0`, a shallow clone of the tag, identical in
 `src` and `test/gie` to the release tarball. Fedora 45 has only proj-9.8.1, so the reference
@@ -1292,120 +1292,17 @@ is a source build on hercules in `~/geolang-build/proj-9.9.0`
 box and run there through `scratch-scripts/proj990.sh <tool> <args>`. Its `libproj.so.25` has
 the soname of Fedora's, so GDAL 3.12.4 loads it through `LD_LIBRARY_PATH`.
 
-Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-wave10-a/`): agreement
+Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-registry-authorities-h/`): agreement
 10410 of 10410 with grids and 10414 of 10414 without. test/gie 6847 of 6856, GIGS 1203 of
 1866, every case PROJ passes. The gie runner reads `use_proj4_init_rules` per file as gie
 does, so the nine GIGS `.failing` files without it fail every case, as in PROJ. Every proof
 passes. `gie_passing.txt` is regenerated with `gie_report --manifest` at each gate. Failing
 cases per file: `scratch-scripts/gie-failing-cases.sh`.
 
-Wave 10, the last wave: the open rows that are PROJ 9.9.0 behaviour projicio lacks. Code-only
-tracks in `.worktrees/projicio-990-<track>` cut from projicio 27c6da3, briefs
-`briefs/projicio-990-<track>.md`, shared rules `briefs/projicio-990-wave10-common.md`,
-patches applied with `git apply --3way` in this order: grid-options, crs-input,
-registry-authorities, operations, pipeline-setup, projections. Each row below names its track.
-Out of this wave: the list of cases where projicio could answer better than PROJ, operations
-whose grid has no proj-data copy, unitconvert's loop on an infinite time, the wasm hypot and
-the SIMD batch path.
+The backlog is open as GitHub issues, GeoLang/projicio#16 to #46.
 
-- [ ] grid-options: deformation and xyzgridshift fail a point outside every grid with
-  `CoordTransfmOutsideGrid`, where PROJ sets no code. An `@` grid of the wrong format raises at
-  creation, where `pj_generic_grid_init` skips it. `+t_final=now` in local time has no
-  deterministic test, since it reads the system clock and time zone.
-- [ ] crs-input: parts of a combined operation URN are built with PROJ's alternative grid
-  names, where PROJ builds them with the EPSG file names (`createCoordinateOperation(code,
-  false)`), so their WKT and PROJJSON name the proj-data grid. The derived-CRS combined URN
-  (OGC 7.5.4), the WMS AUTO URN and a conversion given alone by URN raise. A URN part with a
-  space gets no name search.
-- [ ] crs-input: CS identifiers. PROJJSON writes a CS id only for a CS from proj.db under a
-  CRS with no id, and only the 7.5.4 URN reaches that. Needs identifiers on every CS type and
-  DerivedGeographic, DerivedGeodetic and DerivedVertical CRSs.
-- [ ] operations: a 3D affine conversion from a geographic CRS, or to a CRS with a geodetic
-  CRS other than a DerivedProjectedCRS, raises. conversion.cpp writes the geographic unit and
-  axis steps before it and appends `+ellps` to the step.
-- [ ] operations: parsed "Inverse of" transformations whose method PROJ matches only by EPSG
-  code or exact name (affine, similarity, seismic bin grid, 3D affine, Change of Vertical Unit,
-  Height Depth Reversal, VERTCON) run and write inverted, where PROJ refuses them with
-  "Unimplemented".
-- [ ] operations: the duplicate-removal key does not cancel an affine step beside its
-  inverse, where PROJ's key is `+proj=noop`.
-- [ ] pipeline-setup: a step that is refused but that `toString` removes (a cancelled pair or
-  a noop) is refused by PROJ, which creates the input string's PJ first, and not by projicio.
-- [ ] pipeline-setup: a pipeline's distance ellipsoid is read in one pass. PROJ uses two
-  (pj_init over all parameters, then `set_ellipsoid` over the globals), so a step `+R` with a
-  global `+ellps`, or global spherification flags with no size anywhere, differ. An invalid
-  ellipsoid combination across steps raises at creation, where PROJ fails each point.
-  `PROJ_USE_PROJ4_INIT_RULES` is not read, `ProjPipeline::new_with_proj4_init_rules` stands
-  in for it.
-- [ ] projections: operations through the methods with no EPSG code ("Stereographic", the
-  Hotine two-point method, "Orthographic (Spherical)", "PROJ omerc no_rot") raise, and so do
-  operations through a CRS that keeps a PROJ string extension (createOperationsFromProj4Ext).
-  PROJ runs both.
-- [ ] projections: `+approx` on tmerc and utm raises in `Crs::from_proj_string`, since
-  `OperationMethod` has no field for PROJ's approximate tmerc. Geographic and geocentric CRSs
-  raise where PROJ keeps an extension. Projection names not in `PROJ_METHODS` (robin and the
-  rest) raise, where io.cpp reads them into their parammappings method or a "PROJ <name>"
-  method.
-- Out unless the owner asks: tinshift_gpkg_network.gie 4 (needs network grid fetching), and 5
-  epsg_grid.gie cases whose `require_grid` is not in the system proj-data.
-
-- [ ] Revisit the cases where projicio could answer better than PROJ. projicio and its
-  callers match PROJ until then, and new cases go in this list:
-  - `convert` answers with the ballpark operation when the grid of a better operation is
-    not registered, as `cs2cs` does with no grids installed. The image overlay then places
-    a NAD27(76) (EPSG:4608) `.prj` in Ontario with no datum shift and never fetches
-    `/grids/`, since only a raise triggers the fetch. Better: fetch the names
-    `missing_grids` lists before converting, as PROJ does with `network=on`, at the cost
-    of `/grids/` requests for every NAD27 `.prj`, or refuse ballpark where a grid
-    operation exists.
-  - EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651, 7652, 7832, 7841).
-    PROJ 9.9.0 refuses with "Mismatched units between step 4 and 5", because its
-    geogoffset step runs after the conversion back to degrees. The compound target
-    EPSG:4326+7651 works in PROJ. Better: answer, as projicio does now (DESIGN.md §2.10,
-    OSGeo/PROJ#4956).
-  - Run by code, EPSG:9499 ETRS89 to GHA height (2) fails in `cs2cs` with the same
-    "Mismatched units between step 4 and 5", and projicio refuses it too. Better: answer.
-  - PROJ 9.9.0 raises "Unimplemented" writing the PROJ string of the time-specific
-    Helmerts (methods 1065 and 1066) and of five Geographic3D to Depth operations
-    (EPSG:10154, 10155, 10350, 10466, 10680), and projicio refuses them too. Better: run
-    them.
-  - A parsed "Inverse of" Helmert runs forward, because PROJ's `exportToPROJStringGeneric`
-    matches the Helmert by name and ignores the "Inverse of" prefix. `cs2cs` from the bound
-    PROJJSON of EPSG:6989 to EPSG:4326 at 32 35 gives 31.999630698 34.999300502, about
-    155 m from the 32.000369294 35.000699500 that EPSG:6989 itself gives. Better: run it
-    inverted.
-- [ ] Parity is untested for operations whose grid has no proj-data copy, since both sides
-  refuse them at every point: 116 in projicio-operations-by-code, 75 in
-  projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
-  velocity operations on `NAD83v80VG.gvb`). projicio-grid-operations also refuses
-  EPSG:7000, whose proj-data grid is not installed where the proof runs.
-- [ ] unitconvert raises on an infinite time to decimalyear and a negative date to yyyymmdd,
-  where PROJ loops.
-- [ ] registry-authorities: `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
-  the context's authorities. The registry holds only EPSG and PROJ CRSs, so this needs the
-  generator to add the ESRI, IGNF, IAU_2015 and OGC CRSs, which grows the registry and the
-  wasm build.
-- [ ] registry-authorities: name or identifier matches inside the search to ESRI, IGNF, IAU or OGC CRSs get no
-  code, where PROJ searches that CRS's operations (`TODO` in search.rs). Same registry
-  growth as the row above.
-- [ ] The search catches an error building a matched registry CRS as PROJ does, but no test
-  covers it, since no proj.db input raises there.
-- [ ] In wasm, `f64::hypot` comes from compiler_builtins' libm, which runs `fma` in
-  software: 21% of the UTM 18N forward and 32% of the ESRI WKT (tmerc inverse) wasm
-  profiles. Native uses glibc's. A faster wasm hypot changes wasm results, so compare it
-  against PROJ before taking it.
-- [ ] SIMD batch path, if projection math dominates. P-bench at projicio 6171a53 on
-  hercules, Helmert, NAD27 to NAD83 over CONUS, UTM 18N and ESRI WKT, in ns per point:
-  native 206, 211, 132, 149 against PROJ 9.8.1's 249, 213, 140, 152 (projicio's
-  `tools/proj-bench`). wasm in headless Chromium through `transform_coordinates`, which
-  converts point by point: 207, 303, 203, 282 (`tools/proj-bench/wasm`). A repeat build takes 68, 158, 21 and 42 µs
-  native, 160, 340, 65 and 120 µs in wasm. The first build in a page takes 34 to 78 ms
-  after 190 to 250 ms of wasm fetch, compile and grid registration. viewtopia converts
-  four corners per overlay, so only the build times reach a user there. `perf record -e
-  cycles:u` works at `perf_event_paranoid` 2 on hercules, `perf record -g` fails. proj-rs v1.2.6 (MIT)
-  has `src/simd/` (pulp tokens, `Vector<N>` kernels for AVX2, AVX-512 and NEON, scalar
-  fallback per group) and batch kernels for tmerc, lcc, merc and webmerc, 3x to 6x on AVX2.
-  Needs `convert_batch` to run each step over the whole slice.
+Out unless the owner asks: tinshift_gpkg_network.gie 4 (needs network grid fetching), and 5
+epsg_grid.gie cases whose `require_grid` is not in the system proj-data.
 
 ### verne, the next adapter
 
