@@ -1218,8 +1218,8 @@ own worktree. Gates run one at a time on hercules through
 - [~] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
   end. terrano reads and writes typed geokeys (H2, terrano f3d2d05), and H1 and
   H3 are done, and custom-crs.sh passes against GDAL 3.13.3 on geoplumb
-  3a37db9, every raster within 0.24 mm of gdalwarp. Next is the tiletopia
-  migration (tiletopia-geokeys patch). Settled:
+  3a37db9, every raster within 0.24 mm of gdalwarp. tiletopia reads typed
+  geokeys since 35d4699. Next is wave 3. Settled:
   - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
     `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
     once at input from EPSG, WKT, PROJJSON or a PROJ string. Two CRSs with
@@ -1273,9 +1273,20 @@ own worktree. Gates run one at a time on hercules through
        GeoPackage export. One agent, the type change cannot land in parts.
        Done: geoplumb 93a6c94, on projicio c9965bb, which runs a codeless
        conversion's method by name and its inverse as PROJ does (proof
-       projicio-stripped-ids). Then the tiletopia migration onto terrano's
-       typed geokeys.
+       projicio-stripped-ids). tiletopia moved onto terrano's typed geokeys
+       in 35d4699.
     3. H4 NetCDF and Zarr CF, H5 COPC WKT VLR, H6 STAC, in parallel.
+       Code-only tracks in `.worktrees/geoplumb-h<n>-<name>` cut from
+       geoplumb e5883e5, briefs `briefs/geoplumb-h<n>-<name>.md`, patches
+       applied with `git apply --3way` in the order H4, H5, H6, then one
+       `gdal-gaps/hercules-gate.sh` and the proof
+       `gdal-gaps/proofs/custom-crs-sources.sh`, written by a fourth agent
+       that does not see the code tracks. A layer `crs` wins over the
+       file's, as for a shapefile `.prj`. A file with no CRS and no layer
+       `crs` raises, except lon/lat CF grids with no `grid_mapping`, which
+       stay WGS 84 as in GDAL's netCDF driver. geoplumb's
+       lock stays on projicio 6171a53, the projicio 9.9.0 bump is its own
+       gate after wave 3.
     4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted. panoptes:
        geoplumb lock bump onto the new `Crs`.
 
