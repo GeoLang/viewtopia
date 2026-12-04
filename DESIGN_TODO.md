@@ -1292,11 +1292,12 @@ is a source build on hercules in `~/geolang-build/proj-9.9.0`
 box and run there through `scratch-scripts/proj990.sh <tool> <args>`. Its `libproj.so.25` has
 the soname of Fedora's, so GDAL 3.12.4 loads it through `LD_LIBRARY_PATH`.
 
-Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-wave9-c/`): agreement
-10410 of 10410 with grids and 10414 of 10414 without. test/gie 6847 of 6856, GIGS 1483 of
-1866, every case PROJ passes. Every proof passes. `gie_passing.txt` is regenerated with
-`gie_report --manifest` at each gate. Failing cases per file:
-`scratch-scripts/gie-failing-cases.sh`.
+Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-wave10-a/`): agreement
+10410 of 10410 with grids and 10414 of 10414 without. test/gie 6847 of 6856, GIGS 1203 of
+1866, every case PROJ passes. The gie runner reads `use_proj4_init_rules` per file as gie
+does, so the nine GIGS `.failing` files without it fail every case, as in PROJ. Every proof
+passes. `gie_passing.txt` is regenerated with `gie_report --manifest` at each gate. Failing
+cases per file: `scratch-scripts/gie-failing-cases.sh`.
 
 Wave 10, the last wave: the open rows that are PROJ 9.9.0 behaviour projicio lacks. Code-only
 tracks in `.worktrees/projicio-990-<track>` cut from projicio 27c6da3, briefs
@@ -1307,17 +1308,44 @@ Out of this wave: the list of cases where projicio could answer better than PROJ
 whose grid has no proj-data copy, unitconvert's loop on an infinite time, the wasm hypot and
 the SIMD batch path.
 
-- [ ] grid-options: grid options PROJ 9.9.0 has and projicio refuses or reads differently: deformation
-  `+grids` lists, `+t_final=now` in UTC where PROJ takes local time, hgridshift with only
-  missing optional grids, xyzgridshift grid lists, and gridshift's per-point errors on a band
-  or unit it cannot read.
-- [ ] crs-input: combined `urn:ogc:def:crs,crs:…,crs:…` URNs.
-- [ ] operations: createOperationsDerivedTo for DerivedProjectedCRS. Operations through one raise.
-- [ ] crs-input: PROJJSON writes no CS id, since `CartesianCs` holds no identifiers.
-- [ ] operations: the 3D affine parametric transformation writes no unit or axis steps around its affine.
-- [ ] projections: about 16 `by_proj_name` "no inverse" sites raise `ProjectionError`, not the errno PROJ
-  gives.
-- [ ] pipeline-setup: ob_tran with an `+o_proj` that is itself a pipeline.
+- [ ] grid-options: deformation and xyzgridshift fail a point outside every grid with
+  `CoordTransfmOutsideGrid`, where PROJ sets no code. An `@` grid of the wrong format raises at
+  creation, where `pj_generic_grid_init` skips it. `+t_final=now` in local time has no
+  deterministic test, since it reads the system clock and time zone.
+- [ ] crs-input: parts of a combined operation URN are built with PROJ's alternative grid
+  names, where PROJ builds them with the EPSG file names (`createCoordinateOperation(code,
+  false)`), so their WKT and PROJJSON name the proj-data grid. The derived-CRS combined URN
+  (OGC 7.5.4), the WMS AUTO URN and a conversion given alone by URN raise. A URN part with a
+  space gets no name search.
+- [ ] crs-input: CS identifiers. PROJJSON writes a CS id only for a CS from proj.db under a
+  CRS with no id, and only the 7.5.4 URN reaches that. Needs identifiers on every CS type and
+  DerivedGeographic, DerivedGeodetic and DerivedVertical CRSs.
+- [ ] operations: a 3D affine conversion from a geographic CRS, or to a CRS with a geodetic
+  CRS other than a DerivedProjectedCRS, raises. conversion.cpp writes the geographic unit and
+  axis steps before it and appends `+ellps` to the step.
+- [ ] operations: parsed "Inverse of" transformations whose method PROJ matches only by EPSG
+  code or exact name (affine, similarity, seismic bin grid, 3D affine, Change of Vertical Unit,
+  Height Depth Reversal, VERTCON) run and write inverted, where PROJ refuses them with
+  "Unimplemented".
+- [ ] operations: the duplicate-removal key does not cancel an affine step beside its
+  inverse, where PROJ's key is `+proj=noop`.
+- [ ] pipeline-setup: a step that is refused but that `toString` removes (a cancelled pair or
+  a noop) is refused by PROJ, which creates the input string's PJ first, and not by projicio.
+- [ ] pipeline-setup: a pipeline's distance ellipsoid is read in one pass. PROJ uses two
+  (pj_init over all parameters, then `set_ellipsoid` over the globals), so a step `+R` with a
+  global `+ellps`, or global spherification flags with no size anywhere, differ. An invalid
+  ellipsoid combination across steps raises at creation, where PROJ fails each point.
+  `PROJ_USE_PROJ4_INIT_RULES` is not read, `ProjPipeline::new_with_proj4_init_rules` stands
+  in for it.
+- [ ] projections: operations through the methods with no EPSG code ("Stereographic", the
+  Hotine two-point method, "Orthographic (Spherical)", "PROJ omerc no_rot") raise, and so do
+  operations through a CRS that keeps a PROJ string extension (createOperationsFromProj4Ext).
+  PROJ runs both.
+- [ ] projections: `+approx` on tmerc and utm raises in `Crs::from_proj_string`, since
+  `OperationMethod` has no field for PROJ's approximate tmerc. Geographic and geocentric CRSs
+  raise where PROJ keeps an extension. Projection names not in `PROJ_METHODS` (robin and the
+  rest) raise, where io.cpp reads them into their parammappings method or a "PROJ <name>"
+  method.
 - Out unless the owner asks: tinshift_gpkg_network.gie 4 (needs network grid fetching), and 5
   epsg_grid.gie cases whose `require_grid` is not in the system proj-data.
 
@@ -1346,53 +1374,13 @@ the SIMD batch path.
     PROJJSON of EPSG:6989 to EPSG:4326 at 32 35 gives 31.999630698 34.999300502, about
     155 m from the 32.000369294 35.000699500 that EPSG:6989 itself gives. Better: run it
     inverted.
-- [ ] operations: a parsed "Inverse of" 15-parameter time-dependent Helmert, or a Helmert whose name has
-  "CF" or "PV" only, still runs inverted, where PROJ's `exportToPROJStringGeneric` runs it
-  forward.
 - [ ] Parity is untested for operations whose grid has no proj-data copy, since both sides
   refuse them at every point: 116 in projicio-operations-by-code, 75 in
   projicio-grid-operations and 11 in projicio-deformation-operations (the NAD83(CSRS)
   velocity operations on `NAD83v80VG.gvb`). projicio-grid-operations also refuses
   EPSG:7000, whose proj-data grid is not installed where the proof runs.
-- [ ] operations: the duplicate-removal key still differs from PROJ's exported PROJ string in three
-  places. A geoid model transformation and a VERTCON one get different keys where PROJ
-  prints the same vgridshift. Affine operations are keyed by method. An "Inverse of" Change
-  of Vertical Unit written as affine is keyed `s33=1/f`.
-- [ ] grid-options: `tests/data/defmodel/tests`, `tinshift/` and `horizontal_shift_grid/` hold copies of
-  files also in `proj-gie/tests`.
-- [ ] pipeline-setup: the cs2cs datum shift on steps (`cs2cs_datum_shift.rs`) differs from create.cpp
-  `cs2cs_emulation_setup` here:
-  - it runs before `forward_prepared` and after `inverse_finalized`, so with `+geoc` the
-    latitude conversion comes after the shift, and with `+over` the longitude is wrapped
-    before it. PROJ does both inside `fwd_prepare` and `inv_finalize`.
-  - a `+nadgrids` list of only optional, unregistered grids raises at creation. PROJ
-    creates the operation and fails each point.
-  - molobadekas with `+towgs84` and coordinate_frame runs, where PROJ refuses it.
-  - `+towgs84` on geocent raises. PROJ runs that helmert on angles.
-  - the ellipsoid `ProjPipeline` measures distances on ignores a bare `+datum` (NAD27 gives
-    GRS80 where PROJ uses clrk66).
-- [ ] pipeline-setup: `+init=` reads PROJ's init files from `data/proj-init` and `epsg:<code>` from the
-  registry. IGNF codes, an init file that names another `+init`, an `+init=` outside a
-  pipeline or next to `+proj=`, and `use_proj4_init_rules false` raise or are ignored. With
-  the rules false, PROJ refuses `step init=epsg:<code>` at creation, so it fails every case
-  of the nine GIGS `.failing` files, where projicio passes 280 of them.
-- [ ] Projection options left after wave 6:
-  - projections: `Crs::from_proj_string` refuses `+approx`, `+algo`, non-polar stere, two-point omerc
-    and `+no_rot`. It needs io.cpp's "Stereographic" and "Hotine Oblique Mercator Two
-    Point Natural Origin" methods with no EPSG code, and a place for the PROJ string
-    extension.
-  - operations: the EPSG path's 2D `ExecutableStep::Affine` and the executor's 3D affine are two
-    implementations of affine.cpp.
-  - projections: the option builders in `projection_options_without_epsg_method.rs` parse angles as
-    plain numbers, not with dmstor.
-  - pipeline-setup: an inverted non-invertible affine in a pipeline raises on the first point, where
-    pipeline.cpp refuses at creation.
-  - unitconvert raises on an infinite time to decimalyear and a negative date to
-    yyyymmdd, where PROJ loops.
-  - projections: `+geoc` on any projection and `+over` on a projection with an EPSG method raise.
-    merc, webmerc, cea, eqearth and tmerczoned run with `|lat_0|` over 90, where init.cpp
-    refuses it for every projection. An unknown projection name raises
-    `OperationNotExecutable`, where PROJ refuses it.
+- [ ] unitconvert raises on an infinite time to decimalyear and a negative date to yyyymmdd,
+  where PROJ loops.
 - [ ] registry-authorities: `findCandidateGeodCRSForDatum` is restricted to an EPSG-only context, where PROJ uses
   the context's authorities. The registry holds only EPSG and PROJ CRSs, so this needs the
   generator to add the ESRI, IGNF, IAU_2015 and OGC CRSs, which grows the registry and the
@@ -1400,9 +1388,6 @@ the SIMD batch path.
 - [ ] registry-authorities: name or identifier matches inside the search to ESRI, IGNF, IAU or OGC CRSs get no
   code, where PROJ searches that CRS's operations (`TODO` in search.rs). Same registry
   growth as the row above.
-- [ ] crs-input: a name match inside the search to an NKG geographic CRS gets no code, though the
-  registry holds the NKG geodetic CRSs: `registered_crs_code` in search.rs maps only EPSG
-  and PROJ rows.
 - [ ] The search catches an error building a matched registry CRS as PROJ does, but no test
   covers it, since no proj.db input raises there.
 - [ ] In wasm, `f64::hypot` comes from compiler_builtins' libm, which runs `fma` in
