@@ -1211,83 +1211,18 @@ worktrees under `/home/aaron/src/GeoLang/.worktrees/`, then gate, proof script
 in `/home/aaron/tmp/geolang-fix/gdal-gaps/proofs/` and a row in
 `/home/aaron/tmp/geolang-fix/proof-ledger.tsv`.
 
-Every remaining item, as tracks. Each track is one code-only agent in its
-own worktree. Gates run one at a time on hercules through
-`gdal-gaps/hercules-gate.sh`, then the proof, then fast-forward and push.
+Section 8 is done. Follow-ups of 8.10, a CRS with no EPSG code end to end,
+each gated on hercules through `gdal-gaps/hercules-gate.sh` and pushed:
 
-- [~] H. Full custom CRS (8.10), so a CRS with no EPSG code works end to
-  end. terrano reads and writes typed geokeys (H2, terrano f3d2d05), and H1 and
-  H3 are done, and custom-crs.sh passes against GDAL 3.13.3 on geoplumb
-  3a37db9, every raster within 0.24 mm of gdalwarp. tiletopia reads typed
-  geokeys since 35d4699. Wave 3 is done in geoplumb b013f90. Next is H7. Settled:
-  - geoplumb `Crs` becomes `Crs { definition: Arc<str>, epsg: Option<u32> }`.
-    `definition` is the PROJJSON projicio writes (`Crs::to_projjson`), built
-    once at input from EPSG, WKT, PROJJSON or a PROJ string. Two CRSs with
-    codes are equal only when the codes are equal, two without codes when
-    the definitions are equal as text, which `Hash` can agree with. Two
-    spellings of one codeless CRS, a WKT1 `.prj` and STAC PROJJSON, write
-    different PROJJSON names and ids, so they add a reproject, which
-    projicio runs as a no-op transform. Different codes stay different even where their proj4
-    strings match: NAD83, ETRS89 and GDA94 are not WGS 84, and projicio runs
-    the real transformations between them. `epsg` is set only when the input
-    names a code, as GDAL does. A shapefile
-    `.prj` takes the only match at 90 or more, as GDAL's `FindBestMatch`
-    does, which geoplumb's shapefile reader does already. `Hash` must
-    agree with that equality. `Crs::WGS84` and `WEB_MERCATOR` become
-    functions.
-  - projicio-core reads and writes PROJJSON and WKT1 GDAL, WKT1 ESRI and
-    WKT2 as projinfo does, reads PROJ strings, and gives the EPSG match
-    through `identify`. H1 added `Crs::from_geokeys` and `Crs::to_geokeys`
-    (proof projicio-geokeys) and `Crs::from_cf_grid_mapping` and
-    `to_cf_grid_mapping` (proof projicio-cf-grid-mapping), both against GDAL
-    3.12.4 on hercules. `to_geokeys` raises where GDAL writes no plain keys,
-    naming the method.
-  - terrano reads and writes the GeoKeyDirectory, double and ascii params as
-    typed data in `GeoTiffMetadata`, computes `epsg() -> Option<u16>` from the
-    keys so the two never disagree, and knows no projections. tiletopia
-    migrates, gated after H3 since it depends on geoplumb. fenestra (terrano
-    tag v0.2.0) and panoptes (lock at 357778f) migrate at their next terrano
-    bump.
-  - Sources read a codeless CRS from the file: GeoTIFF geokeys, shapefile
-    `.prj`, GeoPackage srs definition, the GDAL source, STAC `proj:wkt2` and
-    `proj:projjson`, NetCDF and Zarr CF `crs_wkt` and `grid_mapping`, COPC
-    WKT VLR. A compound CRS keeps its horizontal part.
-  - `--crs`, `/export?crs=` and layer-file `crs` take any of the four forms.
-    Spill files store the definition. GeoTIFF export writes user-defined
-    geokeys and GeoPackage export writes WKT1 GDAL with axes
-    (`to_wkt_with_axes`, as for a coded CRS) for a CRS with no `epsg`.
-    A CRS that has no geokey form is refused on GeoTIFF export, naming its
-    projection method.
-  - Proofs: codeless public files where they exist (Daymet NetCDF lcc, 3DEP
-    COPC, ogr2ogr ESRI `.prj`), else real data with a CRS assigned by GDAL
-    (`gdal_translate -a_srs`, ogr2ogr `-t_srs`, Daymet to Zarr by xarray, a
-    STAC item over the custom GeoTIFF), each against GDAL 3.12 on hercules.
-  - Waves, each gated, proven and pushed before the next:
-    1. H1 projicio geokeys and CF `grid_mapping`. Done: 0fa55ca and e35dadd.
-    2. First terrano moves from geotiff-reader 743a653 to 34b82a5, the rev
-       projicio pins, since terrano re-exports geotiff-reader's
-       `GeoKeyDirectory` and projicio's `from_geokeys` and `to_geokeys` take
-       34b82a5's, a different type (terrano c814f8e). Then H3 geoplumb `Crs` across every
-       element, spill, the three CRS inputs,
-       GeoTIFF, shapefile, GeoPackage and GDAL sources, GeoTIFF and
-       GeoPackage export. One agent, the type change cannot land in parts.
-       Done: geoplumb 93a6c94, on projicio c9965bb, which runs a codeless
-       conversion's method by name and its inverse as PROJ does (proof
-       projicio-stripped-ids). tiletopia moved onto terrano's typed geokeys
-       in 35d4699.
-    3. H4 NetCDF and Zarr CF, H5 COPC WKT record, H6 STAC. Done:
-       geoplumb b013f90, proof `gdal-gaps/proofs/custom-crs-sources.sh`,
-       20 checks against GDAL 3.13.3. A layer `crs` wins over the file's,
-       except on STAC, which reads each item's `proj:` fields and skips an
-       item without one, as GDAL's STACIT driver does.
-    - [ ] copc-reader drops the WKT CRS record upstream. geoplumb takes
-      copc-core, copc-reader and copc-writer from the GeoLang/copc-rust
-      fork, branch `wkt-crs` (d315727), until roteiro-gis/copc-rust#57 is
-      released. Then move geoplumb back to crates.io and delete the fork.
-    - [ ] geoplumb's lock is on projicio 6171a53. Bump it to projicio
-      master (the PROJ 9.9.0 port, aa80cd9) as its own gate.
-    4. H7 geodukt: geoplumb lock bump, codeless `.prj` accepted. panoptes:
-       geoplumb lock bump onto the new `Crs`.
+- [ ] copc-reader drops the WKT CRS record upstream. geoplumb takes
+  copc-core, copc-reader and copc-writer from the GeoLang/copc-rust fork,
+  branch `wkt-crs` (d315727), until roteiro-gis/copc-rust#57 is released.
+  Then move geoplumb back to crates.io, bump geodukt and panoptes, and
+  delete the fork.
+- [ ] geoplumb, geodukt and panoptes lock projicio 6171a53. Bump all three
+  to projicio master (the PROJ 9.9.0 port, aa80cd9) as one gate, with
+  `custom-crs.sh`, `custom-crs-sources.sh` and `geodukt-custom-crs.sh`
+  rerun.
 
 ### projicio as a PROJ replacement
 
