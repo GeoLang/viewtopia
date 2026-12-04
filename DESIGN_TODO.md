@@ -1211,18 +1211,14 @@ worktrees under `/home/aaron/src/GeoLang/.worktrees/`, then gate, proof script
 in `/home/aaron/tmp/geolang-fix/gdal-gaps/proofs/` and a row in
 `/home/aaron/tmp/geolang-fix/proof-ledger.tsv`.
 
-Section 8 is done. Follow-ups of 8.10, a CRS with no EPSG code end to end,
-each gated on hercules through `gdal-gaps/hercules-gate.sh` and pushed:
+Section 8 is done. One follow-up of 8.10, a CRS with no EPSG code end to
+end, gated on hercules through `gdal-gaps/hercules-gate.sh` and pushed:
 
 - [ ] copc-reader drops the WKT CRS record upstream. geoplumb takes
   copc-core, copc-reader and copc-writer from the GeoLang/copc-rust fork,
   branch `wkt-crs` (d315727), until roteiro-gis/copc-rust#57 is released.
   Then move geoplumb back to crates.io, bump geodukt and panoptes, and
   delete the fork.
-- [ ] geoplumb, geodukt and panoptes lock projicio 6171a53. Bump all three
-  to projicio master (the PROJ 9.9.0 port, aa80cd9) as one gate, with
-  `custom-crs.sh`, `custom-crs-sources.sh` and `geodukt-custom-crs.sh`
-  rerun.
 
 ### projicio as a PROJ replacement
 
