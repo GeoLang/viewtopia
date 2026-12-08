@@ -1258,6 +1258,11 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
   not registered are left out, ballpark operations are candidates, and up to three
   operations are tried. The strict modes are opt-in through `CrsToCrsOptions`: `allow_ballpark: false`
   (cs2cs `--no-ballpark`) and `only_best: true` (cs2cs `--only-best`).
+- **PROJ.4 init rules.** `+init=epsg:` and `+init=IGNF:` read only through
+  `Crs::from_proj_string_with_proj4_init_rules`, `ProjPipeline::new_with_proj4_init_rules`
+  or `CrsToCrsOptions { proj4_init_rules: true }`. The library never reads
+  `PROJ_USE_PROJ4_INIT_RULES`. projicio-cli reads it, and turns the rules on when it is
+  unset, as cs2cs does.
 - **Epochs.** Time-dependent operations are candidates only with an epoch, through
   `Transform::at_epoch`. Without one they are left out, where PROJ uses the reference epoch.
   `CandidateOperations::between_epochs` runs a CRS at one epoch to a CRS at another, as
@@ -1271,8 +1276,9 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
   7652, 7832, 7841): PROJ 9.8.1 refuses with "Mismatched units between step 4 and 5",
   because its geogoffset step runs after the coordinates are back in degrees. projicio
   answers, and the agreement run reports these apart from failures (OSGeo/PROJ#4956).
-- **Out of scope.** World projections without an EPSG method (robin, natearth, wintri,
-  eck4, igh, ortho, gnom, sinu, eqdc, ob_tran).
+- **Out of scope.** `+proj=ob_tran +o_proj=longlat` and `+proj=topocentric` as CRSs. PROJ
+  reads them as a derived geographic CRS and as a projected CRS on a geocentric base, which
+  the model has no type for.
 - **Tests.** projinfo, cs2cs and cct output is the oracle. PROJ's `test/gie` and the IOGP
   GIGS files run through a runner with a manifest of passing cases that must not regress.
 
