@@ -1242,6 +1242,10 @@ cases per file: `scratch-scripts/gie-failing-cases.sh`.
 
 The backlog is open as GitHub issues, GeoLang/projicio#16 to #46.
 
+#41 (operations PROJ refuses that could run) and #42 (a parsed "Inverse of" Helmert runs
+forward) keep PROJ 9.9.0's behaviour for now. Either may change later to give the right
+answer where PROJ does not.
+
 Out unless the owner asks: tinshift_gpkg_network.gie 4 (needs network grid fetching), and 5
 epsg_grid.gie cases whose `require_grid` is not in the system proj-data.
 
