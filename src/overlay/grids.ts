@@ -1,4 +1,4 @@
-import { missing_grids, register_grid } from './wasm/projicio_wasm';
+import { register_grid } from './wasm/projicio_wasm';
 
 /**
  * Datum shift grids, fetched when a transform turns out to need one.
@@ -48,21 +48,14 @@ function attemptOnce(name: string): Promise<boolean> {
   return attempt;
 }
 
-/**
- * Register a grid the spec is missing, so the caller can retry the transform.
- *
- * Returns once one is registered. Rethrows `transformError` when the spec needs no
- * grid at all, and throws {@link GridsUnavailableError} when every alternative failed.
- */
-export async function registerMissingGrids(spec: string, transformError: unknown): Promise<void> {
-  const missing = missing_grids(spec);
-  if (missing.length === 0) {
-    throw transformError;
-  }
-  for (const name of missing) {
+export async function registerFirstLoadableGrid(
+  names: string[],
+  transformError: unknown,
+): Promise<void> {
+  for (const name of names) {
     if (await attemptOnce(name)) {
       return;
     }
   }
-  throw new GridsUnavailableError(missing, transformError);
+  throw new GridsUnavailableError(names, transformError);
 }

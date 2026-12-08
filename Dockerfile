@@ -40,6 +40,11 @@ server {
         types { text/javascript mjs; }
     }
 
+    # proj-data grids, a 404 when the directory is not mounted or the grid is absent
+    location /grids/ {
+        alias /usr/share/proj/;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

@@ -1,6 +1,6 @@
 /**
  * Runs the real vendored projicio wasm module (initSync over the file bytes), so
- * missing_grids and register_grid are the ones the app ships. Only fetch is faked.
+ * missing_grids_at and register_grid are the ones the app ships. Only fetch is faked.
  *
  * Grid registration lasts for the life of the wasm instance and a name can be
  * registered once, so every test uses grid names of its own.
@@ -8,7 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { GridsUnavailableError, registerMissingGrids } from '../../src/overlay/grids';
+import { GridsUnavailableError } from '../../src/overlay/grids';
+import { georeferenceOverlay, type OverlaySource } from '../../src/overlay/importOverlay';
 import { cornersToLonLat } from '../../src/overlay/projicio';
 import { initSync, registered_grids } from '../../src/overlay/wasm/projicio_wasm';
 import { syntheticNtv2 } from './stubs/syntheticNtv2';
@@ -24,11 +25,6 @@ afterEach(() => {
 
 const NAD27_PRJ =
   'GEOGCS["NAD27",DATUM["North_American_Datum_1927",SPHEROID["Clarke 1866",6378206.4,294.9786982138982,AUTHORITY["EPSG","7008"]],AUTHORITY["EPSG","6267"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4267"]]';
-
-/** A projstring needing every named grid, none of which any other test registers. */
-function specNeeding(...gridNames: string[]): string {
-  return `+proj=longlat +ellps=clrk66 +nadgrids=${gridNames.map((name) => `@${name}`).join(',')}`;
-}
 
 async function rejection(promise: Promise<unknown>): Promise<Error> {
   try {
@@ -56,61 +52,6 @@ function serveGrids(available: Record<string, Uint8Array>) {
   vi.stubGlobal('fetch', fetchGrid);
   return { fetchGrid, calls };
 }
-
-describe('registerMissingGrids', () => {
-  it('rethrows the transform error when no grid is missing', async () => {
-    const { fetchGrid } = serveGrids({});
-    const original = new Error('the projection itself is broken');
-    await expect(registerMissingGrids('EPSG:32618', original)).rejects.toBe(original);
-    expect(fetchGrid).not.toHaveBeenCalled();
-  });
-
-  it('moves on to the next candidate when one is not served', async () => {
-    const grid = syntheticNtv2(0, 4, 0, 4, 1, 1, 1);
-    const { calls } = serveGrids({ 'served-second.gsb': grid });
-
-    await registerMissingGrids(specNeeding('absent-first.gsb', 'served-second.gsb'), new Error('x'));
-
-    expect(calls).toEqual(['absent-first.gsb', 'served-second.gsb']);
-    expect(registered_grids()).toContain('served-second.gsb');
-    expect(registered_grids()).not.toContain('absent-first.gsb');
-  });
-
-  it('names the transform error and every grid it tried when none can be loaded', async () => {
-    serveGrids({});
-    const spec = specNeeding('nowhere-a.gsb', 'nowhere-b.gsb');
-    const transformError = new Error('no coordinate operation covers the point');
-
-    const failure = await rejection(registerMissingGrids(spec, transformError));
-
-    expect(failure).toBeInstanceOf(GridsUnavailableError);
-    expect(failure.message).toContain(transformError.message);
-    expect(failure.message).toContain('nowhere-a.gsb');
-    expect(failure.message).toContain('nowhere-b.gsb');
-    expect(failure.message).toContain('/grids/');
-    expect(failure.message).toContain('.gsb sidecar');
-  });
-
-  it('rejects a grid whose bytes do not parse', async () => {
-    const { calls } = serveGrids({ 'garbage.gsb': new Uint8Array(500) });
-
-    await expect(registerMissingGrids(specNeeding('garbage.gsb'), new Error('x'))).rejects.toThrow(
-      GridsUnavailableError,
-    );
-    expect(calls).toEqual(['garbage.gsb']);
-  });
-
-  it('does not fetch a grid it already tried', async () => {
-    const { fetchGrid } = serveGrids({});
-    const spec = specNeeding('memo-a.gsb', 'memo-b.gsb');
-
-    await expect(registerMissingGrids(spec, new Error('x'))).rejects.toThrow(GridsUnavailableError);
-    expect(fetchGrid).toHaveBeenCalledTimes(2);
-
-    await expect(registerMissingGrids(spec, new Error('x'))).rejects.toThrow(GridsUnavailableError);
-    expect(fetchGrid).toHaveBeenCalledTimes(2);
-  });
-});
 
 describe('cornersToLonLat with a datum shift grid', () => {
   it('converts a NAD27 .prj with no grid and fetches none', async () => {
@@ -147,7 +88,7 @@ describe('cornersToLonLat with a datum shift grid', () => {
         [-99, 34],
         [-100, 34],
       ],
-      specNeeding('corners-shift.gsb'),
+      '+proj=longlat +ellps=clrk66 +nadgrids=corners-shift.gsb',
     );
 
     expect(calls).toEqual(['corners-shift.gsb']);
@@ -159,5 +100,60 @@ describe('cornersToLonLat with a datum shift grid', () => {
     expect(corners[0][1]).toBeCloseTo(35.000277777788, 9);
     expect(corners[2][0]).toBeCloseTo(-99.000555555577, 9);
     expect(corners[2][1]).toBeCloseTo(34.000277777788, 9);
+  });
+});
+
+const NAD27_76_PRJ =
+  'GEOGCS["GCS_NAD_1927_Definition_1976",DATUM["D_NAD_1927_Definition_1976",SPHEROID["Clarke_1866",6378206.4,294.978698213898]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]';
+
+const NAD27_CGQ77_PRJ =
+  'GEOGCS["NAD27(CGQ77)",DATUM["North_American_Datum_1927_CGQ77",SPHEROID["Clarke 1866",6378206.4,294.978698213898,AUTHORITY["EPSG","7008"]],AUTHORITY["EPSG","6609"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4609"]]';
+
+function tenPixelSquare(name: string): OverlaySource {
+  return {
+    name,
+    dataUrl: 'data:image/png;base64,',
+    element: document.createElement('canvas'),
+    width: 10,
+    height: 10,
+  };
+}
+
+describe('georeferenceOverlay where only a grid operation beats ballpark', () => {
+  it('fetches the grid for a NAD27(76) .prj in Ontario and applies its shift', async () => {
+    // 40N to 50N and 75W to 85W, shifting every point 2 arc seconds north and 3 arc seconds west
+    const grid = syntheticNtv2(40, 50, 75, 85, 1, 2, 3);
+    const { calls } = serveGrids({ 'MAY76V20.gsb': grid });
+
+    const placement = await georeferenceOverlay(
+      tenPixelSquare('toronto.png'),
+      '0.001\n0\n0\n-0.001\n-79.3805\n43.6505\n',
+      NAD27_76_PRJ,
+    );
+
+    expect(calls).toEqual(['ca_nrc_MAY76V20.tif', 'MAY76V20.gsb']);
+    // PROJ_DATA=<proj.db, proj.ini and this grid as MAY76V20.gsb> cs2cs -d 12 EPSG:4608 EPSG:4326
+    // <<< $'43.651 -79.381\n43.641 -79.371' prints 43.651555555577 -79.381833333313 and
+    // 43.641555555577 -79.371833333313, and the ballpark operation prints its input
+    const [topLeft, , bottomRight] = placement.corners;
+    expect(topLeft[0]).toBeCloseTo(-79.381833333313, 9);
+    expect(topLeft[1]).toBeCloseTo(43.651555555577, 9);
+    expect(bottomRight[0]).toBeCloseTo(-79.371833333313, 9);
+    expect(bottomRight[1]).toBeCloseTo(43.641555555577, 9);
+  });
+
+  it('refuses to place a NAD27(CGQ77) .prj in Quebec when its grid is not served', async () => {
+    const { calls } = serveGrids({});
+
+    const failure = await rejection(
+      georeferenceOverlay(
+        tenPixelSquare('montreal.png'),
+        '0.001\n0\n0\n-0.001\n-73.5695\n45.5005\n',
+        NAD27_CGQ77_PRJ,
+      ),
+    );
+
+    expect(failure).toBeInstanceOf(GridsUnavailableError);
+    expect(calls).toEqual(['ca_que_mern_cq77na83.tif', 'cq77na83.gsb']);
   });
 });

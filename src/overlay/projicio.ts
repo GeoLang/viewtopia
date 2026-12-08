@@ -1,5 +1,10 @@
-import { GridsUnavailableError, registerMissingGrids } from './grids';
-import init, { register_grid, transform_coordinates } from './wasm/projicio_wasm';
+import { GridsUnavailableError, registerFirstLoadableGrid } from './grids';
+import init, {
+  missing_grids_at,
+  register_grid,
+  transform_coordinates,
+  transform_coordinates_without_ballpark,
+} from './wasm/projicio_wasm';
 import type { Corners } from './georeference';
 
 /**
@@ -22,21 +27,32 @@ export async function registerDroppedGrid(name: string, bytes: Uint8Array): Prom
   register_grid(name, bytes);
 }
 
+async function toLonLatPreferringGrids(
+  projectionWkt: string,
+  flat: Float64Array,
+): Promise<Float64Array> {
+  try {
+    return transform_coordinates_without_ballpark(projectionWkt, 'EPSG:4326', flat);
+  } catch (withoutBallpark) {
+    const missing = missing_grids_at(projectionWkt, flat);
+    if (missing.length === 0) {
+      return transform_coordinates(projectionWkt, 'EPSG:4326', flat);
+    }
+    await registerFirstLoadableGrid(missing, withoutBallpark);
+    return transform_coordinates_without_ballpark(projectionWkt, 'EPSG:4326', flat);
+  }
+}
+
 async function toLonLat(projectionWkt: string, flat: Float64Array): Promise<Float64Array> {
   try {
-    return transform_coordinates(projectionWkt, 'EPSG:4326', flat);
+    return await toLonLatPreferringGrids(projectionWkt, flat);
   } catch (err) {
-    try {
-      await registerMissingGrids(projectionWkt, err);
-      return transform_coordinates(projectionWkt, 'EPSG:4326', flat);
-    } catch (afterGrids) {
-      if (afterGrids instanceof GridsUnavailableError) {
-        throw afterGrids;
-      }
-      throw new Error(
-        `could not convert the corners from the .prj coordinate system to lon/lat: ${afterGrids instanceof Error ? afterGrids.message : String(afterGrids)}`,
-      );
+    if (err instanceof GridsUnavailableError) {
+      throw err;
     }
+    throw new Error(
+      `could not convert the corners from the .prj coordinate system to lon/lat: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 }
 

@@ -306,6 +306,17 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-08: the image overlay converts `.prj` corners with no ballpark operation first,
+  through projicio f473b1a with `transform_coordinates_without_ballpark` and
+  `missing_grids_at`. Where that raises, it fetches from `/grids/` the grids of the
+  operations whose area of use holds a corner, registers the first that loads and converts
+  again. A NAD27(76) (EPSG:4608) `.prj` in Ontario places through `ca_nrc_MAY76V20.tif`,
+  where it placed with no datum shift. When no listed grid loads, the overlay is not placed
+  and the panel names the grids it tried. Where no grid is listed, the corners convert as
+  `cs2cs` does, ballpark included. A `+nadgrids=@name` definition whose grid is missing
+  converts with no shift and fetches nothing, as `cs2cs` does, where it raised and fetched
+  the grid. nginx serves `/grids/` from `/usr/share/proj` with a 404 for a missing grid, and
+  the platform and verticals compose files mount the host's `/usr/share/proj` there.
 - 2026-11-29: the image overlay converts `.prj` corners through projicio c55522a, which
   answers as `cs2cs` does with PROJ's shipped `proj.ini`. A `.prj` whose only operation
   besides the ballpark one needs a grid, such as NAD27(76) (EPSG:4608), places with no

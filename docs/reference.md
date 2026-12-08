@@ -766,27 +766,28 @@ Minimal host page:
 
 ## Datum Shift Grids
 
-No grid data ships with the app. projicio converts as `cs2cs` does with PROJ's shipped
-`proj.ini` and no grids installed, so a `.prj` naming a datum like NAD27 converts with no
-grid through the Helmert operation, which proj.db rates at 7 to 10 m in the lower 48
-states. Where every operation but the ballpark one needs a grid, as for NAD27(76) in
-Ontario, the corners convert with no datum shift at all. A registered grid is used where
-its operation covers the corners.
+No grid data ships with the app. The overlay converts `.prj` corners with no ballpark
+operation first, as `cs2cs --no-ballpark` does with the grids registered so far. A `.prj`
+naming a datum like NAD27 converts with no grid through the Helmert operation, which
+proj.db rates at 7 to 10 m in the lower 48 states.
 
-Grids are fetched only when the transform raises, which a missing grid alone does not
-cause. A `+nadgrids` definition raises when its grids are missing. The viewer then fetches
-`/grids/<name>` for each name projicio reports, which is every name PROJ accepts for
-each grid the candidate operations use (`us_noaa_conus.tif`, `conus`, `ntv2_0.gsb`), in
-operation order. It registers the first one that loads, keeps it for the life of the
-page, and retries the transform once.
+When that raises, the viewer asks projicio for the grids of the operations whose area of
+use holds a corner, and fetches `/grids/<name>` for each name PROJ accepts for them, in
+operation order. NAD27(76) in Ontario lists `ca_nrc_MAY76V20.tif` and `MAY76V20.gsb`. The
+first grid that loads is registered for the life of the page and the transform runs again.
+If none loads, the overlay is not placed and the panel names the grids it tried. Where no
+grid is listed, the corners convert as `cs2cs` does, ballpark operation included.
 
 Put the files where that path resolves:
 
 ```bash
-public/grids/ntv2_0.gsb       # local dev, served by vite
+public/grids/MAY76V20.gsb     # local dev, served by vite
 ```
 
-For a deployment, mount a grids directory at `/grids/` or bake it into the image.
+The compose files mount the host's `/usr/share/proj` into the viewer and nginx serves it at
+`/grids/`. A grid absent from that directory is a 404. Fedora's `proj-data-north-america`
+package installs the North American grids there, and any one grid downloads from
+`https://cdn.proj.org/<name>`.
 
 The image overlay panel also takes a `.gsb` dropped alongside the image and its `.prj`,
 registered before the transform runs. Its file name must be one PROJ accepts for the
