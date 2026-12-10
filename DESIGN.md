@@ -13,9 +13,9 @@
 ## 1. State of the suite
 
 The [GeoLang organization](https://github.com/orgs/GeoLang/repositories) hosts the
-product modules, shared crates, infrastructure, and documentation. Most modules
-use AGPL-3.0-or-later. Projicio and geotiff-reader use MPL-2.0, with
-`MPL-2.0 AND Apache-2.0` declared by `projicio-core`. The Rust projects use
+product modules, shared crates, infrastructure, and documentation. Every module
+uses AGPL-3.0-or-later, and `projicio-core` declares
+`AGPL-3.0-or-later AND Apache-2.0 AND BSD-3-Clause AND MIT`. The Rust projects use
 shared CI workflows where applicable. GeoLang runs Ruff and pytest in CI.
 
 The three big structural bets are **settled**:
