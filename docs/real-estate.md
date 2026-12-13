@@ -128,7 +128,9 @@ the name lookup is skipped.
 - **Merge**: Select 2+ adjacent parcels to combine
 - Split posts the cut line to ptolemy's `/geoprocessing/split`, which runs
   ST_Split. Merge unions the polygons with turf in the browser
-- Ptolemy topology validation is not implemented
+- Split and merge compute new geometry. The parcel panel does not run parcel
+  topology rules. Ptolemy's separate PostGIS topology endpoints require the
+  topology extension.
 
 ### Deal (DealPanel)
 - One deal per project: a name, a status and a shortlist of candidate parcels
@@ -152,10 +154,9 @@ the name lookup is skipped.
   agent ranked with. A `trade_area` layer has raw figures only, so each numeric
   column is scaled 0 to 100 across the sites, fewer competitors scoring higher.
   A column missing for any site is left out
-- With a deal shortlist, only the shortlisted sites are ranked. The layer rows
-  carry no feature id, so a deal site matches the row named like its label,
-  ignoring case. Shortlisted sites the layer does not hold are named under the
-  weights
+- With a deal shortlist, only the shortlisted sites are ranked. The panel
+  matches the layer's feature ID when present, then falls back to a
+  case-insensitive label match. Unmatched sites are listed under the weights.
 - **Site report** saves an A4 landscape PDF with the map as it is on screen,
   the ranking and its weights, the newest `trade_area` layer's figures per site
   and the sales the Comps tab last found. Everything is built in the browser.
@@ -205,22 +206,13 @@ services:
 
 ## Comparison with Esri
 
-| Feature | Esri ArcGIS | GeoLang RE |
-|---------|------------|--------------|
-| Parcel viewer | yes | yes |
-| Geocoding | yes (hosted) | yes (self-hosted) |
-| Comparable sales | yes (add-on) | partial |
-| Parcel split/merge | yes | partial |
-| Drive-time analysis | yes | partial |
-| Flood zone overlay | yes | no |
-| Print/PDF export | yes | partial |
-| Shapefile/GPKG import | yes | yes |
-| Self-hosted | no | yes |
-| No vendor lock-in | no | yes |
-| No per-seat licensing | no | yes (AGPL) |
-| Mobile app | yes | responsive web only |
-| Demographics | yes | Toronto census areas from `load-toronto.py` |
-| 3D buildings | yes | yes (via tiletopia) |
+ArcGIS Business Analyst offers trade-area and suitability analysis with
+demographic and business data and reporting. ArcGIS Enterprise can run on
+customer infrastructure. GeoLang's prototype uses your parcel, sales and
+demographic layers or the documented demo data. It supports drive-time bands,
+site scoring and PDF export with the dependencies and limits above.
+[ArcGIS Business Analyst](https://doc.esri.com/en/arcgis-business-analyst/latest/web/what-is-business-analyst-web-app.html) ·
+[ArcGIS Enterprise deployment](https://doc.esri.com/en/arcgis-enterprise/latest/introduction/what-is-arcgis-enterprise-.html)
 
 ## License
 

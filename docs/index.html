@@ -63,7 +63,7 @@ footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color
 <div class="hero-btns">
 <a href="https://github.com/GeoLang/viewtopia">GitHub</a>
 <a href="#quick-start" class="secondary">Quick Start</a>
-<a href="#comparison" class="secondary">vs Alternatives</a>
+<a href="#comparison" class="secondary">Deployment</a>
 <a href="real-estate.md" class="secondary">Real Estate MVP</a>
 <a href="logistics.md" class="secondary">Logistics MVP</a>
 <a href="verticals.md" class="secondary">All Verticals</a>
@@ -73,10 +73,8 @@ footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color
 <div class="stats">
 <div class="stat"><div class="num">3</div><div class="label">Renderers</div></div>
 <div class="stat"><div class="num">20</div><div class="label">Plugins</div></div>
-<div class="stat"><div class="num">11</div><div class="label">QGIS Ports</div></div>
+<div class="stat"><div class="num">11</div><div class="label">QGIS-inspired tools</div></div>
 <div class="stat"><div class="num">8</div><div class="label">Space-Time analyses</div></div>
-<div class="stat"><div class="num">59</div><div class="label">Chat actions</div></div>
-<div class="stat"><div class="num">$0</div><div class="label">Per month</div></div>
 </div>
 </div>
 </header>
@@ -84,6 +82,7 @@ footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color
 <section>
 <div class="container">
 <h2>Features</h2>
+<p>This page describes the current source checkout. Preview releases use the service versions listed in the Compose files in their archives.</p>
 <div class="grid">
 <div class="card">
 <h3>3D Globe</h3>
@@ -113,12 +112,12 @@ footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color
 <li>Natural language spatial analysis</li>
 <li>AG-UI event stream from <code>/chat/agui</code></li>
 <li>Viewer integration with a subset of GeoLang's geospatial tools</li>
-<li>SQL, routing, and any QGIS processing algorithm by id</li>
+<li>Spatial SQL, routing through a configured service, and the QGIS processing algorithms the GeoLang service allows</li>
 <li>Agent loop runs in sibyl (Rust)</li>
 <li>Auto-renders maps from chat</li>
-<li>59 typed viewer actions the chat can run</li>
+<li>Validated actions for camera, layers, tilesets and other viewer tools</li>
 <li>Replies render as Markdown</li>
-<li>A dropped file is also uploaded for the agent's tools</li>
+<li>Signed-in users can hand dropped GeoJSON, JSON, GeoPackage, ZIP and CSV files to the agent's tools</li>
 <li>Chat-only mode at <code>?mode=chat</code></li>
 </ul>
 </div>
@@ -493,8 +492,8 @@ footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color
 
 <section>
 <div class="container">
-<h2>QGIS Plugin Equivalents</h2>
-<p style="color:var(--muted);margin-bottom:20px">Eleven widely used QGIS plugins have an equivalent here, and each one runs in the browser with no desktop install.</p>
+<h2>QGIS-inspired browser tools</h2>
+<p style="color:var(--muted);margin-bottom:20px">These built-in tools cover selected workflows from the QGIS ecosystem.</p>
 <div class="grid">
 <div class="card">
 <h3>Basemap Catalog</h3>
@@ -599,51 +598,19 @@ footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color
 
 <section id="comparison">
 <div class="container">
-<h2>ViewTopia vs The Alternatives</h2>
-<p style="color:var(--muted);margin-bottom:20px">How ViewTopia lines up against the viewers it is closest to.</p>
-<div style="overflow-x:auto">
-<table>
-<thead>
-<tr><th>Capability</th><th>ViewTopia</th><th>Cesium Ion Viewer</th><th>QGIS</th><th>kepler.gl</th><th>Google Earth</th></tr>
-</thead>
-<tbody>
-<tr><td>3D Globe (CesiumJS)</td><td class="check">yes</td><td class="check">yes</td><td class="cross">no</td><td class="cross">no</td><td class="check">yes</td></tr>
-<tr><td>2D Map (Leaflet)</td><td class="check">yes</td><td class="cross">no</td><td class="check">yes</td><td class="cross">no</td><td class="cross">no</td></tr>
-<tr><td>AI chat agent</td><td class="check">yes</td><td class="cross">no</td><td class="cross">no</td><td class="cross">no</td><td class="cross">no</td></tr>
-<tr><td>MapLibre vector globe</td><td class="check">yes</td><td class="cross">no</td><td class="cross">no</td><td class="check">yes (deck.gl)</td><td class="cross">no</td></tr>
-<tr><td>Open source</td><td class="check">yes, AGPL-3.0</td><td class="cross">no</td><td class="check">yes, GPL</td><td class="check">yes, MIT</td><td class="cross">no</td></tr>
-<tr><td>Self-hosted / offline</td><td class="check">yes</td><td class="cross">no</td><td class="check">yes</td><td class="check">yes</td><td class="cross">no</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="grid" style="margin-top:28px">
+<h2>Deployment and offline features</h2>
+<div class="grid">
 <div class="card">
-<h3>vs Cesium Ion Viewer</h3>
-<ul>
-<li>No Leaflet map view</li>
-<li>No AI agent or chat interface</li>
-<li>ViewTopia is free and self-hosted</li>
-</ul>
+<h3>Browser viewer</h3>
+<p>Open local datasets and use browser analysis tools with the viewer on its own. Basemaps and remotely hosted layers may need network access.</p>
 </div>
 <div class="card">
-<h3>vs QGIS</h3>
-<ul>
-<li>QGIS is desktop GIS, not web-based</li>
-<li>Eleven widely used QGIS plugins have an equivalent here</li>
-<li>AI-driven analysis and notebooks</li>
-<li>Live maps shared between members</li>
-<li>ViewTopia runs in the browser with no install</li>
-</ul>
+<h3>Self-hosted preview</h3>
+<p>The Docker Compose bundle adds backend services for shared maps and server-side analysis. Chat requires a local or cloud model you configure.</p>
 </div>
 <div class="card">
-<h3>vs kepler.gl</h3>
-<ul>
-<li>kepler.gl draws with deck.gl only</li>
-<li>No AI chat or natural language</li>
-<li>No CesiumJS or 3D Tiles</li>
-<li>ViewTopia has 3 renderers and a chat agent</li>
-</ul>
+<h3>Offline use</h3>
+<p>ViewTopia can save basemap areas and queue feature edits made in Dataset Editor until it reconnects. See the <a href="https://github.com/GeoLang/viewtopia/blob/master/docs/reference.md#offline-first">offline feature reference</a>.</p>
 </div>
 </div>
 </div>
@@ -759,7 +726,7 @@ cd ~/src/GeoLang/viewtopia
 touch ../geolang/.env   <span style="color:#475569"># model keys go here, it may stay empty</span>
 scripts/platform-up.sh
 <span style="color:#475569"># Open http://localhost:5174</span></pre>
-<p style="margin-top:12px">To run the platform without building it, take the <code>geolang-platform</code> bundle from the <a href="https://github.com/GeoLang/viewtopia/releases">releases page</a>. It runs every service from published images and its README has the five commands.</p>
+<p style="margin-top:12px">To self-host a released preview, download the <code>geolang-platform</code> bundle and follow the README inside the archive. Its Compose files identify the included services and versions. <a href="https://github.com/GeoLang/viewtopia/releases">View releases</a>.</p>
 </div>
 </section>
 

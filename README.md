@@ -7,12 +7,14 @@ ViewTopia is the GeoLang web viewer. It brings a Cesium globe, MapLibre and
 Leaflet maps, browser-based analysis tools and an agent that can drive the map
 into one app.
 
-## Self-hosting from published images
+## Self-hosted preview
 
 Download `geolang-platform-<tag>.tar.gz` from
-[GitHub Releases](https://github.com/GeoLang/viewtopia/releases/latest), unpack
-it and follow the [bundle README](release-bundle/README.md). The bundle uses
-Docker Compose and published images.
+[GitHub Releases](https://github.com/GeoLang/viewtopia/releases), unpack it
+and follow the README inside the archive. Its Docker Compose files pin the
+GeoLang component versions for that release. Chat requires a configured local
+or cloud model. The [bundle template](release-bundle/README.md) and
+[feature status](docs/FEATURES.md) describe the current source tree.
 
 ## Requirements
 

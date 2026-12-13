@@ -61,9 +61,9 @@ one setting, `maxStops`, which nothing reads.
   so the stop count has no cap
 
 ### Geofencing (GeofencePanel)
-- Name a fence and give it a centre and a radius
-- The panel also offers a polygon fence, which is stored with no vertices and
-  so matches nothing
+- The Geofences panel has no UI entry point in the current viewer.
+- The crossing calculation handles circular fences. Polygon fences require
+  vertices, which the panel does not populate.
 - Crossings are found by the Geofence Crossings analysis in the Space-Time
   panel, over imported tracks. There is no alerting and no live event stream
 - No renderer draws a fence
@@ -76,20 +76,13 @@ one setting, `maxStops`, which nothing reads.
 
 ## Comparison with Alternatives
 
-| Feature | Esri Fleet | HERE Fleet | Samsara | GeoLang |
-|---------|-----------|-----------|---------|-----------|
-| Real-time tracking | yes | yes | yes | no |
-| Route optimization | yes | yes | yes | partial |
-| Geofencing | yes | yes | yes | partial |
-| Multi-stop delivery | yes | yes | yes | yes |
-| Drive-time isochrones | yes | yes | no | yes |
-| Self-hosted | no | no | no | yes |
-| No per-vehicle fee | no | no | no | yes |
-| Open source | no | no | no | yes |
-| Custom GPS hardware | limited | limited | yes | no |
-| Traffic overlay | yes | yes | yes | partial |
-| Address lookup | yes | yes | no | yes |
-| 3D visualization | yes | no | no | yes |
+GeoLang's self-hosted prototype sequences stops and visualizes planned
+deliveries. ArcGIS Field Maps offers location sharing with supported ArcGIS
+Enterprise deployments. ArcGIS Network Analyst supports publishing routing
+services, including a vehicle routing problem service in supported
+configurations.
+[Field Maps location sharing](https://doc.esri.com/en/arcgis-field-maps/latest/get-started/faq.html) ·
+[ArcGIS routing services](https://doc.esri.com/en/arcgis-pro/latest/help/analysis/networks/publish-standard-routing-services.html)
 
 ## License
 

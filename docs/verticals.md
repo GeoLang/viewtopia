@@ -1,7 +1,7 @@
 # GeoLang Industry Verticals
 
-Self-hosted, open-source geospatial solutions for multiple industries.
-Each vertical leverages the same underlying platform with specialized panels.
+The GeoLang viewer has specialized panels for industry workflows. The sections
+below describe the panels, their data requirements and example uses.
 
 These pages describe integration targets, not complete products. The built-in
 plugins read configured datasets or demo data. They do not supply sensor,
@@ -127,19 +127,11 @@ backend. Panoptes publishes weights for building segmentation only.
 
 ## Platform Comparison
 
-| Capability | Esri | Mapbox | GeoLang |
-|-----------|------|--------|-----------|
-| Environmental monitoring | yes | no | partial |
-| Construction progress | yes | no | partial |
-| Precision agriculture | yes | no | partial |
-| Telecom planning | yes | no | partial |
-| Emergency management | yes | no | partial |
-| Fleet/logistics | yes | yes | partial |
-| Real estate | yes | no | partial |
-| Self-hosted | no | no | yes |
-| No per-seat licensing | no | no | yes |
-| Open source | no | partial | yes |
-| 3D visualization | yes | yes | yes |
+GeoLang provides a self-hosted preview and includes the vertical panels in the
+source tree. Esri also offers customer-managed deployment with ArcGIS Enterprise.
+Use the [vertical setup guide](verticals-setup.md) to check the datasets and
+services each GeoLang panel needs.
+[ArcGIS Enterprise deployment](https://doc.esri.com/en/arcgis-enterprise/latest/introduction/what-is-arcgis-enterprise-.html)
 
 ## License
 

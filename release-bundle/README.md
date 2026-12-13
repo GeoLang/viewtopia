@@ -1,11 +1,12 @@
 # GeoLang platform
 
-The whole stack from published images. No source checkouts, no builds.
+The self-hosted preview runs from container images. The Compose files beside
+this README specify the versions and services included in this archive.
 
 ## Prerequisites
 
-- Docker Engine with a current Compose v2 release. The first `up` pulls
-  images from `ghcr.io/geolang/*`.
+- Docker Engine with a current Compose v2 release. The first `up` pulls the
+  GeoLang images and third-party dependencies such as PostGIS and Jupyter.
 - Bash, `openssl`, `curl`, and GNU `md5sum` for the example commands and the
   OSM download helper. If you supply a verified OSM extract yourself, put it
   at `data/region.osm.pbf` and skip the download helper.
@@ -35,13 +36,16 @@ TMS and Ion answers, and of its Ion upload location. Compose stops on an empty
 value. A proxy in front of the stack must pass the `Host` header unchanged,
 because an Ion upload's signature covers it.
 
-The five `TILETOPIA_GLOBAL_TERRAIN_*` variables are optional and serve global
-terrain without an Ion account. Tiletopia's README lists what each one takes.
-Left empty, the global terrain routes answer 503 naming what is missing.
+Optional `TILETOPIA_GLOBAL_TERRAIN_*` settings supply the elevation and geoid
+inputs for self-hosted global terrain. See the
+[TileTopia terrain reference](https://github.com/GeoLang/tiletopia/blob/master/docs/reference.md#terrain-sources)
+for the format and coverage requirements.
 
-IDS checks of IFC models are off in the bundle. They need the `ids-check`
-service, which has no published image, so `docker-compose.release.yml` leaves
-`TILETOPIA_IDS_CHECK_URL` unset and tiletopia answers an IDS check with 503.
+IFC Information Delivery Specification (IDS) checks require a compatible
+TileTopia build and the separate `ids-check` service. The release override
+omits that service from its default startup. See the
+[TileTopia coordination reference](https://github.com/GeoLang/tiletopia/blob/master/docs/reference.md#model-coordination)
+for source setup.
 
 2. Fetch an OSM extract for the region you want. Geocoding and routing read it,
 and the file name is fixed.
@@ -77,41 +81,44 @@ Chat needs a model. Either put a cloud key in `geolang.env` beside this file:
 cp geolang.env.example geolang.env
 ```
 
-and set `SIBYL_CLOUD_API_KEY`, or run an OpenAI-compatible server on the host
-and point `SIBYL_LOCAL_API_BASE` at it. Both are switchable later under
-Settings, AI Model, in the viewer, and what you set there is stored and
-overrides the file on the next start. Everything except chat works without a
-model.
+and set `SIBYL_CLOUD_API_KEY`, `SIBYL_CLOUD_API_BASE` and
+`SIBYL_CLOUD_MODELS` for your provider. For a local model, set
+`SIBYL_LOCAL_API_BASE` to the OpenAI-compatible endpoint reachable from the
+Sibyl container and set `SIBYL_LOCAL_MODELS` to the model name it serves.
+Settings → AI Model in the viewer can also configure these values. Saved
+settings override the file on restart. Browser tools such as local file
+viewing and spatial SQL work without a model.
 
 Speech to text is not part of this bundle. It needs an NVIDIA GPU and a
 separate Aavaaz checkout, so the bundle leaves that service out.
 
 ## Defaults you should know
 
+- The preview Compose stack exposes a shared Jupyter kernel at `/jupyter/`
+  with the local-development token `viewtopia-local` by default. Use the
+  default configuration on a trusted development machine. For a shared
+  deployment, configure access to the notebook service separately or omit it.
 - Share links never expire, there is no expiry column, and a link is revoked by
   hand.
 - Whether an anonymous share-link guest gets a `view` or an `edit` role is set
   per link, so a link can hand editing to anyone who has the URL.
 - Tiletopia serves every asset's tiles and `tileset.json` publicly, even for
   private assets, so anyone holding the asset id can read them.
-- Whether the database connection verifies TLS rests on the connection string
-  an operator sets, and `sslmode=require` buys encryption with no
-  authentication because it accepts any certificate.
-- Three of the Rust services carry `cargo deny check advisories` findings with
-  no upstream fix published: ptolemy `rsa`, geokode `protobuf` and itinera
-  `bincode`.
+- For an external Postgres database, see the
+  [Ptolemy database TLS settings](https://github.com/GeoLang/ptolemy/blob/master/docs/reference.md#database-tls).
+  The packaged lockfiles belong to the image tags in this archive.
 
 ## What is in here
 
 - `docker-compose.platform.yml`, the stack.
-- `docker-compose.release.yml`, the override that swaps every build for a
-  published image.
+- `docker-compose.release.yml`, the override that selects release images for
+  the GeoLang services in the preview.
 - `deploy/`, the nginx config, the database init script and the geoplumb layer
   file. The stack bind-mounts these, so keep the directory beside the compose
   files.
 - `data/`, where the OSM extract goes. Routing writes its graph here too.
-- `.env.platform.example`, the two secrets and the viewer's origin with a comment
-  each, if you would rather fill them in by hand than run step 1.
+- `.env.platform.example`, a template for the two secrets and the viewer's
+  origin.
 - `geolang.env.example`, the model settings, see [The agent](#the-agent).
 - `scripts/fetch-osm-extract.sh`, a geofabrik download checked against the
   published md5.

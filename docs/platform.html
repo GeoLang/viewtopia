@@ -112,9 +112,9 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 <div class="container">
 <h1>GeoLang</h1>
 <p class="tagline">Open source GIS you drive in plain language.</p>
-<p class="sub">Ask a question in plain English. The agent runs the spatial work and draws the answer on the map. The whole platform is AGPL and self-hosted, with no licence fees.</p>
+<p class="sub">Explore spatial data in the browser, share maps with your team, and connect a model for chat-driven analysis. GeoLang offers a self-hosted preview.</p>
 <div class="hero-cta">
-<a href="#pricing" class="btn-primary">Get Started Free</a>
+<a href="#pricing" class="btn-primary">Run the preview</a>
 <a href="https://github.com/GeoLang" class="btn-secondary">View on GitHub</a>
 </div>
 </div>
@@ -146,28 +146,22 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 <!-- Comparison -->
 <section class="compare">
 <div class="container">
-<h2>Traditional GIS vs GeoLang</h2>
+<h2>Ways to use GeoLang</h2>
 <div class="compare-grid">
 <div class="compare-card old">
-<h3>The Old Way</h3>
+<h3>In the browser</h3>
 <ul>
-<li>Per-seat software licences</li>
-<li>Months of training before you are productive</li>
-<li>A chain of menus for one analysis</li>
-<li>A GIS specialist for every question</li>
-<li>Data held in proprietary formats</li>
-<li>Desktop-only, no shared live map</li>
+<li>Open local files and explore 2D and 3D maps</li>
+<li>Analyze layers with browser tools and spatial SQL</li>
+<li>Export maps and supported spatial formats</li>
 </ul>
 </div>
 <div class="compare-card new">
-<h3>The GeoLang Way</h3>
+<h3>With a self-hosted stack</h3>
 <ul>
-<li>Free, self-hosted</li>
-<li>Type the question instead of finding the tool</li>
-<li>A sentence gets you an analysis and a map layer</li>
-<li>Anyone on the team can ask spatial questions</li>
-<li>Open formats, open source, no lock-in</li>
-<li>Live maps shared in the browser</li>
+<li>Share and edit live maps with Agora</li>
+<li>Store and version datasets in PostGIS with Ptolemy</li>
+<li>Configure a local or cloud model for chat</li>
 </ul>
 </div>
 </div>
@@ -178,7 +172,7 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 <section class="features">
 <div class="container">
 <h2>Platform Capabilities</h2>
-<p class="subtitle">23 open source modules, all Rust apart from the Python agent API and the TypeScript viewer.</p>
+<p class="subtitle">Capabilities across the current source repositories. Each preview archive's Compose files list the services and versions it includes.</p>
 <div class="feature-grid">
 <div class="feature-card">
 <h3>Natural Language Analysis</h3>
@@ -190,7 +184,7 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 </div>
 <div class="feature-card">
 <h3>Enterprise Geodatabase</h3>
-<p>Git-like versioning for spatial data. Branch, commit, merge, diff. Role-based access, OIDC SSO, audit trails. PostGIS-powered.</p>
+<p>Ptolemy branches, commits, merges and diffs spatial datasets in PostGIS. It provides resource roles, Keycloak-based OIDC and an admin audit log for successful API mutations.</p>
 </div>
 <div class="feature-card">
 <h3>Geoprocessing</h3>
@@ -202,7 +196,7 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 </div>
 <div class="feature-card">
 <h3>Routing & Navigation</h3>
-<p>Shortest path, isochrones and delivery stop ordering over an OpenStreetMap extract, plus indoor wayfinding with wheelchair-accessible routing.</p>
+<p>Road routing and isochrones from an OpenStreetMap extract, plus indoor wayfinding over a configured venue. The delivery prototype orders stops by great-circle distance and draws straight lines between them.</p>
 </div>
 <div class="feature-card">
 <h3>Field Collection</h3>
@@ -223,21 +217,16 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 <!-- Pricing -->
 <section class="pricing" id="pricing">
 <div class="container">
-<h2>Pricing</h2>
-<p class="subtitle">Free and self-hosted.</p>
+<h2>Self-hosted preview</h2>
 <div class="pricing-grid">
 <div class="price-card">
-<h3>Community</h3>
-<div class="price">$0</div>
-<p class="period">forever</p>
+<h3>Community release</h3>
 <ul>
-<li>Docker Compose, from published images or your own build</li>
-<li>All 23 modules</li>
-<li>Community support</li>
-<li>Open-source components with licenses in their respective repositories</li>
-<li>Unlimited users</li>
+<li>Docker Compose with published images</li>
+<li>Component licenses in their respective repositories</li>
+<li>No GeoLang software license fee. You supply infrastructure, data and any provider accounts.</li>
 </ul>
-<a href="https://github.com/GeoLang" class="outline">Get Started</a>
+<a href="https://github.com/GeoLang/viewtopia/releases" class="outline">View releases</a>
 </div>
 </div>
 </div>
@@ -270,7 +259,7 @@ footer{padding:40px 0;border-top:1px solid var(--border);text-align:center;color
 <div class="stack-item"><div><div class="name">Sibyl</div><div class="desc">Agent loop</div></div></div>
 <div class="stack-item"><div><div class="name">Agora</div><div class="desc">Live maps and presence</div></div></div>
 <div class="stack-item"><div><div class="name">GeoPlumb</div><div class="desc">Windowed compute</div></div></div>
-<div class="stack-item"><div><div class="name">Verne</div><div class="desc">Migration from ArcGIS, KML, file geodatabases</div></div></div>
+<div class="stack-item"><div><div class="name">Verne</div><div class="desc">ArcGIS and FileGDB extraction, KML/KMZ inventory</div></div></div>
 </div>
 <p style="margin-top:24px;color:var(--muted,#8b949e);max-width:720px">
 <strong>Your data is PostGIS.</strong> Ptolemy stores features in plain PostGIS
@@ -286,15 +275,12 @@ even with every GeoLang service switched off, so leaving needs no export step.
 <section class="cta">
 <div class="container">
 <h2>Run it yourself</h2>
-<p>Download the <code>geolang-platform</code> bundle and follow its README. Run the published images with Docker Engine and Compose v2. The example uses Bash, <code>openssl</code>, <code>curl</code>, and GNU <code>md5sum</code> to generate secrets and verify the OSM extract. With the example Monaco extract, open the viewer and search for <strong>Monte Carlo</strong>.</p>
+<p>Download the <code>geolang-platform</code> preview and follow the README inside the archive. Setup uses Docker Engine and Compose v2, Bash, <code>openssl</code>, <code>curl</code>, and GNU <code>md5sum</code>. With the example Monaco extract, open the viewer and search for <strong>Monte Carlo</strong>.</p>
 <div class="hero-cta">
 <a href="https://github.com/GeoLang/viewtopia/releases" class="btn-primary">Get the release bundle</a>
 </div>
-<p style="margin-top:20px;font-family:monospace;color:var(--muted);font-size:.9rem">
-docker compose --env-file .env.platform -f docker-compose.platform.yml -f docker-compose.release.yml up -d
-</p>
 <p style="margin-top:12px;color:var(--muted);font-size:.9rem">
-Building from source instead means cloning every module repo first, since the platform compose file builds each backend from its sibling checkout.
+For source builds, use the <a href="https://github.com/GeoLang/viewtopia/blob/master/docs/reference.md#full-platform-from-source">source setup guide</a>.
 </p>
 </div>
 </section>

@@ -11,6 +11,10 @@ ViewTopia is the GeoLang web viewer: a Cesium globe, MapLibre and Leaflet maps, 
 
 ## Status
 
+This reference describes the current source checkout. The Compose files in a
+[release archive](https://github.com/GeoLang/viewtopia/releases) specify the
+versions provided by that release.
+
 The viewer, local raster and geometry tools, DuckDB SQL, notebooks, 20 built-in
 plugins, IndexedDB stores, and live maps on agora are implemented.
 Project and workspace metadata is server-backed through authenticated `/api/v1`
@@ -47,7 +51,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Natural language queries** | "Fly to London and switch to the satellite basemap" |
 | **Session persistence** | Chat history saved and replayable |
 | **GeoLang agent** | sibyl runs the agent loop and geolang serves the tools, among them `sql_query`, `ptolemy_query`, `list_tilesets`, `compute_route`, `run_qgis_algorithm` and `viewer_control` |
-| **Typed actions** | 59 named viewer actions with validated parameters (panels, camera, renderer, basemap, split view, view tabs, layers, tilesets, scene, terrain, flood, travel time and spatial stats analysis, markers, data import and export, SQL attach, STAC, projects, datasets, live maps, history, scenario compare, feature search). The model is sent the catalogue and a snapshot of what the map is showing with every message, including the attributes of the feature you last clicked. A destructive action asks for a confirming reply first. Every action that takes a URL refuses anything but an absolute `http` or `https` one, or a path under `/tiles/` on the viewer's own origin |
+| **Typed actions** | The [viewer action catalogue](../tests/unit/fixtures/action-catalogue.json) lists the validated actions, including camera, map layers, tileset elements, analysis, projects and live maps. The model receives the catalogue and a map snapshot with each message, including the attributes of the feature you last clicked. Destructive actions ask for confirmation. URL arguments accept absolute `http` or `https` URLs. Tile actions can also accept paths under `/tiles/` on the viewer's origin. |
 | **Markdown replies** | Replies render as GitHub-flavoured Markdown, tables and lists included |
 | **File hand-off** | A dropped GeoJSON, JSON, GeoPackage, zip or CSV file is drawn in the browser and, when you are signed in, also posted to `/agent/upload` so the agent's tools can read it |
 | **Chat-only mode** | `?mode=chat`, the header icon or the command palette hides the header, dock and toolbars and leaves the chat as the only control. Drawing, measuring with the cursor and picking by click still need the mouse |
@@ -216,7 +220,8 @@ and CC-BY-SA licence shown.
 | **Share by user** | Owners add known users by JWT subject with direct member roles |
 | **Share by link** | Owners create expiring invite links for editor or viewer access. Links expire after seven days and store only token hashes server-side. When ptolemy has SMTP configured, the dialog can also email the link |
 | **Role-based access** | Workspace access is inherited by projects. Direct project membership can grant project-only access, and the highest effective role is returned |
-| **Project datasets** | Attach a Ptolemy dataset to a project, and the project's viewers read it, editors write it and owners administer it. Project roles do not reach live maps on agora |
+| **Project datasets** | Attach a Ptolemy dataset to a project, and the project's viewers read it, editors write it and owners administer it. |
+| **Project live maps** | For a document linked to a project, Agora uses the wider of the project role and any direct document grant when `PTOLEMY_URL` is configured. Project viewers can read. Project editors and owners can edit. |
 | **Project switcher** | Header dropdown to create/switch/manage projects |
 | **Offline scope** | Map snapshots and overlay bitmaps cache in the browser and sync to the server. Feature-level project data sync is not implemented |
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |

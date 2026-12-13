@@ -1,9 +1,10 @@
 # ViewTopia feature status
 
-What ViewTopia does today, what only works locally or with a configured
-service, and what is not built. [README.md](../README.md) has the full feature
-list. Add a feature here only with a reachable source path or a test that
-exercises it.
+This page describes the current source checkout. Installed releases use the
+component versions listed in the Compose files inside their release archive.
+See the [reference](reference.md) for the full feature list and deployment
+requirements. Add a feature here only with a reachable source path or a test
+that exercises it.
 
 ## Implemented
 
@@ -19,11 +20,11 @@ exercises it.
   its result on the map: colocation, co-travel, geofence crossings,
   pattern-of-life, network metrics, behavioral clustering, predictive location,
   and data quality.
-- 58 typed viewer actions the agent runs through one `viewer_control` run
+- Typed viewer actions the agent runs through one `viewer_control` run
   command, with the action catalogue and a snapshot of the current map sent to
   the model on every chat message. Chat replies render as Markdown. A chat-only
-  mode (`?mode=chat`) leaves the chat as the only control. Every action taking a
-  URL refuses anything but an absolute `http` or `https` one.
+  mode (`?mode=chat`) leaves the chat as the only control. The
+  [agent reference](reference.md#ai-agent) covers accepted URL formats.
 - Dropped GeoJSON, JSON, GeoPackage, zip and CSV files are also uploaded to the
   agent when the user is signed in.
 - Build-time plugin discovery with 20 built-in plugins, and runtime install
@@ -50,6 +51,9 @@ exercises it.
 - Server-enforced owner, editor, and viewer permissions. Owners manage direct
   members, pending invite links, and deletion. Editors update metadata. Viewers
   read and switch only.
+- Project roles apply to attached Ptolemy datasets and linked Agora documents.
+  Agora must have `PTOLEMY_URL` configured and uses the wider of the inherited
+  project role and any direct document grant.
 - Seven-day invite links that store only token hashes server-side and grant
   editor or viewer access. When ptolemy has SMTP configured the invite dialog
   can email the link, otherwise the owner copies it. Owners add known users by
@@ -57,14 +61,12 @@ exercises it.
 
 ## Partial or local-only
 
-- Project roles reach a Ptolemy dataset only once it is attached to the
-  project, from the project's datasets dialog. They never reach Agora document
-  members.
 - Only Dataset Editor feature property and geometry edits go through the
   offline operation queue. No other resource is queued.
-- The Geofences panel creates and lists fences, and the Geofence Crossings
-  analysis reads them. A polygon fence is stored with no vertices, so only a
-  circle fence matches a point, and no renderer draws a fence.
+- Geofence Crossings reads configured active fences from the Space-Time store.
+  The Geofences panel has no UI entry point. Circle fences have a working
+  crossing calculation. Polygon fences require vertices, which the panel
+  does not populate.
 - Vertical plugins read configured service datasets or demo data. They do not
   provide those datasets.
 - Viewshed, flood, routing, travel time, and some terrain tools depend on the
