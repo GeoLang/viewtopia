@@ -1,16 +1,9 @@
-import type { ReadingStep, WorkerAnswer } from './worker';
-
-export interface IfcElement {
-  id: string;
-  class: string;
-  name: string | null;
-  storey: string | null;
-  properties: { key: string; value: string }[];
-}
+import { IfcElements } from './ifcElements';
+import type { PropertyEdit, ReadingStep, WorkerAnswer, WorkerRequest } from './worker';
 
 export interface ReadIfc {
   tilesetUrl: string;
-  elements: Map<string, IfcElement>;
+  elements: IfcElements;
   missingGeometry: string | null;
   release: () => void;
 }
@@ -44,10 +37,9 @@ export function readIfcFrom(answer: Extract<WorkerAnswer, { kind: 'read' }>): Re
   delete tileset.asset.tilesetVersion;
   pointContentAt(tileset.root, urlByUri);
   const tilesetUrl = URL.createObjectURL(new Blob([JSON.stringify(tileset)], { type: 'application/json' }));
-  const elements: IfcElement[] = JSON.parse(answer.elements);
   return {
     tilesetUrl,
-    elements: new Map(elements.map((element) => [element.id, element])),
+    elements: new IfcElements(JSON.parse(answer.elements)),
     missingGeometry: answer.missingGeometry ?? null,
     release: () => {
       for (const url of [tilesetUrl, ...urlByUri.values()]) URL.revokeObjectURL(url);
@@ -55,19 +47,19 @@ export function readIfcFrom(answer: Extract<WorkerAnswer, { kind: 'read' }>): Re
   };
 }
 
-export function readIfc(
-  file: File,
-  { signal, onProgress }: { signal: AbortSignal; onProgress: (progress: ReadingProgress) => void },
-): Promise<ReadIfc> {
+function askWorker(
+  request: WorkerRequest,
+  { signal, onProgress }: { signal?: AbortSignal; onProgress?: (progress: ReadingProgress) => void },
+): Promise<Exclude<WorkerAnswer, { kind: 'progress' | 'failed' }>> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     const stop = () => {
       worker.terminate();
-      reject(signal.reason);
+      reject(signal?.reason);
     };
-    signal.addEventListener('abort', stop, { once: true });
+    signal?.addEventListener('abort', stop, { once: true });
     const finish = () => {
-      signal.removeEventListener('abort', stop);
+      signal?.removeEventListener('abort', stop);
       worker.terminate();
     };
     worker.onerror = (event) => {
@@ -76,13 +68,28 @@ export function readIfc(
     };
     worker.onmessage = ({ data }: MessageEvent<WorkerAnswer>) => {
       if (data.kind === 'progress') {
-        onProgress({ step: data.step, fractionDone: data.fractionDone ?? null });
+        onProgress?.({ step: data.step, fractionDone: data.fractionDone ?? null });
         return;
       }
       finish();
       if (data.kind === 'failed') reject(new Error(data.reason));
-      else resolve(readIfcFrom(data));
+      else resolve(data);
     };
-    worker.postMessage(file);
+    worker.postMessage(request);
   });
+}
+
+export async function readIfc(
+  file: File,
+  options: { signal: AbortSignal; onProgress: (progress: ReadingProgress) => void },
+): Promise<ReadIfc> {
+  const answer = await askWorker({ kind: 'read', file }, options);
+  if (answer.kind !== 'read') throw new Error(`The reader answered ${answer.kind} to a read.`);
+  return readIfcFrom(answer);
+}
+
+export async function editIfc(file: File, edit: PropertyEdit): Promise<File> {
+  const answer = await askWorker({ kind: 'edit', file, edit }, {});
+  if (answer.kind !== 'edited') throw new Error(`The reader answered ${answer.kind} to an edit.`);
+  return answer.file;
 }

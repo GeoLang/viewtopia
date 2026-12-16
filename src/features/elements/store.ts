@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { ASSET_ID_PROPERTY } from '../../live/types';
 import type { Tiles3dLayer } from '../../store/tiles3dLayers';
+import type { ElementQueries } from './elementService';
 
 // listing this many ids takes one hundred requests at the API's page size of 1000
 export const ELEMENT_ID_LIMIT = 100_000;
@@ -28,6 +29,7 @@ export interface ElementModel {
   layerId: string;
   name: string;
   assetId: string | null;
+  elementsInBrowser: ElementQueries | null;
 }
 
 export interface FocusedElement {
@@ -41,9 +43,10 @@ interface ElementState {
   hidden: ReadonlySet<string>;
   isolated: ReadonlySet<string> | null;
   failed: ReadonlySet<string>;
+  colorById: ReadonlyMap<string, string> | null;
   suppressed: ReadonlySet<string>;
   focused: FocusedElement | null;
-  openModel: (layer: Tiles3dLayer) => ElementModel;
+  openModel: (layer: Tiles3dLayer, elementsInBrowser?: ElementQueries) => ElementModel;
   selectElement: (
     id: string,
     options: { additive: boolean; fromScene: boolean; contents?: Iterable<string> },
@@ -56,6 +59,7 @@ interface ElementState {
   isolateElements: (ids: Iterable<string>) => void;
   endIsolation: () => void;
   setFailed: (ids: Iterable<string>) => void;
+  setColorById: (colorById: ReadonlyMap<string, string> | null) => void;
   setSuppressed: (ids: Iterable<string>) => void;
 }
 
@@ -79,14 +83,20 @@ export const useElementStore = create<ElementState>((set, get) => ({
   hidden: new Set(),
   isolated: null,
   failed: new Set(),
+  colorById: null,
   suppressed: new Set(),
   focused: null,
 
-  openModel: (layer) => {
+  openModel: (layer, elementsInBrowser) => {
     const open = get().model;
     if (open?.layerId === layer.id) return open;
-    const model = { layerId: layer.id, name: layer.name, assetId: tiletopiaAssetId(layer.url) };
-    set({ model, selected: new Set(), hidden: new Set(), isolated: null, failed: new Set(), suppressed: new Set(), focused: null });
+    const model = {
+      layerId: layer.id,
+      name: layer.name,
+      assetId: tiletopiaAssetId(layer.url),
+      elementsInBrowser: elementsInBrowser ?? null,
+    };
+    set({ model, selected: new Set(), hidden: new Set(), isolated: null, failed: new Set(), colorById: null, suppressed: new Set(), focused: null });
     return model;
   },
 
@@ -120,6 +130,8 @@ export const useElementStore = create<ElementState>((set, get) => ({
   endIsolation: () => set({ isolated: null }),
 
   setFailed: (ids) => set({ failed: idSetWithinLimit(ids) }),
+
+  setColorById: (colorById) => set({ colorById }),
 
   setSuppressed: (ids) => set({ suppressed: idSetWithinLimit(ids) }),
 }));

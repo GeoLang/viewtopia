@@ -916,9 +916,10 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
   triangulated with earcut on load, no stored normals, pako deflate on the whole file,
   and a per-element drop under about 4 pixels on screen. Source in
   `~/tmp/geolang-fix/bim/thatopen-src/`.
-- [ ] Publish the IFC page on the Pages site: drop an IFC, and the browser reads, tiles and draws
-  it with no server. `tiletopia-wasm` in tiletopia is the reader and tiler, `src/ifcPage/` the
-  page, `docs.yml` the publisher. Check it in Firefox and Safari.
+- [ ] Check the IFC page in Safari. `src/ifcPage/` is the page, and `docs.yml` publishes it at
+  https://geolang.github.io/viewtopia/ifc/.
+- [ ] IFC page: walls in a floor plan are hollow, because section fills come from the server, and
+  the tree of a large model lists thousands of ports and openings.
 - [ ] A selected element keeps its own colour under the highlight, since Cesium
   multiplies the two. The green roof of the duplex model turns see-through green when
   selected, not yellow. IDS failures are painted by the same `styleElements` function and

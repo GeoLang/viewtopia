@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Anchor, Box, Button, Center, FileButton, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core';
-import { IconFolderOpen, IconSlice, IconUpload } from '@tabler/icons-react';
+import { IconDownload, IconFolderOpen, IconHierarchy2, IconSlice, IconUpload } from '@tabler/icons-react';
+import { setPanelDockElement } from '../components/PanelCard';
+import { saveDownloadedFile } from '../features/coordination/api';
 import { useElementStore } from '../features/elements/store';
 import { TilesetSectionPanel } from '../features/scene/TilesetSectionPanel';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
@@ -8,8 +10,13 @@ import { randomUuid } from '../lib/randomUuid';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { ElementDetails } from './ElementDetails';
-import { readIfc, type ReadIfc, type ReadingProgress } from './readIfc';
+import { modelElements } from './elementGroups';
+import type { IfcElement, IfcElements } from './ifcElements';
+import { ModelPanel } from './ModelPanel';
+import { splitPropertyKey } from './propertySets';
+import { editIfc, readIfc, type ReadIfc, type ReadingProgress } from './readIfc';
 import { useModelViewer } from './useModelViewer';
+import type { PropertyEdit } from './worker';
 
 const SAMPLE_URL = 'samples/duplex.ifc';
 const SOURCE_URL = 'https://github.com/GeoLang/viewtopia';
@@ -23,7 +30,14 @@ const STEP_LABELS: Record<ReadingProgress['step'], string> = {
 type PageState =
   | { kind: 'empty' }
   | { kind: 'reading'; name: string; progress: ReadingProgress | null }
-  | { kind: 'open'; name: string; layerId: string; model: ReadIfc }
+  | {
+      kind: 'open';
+      name: string;
+      layerId: string;
+      model: ReadIfc;
+      listed: IfcElement[];
+      changedFile: File | null;
+    }
   | { kind: 'failed'; name: string; reason: string };
 
 function ReadingBar({ name, progress }: { name: string; progress: ReadingProgress | null }) {
@@ -54,6 +68,8 @@ export function IfcPage() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const readingRef = useRef<AbortController | null>(null);
   const [state, setState] = useState<PageState>({ kind: 'empty' });
+  const latestFileRef = useRef<Promise<File> | null>(null);
+  const [modelPanelOpen, setModelPanelOpen] = useState(true);
   const [sectionOpen, setSectionOpen] = useState(false);
   const hiddenCount = useElementStore((store) => store.hidden.size);
   const isolated = useElementStore((store) => store.isolated !== null);
@@ -72,18 +88,57 @@ export function IfcPage() {
     }
     setState({ kind: 'reading', name, progress: null });
     try {
-      const model = await readIfc(await fileOf(reading.signal), {
+      const file = await fileOf(reading.signal);
+      const model = await readIfc(file, {
         signal: reading.signal,
         onProgress: (progress) => setState({ kind: 'reading', name, progress }),
       });
       const layer = { id: randomUuid(), name, url: model.tilesetUrl, visible: true };
       useTiles3dLayerStore.getState().putLayer(layer);
-      useElementStore.getState().openModel(layer);
-      setState({ kind: 'open', name, layerId: layer.id, model });
+      useElementStore.getState().openModel(layer, model.elements);
+      latestFileRef.current = Promise.resolve(file);
+      setState({
+        kind: 'open',
+        name,
+        layerId: layer.id,
+        model,
+        listed: modelElements(model.elements.byId.values()),
+        changedFile: null,
+      });
     } catch (failure) {
       if (reading.signal.aborted) return;
       setState({ kind: 'failed', name, reason: failure instanceof Error ? failure.message : String(failure) });
     }
+  };
+
+  const editFile = async (edit: PropertyEdit, changeElements: (elements: IfcElements) => void) => {
+    const previous = latestFileRef.current;
+    if (!previous || state.kind !== 'open') throw new Error('No IFC is open.');
+    const { layerId, model } = state;
+    const edited = previous.then((file) => editIfc(file, edit));
+    latestFileRef.current = edited.catch(() => previous);
+    const changedFile = await edited;
+    changeElements(model.elements);
+    const listed = modelElements(model.elements.byId.values());
+    setState((current) =>
+      current.kind === 'open' && current.layerId === layerId ? { ...current, changedFile, listed } : current,
+    );
+  };
+  const changeProperty = (element: IfcElement, key: string, value: string | number | boolean) =>
+    editFile({ kind: 'change', expressId: element.expressId, key, value }, (elements) => {
+      elements.setProperty([element.id], key, value);
+    });
+  const addProperty = (chosen: IfcElement[], key: string, value: string | number | boolean) => {
+    const property = splitPropertyKey(key);
+    if (!property) throw new Error(`${key} is not a set name, a dot and a property name.`);
+    const expressIds = chosen.map((element) => element.expressId);
+    return editFile({ kind: 'add', expressIds, ...property, value }, (elements) => {
+      elements.setProperty(
+        chosen.map((element) => element.id),
+        key,
+        value,
+      );
+    });
   };
 
   const openFile = (file: File | null | undefined) => {
@@ -101,7 +156,7 @@ export function IfcPage() {
     <Box pos="relative" h="100vh" bg="dark.7" style={{ overflow: 'hidden' }}>
       <Box ref={containerRef} pos="absolute" inset={0} data-testid="ifc-scene" />
 
-      <Group pos="absolute" top={0} left={0} right={0} p="xs" gap="sm" style={{ zIndex: 400 }}>
+      <Group pos="absolute" top={0} left={0} right={0} p="xs" gap="sm" bg="dark.8" style={{ zIndex: 400 }}>
         <Title order={1} size="h5">
           IFC viewer
         </Title>
@@ -114,6 +169,14 @@ export function IfcPage() {
         </FileButton>
         {state.kind === 'open' && (
           <>
+            <Button
+              size="xs"
+              variant={modelPanelOpen ? 'filled' : 'light'}
+              leftSection={<IconHierarchy2 size={14} />}
+              onClick={() => setModelPanelOpen(!modelPanelOpen)}
+            >
+              Model
+            </Button>
             <Button
               size="xs"
               variant={sectionOpen ? 'filled' : 'light'}
@@ -134,8 +197,18 @@ export function IfcPage() {
                 Show everything
               </Button>
             )}
+            {state.changedFile && (
+              <Button
+                size="xs"
+                color="green"
+                leftSection={<IconDownload size={14} />}
+                onClick={() => saveDownloadedFile({ name: state.name, blob: state.changedFile as File })}
+              >
+                Download the changed IFC
+              </Button>
+            )}
             <Text size="sm" c="dimmed" data-testid="ifc-open-name">
-              {state.name}, {state.model.elements.size} elements
+              {state.name}, {state.model.elements.byId.size} elements
             </Text>
           </>
         )}
@@ -144,7 +217,19 @@ export function IfcPage() {
         </Anchor>
       </Group>
 
-      {state.kind === 'open' && <ElementDetails elements={state.model.elements} />}
+      <div className="panel-dock" style={{ top: 60, right: 16 }} ref={setPanelDockElement} />
+      {state.kind === 'open' && modelPanelOpen && (
+        <ModelPanel
+          key={state.layerId}
+          elements={state.model.elements}
+          listed={state.listed}
+          onAddProperty={addProperty}
+          onClose={() => setModelPanelOpen(false)}
+        />
+      )}
+      {state.kind === 'open' && (
+        <ElementDetails elements={state.model.elements} onChangeProperty={changeProperty} />
+      )}
       {state.kind === 'open' && sectionOpen && <TilesetSectionPanel onClose={() => setSectionOpen(false)} />}
       {state.kind === 'open' && (drawFailure || state.model.missingGeometry) && (
         <Text

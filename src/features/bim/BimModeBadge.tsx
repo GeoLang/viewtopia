@@ -2,7 +2,7 @@ import { Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { leaveBimMode } from './bimMode';
 import { useBimModeStore, type BimNavigation } from './store';
 
-function navigationHint(navigation: BimNavigation, floorHeight: number | null): string {
+export function navigationHint(navigation: BimNavigation, floorHeight: number | null): string {
   if (navigation === 'orbit') {
     return 'Double-click the model to orbit around that point. Drag to orbit, scroll to zoom.';
   }

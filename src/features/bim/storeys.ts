@@ -11,6 +11,7 @@ import {
 import {
   TiletopiaElementService,
   meshedContentsOf,
+  type ElementQueries,
   type ElementRow,
   type ElementTreeNode,
 } from '../elements/elementService';
@@ -36,14 +37,15 @@ export interface ShownStorey {
   idColumn: ElementIdColumn;
 }
 
-function serviceFor({ model }: BimSession): TiletopiaElementService {
+function serviceFor({ model }: BimSession): ElementQueries {
+  if (model.elementsInBrowser) return model.elementsInBrowser;
   if (model.assetId === null) {
     throw new Error(`${model.name} is not a tiletopia asset, so it has no storeys to choose from.`);
   }
   return new TiletopiaElementService(model.assetId);
 }
 
-async function listStoreys(service: TiletopiaElementService): Promise<Storey[]> {
+async function listStoreys(service: ElementQueries): Promise<Storey[]> {
   const found: { node: ElementTreeNode; parent: ElementTreeNode | undefined }[] = [];
   const walk = async (parent?: ElementTreeNode): Promise<void> => {
     const { nodes } = await service.getElementTreeChildren({ nodeKey: parent?.key });
@@ -91,7 +93,7 @@ function middleHeight(rows: ElementRow[]): number | null {
 
 async function contentsOf(
   session: BimSession,
-  service: TiletopiaElementService,
+  service: ElementQueries,
   storey: Storey,
 ): Promise<StoreyContents> {
   const known = session.storeyContents.get(storey.node.key);
@@ -104,7 +106,7 @@ async function contentsOf(
 
 async function storeysAtOrBelow(
   session: BimSession,
-  service: TiletopiaElementService,
+  service: ElementQueries,
   chosen: Storey,
 ): Promise<Storey[]> {
   const siblings = (await bimStoreys()).filter((storey) => storey.parentKey === chosen.parentKey);

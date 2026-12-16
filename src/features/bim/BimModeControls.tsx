@@ -105,7 +105,8 @@ function StoreyViews({ session }: { session: BimSession }) {
     setFailure(null);
     try {
       sectionAtHeight(height);
-      setCut(`${description}, ${height.toFixed(2)} m above the ellipsoid.`);
+      const heightText = `${height.toFixed(2)} m`;
+      setCut(`${description}, ${session.model.elementsInBrowser ? `at height ${heightText}` : `${heightText} above the ellipsoid`}.`);
     } catch (reason) {
       setFailure(failureText(reason));
     }
@@ -243,6 +244,26 @@ function StoreyViews({ session }: { session: BimSession }) {
   );
 }
 
+export function BimViewControls({ session }: { session: BimSession }) {
+  const navigation = useBimModeStore((state) => state.navigation);
+  return (
+    <>
+      <SegmentedControl
+        size="xs"
+        fullWidth
+        value={navigation}
+        onChange={(value) => setBimNavigation(value as BimNavigation)}
+        data={[
+          { value: 'orbit', label: 'Orbit' },
+          { value: 'walk', label: 'Walk' },
+        ]}
+      />
+      <StoreyViews session={session} />
+      <CadEdges tileset={session.tileset} />
+    </>
+  );
+}
+
 export function BimModeControls({
   model,
   tileset,
@@ -251,7 +272,6 @@ export function BimModeControls({
   tileset: Cesium3DTileset | undefined;
 }) {
   const session = useBimModeStore((state) => state.session);
-  const navigation = useBimModeStore((state) => state.navigation);
   const [failure, setFailure] = useState<string | null>(null);
 
   if (!tileset) {
@@ -293,18 +313,7 @@ export function BimModeControls({
   return (
     <Stack gap="xs" data-testid="bim-controls">
       <Divider label="BIM mode" labelPosition="left" />
-      <SegmentedControl
-        size="xs"
-        fullWidth
-        value={navigation}
-        onChange={(value) => setBimNavigation(value as BimNavigation)}
-        data={[
-          { value: 'orbit', label: 'Orbit' },
-          { value: 'walk', label: 'Walk' },
-        ]}
-      />
-      <StoreyViews session={session} />
-      <CadEdges tileset={tileset} />
+      <BimViewControls session={session} />
       <Button size="xs" variant="subtle" color="gray" onClick={leaveBimMode}>
         Leave BIM mode
       </Button>

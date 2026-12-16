@@ -17,9 +17,9 @@ interface GltfMeshes {
 }
 
 function firstMeshContentUrl(tile: Cesium3DTile): string | null {
-  const { content } = tile;
-  // cesium's placeholder content for an unloaded tile answers zero triangles and no url
-  if (content.trianglesLength > 0 && content.url) return content.url;
+  // cesium 1.147 leaves content undefined on a tile with a content uri until it loads
+  const content: Cesium3DTile['content'] | undefined = tile.content;
+  if (content && content.trianglesLength > 0 && content.url) return content.url;
   for (const child of tile.children) {
     const url = firstMeshContentUrl(child);
     if (url !== null) return url;

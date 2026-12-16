@@ -14,6 +14,7 @@ import {
 } from 'cesium';
 import type { Cesium3DTileset } from 'cesium';
 import { enterBimMode } from '../features/bim/bimMode';
+import { setEdgesShown } from '../features/bim/edges';
 import { useBimNavigationCesium } from '../features/bim/useBimNavigationCesium';
 import { elementIdOf, useElementStore } from '../features/elements/store';
 import { useElementStyleCesium } from '../features/elements/useElementStyleCesium';
@@ -110,6 +111,7 @@ export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): 
   useEffect(() => {
     if (!viewer || !model || !tileset) return;
     enterBimMode({ viewer, tileset, model, navigation: 'orbit' });
+    setEdgesShown({ shown: true });
     orbitWholeModel(viewer, tileset);
   }, [viewer, model, tileset]);
 }

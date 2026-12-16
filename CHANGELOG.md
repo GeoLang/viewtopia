@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-16: **IFC page tools.** The IFC page has the element tree, storey views, floor plans, walk and
+  CAD edges. Find searches names, ids and property values. Count groups elements by class, storey or a
+  property, adds up a quantity, colours the model and downloads a CSV. Check paints the elements of a
+  class that have no value for a property red, and adds the property to all of them. Property values can
+  be edited, and the changed IFC downloaded. GitHub Pages serves the page at `/viewtopia/ifc/`.
 - 2026-12-15: **IFC page.** `pnpm dev:ifc` and `pnpm build:ifc` serve and build a page where a visitor
   drops an IFC and the browser reads, tiles and draws it with no server. A click on an element shows its
   properties, and it can be hidden or shown alone. The model can be cut. A progress bar shows the step

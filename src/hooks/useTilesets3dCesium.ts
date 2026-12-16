@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
-import { Cesium3DTileset, CustomShader, type Viewer } from 'cesium';
+import { Cesium3DTileset, CustomShader, UniformType, type Viewer } from 'cesium';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { PLAIN_WHITE_UNIFORM } from '../viewer/tilesetStyle';
 
 /** What this hook has on one scene, so a store change reaches the primitives it already put there. */
 interface DrawnTilesets {
@@ -24,6 +25,7 @@ const MAXIMUM_SCREEN_SPACE_ERROR = 24;
 // gltf has clients shade a primitive without normals by its faces, and cesium 1.147 draws it unlit
 const FACE_SHADING_GLSL = `
 void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+  material.diffuse = mix(material.diffuse, vec3(1.0), ${PLAIN_WHITE_UNIFORM});
 // photogrammetry textures carry their own lighting
 #if !defined(HAS_NORMALS) && !defined(HAS_BASE_COLOR_TEXTURE)
   vec3 positionEC = fsInput.attributes.positionEC;
@@ -90,7 +92,10 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
           tileset.destroy();
           return;
         }
-        tileset.customShader = new CustomShader({ fragmentShaderText: FACE_SHADING_GLSL });
+        tileset.customShader = new CustomShader({
+          uniforms: { [PLAIN_WHITE_UNIFORM]: { type: UniformType.FLOAT, value: 0 } },
+          fragmentShaderText: FACE_SHADING_GLSL,
+        });
         tileset.show = layer.visible;
         viewer.scene.primitives.add(tileset);
         drawn.tilesets.set(layer.id, tileset);

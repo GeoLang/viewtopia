@@ -5,6 +5,9 @@ import { ASSET_ID_PROPERTY } from '../live/types';
 
 const TILE_HIGHLIGHT_ALPHA = 0.6;
 
+// cesium multiplies a style colour with the colour in the tile
+export const PLAIN_WHITE_UNIFORM = 'u_plainWhite';
+
 export function tileHighlightColor(): Color {
   return Color.YELLOW.withAlpha(TILE_HIGHLIGHT_ALPHA);
 }
@@ -19,6 +22,7 @@ export interface ElementStyle {
   hidden: ReadonlySet<string>;
   isolated: ReadonlySet<string> | null;
   failed?: ReadonlySet<string>;
+  colorById?: ReadonlyMap<string, string> | null;
   suppressed?: ReadonlySet<string>;
 }
 
@@ -73,7 +77,8 @@ export function elementIsShown(
 }
 
 function styleElements(style: Cesium3DTileStyle, elements: ElementStyle): void {
-  const { selected, failed } = elements;
+  const { selected, failed, colorById } = elements;
+  const colorOfCss = new Map([...new Set(colorById?.values())].map((css) => [css, Color.fromCssColorString(css)]));
   const baseShow: StyleExpression | undefined = style.show;
   const baseColor: StyleExpression | undefined = style.color;
   const highlight = tileHighlightColor();
@@ -88,6 +93,8 @@ function styleElements(style: Cesium3DTileStyle, elements: ElementStyle): void {
     const id = feature ? elementIdOf(feature) : undefined;
     if (id !== undefined && selected.has(id)) return Color.clone(highlight, result);
     if (id !== undefined && failed?.has(id)) return Color.clone(IDS_FAILURE, result);
+    const css = id === undefined ? undefined : colorById?.get(id);
+    if (css !== undefined) return Color.clone(colorOfCss.get(css) as Color, result);
     return baseColor && feature
       ? baseColor.evaluateColor(feature, result)
       : Color.clone(Color.WHITE, result);

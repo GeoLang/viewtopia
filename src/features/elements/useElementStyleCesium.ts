@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Cesium3DTileset } from 'cesium';
 import { repaintPickedTileFeature } from '../../hooks/useFeaturePickerCesium';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
-import { setTilesetStyleInputs } from '../../viewer/tilesetStyle';
+import { PLAIN_WHITE_UNIFORM, setTilesetStyleInputs } from '../../viewer/tilesetStyle';
 import { useElementStore } from './store';
 
 export function useElementStyleCesium() {
@@ -11,6 +11,7 @@ export function useElementStyleCesium() {
   const hidden = useElementStore((state) => state.hidden);
   const isolated = useElementStore((state) => state.isolated);
   const failed = useElementStore((state) => state.failed);
+  const colorById = useElementStore((state) => state.colorById);
   const suppressed = useElementStore((state) => state.suppressed);
   const loaded = useTiles3dLayerStore((state) => state.loaded);
   const styledRef = useRef<Cesium3DTileset | null>(null);
@@ -24,11 +25,17 @@ export function useElementStyleCesium() {
     styledRef.current = tileset ?? null;
     if (!tileset || tileset.isDestroyed()) return;
     const nothingToStyle =
-      selected.size === 0 && hidden.size === 0 && isolated === null && failed.size === 0 && suppressed.size === 0;
+      selected.size === 0 &&
+      hidden.size === 0 &&
+      isolated === null &&
+      failed.size === 0 &&
+      colorById === null &&
+      suppressed.size === 0;
     setTilesetStyleInputs(tileset, {
-      elements: nothingToStyle ? undefined : { selected, hidden, isolated, failed, suppressed },
+      elements: nothingToStyle ? undefined : { selected, hidden, isolated, failed, colorById, suppressed },
     });
+    tileset.customShader?.setUniform(PLAIN_WHITE_UNIFORM, colorById === null ? 0 : 1);
     // Cesium re-evaluates every feature's colour for a new style, which takes off a colour set on one feature
     repaintPickedTileFeature();
-  }, [layerId, selected, hidden, isolated, failed, suppressed, loaded]);
+  }, [layerId, selected, hidden, isolated, failed, colorById, suppressed, loaded]);
 }

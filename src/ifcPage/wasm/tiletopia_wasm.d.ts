@@ -12,6 +12,10 @@ export class IfcModel {
     readonly tileset: string;
 }
 
+export function addProperty(source: Uint8Array, express_ids: Uint32Array, set_name: string, name: string, value: any): Uint8Array;
+
+export function changeProperty(source: Uint8Array, express_id: number, key: string, value: any): Uint8Array;
+
 export function openIfc(source: Uint8Array, on_progress: Function): IfcModel;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -21,6 +25,8 @@ export interface InitOutput {
     readonly _ZdlPv: (a: number) => void;
     readonly _Znwm: (a: number) => number;
     readonly __wbg_ifcmodel_free: (a: number, b: number) => void;
+    readonly addProperty: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: any) => [number, number, number, number];
+    readonly changeProperty: (a: number, b: number, c: number, d: number, e: number, f: any) => [number, number, number, number];
     readonly ifcmodel_elements: (a: number) => [number, number];
     readonly ifcmodel_missingGeometry: (a: number) => [number, number];
     readonly ifcmodel_takeGlb: (a: number, b: number, c: number) => [number, number];
@@ -32,9 +38,9 @@ export interface InitOutput {
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
+    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __externref_drop_slice: (a: number, b: number) => void;
-    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

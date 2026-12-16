@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActionIcon, Box, Button, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
-import type { ElementTreeNode, TiletopiaElementService } from './elementService';
+import type { ElementQueries, ElementTreeNode } from './elementService';
 
 // tiletopia answers up to 50000 children of one node, more rows than a plain list can draw
 const CHILDREN_SHOWN_AT_ONCE = 200;
@@ -56,7 +56,7 @@ export function ElementRowButton({
 }
 
 interface TreeProps {
-  service: TiletopiaElementService;
+  service: ElementQueries;
   selected: ReadonlySet<string>;
   hidden: ReadonlySet<string>;
   focusedId: string | null;

@@ -151,6 +151,17 @@ async function readElementJson<T>(
   }
 }
 
+export interface ElementQueries {
+  listElements: (request?: {
+    top?: number;
+    continuationToken?: string;
+    filter?: ElementFilter;
+  }) => Promise<ElementListPage>;
+  getElement: (elementId: string) => Promise<ElementDetail>;
+  getElementTreeChildren: (request?: { nodeKey?: string }) => Promise<{ nodes: ElementTreeNode[] }>;
+  getElementTreeParents: (elementId: string) => Promise<{ path: ElementTreePathEntry[] }>;
+}
+
 function serializedFilter(filter: ElementFilter | undefined): string | undefined {
   return filter === undefined ? undefined : JSON.stringify(filter);
 }
@@ -159,7 +170,7 @@ function listRowFrom(row: WireListRow): ElementListRow {
   return { ...row, label: row.label ?? undefined };
 }
 
-export class TiletopiaElementService extends ElementService {
+export class TiletopiaElementService extends ElementService implements ElementQueries {
   constructor(readonly assetId: string) {
     super();
   }
@@ -283,7 +294,7 @@ export function elementFilter({
 }
 
 export async function listMatchingElements(
-  service: TiletopiaElementService,
+  service: ElementQueries,
   filter: ElementFilter,
 ): Promise<ElementListRow[]> {
   const rows: ElementListRow[] = [];
@@ -322,7 +333,7 @@ export function withMesh<Row extends ElementRow>(rows: Row[]): Row[] {
 }
 
 export async function readElementsById(
-  service: TiletopiaElementService,
+  service: ElementQueries,
   ids: Iterable<string>,
 ): Promise<{ rows: ElementListRow[]; notFound: string[] }> {
   const wanted = [...new Set(ids)];
@@ -337,7 +348,7 @@ export async function readElementsById(
   return { rows, notFound: wanted.filter((id) => !found.has(id)) };
 }
 
-async function treeNodeOf(service: TiletopiaElementService, elementId: string): Promise<ElementTreeNode> {
+async function treeNodeOf(service: ElementQueries, elementId: string): Promise<ElementTreeNode> {
   const { path } = await service.getElementTreeParents(elementId);
   let { nodes } = await service.getElementTreeChildren();
   for (const [depth, entry] of path.entries()) {
@@ -350,7 +361,7 @@ async function treeNodeOf(service: TiletopiaElementService, elementId: string): 
 }
 
 export async function meshedContentsOf(
-  service: TiletopiaElementService,
+  service: ElementQueries,
   node: ElementTreeNode,
 ): Promise<ElementRow[]> {
   const rows = new Map<string, ElementRow>();
@@ -397,7 +408,7 @@ export interface ResolvedElements {
 }
 
 export async function resolveElementIds(
-  service: TiletopiaElementService,
+  service: ElementQueries,
   ids: Iterable<string>,
 ): Promise<ResolvedElements> {
   const { rows, notFound } = await readElementsById(service, ids);
@@ -413,7 +424,7 @@ export async function resolveElementIds(
 }
 
 export async function resolveElementFilter(
-  service: TiletopiaElementService,
+  service: ElementQueries,
   filter: ElementFilter,
 ): Promise<ResolvedElements> {
   const rows = await listMatchingElements(service, filter);
