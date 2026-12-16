@@ -68,7 +68,10 @@ function removedSide(plane: CapPlane): CutHalfSpace {
 const NO_ELEMENTS: ReadonlySet<string> = new Set();
 
 function useBrowserModel(layerId: string): BrowserModel | null {
-  return useElementStore((state) => (state.model?.layerId === layerId ? state.model.browserModel : null));
+  return useElementStore(({ model, olderVersion }) => {
+    if (model?.layerId === layerId) return model.browserModel;
+    return olderVersion?.layerId === layerId ? olderVersion.browserModel : null;
+  });
 }
 
 function ModelSectionCaps({
@@ -99,6 +102,11 @@ function ModelSectionCaps({
   const hidden = useElementStore((state) => state.hidden);
   const isolated = useElementStore((state) => state.isolated);
   const suppressed = useElementStore((state) => state.suppressed);
+  const colorById = useElementStore(({ model, colorById: openModelColors, olderVersion }) => {
+    if (model?.layerId === layerId) return openModelColors;
+    return olderVersion?.layerId === layerId ? olderVersion.shownColorById : null;
+  });
+  const onlyColoredAreShown = useElementStore((state) => state.olderVersion?.layerId === layerId);
   const flip = plane.section?.flip ?? false;
   const axis = plane.section?.axis;
   const position = plane.section?.position;
@@ -140,14 +148,16 @@ function ModelSectionCaps({
   useEffect(() => {
     const viewer = getActiveCesiumViewer();
     if (!answer || !viewer || !visible) return;
-    const polygons = modelIsOpen
-      ? answer.cut.polygons.filter(({ elementId }) => elementIsShown(elementId, { hidden, isolated, suppressed }))
-      : answer.cut.polygons;
+    const polygons = answer.cut.polygons.filter(({ elementId }) => {
+      if (onlyColoredAreShown) return colorById?.has(elementId);
+      return !modelIsOpen || elementIsShown(elementId, { hidden, isolated, suppressed });
+    });
     const primitives = sectionCapPrimitives({
       tileset: answer.tileset,
       cut: { ...answer.cut, polygons },
       flip,
       selected,
+      colorById,
       clippers: JSON.parse(clippersJson),
     });
     for (const primitive of primitives) viewer.scene.primitives.add(primitive);
@@ -158,7 +168,19 @@ function ModelSectionCaps({
       for (const primitive of primitives) viewer.scene.primitives.remove(primitive);
       viewer.scene.requestRender();
     };
-  }, [answer, flip, visible, selected, modelIsOpen, hidden, isolated, suppressed, clippersJson]);
+  }, [
+    answer,
+    flip,
+    visible,
+    selected,
+    modelIsOpen,
+    hidden,
+    isolated,
+    suppressed,
+    colorById,
+    onlyColoredAreShown,
+    clippersJson,
+  ]);
 
   return null;
 }

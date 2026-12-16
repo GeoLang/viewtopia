@@ -22,6 +22,7 @@ import '../../src/actions/tileset';
 import { runAction } from '../../src/actions/registry';
 import { useAuthStore } from '../../src/features/auth/store';
 import { useElementStore } from '../../src/features/elements/store';
+import { IfcElements } from '../../src/ifcPage/ifcElements';
 import { restoreModelStates } from '../../src/features/project/modelStates';
 import { SECTION_REQUEST_DELAY_MILLISECONDS, SectionCapsOnGlobe } from '../../src/features/scene/SectionCaps';
 import { SectionCapPick, type SectionCut, type SectionPoint } from '../../src/features/scene/sectionCut';
@@ -31,6 +32,8 @@ import {
   applyTilesetSection,
   armedFaceClipTileset,
   armFaceClip,
+  clearTilesetSection,
+  copyTilesetSection,
   disableTilesetSection,
   facePlaneFromWorld,
   readFacePlanes,
@@ -142,6 +145,39 @@ describe('applyTilesetSection', () => {
 
     expect(tileset.clippingPlanes.enabled).toBe(false);
     expect(readTilesetSection(tileset)?.position).toBe(1);
+  });
+});
+
+describe('copyTilesetSection', () => {
+  const FACE = { id: 'face', normal: [1, 0, 0] as [number, number, number], offset: 7 };
+
+  it('cuts the other model with the same planes, and makes it whole again', () => {
+    const newer = transformedTileset();
+    const older = transformedTileset();
+    applyTilesetSection(newer, { axis: 'z', position: 1, flip: false, enabled: true }, vi.fn());
+    addFacePlane(newer, FACE, vi.fn());
+
+    copyTilesetSection({ from: newer, to: older }, vi.fn());
+    expect(readTilesetSection(older)).toEqual(readTilesetSection(newer));
+    expect(readFacePlanes(older)).toEqual([FACE]);
+    expect(older.clippingPlanes.length).toBe(2);
+    expect(older.clippingPlanes.enabled).toBe(true);
+
+    clearTilesetSection(newer, vi.fn());
+    copyTilesetSection({ from: newer, to: older }, vi.fn());
+    expect(readTilesetSection(older)).toBeNull();
+    expect(older.clippingPlanes.enabled).toBe(false);
+  });
+
+  it('changes nothing when the planes are the same, so a listener can call it', () => {
+    const newer = transformedTileset();
+    const older = transformedTileset();
+    const render = vi.fn();
+    applyTilesetSection(newer, { axis: 'z', position: 1, flip: false, enabled: true }, vi.fn());
+
+    copyTilesetSection({ from: newer, to: older }, render);
+    copyTilesetSection({ from: newer, to: older }, render);
+    expect(render).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -556,7 +592,7 @@ describe('TilesetSectionPanel', () => {
       fetchMock.mockReset();
       vi.stubGlobal('fetch', fetchMock);
       useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
-      useElementStore.setState({ model: null, selected: new Set(), hidden: new Set(), isolated: null, focused: null });
+      useElementStore.setState({ model: null, olderVersion: null, selected: new Set(), hidden: new Set(), isolated: null, focused: null });
     });
 
     afterEach(() => {
@@ -885,6 +921,35 @@ describe('TilesetSectionPanel', () => {
       act(() => useElementStore.getState().isolateElements(['wall']));
       expect(filled()).toEqual(['wall']);
       expect(sectionCalls()).toHaveLength(1);
+    });
+
+    it('fills only the coloured elements of an older version, in their colours', async () => {
+      const newer = transformedTileset();
+      const older = transformedTileset();
+      const olderLayer = { id: 'older', name: 'older.ifc', url: 'blob:older', visible: true };
+      useTiles3dLayerStore.setState({ layers: [TILETOPIA_MODEL, olderLayer], loaded: { model: newer, older } });
+      answerWithSlab();
+      const olderCut = slabCut(12, { elementId: 'removed', openChainsDropped: 0 });
+      const unchanged = slabCut(12, { elementId: 'unchanged', openChainsDropped: 0 });
+      act(() => {
+        useElementStore.getState().openModel(TILETOPIA_MODEL);
+        useElementStore.getState().setOlderVersion({
+          layerId: 'older',
+          browserModel: {
+            elements: new IfcElements([]),
+            readSectionCut: async () => ({ ...olderCut, polygons: [...olderCut.polygons, ...unchanged.polygons] }),
+          },
+          shownColorById: new Map([['removed', '#ff0000']]),
+        });
+        applyTilesetSection(older, { axis: 'z', position: 12, flip: false, enabled: true }, requestRender);
+      });
+      await renderCapsWithPanelClosed();
+      await afterTheDelay();
+
+      const caps = drawnCaps();
+      expect(caps.map(({ id }) => (id as SectionCapPick).elementId)).toEqual(['removed']);
+      expect(capColor(caps[0])).toEqual([255, 0, 0, 255]);
+      expect(sectionCalls()).toHaveLength(0);
     });
 
     it('paints the caps of selected elements in the tile highlight colour without asking again', async () => {

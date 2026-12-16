@@ -7,7 +7,7 @@ import { useAppStore } from '../../store/app';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { DEFAULT_CLIP_AXIS, type ClipAxis } from './clipping';
-import { isIfcFileName, tiletopiaAssetId } from '../elements/store';
+import { isIfcFileName, tiletopiaAssetId, useElementStore } from '../elements/store';
 import { AlignmentScrub } from './AlignmentScrub';
 import { DrawingView } from './DrawingView';
 import { SectionCapNote } from './SectionCaps';
@@ -166,7 +166,10 @@ export function TilesetSectionPanel({ onClose }: { onClose: () => void }) {
   const activeTab = useAppStore((s) => s.activeTab);
   const layers = useTiles3dLayerStore((s) => s.layers);
   const loaded = useTiles3dLayerStore((s) => s.loaded);
-  const models = layers.filter((layer) => loaded[layer.id]);
+  const browserLayerId = useElementStore(({ model }) => (model?.browserModel ? model.layerId : null));
+  const models = layers.filter(
+    (layer) => loaded[layer.id] && (browserLayerId === null || layer.id === browserLayerId),
+  );
   const [layerId, setLayerId] = useState<string | null>(null);
   const chosenId = layerId ?? models[0]?.id ?? null;
   const chosenLayer = models.find((layer) => layer.id === chosenId);
@@ -190,14 +193,16 @@ export function TilesetSectionPanel({ onClose }: { onClose: () => void }) {
       )}
       {onCesium && chosenLayer && tileset && (
         <Stack gap="xs">
-          <Select
-            size="xs"
-            label="Model"
-            allowDeselect={false}
-            data={models.map((layer) => ({ value: layer.id, label: layer.name }))}
-            value={chosenId}
-            onChange={setLayerId}
-          />
+          {browserLayerId === null && (
+            <Select
+              size="xs"
+              label="Model"
+              allowDeselect={false}
+              data={models.map((layer) => ({ value: layer.id, label: layer.name }))}
+              value={chosenId}
+              onChange={setLayerId}
+            />
+          )}
           <ModelSectionControls layer={chosenLayer} tileset={tileset} />
         </Stack>
       )}

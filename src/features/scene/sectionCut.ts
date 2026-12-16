@@ -144,12 +144,14 @@ export function sectionCapPrimitives({
   cut,
   flip,
   selected,
+  colorById,
   clippers = [],
 }: {
   tileset: Cesium3DTileset;
   cut: SectionCut;
   flip: boolean;
   selected: ReadonlySet<string>;
+  colorById: ReadonlyMap<string, string> | null;
   clippers?: readonly CutHalfSpace[];
 }): Primitive[] {
   // applyTilesetSection keeps the side below the position, and the side above it when flipped
@@ -175,7 +177,10 @@ export function sectionCapPrimitives({
     return created;
   };
   const highlightColor = ColorGeometryInstanceAttribute.fromColor(tileHighlightColor());
-  const anySelected = cut.polygons.some(({ elementId }) => selected.has(elementId));
+  const translucent = cut.polygons.some(({ elementId }) => {
+    const css = colorById?.get(elementId);
+    return selected.has(elementId) || (css !== undefined && Color.fromCssColorString(css).alpha < 1);
+  });
   const modelMatrix = tileset.root.computedTransform;
   const fillInstances: GeometryInstance[] = [];
   const lineInstances: GeometryInstance[] = [];
@@ -195,7 +200,7 @@ export function sectionCapPrimitives({
           vertexFormat: PerInstanceColorAppearance.FLAT_VERTEX_FORMAT,
         }),
         modelMatrix,
-        attributes: { color: chosen ? highlightColor : colorAttribute(style.fill) },
+        attributes: { color: chosen ? highlightColor : colorAttribute(colorById?.get(elementId) ?? style.fill) },
         id: new SectionCapPick(tileset, elementId),
       }),
     );
@@ -230,7 +235,7 @@ export function sectionCapPrimitives({
     primitives.push(
       new Primitive({
         geometryInstances: fillInstances,
-        appearance: new PerInstanceColorAppearance({ flat: true, translucent: anySelected }),
+        appearance: new PerInstanceColorAppearance({ flat: true, translucent }),
       }),
     );
   }
@@ -238,7 +243,7 @@ export function sectionCapPrimitives({
     primitives.push(
       new Primitive({
         geometryInstances: lineInstances,
-        appearance: new PolylineColorAppearance({ translucent: anySelected }),
+        appearance: new PolylineColorAppearance({ translucent }),
       }),
     );
   }

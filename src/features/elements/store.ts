@@ -38,6 +38,12 @@ export interface ElementModel {
   browserModel: BrowserModel | null;
 }
 
+export interface OlderVersion {
+  layerId: string;
+  browserModel: BrowserModel;
+  shownColorById: ReadonlyMap<string, string>;
+}
+
 export interface FocusedElement {
   id: string;
   fromScene: boolean;
@@ -45,6 +51,7 @@ export interface FocusedElement {
 
 interface ElementState {
   model: ElementModel | null;
+  olderVersion: OlderVersion | null;
   selected: ReadonlySet<string>;
   hidden: ReadonlySet<string>;
   isolated: ReadonlySet<string> | null;
@@ -67,6 +74,7 @@ interface ElementState {
   setFailed: (ids: Iterable<string>) => void;
   setColorById: (colorById: ReadonlyMap<string, string> | null) => void;
   setSuppressed: (ids: Iterable<string>) => void;
+  setOlderVersion: (olderVersion: OlderVersion | null) => void;
 }
 
 export function requireWithinElementLimit(count: number): void {
@@ -85,6 +93,7 @@ function idSetWithinLimit(ids: Iterable<string>): ReadonlySet<string> {
 
 export const useElementStore = create<ElementState>((set, get) => ({
   model: null,
+  olderVersion: null,
   selected: new Set(),
   hidden: new Set(),
   isolated: null,
@@ -140,4 +149,6 @@ export const useElementStore = create<ElementState>((set, get) => ({
   setColorById: (colorById) => set({ colorById }),
 
   setSuppressed: (ids) => set({ suppressed: idSetWithinLimit(ids) }),
+
+  setOlderVersion: (olderVersion) => set({ olderVersion }),
 }));

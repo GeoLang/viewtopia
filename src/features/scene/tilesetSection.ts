@@ -207,6 +207,28 @@ export function clearTilesetSection(tileset: Cesium3DTileset, requestRender: () 
   sectionChanged(requestRender);
 }
 
+export function copyTilesetSection(
+  { from, to }: { from: Cesium3DTileset; to: Cesium3DTileset },
+  requestRender: () => void,
+): void {
+  const source = heldSections.get(from);
+  const copied = heldSections.get(to);
+  if (
+    source?.axis === copied?.axis &&
+    source?.faces === copied?.faces &&
+    source?.outlined === copied?.outlined
+  ) {
+    return;
+  }
+  if (!source) {
+    clearTilesetSection(to, requestRender);
+    return;
+  }
+  heldSections.set(to, { ...source });
+  writeClipping(to, source);
+  sectionChanged(requestRender);
+}
+
 export function readFacePlanes(tileset: Cesium3DTileset): readonly FacePlane[] {
   return heldSections.get(tileset)?.faces ?? [];
 }

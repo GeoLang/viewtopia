@@ -5,8 +5,10 @@ import { withMesh } from '../features/elements/elementService';
 import { ElementRowButton } from '../features/elements/ElementTree';
 import { flyToElements } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
+import { copyTilesetSection, subscribeTilesetSections } from '../features/scene/tilesetSection';
 import { downloadFile } from '../features/spacetime/analysis/export';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
+import { getActiveCesiumViewer } from '../viewer/registry';
 import { setTilesetStyleInputs } from '../viewer/tilesetStyle';
 import { changesCsv, compareModels, type ElementChange } from './compareModels';
 import { SEE_THROUGH } from './elementGroups';
@@ -125,7 +127,36 @@ function Comparison({ listed, older, onClose }: { listed: IfcElement[]; older: O
     () => compareModels(older.listed, listed),
     [older, listed],
   );
+  const newerLayerId = useElementStore((state) => state.model?.layerId);
+  const newerTileset = useTiles3dLayerStore((state) => (newerLayerId ? state.loaded[newerLayerId] : undefined));
   const olderTileset = useTiles3dLayerStore((state) => state.loaded[older.layerId]);
+  const removedColorById = useMemo(
+    () =>
+      new Map(
+        changes.flatMap((change): [string, string][] =>
+          change.kind === 'removed' ? [[change.older.id, GROUPS.removed.color]] : [],
+        ),
+      ),
+    [changes],
+  );
+
+  useEffect(() => {
+    if (!newerTileset || !olderTileset) return;
+    const cutOlderToo = () =>
+      copyTilesetSection({ from: newerTileset, to: olderTileset }, () => getActiveCesiumViewer()?.scene.requestRender());
+    cutOlderToo();
+    return subscribeTilesetSections(cutOlderToo);
+  }, [newerTileset, olderTileset]);
+
+  useEffect(() => {
+    const { setOlderVersion } = useElementStore.getState();
+    setOlderVersion({
+      layerId: older.layerId,
+      browserModel: { elements: older.model.elements, readSectionCut: older.model.solidCuts.readSectionCut },
+      shownColorById: removedColorById,
+    });
+    return () => setOlderVersion(null);
+  }, [older, removedColorById]);
 
   useEffect(() => {
     const colorById = new Map(listed.map((element) => [element.id, SEE_THROUGH]));
@@ -143,16 +174,15 @@ function Comparison({ listed, older, onClose }: { listed: IfcElement[]; older: O
 
   useEffect(() => {
     if (!olderTileset) return;
-    const removed = changes.flatMap((change) => (change.kind === 'removed' ? [change.older.id] : []));
     setTilesetStyleInputs(olderTileset, {
       elements: {
         selected: new Set(),
         hidden: new Set(),
-        isolated: new Set(removed),
-        colorById: new Map(removed.map((id) => [id, GROUPS.removed.color])),
+        isolated: new Set(removedColorById.keys()),
+        colorById: removedColorById,
       },
     });
-  }, [olderTileset, changes]);
+  }, [olderTileset, removedColorById]);
 
   const shown = group === null ? changes : changes.filter((change) => groupOf(change) === group);
   return (
