@@ -916,18 +916,19 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
   triangulated with earcut on load, no stored normals, pako deflate on the whole file,
   and a per-element drop under about 4 pixels on screen. Source in
   `~/tmp/geolang-fix/bim/thatopen-src/`.
-- [ ] Check in a headed Chromium that `Cesium3DTileStyle` selection, hiding and
-  isolation still work on tiles drawn with `FACE_SHADING_GLSL`. Cesium documents a
-  `CustomShader` combined with a tile style as possibly undefined behaviour.
-- [ ] Test `TiletopiaElementService` against a running tiletopia. Its unit tests use a
-  fake XHR server.
+- [ ] A selected element keeps its own colour under the highlight, since Cesium
+  multiplies the two. The green roof of the duplex model turns see-through green when
+  selected, not yellow. IDS failures are painted by the same `styleElements` function and
+  were not checked.
 - [ ] Walk, orbit and storey views on a real IFC interior, by hand, in a headed
   Chromium with a GPU.
 - [ ] Run geolang viewer eval tasks 86, 87 and 88 (`query_elements`) at `--repeat 3`.
-- [ ] Prove the That Open viewer tools in a headed Chromium on a real IFC: several
-  clipping planes, floor plans and elevations, projected drawings, alignment
-  cross-sections, and geometry edits with IDS paint and mesh volume. They have unit
-  tests only, and the 2026-11-13 review found the multi-plane clipping wrong.
+- [ ] Read the vertical profile of an IFC alignment (`IfcGradientCurve`,
+  `IfcAlignmentVertical`). `ifc_alignment.rs` in tiletopia samples the horizontal curve
+  only and answers `approximate: false`. On the Chesapeake Bay Bridge-Tunnel model the
+  station marker is 8.9 m below the bridge deck and 23 m above the tunnel.
+- [ ] Check the red paint of IDS failures in a browser on a real IFC. The other viewer
+  tools are checked by `~/tmp/geolang-fix/bim/browser-test/{planes,tools,edits,fills}.mjs`.
   4D schedules, clash detection, bSDD, and the parametric rebar, steel and building
   samples stay out. That Open Platform is still the 2026-11-23 read above.
 

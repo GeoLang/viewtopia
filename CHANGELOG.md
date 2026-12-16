@@ -150,6 +150,13 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-15: a BIM floor plan is cut 1.2 m above the base of its storey, where it was cut at the base of
+  the storey above, through the ceiling. A storey with no elevation in the model offers no floor plan.
+- 2026-12-15: the outline of a section cut is straight lines on the cut. Cesium drew it as geodesics,
+  which left the model as long stray lines.
+- 2026-12-15: a plane added from a clicked face lies 5 cm behind the face. On the face itself the red cut
+  outline covered the whole face.
+- 2026-12-15: a hidden or not isolated element has no filled cut face.
 - 2026-11-26: the Region Watch panel lists only geoplumb's raster layers, read from the `kind` of each
   `/layers` entry. A vector layer has no pixel values to reduce. A `/layers` entry with no `kind` fails
   the layer list.

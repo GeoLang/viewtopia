@@ -256,6 +256,32 @@ describe('BIM mode in the element panel', () => {
     expect(screen.queryByTestId('bim-storey-cut')).not.toBeInTheDocument();
   });
 
+  it('cuts a floor plan above the base of its storey, under the storey above', async () => {
+    storeyNodes = [
+      { ...LEVEL_2, baseHeight: 13 },
+      { ...STOREY, baseHeight: 10 },
+    ];
+    const sphere = new BoundingSphere(Matrix4.multiplyByPoint(PLACEMENT, new Cartesian3(5, 2, 4), new Cartesian3()), 20);
+    Object.assign(tileset.root, { computedTransform: PLACEMENT, boundingSphere: sphere });
+    Object.assign(tileset, { boundingSphere: sphere });
+    Object.assign(viewer.camera, { switchToOrthographicFrustum: vi.fn(), switchToPerspectiveFrustum: vi.fn() });
+    await showLevel1();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Floor plan of Level 1' }));
+
+    const section = readTilesetSection(asTileset(tileset));
+    expect(section).toMatchObject({ axis: 'z', flip: false, enabled: true });
+    expect(section?.position).toBeCloseTo(1.2, 6);
+    expect(screen.getByTestId('bim-storey-cut')).toHaveTextContent('1.2 m above its base, 11.20 m above the ellipsoid');
+  });
+
+  it('offers no floor plan of a storey without an elevation, and says why', async () => {
+    await showLevel1();
+
+    expect(screen.getByTestId('bim-floor-plan-note')).toHaveTextContent('Level 1 has no elevation in the model');
+    expect(screen.queryByRole('button', { name: /Floor plan/ })).not.toBeInTheDocument();
+  });
+
   it('shows why a foreign model has no storeys', async () => {
     const foreign = { ...LAYER, url: 'https://elsewhere.example/tileset.json' };
     useTiles3dLayerStore.setState({ layers: [foreign] });

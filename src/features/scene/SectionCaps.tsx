@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { tiletopiaAssetId, useElementStore } from '../elements/store';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
+import { elementIsShown } from '../../viewer/tilesetStyle';
 import { fetchSectionCut, sectionCapPrimitives, type CutHalfSpace, type SectionCut } from './sectionCut';
 import {
   readFacePlanes,
@@ -85,6 +86,10 @@ function ModelSectionCaps({
   const selected = useElementStore((state) =>
     state.model?.layerId === layerId ? state.selected : NO_ELEMENTS,
   );
+  const modelIsOpen = useElementStore((state) => state.model?.layerId === layerId);
+  const hidden = useElementStore((state) => state.hidden);
+  const isolated = useElementStore((state) => state.isolated);
+  const suppressed = useElementStore((state) => state.suppressed);
   const flip = plane.section?.flip ?? false;
   const axis = plane.section?.axis;
   const position = plane.section?.position;
@@ -125,9 +130,12 @@ function ModelSectionCaps({
   useEffect(() => {
     const viewer = getActiveCesiumViewer();
     if (!answer || !viewer || !visible) return;
+    const polygons = modelIsOpen
+      ? answer.cut.polygons.filter(({ elementId }) => elementIsShown(elementId, { hidden, isolated, suppressed }))
+      : answer.cut.polygons;
     const primitives = sectionCapPrimitives({
       tileset: answer.tileset,
-      cut: answer.cut,
+      cut: { ...answer.cut, polygons },
       flip,
       selected,
       clippers: JSON.parse(clippersJson),
@@ -140,7 +148,7 @@ function ModelSectionCaps({
       for (const primitive of primitives) viewer.scene.primitives.remove(primitive);
       viewer.scene.requestRender();
     };
-  }, [answer, flip, visible, selected, clippersJson]);
+  }, [answer, flip, visible, selected, modelIsOpen, hidden, isolated, suppressed, clippersJson]);
 
   return null;
 }

@@ -5,7 +5,7 @@ import { getActiveCesiumViewer } from '../../viewer/registry';
 import { useElementStore, type ElementModel } from '../elements/store';
 import { endStoreyView, enterBimMode, leaveBimMode, setBimNavigation } from './bimMode';
 import { readEdgeData, setEdgesShown, type EdgeData } from './edges';
-import { bimStoreys, removeSection, sectionAtHeight, showStorey, storeyTop, type Storey } from './storeys';
+import { bimStoreys, removeSection, sectionAtHeight, showStorey, storeyTop } from './storeys';
 import { ELEVATIONS, leavePlanView, planViewIsOn, planViewRevision, showElevation, showFloorPlan, subscribePlanView } from './planView';
 import {
   storeyViewShowing,
@@ -81,6 +81,8 @@ function CadEdges({ tileset }: { tileset: Cesium3DTileset }) {
   );
 }
 
+const FLOOR_PLAN_CUT_METRES = 1.2;
+
 function StoreyViews({ session }: { session: BimSession }) {
   const storeys = useBimModeStore((state) => state.storeys);
   const storeyView = useBimModeStore((state) => state.storeyView);
@@ -93,18 +95,17 @@ function StoreyViews({ session }: { session: BimSession }) {
   const showing = storeyViewShowing(storeyView, isolated);
   const shownStorey = showing ? storeys?.find((known) => known.node.key === showing.storeyKey) : undefined;
   const top = shownStorey && storeys ? storeyTop(storeys, shownStorey) : null;
+  const floorPlanBase = shownStorey?.node.baseHeight;
 
   useEffect(() => {
     bimStoreys().catch((reason: unknown) => setFailure(failureText(reason)));
   }, [session]);
 
-  const cutAtTop = (storey: Storey, { above, height }: { above: Storey; height: number }) => {
+  const cutAt = (height: number, description: string) => {
     setFailure(null);
     try {
       sectionAtHeight(height);
-      setCut(
-        `${storey.label} is cut at the base of ${above.label}, ${height.toFixed(2)} m above the ellipsoid.`,
-      );
+      setCut(`${description}, ${height.toFixed(2)} m above the ellipsoid.`);
     } catch (reason) {
       setFailure(failureText(reason));
     }
@@ -165,7 +166,12 @@ function StoreyViews({ session }: { session: BimSession }) {
         </Text>
       )}
       {top?.kind === 'known' && shownStorey && (
-        <Button size="xs" variant="light" color="violet" onClick={() => cutAtTop(shownStorey, top)}>
+        <Button
+          size="xs"
+          variant="light"
+          color="violet"
+          onClick={() => cutAt(top.height, `${shownStorey.label} is cut at the base of ${top.above.label}`)}
+        >
           Section at the top of {shownStorey.label}
         </Button>
       )}
@@ -184,13 +190,21 @@ function StoreyViews({ session }: { session: BimSession }) {
           </Button>
         </Stack>
       )}
-      {shownStorey && session.tileset && (
+      {shownStorey && floorPlanBase === undefined && (
+        <Text size="xs" c="dimmed" data-testid="bim-floor-plan-note">
+          No floor plan: {shownStorey.label} has no elevation in the model.
+        </Text>
+      )}
+      {shownStorey && floorPlanBase !== undefined && (
         <Button
           size="xs"
           variant="light"
           color="violet"
           onClick={() => {
-            if (top?.kind === 'known') cutAtTop(shownStorey, top);
+            cutAt(
+              floorPlanBase + FLOOR_PLAN_CUT_METRES,
+              `${shownStorey.label} is cut ${FLOOR_PLAN_CUT_METRES} m above its base`,
+            );
             showFloorPlan(session.viewer, session.tileset);
           }}
         >

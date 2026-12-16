@@ -1,4 +1,5 @@
 import {
+  ArcType,
   Cartesian3,
   Color,
   ColorGeometryInstanceAttribute,
@@ -208,6 +209,8 @@ export function sectionCapPrimitives({
         new GeometryInstance({
           geometry: new PolylineGeometry({
             positions: closed,
+            // cesium draws a geodesic by default, which sends lines in model coordinates far outside the model
+            arcType: ArcType.NONE,
             width: style.width,
             vertexFormat: PolylineColorAppearance.VERTEX_FORMAT,
           }),

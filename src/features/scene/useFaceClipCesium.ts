@@ -34,6 +34,9 @@ function normalTowardCamera(
   return normal;
 }
 
+// cesium paints the cut outline on every surface within a pixel of the plane, so a plane on the face turns it all red
+const CUT_BEHIND_FACE_METRES = 0.05;
+
 function clickedFacePlane(viewer: Viewer, tileset: Cesium3DTileset, position: Cartesian2): FacePlane | null {
   const { scene } = viewer;
   if (!scene.pickPositionSupported || scene.pick(position)?.primitive !== tileset) return null;
@@ -41,7 +44,13 @@ function clickedFacePlane(viewer: Viewer, tileset: Cesium3DTileset, position: Ca
   if (!point) return null;
   const normal = normalTowardCamera(viewer, position, point);
   if (!normal) return null;
-  return facePlaneFromWorld(tileset, point, normal);
+  Cartesian3.normalize(normal, normal);
+  const behindFace = Cartesian3.subtract(
+    point,
+    Cartesian3.multiplyByScalar(normal, CUT_BEHIND_FACE_METRES, new Cartesian3()),
+    new Cartesian3(),
+  );
+  return facePlaneFromWorld(tileset, behindFace, normal);
 }
 
 export function useFaceClipCesium(viewerRef: MutableRefObject<Viewer | null>): void {

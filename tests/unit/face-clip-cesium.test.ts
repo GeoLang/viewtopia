@@ -75,7 +75,7 @@ describe('useFaceClipCesium', () => {
     createdHandlers.length = 0;
   });
 
-  it('adds a plane from a clicked face and stops waiting for clicks', () => {
+  it('adds a plane just behind a clicked face and stops waiting for clicks', () => {
     const tileset = placedTileset();
     const viewer = fakeViewer({ primitive: tileset });
     renderHook(() => useFaceClipCesium({ current: viewer as unknown as Viewer }));
@@ -86,7 +86,8 @@ describe('useFaceClipCesium', () => {
 
     const [plane] = readFacePlanes(tileset);
     expect(plane?.normal[2]).toBeCloseTo(1, 5);
-    expect(plane?.offset).toBeCloseTo(FACE_HEIGHT, 5);
+    expect(plane?.offset).toBeLessThan(FACE_HEIGHT - 0.01);
+    expect(plane?.offset).toBeGreaterThan(FACE_HEIGHT - 0.1);
     expect(armedFaceClipTileset()).toBeNull();
     expect(viewer.scene.canvas.style.cursor).toBe('');
   });

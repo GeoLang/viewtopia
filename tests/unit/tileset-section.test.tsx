@@ -10,6 +10,7 @@ import {
   CoplanarPolygonGeometry,
   Intersect,
   Matrix4,
+  PolylineGeometry,
   Transforms,
   type Cesium3DTileset,
   type GeometryInstance,
@@ -828,6 +829,59 @@ describe('TilesetSectionPanel', () => {
       const [cap] = drawnCaps();
       expect(cap.id).toMatchObject({ tileset, elementId: 'slab' });
       for (const height of capShape(cap).heights) expect(height).toBeLessThan(4);
+    });
+
+    it('draws the outline of a cut inside the cut', async () => {
+      const tileset = transformedTileset();
+      showModel(tileset);
+      answerWithSlab();
+      await renderCapsWithPanelClosed();
+      act(() => {
+        applyTilesetSection(tileset, { axis: 'z', position: 12, flip: false, enabled: true }, requestRender);
+      });
+      await afterTheDelay();
+
+      const outlines = primitivesAdd.mock.calls
+        .flatMap(([primitive]) => primitive.geometryInstances as GeometryInstance[])
+        .filter((instance) => instance.geometry instanceof PolylineGeometry);
+      expect(outlines).toHaveLength(2);
+      for (const outline of outlines) {
+        const geometry = PolylineGeometry.createGeometry(outline.geometry as unknown as PolylineGeometry);
+        const sphere = geometry?.boundingSphere;
+        if (!sphere) throw new Error('the outline has no line');
+        expect(Cartesian3.distance(sphere.center, new Cartesian3(LOCAL_CENTRE.x, LOCAL_CENTRE.y, 12))).toBeLessThan(0.1);
+        expect(sphere.radius).toBeLessThan(3);
+      }
+    });
+
+    it('fills the cut of shown elements only, and follows hiding and isolating without asking again', async () => {
+      showModel(transformedTileset());
+      answerFetch(async (url) => {
+        const position = Number(new URL(url, window.location.origin).searchParams.get('position'));
+        const slab = slabCut(position, { elementId: 'slab', openChainsDropped: 0 });
+        const wall = slabCut(position, { elementId: 'wall', openChainsDropped: 0 });
+        return json({ ...slab, polygons: [...slab.polygons, ...wall.polygons] });
+      });
+      await renderCapsWithPanelClosed();
+      act(() => {
+        useElementStore.getState().openModel(TILETOPIA_MODEL);
+        useElementStore.getState().hideElements(['wall']);
+        applyTilesetSection(
+          useTiles3dLayerStore.getState().loaded.model,
+          { axis: 'z', position: 12, flip: false, enabled: true },
+          requestRender,
+        );
+      });
+      await afterTheDelay();
+      const filled = () => drawnCaps().map(({ id }) => (id as SectionCapPick).elementId);
+      expect(filled()).toEqual(['slab']);
+
+      act(() => useElementStore.getState().showHidden());
+      expect(filled()).toEqual(['slab', 'wall']);
+
+      act(() => useElementStore.getState().isolateElements(['wall']));
+      expect(filled()).toEqual(['wall']);
+      expect(sectionCalls()).toHaveLength(1);
     });
 
     it('paints the caps of selected elements in the tile highlight colour without asking again', async () => {
