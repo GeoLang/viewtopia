@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-react/
+dist-ifc/
 test-results/
 playwright-report/
 loadtest/out/
@@ -9,6 +10,8 @@ loadtest/out/
 *.log
 .DS_Store
 data/*.osm.pbf
+# refetched by scripts/fetch-ifc-sample.mjs
+ifc/public/samples/
 # ~50 MB per duckdb-wasm bump, refetched by scripts/fetch-duckdb-extensions.mjs
 public/duckdb-extensions/
 data/graph.bin

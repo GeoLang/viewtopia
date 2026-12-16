@@ -1,63 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Loader, Stack, Text } from '@mantine/core';
 import { IconUpload } from '@tabler/icons-react';
+import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
 import { importFiles } from '../lib/importFiles';
 import { addImportedLayer } from '../features/dataSources/importIntoViewer';
 
-/**
- * Full-window drop target: dragging files anywhere over the app raises the
- * affordance and drops route through the same import paths as the Import
- * panel. Drag state uses an enter/leave counter because the browser fires a
- * leave for every child boundary crossed.
- */
 export function WindowDropZone() {
-  const [dragging, setDragging] = useState(false);
   const [importing, setImporting] = useState(0);
-  const depth = useRef(0);
-
-  useEffect(() => {
-    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files');
-
-    const onDragEnter = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth.current += 1;
-      setDragging(true);
-    };
-    const onDragLeave = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth.current -= 1;
-      if (depth.current <= 0) {
-        depth.current = 0;
-        setDragging(false);
-      }
-    };
-    const onDragOver = (e: DragEvent) => {
-      if (hasFiles(e)) e.preventDefault();
-    };
-    const onDrop = (e: DragEvent) => {
-      depth.current = 0;
-      setDragging(false);
-      if (!hasFiles(e)) return;
-      // a zone below (the Import panel) already claimed and imported this drop
-      if (e.defaultPrevented) return;
-      e.preventDefault();
-      const files = [...(e.dataTransfer?.files ?? [])];
-      if (!files.length) return;
-      setImporting(files.length);
-      void importFiles(files, addImportedLayer).finally(() => setImporting(0));
-    };
-
-    window.addEventListener('dragenter', onDragEnter);
-    window.addEventListener('dragleave', onDragLeave);
-    window.addEventListener('dragover', onDragOver);
-    window.addEventListener('drop', onDrop);
-    return () => {
-      window.removeEventListener('dragenter', onDragEnter);
-      window.removeEventListener('dragleave', onDragLeave);
-      window.removeEventListener('dragover', onDragOver);
-      window.removeEventListener('drop', onDrop);
-    };
-  }, []);
+  const { dragging } = useWindowFileDrop((files) => {
+    setImporting(files.length);
+    void importFiles(files, addImportedLayer).finally(() => setImporting(0));
+  });
 
   if (!dragging && !importing) return null;
 

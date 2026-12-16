@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-15: **IFC page.** `pnpm dev:ifc` and `pnpm build:ifc` serve and build a page where a visitor
+  drops an IFC and the browser reads, tiles and draws it with no server. A click on an element shows its
+  properties, and it can be hidden or shown alone. The model can be cut. A progress bar shows the step
+  while the file is read. The reader is tiletopia's `tiletopia-wasm` crate, vendored in
+  `src/ifcPage/wasm/`. A model whose meshes exceed 2.5 GB of memory is refused.
 - 2026-11-13: **Several clipping planes.** A click on a face adds a plane at that angle. More than one can be on, and each can be deleted. The model section stays the one axis plane. Each plane is filled on its own, and a cap is clipped against the other planes. A slanted BCF plane, and several planes, stay on the model. A project file stores the extra planes when there are any.
 - 2026-11-13: **Floor plans and elevations.** BIM controls open an orthographic floor plan or a north, east, south or west elevation. A floor plan also cuts at the storey top when that height is known. The 3D storey view still isolates the storey.
 - 2026-11-13: **Drawings.** The Model Section panel projects the model to visible and hidden lines, and adds the section cut as visible lines when a cut is on. Length and angle dimensions sit on the sheet, and the sheet downloads as DXF.

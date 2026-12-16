@@ -8,6 +8,7 @@
 			"*.ts",
 			"*.js",
 			"*.mjs",
+			"!src/ifcPage/wasm",
 			"!src/raster/wasm",
 			"!src/toolbox/wasm",
 			"!src/overlay/wasm"

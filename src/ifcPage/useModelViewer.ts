@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import {
+  Cartesian3,
+  Cesium3DTileFeature,
+  Color,
+  HeadingPitchRange,
+  KeyboardEventModifier,
+  Math as CesiumMath,
+  ScreenSpaceEventHandler,
+  ScreenSpaceEventType,
+  Transforms,
+  Viewer,
+} from 'cesium';
+import type { Cesium3DTileset } from 'cesium';
+import { enterBimMode } from '../features/bim/bimMode';
+import { useBimNavigationCesium } from '../features/bim/useBimNavigationCesium';
+import { elementIdOf, useElementStore } from '../features/elements/store';
+import { useElementStyleCesium } from '../features/elements/useElementStyleCesium';
+import { armedFaceClipTileset } from '../features/scene/tilesetSection';
+import { useFaceClipCesium } from '../features/scene/useFaceClipCesium';
+import { useTilesets3dCesium } from '../hooks/useTilesets3dCesium';
+import { useAppStore } from '../store/app';
+import { useTiles3dLayerStore } from '../store/tiles3dLayers';
+import { setActiveCesiumViewer } from '../viewer/registry';
+
+const FIRST_VIEW_HEADING_DEGREES = 30;
+const FIRST_VIEW_PITCH_DEGREES = -30;
+const FIRST_VIEW_RANGE_IN_RADII = 2.5;
+
+function selectPickedElement(viewer: Viewer, { position }: ScreenSpaceEventHandler.PositionedEvent, additive: boolean) {
+  if (armedFaceClipTileset()) return;
+  const elements = useElementStore.getState();
+  const picked: unknown = viewer.scene.pick(position);
+  const id = picked instanceof Cesium3DTileFeature ? elementIdOf(picked) : undefined;
+  if (id !== undefined) elements.selectElement(id, { additive, fromScene: true });
+  else if (!additive) elements.clearSelection();
+}
+
+function orbitWholeModel(viewer: Viewer, tileset: Cesium3DTileset): void {
+  const { center, radius } = tileset.boundingSphere;
+  viewer.camera.constrainedAxis = Cartesian3.UNIT_Z;
+  viewer.camera.lookAtTransform(
+    Transforms.eastNorthUpToFixedFrame(center),
+    new HeadingPitchRange(
+      CesiumMath.toRadians(FIRST_VIEW_HEADING_DEGREES),
+      CesiumMath.toRadians(FIRST_VIEW_PITCH_DEGREES),
+      radius * FIRST_VIEW_RANGE_IN_RADII,
+    ),
+  );
+}
+
+export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): void {
+  const viewerRef = useRef<Viewer | null>(null);
+  const [viewer, setViewer] = useState<Viewer | null>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    // the section panel and the model hooks draw only while the app shows its cesium globe
+    useAppStore.setState({ renderer: 'cesium', activeTab: 'globe' });
+    const created = new Viewer(containerRef.current, {
+      animation: false,
+      baseLayer: false,
+      baseLayerPicker: false,
+      fullscreenButton: false,
+      geocoder: false,
+      homeButton: false,
+      infoBox: false,
+      navigationHelpButton: false,
+      sceneModePicker: false,
+      selectionIndicator: false,
+      skyAtmosphere: false,
+      skyBox: false,
+      timeline: false,
+    });
+    created.scene.globe.show = false;
+    created.scene.backgroundColor = Color.fromCssColorString('#161b22');
+    const clicks = new ScreenSpaceEventHandler(created.scene.canvas);
+    clicks.setInputAction(
+      (click: ScreenSpaceEventHandler.PositionedEvent) => selectPickedElement(created, click, false),
+      ScreenSpaceEventType.LEFT_CLICK,
+    );
+    for (const modifier of [KeyboardEventModifier.CTRL, KeyboardEventModifier.SHIFT]) {
+      clicks.setInputAction(
+        (click: ScreenSpaceEventHandler.PositionedEvent) => selectPickedElement(created, click, true),
+        ScreenSpaceEventType.LEFT_CLICK,
+        modifier,
+      );
+    }
+    viewerRef.current = created;
+    setActiveCesiumViewer(created);
+    setViewer(created);
+    return () => {
+      clicks.destroy();
+      setActiveCesiumViewer(null);
+      viewerRef.current = null;
+      created.destroy();
+    };
+  }, [containerRef]);
+
+  useTilesets3dCesium(viewerRef);
+  useElementStyleCesium();
+  useFaceClipCesium(viewerRef);
+  useBimNavigationCesium();
+
+  const model = useElementStore((state) => state.model);
+  const tileset = useTiles3dLayerStore((state) => (model ? state.loaded[model.layerId] : undefined));
+  useEffect(() => {
+    if (!viewer || !model || !tileset) return;
+    enterBimMode({ viewer, tileset, model, navigation: 'orbit' });
+    orbitWholeModel(viewer, tileset);
+  }, [viewer, model, tileset]);
+}
