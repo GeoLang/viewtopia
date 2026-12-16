@@ -62,6 +62,8 @@ export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): 
       animation: false,
       baseLayer: false,
       baseLayerPicker: false,
+      // cesium draws its ion logo in the credit container
+      creditContainer: document.createElement('div'),
       fullscreenButton: false,
       geocoder: false,
       homeButton: false,
