@@ -150,6 +150,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-15: the station marker of an IFC alignment is at the height of the vertical profile, where it was
+  at height zero, and follows transition curves. An alignment tiletopia cannot read is listed with the reason.
 - 2026-12-15: a BIM floor plan is cut 1.2 m above the base of its storey, where it was cut at the base of
   the storey above, through the ceiling. A storey with no elevation in the model offers no floor plan.
 - 2026-12-15: the outline of a section cut is straight lines on the cut. Cesium drew it as geodesics,

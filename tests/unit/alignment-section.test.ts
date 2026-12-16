@@ -76,41 +76,40 @@ describe('crossSectionPlane', () => {
 
 describe('alignmentsFrom', () => {
   const road = {
-    id: 'road',
+    expressId: 200,
     name: 'Road',
     length: 10,
-    approximate: false,
     stations: [{ distance: 0, position: [0, 0, 0], tangent: [1, 0, 0] }],
   };
 
-  it('reads a list and drops a curve or a station that is not a point', () => {
+  it('reads the lists and drops a curve or a station that is not a point', () => {
     expect(
-      alignmentsFrom([
-        road,
-        { id: 'bare' },
-        null,
-        {
-          id: 'gap',
-          name: 4,
-          length: Number.NaN,
-          approximate: 'yes',
-          stations: [{ distance: 1, position: [1, 2], tangent: [0, 1, 0] }, road.stations[0]],
-        },
-      ]),
-    ).toEqual([
-      road,
-      {
-        id: 'gap',
-        name: '',
-        length: 0,
-        approximate: false,
-        stations: [road.stations[0]],
-      },
-    ]);
+      alignmentsFrom({
+        alignments: [
+          road,
+          { expressId: 201 },
+          null,
+          {
+            expressId: 202,
+            name: null,
+            length: Number.NaN,
+            stations: [{ distance: 1, position: [1, 2], tangent: [0, 1, 0] }, road.stations[0]],
+          },
+        ],
+        unreadable: [{ expressId: 250, reason: 'no curve' }, { expressId: null, reason: 'no unit' }, { expressId: 251 }],
+      }),
+    ).toEqual({
+      alignments: [road, { expressId: 202, name: '', length: 0, stations: [road.stations[0]] }],
+      unreadable: [
+        { expressId: 250, reason: 'no curve' },
+        { expressId: null, reason: 'no unit' },
+      ],
+    });
   });
 
-  it('refuses a payload that is not a list', () => {
-    expect(() => alignmentsFrom({ alignments: [] })).toThrow('not a list');
-    expect(() => alignmentsFrom(null)).toThrow('not a list');
+  it('refuses a payload without the lists', () => {
+    expect(() => alignmentsFrom([])).toThrow('no lists of alignments');
+    expect(() => alignmentsFrom({ alignments: [] })).toThrow('no lists of alignments');
+    expect(() => alignmentsFrom(null)).toThrow('no lists of alignments');
   });
 });

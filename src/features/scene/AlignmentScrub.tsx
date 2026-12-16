@@ -9,13 +9,13 @@ import { getActiveCesiumViewer } from '../../viewer/registry';
 import { getAuthToken } from '../auth/store';
 import { ElementApiError, errorBodyOf } from '../elements/elementService';
 import { addFacePlane } from './tilesetSection';
-import { alignmentsFrom, crossSectionPlane, stationAt, type AlignmentCurve } from './alignmentSection';
+import { alignmentsFrom, crossSectionPlane, stationAt, type ModelAlignments, type UnreadableAlignment } from './alignmentSection';
 
 function requestRender(): void {
   getActiveCesiumViewer()?.scene.requestRender();
 }
 
-async function fetchAlignments(assetId: string, signal: AbortSignal): Promise<AlignmentCurve[]> {
+async function fetchAlignments(assetId: string, signal: AbortSignal): Promise<ModelAlignments> {
   if (!getAuthToken()) throw new ElementApiError('Sign in to read the alignments of this model.', 401, null);
   const response = await fetch(`/v1/assets/${encodeURIComponent(assetId)}/alignments`, {
     headers: authHeaders(),
@@ -33,20 +33,28 @@ async function fetchAlignments(assetId: string, signal: AbortSignal): Promise<Al
   return alignmentsFrom(await response.json());
 }
 
+function UnreadableAlignments({ unreadable }: { unreadable: readonly UnreadableAlignment[] }) {
+  return unreadable.map(({ expressId, reason }) => (
+    <Text key={expressId} size="xs" c="dimmed" data-testid="alignment-unreadable">
+      {expressId === null ? 'The alignments' : `Alignment #${expressId}`} could not be read: {reason}
+    </Text>
+  ));
+}
+
 export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset: Cesium3DTileset }) {
-  const [curves, setCurves] = useState<AlignmentCurve[] | null>(null);
+  const [found, setFound] = useState<ModelAlignments | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [curveId, setCurveId] = useState<string | null>(null);
+  const [curveId, setCurveId] = useState<number | null>(null);
   const [distance, setDistance] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    setCurves(null);
+    setFound(null);
     setFailure(null);
     fetchAlignments(assetId, controller.signal)
-      .then((found) => {
-        setCurves(found);
-        setCurveId(found[0]?.id ?? null);
+      .then((answer) => {
+        setFound(answer);
+        setCurveId(answer.alignments[0]?.expressId ?? null);
         setDistance(0);
       })
       .catch((reason: unknown) => {
@@ -56,7 +64,8 @@ export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset:
     return () => controller.abort();
   }, [assetId]);
 
-  const curve = curves?.find((item) => item.id === curveId) ?? curves?.[0] ?? null;
+  const curves = found?.alignments ?? [];
+  const curve = curves.find((item) => item.expressId === curveId) ?? curves[0] ?? null;
   const station = useMemo(
     () => (curve ? stationAt(curve.stations, distance) : null),
     [curve, distance],
@@ -88,33 +97,35 @@ export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset:
     };
   }, [station, tileset]);
 
-  if (!curve) {
-    return failure ? (
+  if (failure) {
+    return (
       <Text size="xs" c="red" data-testid="alignment-error">
         {failure}
       </Text>
-    ) : null;
+    );
   }
+  if (!found) return null;
+  if (!curve) return <UnreadableAlignments unreadable={found.unreadable} />;
 
   const plane = crossSectionPlane(station ?? curve.stations[0]);
 
   return (
     <Stack gap={4} data-testid="alignment-scrub">
-      {curves && curves.length > 1 && (
+      {curves.length > 1 && (
         <Select
           size="xs"
           label="Alignment"
           allowDeselect={false}
-          data={curves.map((item) => ({ value: item.id, label: item.name || item.id }))}
-          value={curve.id}
+          data={curves.map((item) => ({ value: String(item.expressId), label: item.name || `#${item.expressId}` }))}
+          value={String(curve.expressId)}
           onChange={(value) => {
-            setCurveId(value);
+            setCurveId(Number(value));
             setDistance(0);
           }}
         />
       )}
       <Text size="xs" c="dimmed">
-        {curve.name || curve.id}: {distance.toFixed(1)} m of {curve.length.toFixed(1)} m
+        {curve.name || `#${curve.expressId}`}: {distance.toFixed(1)} m of {curve.length.toFixed(1)} m
       </Text>
       <Slider
         size="xs"
@@ -127,11 +138,6 @@ export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset:
         label={null}
         disabled={curve.length <= 0}
       />
-      {curve.approximate && (
-        <Text size="xs" c="dimmed">
-          This curve is drawn straight. The file uses a type other than a line or a circular arc.
-        </Text>
-      )}
       <Button
         size="xs"
         variant="light"
@@ -145,11 +151,7 @@ export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset:
       >
         Cut a cross-section here
       </Button>
-      {failure && (
-        <Text size="xs" c="red">
-          {failure}
-        </Text>
-      )}
+      <UnreadableAlignments unreadable={found.unreadable} />
     </Stack>
   );
 }

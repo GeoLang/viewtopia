@@ -13,6 +13,7 @@ import {
   PolylineGeometry,
   Transforms,
   type Cesium3DTileset,
+  type Entity,
   type GeometryInstance,
   type Primitive,
   type Viewer,
@@ -234,6 +235,7 @@ describe('the outline along a cut', () => {
 describe('TilesetSectionPanel', () => {
   const requestRender = vi.fn();
   const primitivesAdd = vi.fn((primitive: Primitive) => primitive);
+  const entitiesAdd = vi.fn((entity: Entity.ConstructorOptions) => entity);
   const primitivesRemove = vi.fn((_primitive: Primitive) => true);
 
   // ViewerArea mounts SectionCapsOnGlobe beside the panels
@@ -260,6 +262,7 @@ describe('TilesetSectionPanel', () => {
     useTiles3dLayerStore.setState({ layers: [], loaded: {} });
     setActiveCesiumViewer({
       isDestroyed: () => false,
+      entities: { add: entitiesAdd, remove: vi.fn() },
       scene: { requestRender, primitives: { add: primitivesAdd, remove: primitivesRemove } },
     } as unknown as Viewer);
   });
@@ -424,7 +427,7 @@ describe('TilesetSectionPanel', () => {
 
     function answerFetch(section: (url: string, init?: RequestInit) => Promise<Response>): void {
       fetchMock.mockImplementation(async (url, init) => {
-        if (String(url).includes('/alignments')) return json([]);
+        if (String(url).includes('/alignments')) return json({ alignments: [], unreadable: [] });
         return section(String(url), init);
       });
     }
@@ -934,13 +937,17 @@ describe('TilesetSectionPanel', () => {
     const GLB_MODEL = { id: 'model', name: 'bridge.glb', url: '/v1/assets/7/tileset.json', visible: true };
     const fetchMock = vi.fn<(input: string, init?: RequestInit) => Promise<Response>>();
 
+    function answerAlignments(body: unknown): void {
+      fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+    }
+
     function alignmentCalls(): number {
       return fetchMock.mock.calls.filter(([url]) => String(url).includes('/alignments')).length;
     }
 
     beforeEach(() => {
       fetchMock.mockReset();
-      fetchMock.mockResolvedValue(new Response('[]', { status: 200 }));
+      answerAlignments({ alignments: [], unreadable: [] });
       vi.stubGlobal('fetch', fetchMock);
       useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
     });
@@ -959,6 +966,37 @@ describe('TilesetSectionPanel', () => {
       });
       await act(async () => {});
       expect(alignmentCalls()).toBe(1);
+    });
+
+    it('are scrubbed by name, beside the reason another one could not be read', async () => {
+      const stations = [
+        { distance: 0, position: [0, 0, 6], tangent: [1, 0, 0] },
+        { distance: 20, position: [20, 0, 6], tangent: [1, 0, 0] },
+      ];
+      answerAlignments({
+        alignments: [{ expressId: 200, name: 'Road', length: 20, stations }],
+        unreadable: [{ expressId: 250, reason: 'it has no curve' }],
+      });
+      useTiles3dLayerStore.setState({ layers: [IFC_MODEL], loaded: { model: transformedTileset() } });
+      await renderPanel();
+
+      expect(screen.getByTestId('alignment-scrub')).toHaveTextContent('Road: 0.0 m of 20.0 m');
+      const marker = entitiesAdd.mock.lastCall?.[0].position as Cartesian3;
+      const start = Matrix4.multiplyByPoint(PLACEMENT, new Cartesian3(0, 0, 6), new Cartesian3());
+      expect(Cartesian3.distance(marker, start)).toBeLessThan(1e-6);
+      expect(screen.getByTestId('alignment-unreadable')).toHaveTextContent(
+        'Alignment #250 could not be read: it has no curve',
+      );
+    });
+
+    it('show why none could be read', async () => {
+      answerAlignments({ alignments: [], unreadable: [{ expressId: null, reason: 'the file has no length unit' }] });
+      useTiles3dLayerStore.setState({ layers: [IFC_MODEL], loaded: { model: transformedTileset() } });
+      await renderPanel();
+
+      expect(screen.getByTestId('alignment-unreadable')).toHaveTextContent(
+        'The alignments could not be read: the file has no length unit',
+      );
     });
 
     it("show tiletopia's refusal of the request", async () => {

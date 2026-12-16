@@ -5,11 +5,20 @@ export interface AlignmentStation {
 }
 
 export interface AlignmentCurve {
-  id: string;
+  expressId: number;
   name: string;
   length: number;
-  approximate: boolean;
   stations: AlignmentStation[];
+}
+
+export interface UnreadableAlignment {
+  expressId: number | null;
+  reason: string;
+}
+
+export interface ModelAlignments {
+  alignments: AlignmentCurve[];
+  unreadable: UnreadableAlignment[];
 }
 
 function finiteTriple(value: unknown): value is [number, number, number] {
@@ -20,29 +29,40 @@ function finiteTriple(value: unknown): value is [number, number, number] {
   );
 }
 
-export function alignmentsFrom(body: unknown): AlignmentCurve[] {
-  if (!Array.isArray(body)) throw new Error('tiletopia returned alignments that are not a list.');
-  return body.flatMap((item) => {
-    if (!item || typeof item !== 'object') return [];
-    const curve = item as Record<string, unknown>;
-    if (typeof curve.id !== 'string' || !Array.isArray(curve.stations)) return [];
-    const stations = curve.stations.flatMap((station) => {
-      if (!station || typeof station !== 'object') return [];
-      const point = station as Record<string, unknown>;
-      if (typeof point.distance !== 'number' || !Number.isFinite(point.distance)) return [];
-      if (!finiteTriple(point.position) || !finiteTriple(point.tangent)) return [];
-      return [{ distance: point.distance, position: point.position, tangent: point.tangent }];
-    });
-    return [
-      {
-        id: curve.id,
-        name: typeof curve.name === 'string' ? curve.name : '',
-        length: typeof curve.length === 'number' && Number.isFinite(curve.length) ? curve.length : 0,
-        approximate: curve.approximate === true,
-        stations,
-      },
-    ];
+function alignmentFrom(item: unknown): AlignmentCurve[] {
+  if (!item || typeof item !== 'object') return [];
+  const curve = item as Record<string, unknown>;
+  if (typeof curve.expressId !== 'number' || !Array.isArray(curve.stations)) return [];
+  const stations = curve.stations.flatMap((station) => {
+    if (!station || typeof station !== 'object') return [];
+    const point = station as Record<string, unknown>;
+    if (typeof point.distance !== 'number' || !Number.isFinite(point.distance)) return [];
+    if (!finiteTriple(point.position) || !finiteTriple(point.tangent)) return [];
+    return [{ distance: point.distance, position: point.position, tangent: point.tangent }];
   });
+  return [
+    {
+      expressId: curve.expressId,
+      name: typeof curve.name === 'string' ? curve.name : '',
+      length: typeof curve.length === 'number' && Number.isFinite(curve.length) ? curve.length : 0,
+      stations,
+    },
+  ];
+}
+
+function unreadableFrom(item: unknown): UnreadableAlignment[] {
+  if (!item || typeof item !== 'object') return [];
+  const { expressId, reason } = item as Record<string, unknown>;
+  if (typeof reason !== 'string') return [];
+  return [{ expressId: typeof expressId === 'number' ? expressId : null, reason }];
+}
+
+export function alignmentsFrom(body: unknown): ModelAlignments {
+  const { alignments, unreadable } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(alignments) || !Array.isArray(unreadable)) {
+    throw new Error('tiletopia returned no lists of alignments.');
+  }
+  return { alignments: alignments.flatMap(alignmentFrom), unreadable: unreadable.flatMap(unreadableFrom) };
 }
 
 function unit(vector: readonly [number, number, number]): [number, number, number] | null {

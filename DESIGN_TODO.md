@@ -923,10 +923,6 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
 - [ ] Walk, orbit and storey views on a real IFC interior, by hand, in a headed
   Chromium with a GPU.
 - [ ] Run geolang viewer eval tasks 86, 87 and 88 (`query_elements`) at `--repeat 3`.
-- [ ] Read the vertical profile of an IFC alignment (`IfcGradientCurve`,
-  `IfcAlignmentVertical`). `ifc_alignment.rs` in tiletopia samples the horizontal curve
-  only and answers `approximate: false`. On the Chesapeake Bay Bridge-Tunnel model the
-  station marker is 8.9 m below the bridge deck and 23 m above the tunnel.
 - [ ] Check the red paint of IDS failures in a browser on a real IFC. The other viewer
   tools are checked by `~/tmp/geolang-fix/bim/browser-test/{planes,tools,edits,fills}.mjs`.
   4D schedules, clash detection, bSDD, and the parametric rebar, steel and building

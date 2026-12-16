@@ -307,8 +307,8 @@ the section as visible lines. Length and angle dimensions are measured on that s
 downloads as DXF in metres. The Versions tab still exports the section cut alone.
 
 An IFC alignment is read from `GET /v1/assets/{id}/alignments`. The panel scrubs a station along it and
-can cut a plane across the tangent. A line and a circular arc are sampled. Any other curve is drawn
-straight and marked approximate.
+can cut a plane across the tangent. Stations include the height of the vertical profile. An alignment
+with no curve geometry in the file has no stations, and the panel shows the reason.
 
 An editor can move or yaw an element in its parent placement, replace its mesh, or add and delete an
 element or a containment or aggregate relation. The write goes into the IFC through
