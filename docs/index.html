@@ -584,88 +584,28 @@
 
 <section>
 <div class="container">
-<h2>Architecture</h2>
-<div class="arch-diagram">
-<span class="hl">┌─────────────────────────────────────────────────────────────┐</span><br/>
-<span class="hl">│  ViewTopia (Vite + React)  :5174                            │</span><br/>
-<span class="hl">│                                                             │</span><br/>
-<span class="hl">│  ┌──────────┐ ┌───────────────────────┐ ┌──────────────┐   │</span><br/>
-<span class="hl">│  │ CesiumJS │ │ MapLibre + deck.gl    │ │   Leaflet    │   │</span><br/>
-<span class="hl">│  └──────────┘ └───────────────────────┘ └──────────────┘   │</span><br/>
-<span class="hl">│  ┌───────────────────┐  ┌──────────────────────────────┐   │</span><br/>
-<span class="hl">│  │   Chat Panel      │  │   Viz Panel (tabs/toolbar)   │   │</span><br/>
-<span class="hl">│  └───────────────────┘  └──────────────────────────────┘   │</span><br/>
-<span class="hl">└──────┬────────────────────────────────────────┬──────────────┘</span><br/>
-       │ <span class="dim">/tiles → proxy</span>                          │ <span class="dim">/agent → proxy</span><br/>
-<span class="hl">┌──────▼──────────────┐</span>               <span class="hl">┌──────▼──────────────┐</span><br/>
-<span class="hl">│  tiletopia (Rust)   │</span>             <span class="hl">│  geolang (Python)   │</span><br/>
-<span class="hl">│  :3100              │</span>               <span class="hl">│  :8080              │</span><br/>
-<span class="hl">│                     │</span>               <span class="hl">│                     │</span><br/>
-<span class="hl">│  • 3D Tiles server  │</span> <span class="hl">│  • viewer tool subset │</span><br/>
-<span class="hl">│  • Terrain mesh     │</span>               <span class="hl">│  • QGIS, GeoPandas  │</span><br/>
-<span class="hl">│  • Point clouds     │</span>               <span class="hl">│  • OSM/Overpass     │</span><br/>
-<span class="hl">│  • Classification   │</span>               <span class="hl">│  • Isochrones       │</span><br/>
-<span class="hl">│  • REST API         │</span>               <span class="hl">│  • AG-UI stream     │</span><br/>
-<span class="hl">└─────────────────────┘</span>               <span class="hl">└──────────┬──────────┘</span><br/>
-                                     <span class="dim">│ agui out, tool calls back</span><br/>
-                                    <span class="hl">┌──────────▼──────────┐</span><br/>
-                                    <span class="hl">│  sibyl (Rust) :8090 │</span><br/>
-                                    <span class="hl">│  • LLM agent loop   │</span><br/>
-                                    <span class="hl">│  • sqlite sessions  │</span><br/>
-                                    <span class="hl">└─────────────────────┘</span><br/>
-</div>
-</div>
-</section>
-
-<section>
-<div class="container">
-<h2>Module Structure</h2>
-<pre>viewtopia/
-├── index.html              # Single page shell, mounts React
-├── vite.config.js          # Dev server, proxies, Cesium plugin
-├── src/
-│   ├── main.tsx            # Entry, mounts App
-│   ├── App.tsx             # Layout: viewer + chat + tool panels
-│   ├── components/
-│   │   ├── ViewerArea.tsx   # Renderer host, 2D ↔ 3D switching
-│   │   ├── ChatPanel.tsx    # AI chat over AG-UI, with persistence
-│   │   ├── tools/           # Tool panels (measure, terrain, routing, …)
-│   │   └── layers/          # Layer tree and styling
-│   ├── viewer/
-│   │   ├── registry.ts      # Live Cesium/MapLibre/deck instances
-│   │   ├── commands.ts      # Unified agent command protocol
-│   │   ├── addTileset.ts    # 3D Tiles and terrain onto the globe
-│   │   └── uiSpec.ts        # Draw the agent's map spec. A table or image spec is dropped
-│   ├── actions/             # The 59 named viewer actions the chat runs
-│   ├── services/            # geocode.ts, route.ts: backend clients
-│   ├── duckdb/              # DuckDB-WASM: SQL over local data
-│   ├── toolbox/             # Geoprocessing ops, topoi compiled to WASM
-│   ├── raster/              # COG loader, NDVI, hillshade, contours
-│   ├── live/                # Live maps, comments, sensor feeds, region watches
-│   ├── offline/             # IndexedDB, operation queue, conflict resolver
-│   ├── projects/            # Projects, workspaces, sharing, map sync
-│   ├── overlay/             # Image and PDF overlays, world files
-│   ├── speech/              # Dictation over the aavaaz service
-│   ├── notebooks/           # SQL, Python (Jupyter) and Markdown cells
-│   ├── features/
-│   │   ├── spacetime/       # Entities, tracks, analysis algorithms
-│   │   ├── dashboards/      # Chart + map widgets
-│   │   ├── portal/          # Item catalog
-│   │   ├── stac/            # STAC catalog search, asset layers
-│   │   ├── tilesets/        # Server-built vector tilesets
-│   │   ├── printLayout/     # Page composition and atlas export
-│   │   ├── workflow/        # Agent plan approval
-│   │   └── auth/            # Login, tokens
-│   ├── store/               # Zustand state slices
-│   ├── lib/                 # Terrain, weather, real-estate, parsers
-│   └── plugins/             # Plugin SDK, registry, built-ins
-├── tests/
-│   ├── unit/                # vitest
-│   └── e2e/                 # Playwright (react + live platform)
-└── docs/
-    ├── index.html           # This page
-    ├── platform.html        # The GeoLang platform page
-    └── *.md                 # Plugin, DuckDB and vertical guides</pre>
+<h2 id="architecture">Architecture</h2>
+<p>In the self-hosted stack, nginx serves ViewTopia and proxies tile requests to TileTopia and chat requests to the GeoLang API. The GeoLang API sends agent runs to Sibyl, which calls back for GIS tools.</p>
+<pre class="text-diagram" tabindex="0" role="region" aria-label="ViewTopia architecture diagram"><code>+-------------------------------------------------------------------------+
+|            ViewTopia (Vite + React), served by nginx on :5174           |
+|                 CesiumJS | MapLibre + deck.gl | Leaflet                 |
+|              Chat panel | Visualization panels and toolbar              |
++--------------+-------------------------------------+--------------------+
+               | /tiles/*                            | /agent/chat/agui
+               v                                     v
++--------------+--------------+       +--------------+--------------------+
+| TileTopia (Rust), :3000     |       | GeoLang API (Python), :8080       |
+| 3D Tiles, terrain meshes,   |       | Streams AG-UI to the viewer       |
+| point clouds and REST API   |       | and handles GIS tool requests     |
++-----------------------------+       +--------------+---+----------------+
+                                                     |   ^
+                                       Agent runs    |   | Tool calls
+                                                     v   |
+                                      +--------------+---+----------------+
+                                      | Sibyl (Rust), :8090               |
+                                      | LLM agent loop, SQLite sessions   |
+                                      | and chat history                  |
+                                      +-----------------------------------+</code></pre>
 </div>
 </section>
 
