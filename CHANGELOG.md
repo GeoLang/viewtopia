@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-16: **IFC page rooms and exact openings.** A room is drawn when it is selected, found, missing a
+  property or failing an IDS rule, and is hidden the rest of the time. Issues list the rooms they show, so other
+  BCF tools show the same ones. A stepped window opening keeps its step, recesses stay in the wall, and an
+  opening that only touches its wall no longer counts as lost geometry. Saved models are read again once.
 - 2026-12-16: **IFC page BCF issues.** The Issues tab saves the view on screen as an issue, with a picture, the
   camera, the selection, hidden elements and cuts, floor plans included. It makes one issue of each failed IDS
   rule, with the failing elements in red. BCF 2.0, 2.1 and 3.0 files open, and a click on an issue moves the

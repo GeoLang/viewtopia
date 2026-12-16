@@ -6,7 +6,7 @@ import { AddPropertyForm, type AddProperty } from './AddPropertyForm';
 import type { IdsFailedRequirement, IdsReport, IdsSpecificationCheck } from './checkIds';
 import { ElementList } from './ElementList';
 import { SEE_THROUGH } from './elementGroups';
-import type { IfcElement } from './ifcElements';
+import { isRoom, type IfcElement } from './ifcElements';
 import type { IdsCheckState } from './useIdsCheck';
 
 const PASSED_COLOR = '#2f9e44';
@@ -136,7 +136,10 @@ function Report({
     useElementStore.getState().setColorById(
       new Map([
         ...elements.map((element): [string, string] => [element.id, SEE_THROUGH]),
-        ...elementsOf(passed, byExpressId).map((element): [string, string] => [element.id, PASSED_COLOR]),
+        ...elementsOf(passed, byExpressId).map((element): [string, string] => [
+          element.id,
+          isRoom(element) ? SEE_THROUGH : PASSED_COLOR,
+        ]),
         ...elementsOf(failed, byExpressId).map((element): [string, string] => [element.id, FAILED_COLOR]),
       ]),
     );
@@ -194,7 +197,7 @@ export function IdsCheck({
   return (
     <Stack gap="xs">
       <Text size="xs" c="dimmed">
-        Check the model against the rules in an IDS file. Elements that pass turn green, and elements that fail turn red.
+        Check the model against the rules in an IDS file. Elements that pass turn green, and elements that fail turn red. Rooms are drawn only when they fail.
       </Text>
       <FileButton accept=".ids,.xml" onChange={(file) => file && onOpenIds(file)}>
         {(props) => (

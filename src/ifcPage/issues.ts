@@ -57,7 +57,11 @@ export function storedViewpointOf(viewpoint: BcfViewpoint, [centerX, centerY]: n
         ? {
             defaultVisibility: visibility.defaultVisibility,
             exceptions: storedComponentsOf(visibility.exceptions),
-            viewSetupHints: { spacesVisible: false, spaceBoundariesVisible: false, openingsVisible: false },
+            viewSetupHints: {
+              spacesVisible: visibility.spacesVisible,
+              spaceBoundariesVisible: visibility.spaceBoundariesVisible,
+              openingsVisible: visibility.openingsVisible,
+            },
           }
         : undefined,
       coloring: coloring.map(({ color, components }) => ({ color, components: storedComponentsOf(components) })),

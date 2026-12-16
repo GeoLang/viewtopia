@@ -1,5 +1,5 @@
 import { CATEGORY_PALETTE } from '../features/symbology/symbology';
-import type { IfcElement } from './ifcElements';
+import { isRoom, type IfcElement } from './ifcElements';
 
 export const CLASS_KEY = 'Class';
 export const STOREY_KEY = 'Storey';
@@ -84,7 +84,11 @@ export function groupElementsBy(
 }
 
 export function colorsOf(groups: ElementGroup[]): Map<string, string> {
-  return new Map(groups.flatMap(({ color, elements }) => elements.map((element): [string, string] => [element.id, color])));
+  return new Map(
+    groups.flatMap(({ color, elements }) =>
+      elements.filter((element) => !isRoom(element)).map((element): [string, string] => [element.id, color]),
+    ),
+  );
 }
 
 export const SEE_THROUGH = 'rgba(255, 255, 255, 0.12)';

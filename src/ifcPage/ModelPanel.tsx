@@ -16,7 +16,7 @@ import { CompareTab, type OlderModelState } from './CompareTab';
 import { CountTab } from './CountTab';
 import { CLASS_KEY } from './elementGroups';
 import { FindTab } from './FindTab';
-import type { IfcElement, IfcElements } from './ifcElements';
+import { isRoom, type IfcElement, type IfcElements } from './ifcElements';
 import { IssuesTab } from './IssuesTab';
 import { SAMPLE_WALL_AREAS, type GuidedStart } from './sampleModels';
 import type { IdsCheckState } from './useIdsCheck';
@@ -36,7 +36,8 @@ function TreeTab({ elements }: { elements: IfcElements }) {
   );
 
   const selectNode = async (node: ElementTreeNode, additive: boolean) => {
-    const contents = await meshedContentsOf(elements, node);
+    const meshed = await meshedContentsOf(elements, node);
+    const contents = node.kind === 'element' ? meshed : meshed.filter((row) => !isRoom(row));
     if (contents.length === 0) {
       useElementStore.getState().focusElement(node.id);
       return;

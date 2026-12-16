@@ -40,6 +40,10 @@ export interface IfcElement extends ElementDetail {
   shape: ElementShape | null;
 }
 
+export function isRoom({ ifcClass }: { ifcClass: string }): boolean {
+  return ifcClass === 'IfcSpace';
+}
+
 function propertyOf({ value, units }: Pick<WasmElement['properties'][number], 'value' | 'units'>): ElementProperty {
   return { value, units, displayValue: units === null ? String(value) : `${value} ${units}` };
 }

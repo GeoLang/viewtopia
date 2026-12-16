@@ -8,8 +8,9 @@ import { withMesh } from '../features/elements/elementService';
 import { boundingSphereOf } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
 import { SEE_THROUGH } from './elementGroups';
-import type { IfcElements } from './ifcElements';
+import { isRoom, type IfcElements } from './ifcElements';
 import { horizontalDegrees, sceneViewpointOf, storedViewpointOf } from './issues';
+import { visibilityWithRooms } from './rooms';
 import { orbitAroundSphere, resetModelView } from './useModelViewer';
 
 export interface IssueScene {
@@ -59,9 +60,10 @@ export function sceneAspectRatio(): number {
   return clientWidth / clientHeight;
 }
 
-export async function captureIssueView({ center }: IssueScene): Promise<BCFViewpoint> {
+export async function captureIssueView({ elements, center }: IssueScene): Promise<BCFViewpoint> {
   const session = requireBimSession();
-  const viewpoint = storedViewpointOf(captureViewpoint(session), center);
+  const captured = { ...captureViewpoint(session), visibility: visibilityWithRooms(elements) };
+  const viewpoint = storedViewpointOf(captured, center);
   return { ...viewpoint, snapshot: await pictureOnceLoaded(session) };
 }
 
@@ -92,7 +94,7 @@ export async function captureFailingElements(failing: BcfComponent[], { elements
   }
   const coloring = [{ color: FAILED_ELEMENT_ARGB, components: failing }];
   showColoring(coloring, elements);
-  const viewpoint = { ...captureViewpoint(session), selection: failing, coloring };
+  const viewpoint = { ...captureViewpoint(session), visibility: visibilityWithRooms(elements), selection: failing, coloring };
   return { ...storedViewpointOf(viewpoint, center), snapshot: await pictureOnceLoaded(session) };
 }
 
@@ -107,6 +109,15 @@ function orbitAroundWhatIsAhead({ viewer, tileset }: BimSession): void {
   camera.lookAtTransform(Transforms.eastNorthUpToFixedFrame(Cartesian3.add(camera.positionWC, ahead, ahead)));
 }
 
+function withoutHiddenRooms(visibility: BcfViewpoint['visibility'], elements: IfcElements): BcfViewpoint['visibility'] {
+  if (!visibility?.defaultVisibility) return visibility;
+  const exceptions = visibility.exceptions.filter(({ ifcGuid }) => {
+    const element = ifcGuid === null ? undefined : elements.byId.get(ifcGuid);
+    return !element || !isRoom(element);
+  });
+  return { ...visibility, exceptions };
+}
+
 export async function showIssueView(stored: BCFViewpoint, { elements, center }: IssueScene): Promise<{ notInModel: string[] }> {
   const viewpoint = sceneViewpointOf(stored, center);
   const { camera, selection, coloring } = viewpoint;
@@ -119,7 +130,11 @@ export async function showIssueView(stored: BCFViewpoint, { elements, center }: 
     viewer,
     tileset,
     service: elements,
-    viewpoint: { ...viewpoint, selection: selection.filter(({ ifcGuid }) => !colored.has(ifcGuid)) },
+    viewpoint: {
+      ...viewpoint,
+      selection: selection.filter(({ ifcGuid }) => !colored.has(ifcGuid)),
+      visibility: withoutHiddenRooms(viewpoint.visibility, elements),
+    },
   });
   showColoring(coloring, elements);
   orbitAroundWhatIsAhead(session);

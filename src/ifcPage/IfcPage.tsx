@@ -31,6 +31,7 @@ import { modelElements } from './elementGroups';
 import type { IfcElement } from './ifcElements';
 import { ModelPanel } from './ModelPanel';
 import { ReadingBar } from './ReadingBar';
+import { keepRoomsHidden } from './rooms';
 import { readIfc, readIfcFrom, type ReadIfc, type ReadingProgress } from './readIfc';
 import {
   OLDER_SAMPLE_NAME,
@@ -106,6 +107,8 @@ export function IfcPage() {
   );
   useModelViewer(containerRef);
   const openModel = state.kind === 'open' ? state : null;
+  const openElements = openModel?.model.elements;
+  useEffect(() => (openElements ? keepRoomsHidden(openElements) : undefined), [openElements]);
   const idsCheck = useIdsCheck(openModel?.idsFile ?? null, openModel?.latestIfc ?? null);
 
   const changeOpenModel = (layerId: string, changes: Partial<OpenModel>) => {
