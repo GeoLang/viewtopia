@@ -294,11 +294,19 @@ describe('captureViewpoint', () => {
     expect(captured.clippingPlanes).toEqual([]);
   });
 
-  it('refuses a camera with no perspective field of view', () => {
-    const orthographic = cameraViewer({ width: 50, aspectRatio: 1.5 });
+  it('saves an orthographic camera with the visible height', () => {
+    const orthographic = cameraViewer({ width: 60, aspectRatio: 1.5 });
 
-    expect(() => captureViewpoint({ viewer: orthographic, tileset: modelTileset() })).toThrow(
-      'Only a perspective camera can be saved as a viewpoint.',
+    expect(captureViewpoint({ viewer: orthographic, tileset: modelTileset() }).camera).toMatchObject({
+      kind: 'orthogonal',
+      viewToWorldScale: 40,
+      aspectRatio: 1.5,
+    });
+  });
+
+  it('refuses a camera with neither a field of view nor a width', () => {
+    expect(() => captureViewpoint({ viewer: cameraViewer({ aspectRatio: 1.5 }), tileset: modelTileset() })).toThrow(
+      'Only a perspective or orthographic camera',
     );
   });
 });

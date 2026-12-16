@@ -182,12 +182,14 @@ export function IdsCheck({
   onOpenIds,
   onOpenSampleIds,
   onAddProperty,
+  onReportFailures,
 }: {
   elements: IfcElement[];
   state: IdsCheckState;
   onOpenIds: (file: File) => void;
   onOpenSampleIds: (() => void) | null;
   onAddProperty: AddProperty;
+  onReportFailures: () => void;
 }) {
   return (
     <Stack gap="xs">
@@ -220,6 +222,11 @@ export function IdsCheck({
         </Text>
       )}
       {report && <Report key={idsFileName} report={report} elements={elements} onAddProperty={onAddProperty} />}
+      {report?.specifications.some(({ passed }) => !passed) && (
+        <Button size="xs" variant="light" onClick={onReportFailures}>
+          Report the failures as issues
+        </Button>
+      )}
     </Stack>
   );
 }

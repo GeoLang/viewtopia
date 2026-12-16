@@ -43,6 +43,9 @@ importers:
       '@duckdb/duckdb-wasm':
         specifier: ^1.33.1-dev45.0
         version: 1.33.1-dev57.0
+      '@ifc-lite/bcf':
+        specifier: ^6.2.1
+        version: 6.2.1
       '@ifc-lite/ids':
         specifier: ^4.0.10
         version: 4.0.10
@@ -1167,6 +1170,9 @@ packages:
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
+
+  '@ifc-lite/bcf@6.2.1':
+    resolution: {integrity: sha512-UtQnVmyoIZVT6yvoiidlfBGAu6MVzA9zmjRjvV1Xo+vKryiMerjX/SrJNCS6tN7UsJJtqtw6ctJa3ezeAnNqTg==}
 
   '@ifc-lite/codegen@1.21.2':
     resolution: {integrity: sha512-LaUciAlEJQUbvGdw8/c1gJGAM0odoG0lQ3fh9a3Pvisn6BpLLkaq8dT4XRglRz+OljyShmGXRB601SBjTVv2WQ==}
@@ -6022,6 +6028,12 @@ snapshots:
       '@fortawesome/fontawesome-common-types': 6.7.2
 
   '@iconify/types@2.0.0': {}
+
+  '@ifc-lite/bcf@6.2.1':
+    dependencies:
+      '@ifc-lite/encoding': 2.5.1
+      fflate: 0.8.3
+      jszip: 3.10.2
 
   '@ifc-lite/codegen@1.21.2':
     dependencies:

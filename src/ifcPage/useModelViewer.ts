@@ -7,12 +7,13 @@ import {
   HeadingPitchRange,
   KeyboardEventModifier,
   Math as CesiumMath,
+  PerspectiveFrustum,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   Transforms,
   Viewer,
 } from 'cesium';
-import type { Cesium3DTileset } from 'cesium';
+import type { BoundingSphere } from 'cesium';
 import { endStoreyView, enterBimMode, setBimNavigation } from '../features/bim/bimMode';
 import { setEdgesShown } from '../features/bim/edges';
 import { requireBimSession } from '../features/bim/store';
@@ -32,6 +33,8 @@ import { setActiveCesiumViewer } from '../viewer/registry';
 const FIRST_VIEW_HEADING_DEGREES = 30;
 const FIRST_VIEW_PITCH_DEGREES = -30;
 const FIRST_VIEW_RANGE_IN_RADII = 2.5;
+// cesium's Camera starts with this angle
+const FIRST_VIEW_FIELD_OF_VIEW_DEGREES = 60;
 
 function selectPickedElement(viewer: Viewer, { position }: ScreenSpaceEventHandler.PositionedEvent, additive: boolean) {
   if (armedFaceClipTileset() || useMeasureStore.getState().mode) return;
@@ -42,8 +45,7 @@ function selectPickedElement(viewer: Viewer, { position }: ScreenSpaceEventHandl
   else if (!additive) elements.clearSelection();
 }
 
-function orbitWholeModel(viewer: Viewer, tileset: Cesium3DTileset): void {
-  const { center, radius } = tileset.boundingSphere;
+export function orbitAroundSphere(viewer: Viewer, { center, radius }: BoundingSphere): void {
   viewer.camera.constrainedAxis = Cartesian3.UNIT_Z;
   viewer.camera.lookAtTransform(
     Transforms.eastNorthUpToFixedFrame(center),
@@ -71,7 +73,9 @@ export function resetModelView(): void {
   viewer.camera.cancelFlight();
   setBimNavigation('orbit');
   setEdgesShown({ shown: true });
-  orbitWholeModel(viewer, tileset);
+  const { frustum } = viewer.camera;
+  if (frustum instanceof PerspectiveFrustum) frustum.fov = CesiumMath.toRadians(FIRST_VIEW_FIELD_OF_VIEW_DEGREES);
+  orbitAroundSphere(viewer, tileset.boundingSphere);
 }
 
 export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): void {
@@ -138,6 +142,6 @@ export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): 
     if (!viewer || !model || !tileset) return;
     enterBimMode({ viewer, tileset, model, navigation: 'orbit' });
     setEdgesShown({ shown: true });
-    orbitWholeModel(viewer, tileset);
+    orbitAroundSphere(viewer, tileset.boundingSphere);
   }, [viewer, model, tileset]);
 }

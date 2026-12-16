@@ -4,8 +4,11 @@ import type { ElementRow } from './elementService';
 
 const FLY_SECONDS = 1;
 
-export function flyToElements(rows: ElementRow[]): void {
+export function boundingSphereOf(rows: ElementRow[]): BoundingSphere {
   const spheres = rows.flatMap((row) => IonAssetElementService.getBoundingSphere(row) ?? []);
-  const sphere = BoundingSphere.fromBoundingSpheres(spheres);
-  getActiveCesiumViewer()?.camera.flyToBoundingSphere(sphere, { duration: FLY_SECONDS });
+  return BoundingSphere.fromBoundingSpheres(spheres);
+}
+
+export function flyToElements(rows: ElementRow[]): void {
+  getActiveCesiumViewer()?.camera.flyToBoundingSphere(boundingSphereOf(rows), { duration: FLY_SECONDS });
 }

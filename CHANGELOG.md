@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-16: **IFC page BCF issues.** The Issues tab saves the view on screen as an issue, with a picture, the
+  camera, the selection, hidden elements and cuts, floor plans included. It makes one issue of each failed IDS
+  rule, with the failing elements in red. BCF 2.0, 2.1 and 3.0 files open, and a click on an issue moves the
+  model to its view. Issues take comments and a status, are saved in the browser with the model, and are
+  written as BCF 2.1 or 3.0. Viewpoints saved from a floor plan or elevation in the main app now have an
+  orthogonal camera, where saving one used to fail.
 - 2026-12-16: **IFC page IDS check and guided starts.** The Check tab opens an IDS file and checks the model
   against it in the browser. Each rule lists the elements that fail with the reason, and the model is painted
   green and red. A missing text or yes/no property can be added to every element that lacks it, and the check

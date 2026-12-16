@@ -1,3 +1,4 @@
+import type { BCFTopic } from '@ifc-lite/bcf';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { PropertyEdit, ReadAnswer } from './worker';
 
@@ -80,6 +81,30 @@ export async function loadSavedModel(key: string): Promise<(SavedContents & { ed
   return model && contents ? { ...contents, edits: model.edits } : null;
 }
 
+interface IssueDatabase extends DBSchema {
+  issues: { key: string; value: BCFTopic[] };
+}
+
+let openedIssues: Promise<IDBPDatabase<IssueDatabase>> | null = null;
+
+function issueDatabase(): Promise<IDBPDatabase<IssueDatabase>> {
+  // browsers block a new database version while another tab has the old one open
+  openedIssues ??= openDB<IssueDatabase>('viewtopia-ifc-issues', 1, {
+    upgrade(created) {
+      created.createObjectStore('issues');
+    },
+  });
+  return openedIssues;
+}
+
+export async function saveIssues(key: string, issues: BCFTopic[]): Promise<void> {
+  await (await issueDatabase()).put('issues', issues, key);
+}
+
+export async function loadIssues(key: string): Promise<BCFTopic[]> {
+  return (await (await issueDatabase()).get('issues', key)) ?? [];
+}
+
 export async function deleteSavedModel(key: string): Promise<void> {
   const transaction = (await database()).transaction(['models', 'contents'], 'readwrite');
   await Promise.all([
@@ -87,4 +112,5 @@ export async function deleteSavedModel(key: string): Promise<void> {
     transaction.objectStore('contents').delete(key),
     transaction.done,
   ]);
+  await (await issueDatabase()).delete('issues', key);
 }

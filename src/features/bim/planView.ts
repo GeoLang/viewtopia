@@ -61,22 +61,26 @@ function rememberView(viewer: Viewer): void {
   });
 }
 
+export function showOrthographically(viewer: Viewer, widthMetres: number): void {
+  rememberView(viewer);
+  viewer.camera.switchToOrthographicFrustum();
+  const { frustum } = viewer.camera;
+  if (frustum instanceof OrthographicFrustum) frustum.width = widthMetres;
+  viewer.scene.requestRender();
+  bumpPlanView();
+}
+
 export function showPlanView(
   viewer: Viewer,
   tileset: Cesium3DTileset,
   { heading, pitch }: { heading: number; pitch: number },
 ): void {
-  rememberView(viewer);
   const { center, radius } = tileset.boundingSphere;
-  viewer.camera.switchToOrthographicFrustum();
-  const { frustum } = viewer.camera;
-  if (frustum instanceof OrthographicFrustum) frustum.width = Math.max(radius * 2.2, 1);
+  showOrthographically(viewer, Math.max(radius * 2.2, 1));
   viewer.camera.lookAtTransform(
     Transforms.eastNorthUpToFixedFrame(center),
     new HeadingPitchRange(heading, pitch, Math.max(radius * 2.5, 1)),
   );
-  viewer.scene.requestRender();
-  bumpPlanView();
 }
 
 export function showFloorPlan(viewer: Viewer, tileset: Cesium3DTileset): void {

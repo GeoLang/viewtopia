@@ -13,12 +13,14 @@ export function CheckTab({
   onOpenIds,
   onOpenSampleIds,
   onAddProperty,
+  onReportFailures,
 }: {
   elements: IfcElement[];
   idsCheck: IdsCheckState;
   onOpenIds: (file: File) => void;
   onOpenSampleIds: (() => void) | null;
   onAddProperty: AddProperty;
+  onReportFailures: () => void;
 }) {
   const [checked, setChecked] = useState('ids');
   return (
@@ -43,6 +45,7 @@ export function CheckTab({
           onOpenIds={onOpenIds}
           onOpenSampleIds={onOpenSampleIds}
           onAddProperty={onAddProperty}
+          onReportFailures={onReportFailures}
         />
       ) : (
         <PropertyCheck elements={elements} onAddProperty={onAddProperty} />

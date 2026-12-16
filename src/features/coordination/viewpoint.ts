@@ -1,6 +1,6 @@
 import { Cartesian3, Math as CesiumMath, Matrix4 } from 'cesium';
 import type { Camera, Cesium3DTileset, Viewer } from 'cesium';
-import { resolveElementIds, type ResolvedElements, type TiletopiaElementService } from '../elements/elementService';
+import { resolveElementIds, type ElementQueries, type ResolvedElements } from '../elements/elementService';
 import { useElementStore } from '../elements/store';
 import type { ClipAxis } from '../scene/clipping';
 import {
@@ -125,7 +125,7 @@ export async function restoreViewpoint({
 }: {
   viewer: Viewer;
   tileset: Cesium3DTileset;
-  service: TiletopiaElementService;
+  service: ElementQueries;
   viewpoint: BcfViewpoint;
 }): Promise<RestoredViewpoint> {
   const { camera, visibility, clippingPlanes } = viewpoint;
@@ -177,7 +177,7 @@ export async function restoreViewpoint({
   };
 }
 
-function bcfVector({ x, y, z }: Cartesian3): BcfVector {
+export function bcfVector({ x, y, z }: Pick<Cartesian3, 'x' | 'y' | 'z'>): BcfVector {
   return [x, y, z];
 }
 
@@ -186,25 +186,31 @@ function bcfDirection(toModel: Matrix4, direction: Cartesian3): BcfVector {
   return bcfVector(Cartesian3.normalize(inModel, inModel));
 }
 
-function componentsOf(ids: Iterable<string>): BcfComponent[] {
+export function componentsOf(ids: Iterable<string>): BcfComponent[] {
   return [...ids].map((ifcGuid) => ({ ifcGuid, originatingSystem: null, authoringToolId: null }));
 }
 
 function cameraOf(camera: Camera, toModel: Matrix4): BcfCamera {
   const { frustum } = camera;
-  // of cesium's frustums only PerspectiveFrustum has fovy
-  if (!('fovy' in frustum) || frustum.fovy === undefined || frustum.aspectRatio === undefined) {
-    throw new Error('Only a perspective camera can be saved as a viewpoint.');
+  if (!('aspectRatio' in frustum) || frustum.aspectRatio === undefined) {
+    throw new Error('The camera has no aspect ratio, so it cannot be saved as a viewpoint.');
   }
-  return {
-    kind: 'perspective',
+  const pose = {
     cameraViewPoint: bcfVector(Matrix4.multiplyByPoint(toModel, camera.positionWC, new Cartesian3())),
     cameraDirection: bcfDirection(toModel, camera.directionWC),
     cameraUpVector: bcfDirection(toModel, camera.upWC),
-    // bcf 3.0 FieldOfView is the vertical angle in degrees
-    fieldOfView: CesiumMath.toDegrees(frustum.fovy),
     aspectRatio: frustum.aspectRatio,
   };
+  // of cesium's frustums only OrthographicFrustum has one width and only PerspectiveFrustum has fovy
+  if ('width' in frustum && frustum.width !== undefined) {
+    // bcf 3.0 ViewToWorldScale is the visible height in metres
+    return { kind: 'orthogonal', ...pose, viewToWorldScale: frustum.width / frustum.aspectRatio };
+  }
+  if (!('fovy' in frustum) || frustum.fovy === undefined) {
+    throw new Error('Only a perspective or orthographic camera can be saved as a viewpoint.');
+  }
+  // bcf 3.0 FieldOfView is the vertical angle in degrees
+  return { kind: 'perspective', ...pose, fieldOfView: CesiumMath.toDegrees(frustum.fovy) };
 }
 
 function visibilityOf(hidden: ReadonlySet<string>, isolated: ReadonlySet<string> | null): BcfVisibility {

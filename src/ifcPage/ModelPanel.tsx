@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import type { BCFTopic } from '@ifc-lite/bcf';
 import { Box, Stack, Tabs, Text } from '@mantine/core';
 import { IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
@@ -16,6 +17,7 @@ import { CountTab } from './CountTab';
 import { CLASS_KEY } from './elementGroups';
 import { FindTab } from './FindTab';
 import type { IfcElement, IfcElements } from './ifcElements';
+import { IssuesTab } from './IssuesTab';
 import { SAMPLE_WALL_AREAS, type GuidedStart } from './sampleModels';
 import type { IdsCheckState } from './useIdsCheck';
 
@@ -85,6 +87,10 @@ export function ModelPanel({
   idsCheck,
   onOpenIds,
   onOpenSampleIds,
+  modelName,
+  center,
+  issues,
+  onChangeIssues,
   older,
   onOpenOlder,
   onOpenOlderSample,
@@ -98,6 +104,10 @@ export function ModelPanel({
   idsCheck: IdsCheckState;
   onOpenIds: (file: File) => void;
   onOpenSampleIds: (() => void) | null;
+  modelName: string;
+  center: number[];
+  issues: BCFTopic[];
+  onChangeIssues: (issues: BCFTopic[]) => void;
   older: OlderModelState;
   onOpenOlder: (file: File) => void;
   onOpenOlderSample: (() => void) | null;
@@ -114,7 +124,7 @@ export function ModelPanel({
   };
 
   return (
-    <PanelCard width={340} anchor="left" maxHeight="calc(100vh - 80px)" testId="ifc-model">
+    <PanelCard width={380} anchor="left" maxHeight="calc(100vh - 80px)" testId="ifc-model">
       <PanelHeader icon={<IconHierarchy2 size={16} />} title="Model" onClose={onClose} />
       <Tabs value={tab} onChange={openTab} keepMounted={false} styles={{ tab: { paddingInline: 8 } }}>
         <Tabs.List grow mb="xs">
@@ -122,6 +132,7 @@ export function ModelPanel({
           <Tabs.Tab value="find">Find</Tabs.Tab>
           <Tabs.Tab value="count">Count</Tabs.Tab>
           <Tabs.Tab value="check">Check</Tabs.Tab>
+          <Tabs.Tab value="issues">Issues</Tabs.Tab>
           <Tabs.Tab value="compare">Compare</Tabs.Tab>
         </Tabs.List>
         <Box mah="calc(100vh - 200px)" style={{ overflowY: 'auto' }}>
@@ -144,6 +155,17 @@ export function ModelPanel({
               onOpenIds={onOpenIds}
               onOpenSampleIds={onOpenSampleIds}
               onAddProperty={onAddProperty}
+              onReportFailures={() => openTab('issues')}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="issues">
+            <IssuesTab
+              scene={{ elements, center }}
+              listed={listed}
+              modelName={modelName}
+              issues={issues}
+              idsReport={idsCheck.report}
+              onChangeIssues={onChangeIssues}
             />
           </Tabs.Panel>
           <Tabs.Panel value="compare">

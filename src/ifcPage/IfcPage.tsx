@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { BCFTopic } from '@ifc-lite/bcf';
 import { Anchor, Box, Button, Center, FileButton, Group, Paper, Text, Title } from '@mantine/core';
 import {
   IconArrowBackUp,
@@ -41,8 +42,10 @@ import {
 } from './sampleModels';
 import {
   READ_ANSWER_VERSION,
+  loadIssues,
   loadSavedModel,
   saveEdits,
+  saveIssues,
   savedKeyOf,
   saveModel,
   type SavedModel,
@@ -63,6 +66,7 @@ interface OpenModel {
   editCount: number;
   latestIfc: Promise<File>;
   idsFile: File | null;
+  issues: BCFTopic[];
   guidedStart: GuidedStart | null;
   listed: IfcElement[];
   notice: string | null;
@@ -199,6 +203,7 @@ export function IfcPage() {
       };
       const saved = await loadSavedModel(key).catch(noteStorageFailure);
       const savedEdits = saved?.edits ?? [];
+      const issues = (await loadIssues(key).catch(noteStorageFailure)) ?? [];
       const savedAnswer = saved?.answerVersion === READ_ANSWER_VERSION ? saved.answer : null;
       const answer =
         savedAnswer ??
@@ -225,6 +230,7 @@ export function IfcPage() {
         editCount: savedEdits.length,
         latestIfc: edited.file(),
         idsFile: null,
+        issues,
         guidedStart,
         listed: modelElements(model.elements.byId.values()),
         notice: storageFailure,
@@ -264,6 +270,13 @@ export function IfcPage() {
   const undoEdit = (model: OpenModel) => {
     changeEdits(model, () => model.edited.undo()).catch((failure: unknown) =>
       changeOpenModel(model.layerId, { notice: `The edit is not undone: ${failureText(failure)}` }),
+    );
+  };
+
+  const changeIssues = ({ layerId, edited }: OpenModel, issues: BCFTopic[]) => {
+    changeOpenModel(layerId, { issues });
+    saveIssues(savedKeyOf(edited.original), issues).catch((failure: unknown) =>
+      changeOpenModel(layerId, { notice: `The issues are not saved in this browser: ${failureText(failure)}` }),
     );
   };
 
@@ -382,6 +395,10 @@ export function IfcPage() {
           idsCheck={idsCheck}
           onOpenIds={(idsFile) => changeOpenModel(state.layerId, { idsFile })}
           onOpenSampleIds={state.name === SAMPLE_NAME ? () => openSampleIds(state.layerId) : null}
+          modelName={state.name}
+          center={state.model.center}
+          issues={state.issues}
+          onChangeIssues={(issues) => changeIssues(state, issues)}
           older={older}
           onOpenOlder={(file) => void openOlder(file.name, async () => file, state.model.center)}
           onOpenOlderSample={
