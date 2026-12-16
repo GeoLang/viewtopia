@@ -38,7 +38,7 @@ export interface ShownStorey {
 }
 
 function serviceFor({ model }: BimSession): ElementQueries {
-  if (model.elementsInBrowser) return model.elementsInBrowser;
+  if (model.browserModel) return model.browserModel.elements;
   if (model.assetId === null) {
     throw new Error(`${model.name} is not a tiletopia asset, so it has no storeys to choose from.`);
   }

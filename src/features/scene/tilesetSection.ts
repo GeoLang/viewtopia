@@ -199,6 +199,14 @@ export function disableTilesetSection(tileset: Cesium3DTileset, requestRender: (
   sectionChanged(requestRender);
 }
 
+export function clearTilesetSection(tileset: Cesium3DTileset, requestRender: () => void): void {
+  heldSections.delete(tileset);
+  const collection: ClippingPlaneCollection | undefined = tileset.clippingPlanes;
+  if (collection) collection.enabled = false;
+  if (armedTileset === tileset) armedTileset = null;
+  sectionChanged(requestRender);
+}
+
 export function readFacePlanes(tileset: Cesium3DTileset): readonly FacePlane[] {
   return heldSections.get(tileset)?.faces ?? [];
 }

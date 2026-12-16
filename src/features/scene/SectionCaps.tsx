@@ -1,12 +1,12 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Text } from '@mantine/core';
 import type { Cesium3DTileset } from 'cesium';
 import { create } from 'zustand';
-import { tiletopiaAssetId, useElementStore } from '../elements/store';
+import { tiletopiaAssetId, useElementStore, type BrowserModel } from '../elements/store';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { elementIsShown } from '../../viewer/tilesetStyle';
-import { fetchSectionCut, sectionCapPrimitives, type CutHalfSpace, type SectionCut } from './sectionCut';
+import { fetchSectionCut, sectionCapPrimitives, type CutHalfSpace, type CutPlane, type SectionCut } from './sectionCut';
 import {
   readFacePlanes,
   readTilesetSection,
@@ -67,21 +67,30 @@ function removedSide(plane: CapPlane): CutHalfSpace {
 
 const NO_ELEMENTS: ReadonlySet<string> = new Set();
 
+function useBrowserModel(layerId: string): BrowserModel | null {
+  return useElementStore((state) => (state.model?.layerId === layerId ? state.model.browserModel : null));
+}
+
 function ModelSectionCaps({
   layer,
   tileset,
-  assetId,
   plane,
   clippers,
 }: {
   layer: Tiles3dLayer;
   tileset: Cesium3DTileset;
-  assetId: string;
   plane: CapPlane;
   clippers: readonly CutHalfSpace[];
 }) {
   const { id: layerId, visible } = layer;
   const requestKey = `${layerId}:${plane.id}`;
+  const browserModel = useBrowserModel(layerId);
+  const assetId = tiletopiaAssetId(layer.url);
+  const readCut = useMemo(() => {
+    if (browserModel) return browserModel.readSectionCut;
+    if (assetId === null) return null;
+    return (cut: CutPlane, signal: AbortSignal) => fetchSectionCut(assetId, cut, signal);
+  }, [browserModel, assetId]);
   const request = useCapRequestStore((state) => state.requestsByKey[requestKey]);
   const selected = useElementStore((state) =>
     state.model?.layerId === layerId ? state.selected : NO_ELEMENTS,
@@ -100,6 +109,7 @@ function ModelSectionCaps({
   useEffect(() => () => dropCapRequest(requestKey), [requestKey]);
 
   useEffect(() => {
+    if (!readCut) return;
     setCapRequest(requestKey, WAITING);
     const abort = new AbortController();
     const timer = setTimeout(() => {
@@ -107,7 +117,7 @@ function ModelSectionCaps({
         faceNormal && faceOffset !== undefined
           ? { normal: faceNormal, offset: faceOffset }
           : { axis: axis ?? 'z', position: position ?? 0 };
-      fetchSectionCut(assetId, query, abort.signal)
+      readCut(query, abort.signal)
         .then((cut) => {
           if (!abort.signal.aborted) setCapRequest(requestKey, { kind: 'answered', tileset, cut });
         })
@@ -123,7 +133,7 @@ function ModelSectionCaps({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [requestKey, tileset, assetId, axis, position, faceNormal, faceOffset]);
+  }, [requestKey, tileset, readCut, axis, position, faceNormal, faceOffset]);
 
   const answer = request?.kind === 'answered' ? request : null;
 
@@ -163,8 +173,7 @@ export function SectionCapsOnGlobe() {
         const tileset = loaded[layer.id];
         if (!tileset) return null;
         const section = readTilesetSection(tileset);
-        const assetId = tiletopiaAssetId(layer.url);
-        if (assetId === null || !sectionFrameIsRootFrame(tileset)) return null;
+        if (!sectionFrameIsRootFrame(tileset)) return null;
         const planes: CapPlane[] = [
           ...(section?.enabled ? [{ id: 'axis', section, face: null }] : []),
           ...readFacePlanes(tileset).map((face) => ({ id: face.id, section: null, face })),
@@ -175,7 +184,6 @@ export function SectionCapsOnGlobe() {
             key={`${layer.id}:${plane.id}`}
             layer={layer}
             tileset={tileset}
-            assetId={assetId}
             plane={plane}
             clippers={planes.filter((other) => other.id !== plane.id).map(removedSide)}
           />
@@ -195,13 +203,14 @@ export function SectionCapNote({
   enabled: boolean;
 }) {
   const requestsByKey = useCapRequestStore((state) => state.requestsByKey);
+  const browserModel = useBrowserModel(layer.id);
   const requests = requestsForLayer(requestsByKey, layer.id);
   const request = requests.find((known) => known.kind === 'failed')
     ?? requests.find((known) => known.kind === 'waiting')
     ?? requests.find((known) => known.kind === 'answered')
     ?? WAITING;
 
-  if (tiletopiaAssetId(layer.url) === null) {
+  if (!browserModel && tiletopiaAssetId(layer.url) === null) {
     return (
       <Text size="xs" c="dimmed" data-testid="model-section-cap-note">
         Only a model stored in tiletopia gets a filled cut, so this cut stays open and walls and slabs show
@@ -228,7 +237,7 @@ export function SectionCapNote({
   if (request.kind === 'waiting') {
     return (
       <Text size="xs" c="dimmed" data-testid="model-section-cap-note">
-        Reading the cut from tiletopia.
+        {browserModel ? 'Filling the cut.' : 'Reading the cut from tiletopia.'}
       </Text>
     );
   }

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ScreenSpaceEventHandler, ScreenSpaceEventType } from 'cesium';
 import { editingText } from '../../live/LiveUndo';
 import { useAppStore } from '../../store/app';
+import { useMeasureStore } from '../../store/measure';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { useElementStore } from '../elements/store';
 import { WALK_KEYS, leaveBimMode, lookBy, orbitAroundPick, standOnPick, stepWalk } from './bimMode';
@@ -49,7 +50,7 @@ function bindWalkInput(session: BimSession, handler: ScreenSpaceEventHandler): (
     if (looking) lookBy(viewer.camera, endPosition.x - startPosition.x, endPosition.y - startPosition.y);
   }, ScreenSpaceEventType.MOUSE_MOVE);
   handler.setInputAction(({ position }: ScreenSpaceEventHandler.PositionedEvent) => {
-    standOnPick(position);
+    if (!useMeasureStore.getState().mode) standOnPick(position);
   }, ScreenSpaceEventType.LEFT_CLICK);
 
   viewer.clock.onTick.addEventListener(onTick);
@@ -86,7 +87,7 @@ export function useBimNavigationCesium() {
     const handler = new ScreenSpaceEventHandler(viewer.scene.canvas);
     if (navigation === 'orbit') {
       handler.setInputAction(({ position }: ScreenSpaceEventHandler.PositionedEvent) => {
-        orbitAroundPick(position);
+        if (!useMeasureStore.getState().mode) orbitAroundPick(position);
       }, ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
       return () => {
         handler.destroy();

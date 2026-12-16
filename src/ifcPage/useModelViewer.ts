@@ -13,15 +13,18 @@ import {
   Viewer,
 } from 'cesium';
 import type { Cesium3DTileset } from 'cesium';
-import { enterBimMode } from '../features/bim/bimMode';
+import { endStoreyView, enterBimMode, setBimNavigation } from '../features/bim/bimMode';
 import { setEdgesShown } from '../features/bim/edges';
+import { requireBimSession } from '../features/bim/store';
 import { useBimNavigationCesium } from '../features/bim/useBimNavigationCesium';
 import { elementIdOf, useElementStore } from '../features/elements/store';
 import { useElementStyleCesium } from '../features/elements/useElementStyleCesium';
-import { armedFaceClipTileset } from '../features/scene/tilesetSection';
+import { armedFaceClipTileset, clearTilesetSection } from '../features/scene/tilesetSection';
 import { useFaceClipCesium } from '../features/scene/useFaceClipCesium';
+import { useMeasureCesium } from '../hooks/useMeasureCesium';
 import { useTilesets3dCesium } from '../hooks/useTilesets3dCesium';
 import { useAppStore } from '../store/app';
+import { useMeasureStore } from '../store/measure';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { setActiveCesiumViewer } from '../viewer/registry';
 
@@ -30,7 +33,7 @@ const FIRST_VIEW_PITCH_DEGREES = -30;
 const FIRST_VIEW_RANGE_IN_RADII = 2.5;
 
 function selectPickedElement(viewer: Viewer, { position }: ScreenSpaceEventHandler.PositionedEvent, additive: boolean) {
-  if (armedFaceClipTileset()) return;
+  if (armedFaceClipTileset() || useMeasureStore.getState().mode) return;
   const elements = useElementStore.getState();
   const picked: unknown = viewer.scene.pick(position);
   const id = picked instanceof Cesium3DTileFeature ? elementIdOf(picked) : undefined;
@@ -49,6 +52,24 @@ function orbitWholeModel(viewer: Viewer, tileset: Cesium3DTileset): void {
       radius * FIRST_VIEW_RANGE_IN_RADII,
     ),
   );
+}
+
+export function resetModelView(): void {
+  const { viewer, tileset } = requireBimSession();
+  const measuring = useMeasureStore.getState();
+  measuring.setMode(null);
+  measuring.clearAll();
+  endStoreyView();
+  const elements = useElementStore.getState();
+  elements.showHidden();
+  elements.endIsolation();
+  elements.clearSelection();
+  elements.setColorById(null);
+  clearTilesetSection(tileset, () => viewer.scene.requestRender());
+  viewer.camera.cancelFlight();
+  setBimNavigation('orbit');
+  setEdgesShown({ shown: true });
+  orbitWholeModel(viewer, tileset);
 }
 
 export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): void {
@@ -78,6 +99,8 @@ export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): 
     });
     created.scene.globe.show = false;
     created.scene.backgroundColor = Color.fromCssColorString('#161b22');
+    // cesium's viewer flies to a double-clicked entity, such as a measured point
+    created.screenSpaceEventHandler.removeInputAction(ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
     const clicks = new ScreenSpaceEventHandler(created.scene.canvas);
     clicks.setInputAction(
       (click: ScreenSpaceEventHandler.PositionedEvent) => selectPickedElement(created, click, false),
@@ -104,6 +127,7 @@ export function useModelViewer(containerRef: RefObject<HTMLDivElement | null>): 
   useTilesets3dCesium(viewerRef);
   useElementStyleCesium();
   useFaceClipCesium(viewerRef);
+  useMeasureCesium(viewerRef);
   useBimNavigationCesium();
 
   const model = useElementStore((state) => state.model);

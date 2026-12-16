@@ -67,6 +67,8 @@ export function useMeasureCesium(
               positions: measurePositions(r.points),
               width: 3,
               material: Color.YELLOW,
+              // cesium hides the parts of a line that run along a model's surface
+              depthFailMaterial: onModel ? Color.YELLOW : undefined,
               clampToGround: !onModel,
             },
           });

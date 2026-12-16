@@ -5,8 +5,7 @@ import { ASSET_ID_PROPERTY } from '../live/types';
 
 const TILE_HIGHLIGHT_ALPHA = 0.6;
 
-// cesium multiplies a style colour with the colour in the tile
-export const PLAIN_WHITE_UNIFORM = 'u_plainWhite';
+export const REPLACE_TILE_COLOR_UNIFORM = 'u_replaceTileColor';
 
 export function tileHighlightColor(): Color {
   return Color.YELLOW.withAlpha(TILE_HIGHLIGHT_ALPHA);
@@ -120,4 +119,6 @@ export function setTilesetStyleInputs(tileset: Cesium3DTileset, changes: Tileset
   const inputs = { ...inputsByTileset.get(tileset), ...changes };
   inputsByTileset.set(tileset, inputs);
   tileset.style = composedStyle(inputs);
+  const onlyElementsHaveColors = inputs.elements !== undefined && !definitionWithAssetColors(inputs)?.color;
+  tileset.customShader?.setUniform(REPLACE_TILE_COLOR_UNIFORM, onlyElementsHaveColors ? 1 : 0);
 }

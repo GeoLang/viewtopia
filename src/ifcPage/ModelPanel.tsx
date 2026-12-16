@@ -10,6 +10,7 @@ import { ElementTree } from '../features/elements/ElementTree';
 import { flyToElements } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
 import { CheckTab } from './CheckTab';
+import { CompareTab, type OlderModelState } from './CompareTab';
 import { CountTab } from './CountTab';
 import { FindTab } from './FindTab';
 import type { IfcElement, IfcElements } from './ifcElements';
@@ -69,11 +70,19 @@ function TreeTab({ elements }: { elements: IfcElements }) {
 export function ModelPanel({
   elements,
   listed,
+  older,
+  onOpenOlder,
+  onOpenOlderSample,
+  onCloseOlder,
   onAddProperty,
   onClose,
 }: {
   elements: IfcElements;
   listed: IfcElement[];
+  older: OlderModelState;
+  onOpenOlder: (file: File) => void;
+  onOpenOlderSample: (() => void) | null;
+  onCloseOlder: () => void;
   onAddProperty: (elements: IfcElement[], key: string, value: string | number | boolean) => Promise<void>;
   onClose: () => void;
 }) {
@@ -88,12 +97,13 @@ export function ModelPanel({
   return (
     <PanelCard width={340} anchor="left" maxHeight="calc(100vh - 80px)" testId="ifc-model">
       <PanelHeader icon={<IconHierarchy2 size={16} />} title="Model" onClose={onClose} />
-      <Tabs value={tab} onChange={openTab} keepMounted={false}>
+      <Tabs value={tab} onChange={openTab} keepMounted={false} styles={{ tab: { paddingInline: 8 } }}>
         <Tabs.List grow mb="xs">
           <Tabs.Tab value="tree">Tree</Tabs.Tab>
           <Tabs.Tab value="find">Find</Tabs.Tab>
           <Tabs.Tab value="count">Count</Tabs.Tab>
           <Tabs.Tab value="check">Check</Tabs.Tab>
+          <Tabs.Tab value="compare">Compare</Tabs.Tab>
         </Tabs.List>
         <Box mah="calc(100vh - 200px)" style={{ overflowY: 'auto' }}>
           <Tabs.Panel value="tree">
@@ -107,6 +117,15 @@ export function ModelPanel({
           </Tabs.Panel>
           <Tabs.Panel value="check">
             <CheckTab elements={listed} onAddProperty={onAddProperty} />
+          </Tabs.Panel>
+          <Tabs.Panel value="compare">
+            <CompareTab
+              listed={listed}
+              state={older}
+              onOpenOlder={onOpenOlder}
+              onOpenOlderSample={onOpenOlderSample}
+              onClose={onCloseOlder}
+            />
           </Tabs.Panel>
         </Box>
       </Tabs>

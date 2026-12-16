@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { ASSET_ID_PROPERTY } from '../../live/types';
 import type { Tiles3dLayer } from '../../store/tiles3dLayers';
+import type { CutPlane, SectionCut } from '../scene/sectionCut';
 import type { ElementQueries } from './elementService';
 
 // listing this many ids takes one hundred requests at the API's page size of 1000
@@ -25,11 +26,16 @@ export function elementIdOf(feature: { getProperty: (name: string) => unknown })
   return typeof id === 'string' && id !== '' ? id : undefined;
 }
 
+export interface BrowserModel {
+  elements: ElementQueries;
+  readSectionCut: (cut: CutPlane, signal: AbortSignal) => Promise<SectionCut>;
+}
+
 export interface ElementModel {
   layerId: string;
   name: string;
   assetId: string | null;
-  elementsInBrowser: ElementQueries | null;
+  browserModel: BrowserModel | null;
 }
 
 export interface FocusedElement {
@@ -46,7 +52,7 @@ interface ElementState {
   colorById: ReadonlyMap<string, string> | null;
   suppressed: ReadonlySet<string>;
   focused: FocusedElement | null;
-  openModel: (layer: Tiles3dLayer, elementsInBrowser?: ElementQueries) => ElementModel;
+  openModel: (layer: Tiles3dLayer, browserModel?: BrowserModel) => ElementModel;
   selectElement: (
     id: string,
     options: { additive: boolean; fromScene: boolean; contents?: Iterable<string> },
@@ -87,14 +93,14 @@ export const useElementStore = create<ElementState>((set, get) => ({
   suppressed: new Set(),
   focused: null,
 
-  openModel: (layer, elementsInBrowser) => {
+  openModel: (layer, browserModel) => {
     const open = get().model;
     if (open?.layerId === layer.id) return open;
     const model = {
       layerId: layer.id,
       name: layer.name,
       assetId: tiletopiaAssetId(layer.url),
-      elementsInBrowser: elementsInBrowser ?? null,
+      browserModel: browserModel ?? null,
     };
     set({ model, selected: new Set(), hidden: new Set(), isolated: null, failed: new Set(), colorById: null, suppressed: new Set(), focused: null });
     return model;

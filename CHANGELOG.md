@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-16: **IFC page comparison, saving and measuring.** The Compare tab opens an older version of the
+  model, paints what was added, moved, reshaped or given other data, draws removed elements in red, and
+  downloads the changes as a CSV. Elements are matched by GlobalId, then by class, shape and position.
+  Opened models and their edits are saved in IndexedDB and listed on the start card. Distances and areas
+  can be measured, an edit undone, the view reset and the model closed. Cuts and floor plans are filled.
 - 2026-12-16: **IFC page tools.** The IFC page has the element tree, storey views, floor plans, walk and
   CAD edges. Find searches names, ids and property values. Count groups elements by class, storey or a
   property, adds up a quantity, colours the model and downloads a CSV. Check paints the elements of a

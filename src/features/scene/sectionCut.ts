@@ -37,6 +37,10 @@ export interface SectionCut {
   polygons: SectionPolygon[];
 }
 
+export type CutPlane =
+  | { axis: ClipAxis; position: number }
+  | { normal: [number, number, number]; offset: number };
+
 export interface CutHalfSpace {
   normal: [number, number, number];
   offset: number;
@@ -55,7 +59,7 @@ const SIGN_IN_MESSAGE = 'Sign in to fill the cut of this model.';
 
 export async function fetchSectionCut(
   assetId: string,
-  cut: { axis: ClipAxis; position: number } | { normal: [number, number, number]; offset: number },
+  cut: CutPlane,
   signal: AbortSignal,
 ): Promise<SectionCut> {
   if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);

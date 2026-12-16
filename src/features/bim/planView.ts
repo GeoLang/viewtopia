@@ -1,4 +1,5 @@
 import {
+  Cartesian3,
   HeadingPitchRange,
   Math as CesiumMath,
   Matrix4,
@@ -18,7 +19,15 @@ const ELEVATION_HEADING: Record<Elevation, number> = {
   west: Math.PI / 2,
 };
 
-const savedPerspective = new WeakMap<Viewer, Pick<PerspectiveFrustum, 'fov' | 'near'> | null>();
+interface ViewBeforePlan {
+  perspective: Pick<PerspectiveFrustum, 'fov' | 'near'> | null;
+  transform: Matrix4;
+  position: Cartesian3;
+  direction: Cartesian3;
+  up: Cartesian3;
+}
+
+const viewsBeforePlan = new WeakMap<Viewer, ViewBeforePlan>();
 let planRevision = 0;
 const planListeners = new Set<() => void>();
 
@@ -40,10 +49,16 @@ export function elevationHeading(elevation: Elevation): number {
   return ELEVATION_HEADING[elevation];
 }
 
-function rememberPerspective(viewer: Viewer): void {
-  if (savedPerspective.has(viewer)) return;
-  const { frustum } = viewer.camera;
-  savedPerspective.set(viewer, frustum instanceof PerspectiveFrustum ? { fov: frustum.fov, near: frustum.near } : null);
+function rememberView(viewer: Viewer): void {
+  if (viewsBeforePlan.has(viewer)) return;
+  const { frustum, transform, positionWC, directionWC, upWC } = viewer.camera;
+  viewsBeforePlan.set(viewer, {
+    perspective: frustum instanceof PerspectiveFrustum ? { fov: frustum.fov, near: frustum.near } : null,
+    transform: Matrix4.clone(transform),
+    position: Cartesian3.clone(positionWC),
+    direction: Cartesian3.clone(directionWC),
+    up: Cartesian3.clone(upWC),
+  });
 }
 
 export function showPlanView(
@@ -51,7 +66,7 @@ export function showPlanView(
   tileset: Cesium3DTileset,
   { heading, pitch }: { heading: number; pitch: number },
 ): void {
-  rememberPerspective(viewer);
+  rememberView(viewer);
   const { center, radius } = tileset.boundingSphere;
   viewer.camera.switchToOrthographicFrustum();
   const { frustum } = viewer.camera;
@@ -73,14 +88,18 @@ export function showElevation(viewer: Viewer, tileset: Cesium3DTileset, elevatio
 }
 
 export function planViewIsOn(viewer: Viewer): boolean {
-  return savedPerspective.has(viewer);
+  return viewsBeforePlan.has(viewer);
 }
 
 export function leavePlanView(viewer: Viewer): void {
-  const perspective = savedPerspective.get(viewer);
-  savedPerspective.delete(viewer);
+  const before = viewsBeforePlan.get(viewer);
+  if (!before) return;
+  const { perspective, transform, position, direction, up } = before;
+  viewsBeforePlan.delete(viewer);
   viewer.camera.lookAtTransform(Matrix4.IDENTITY);
   viewer.camera.switchToPerspectiveFrustum();
+  viewer.camera.setView({ destination: position, orientation: { direction, up } });
+  viewer.camera.lookAtTransform(transform);
   const { frustum } = viewer.camera;
   if (perspective && frustum instanceof PerspectiveFrustum) {
     frustum.fov = perspective.fov;

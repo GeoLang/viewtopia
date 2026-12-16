@@ -106,7 +106,7 @@ function StoreyViews({ session }: { session: BimSession }) {
     try {
       sectionAtHeight(height);
       const heightText = `${height.toFixed(2)} m`;
-      setCut(`${description}, ${session.model.elementsInBrowser ? `at height ${heightText}` : `${heightText} above the ellipsoid`}.`);
+      setCut(`${description}, ${session.model.browserModel ? `at height ${heightText}` : `${heightText} above the ellipsoid`}.`);
     } catch (reason) {
       setFailure(failureText(reason));
     }

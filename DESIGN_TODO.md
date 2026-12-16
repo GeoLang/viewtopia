@@ -918,12 +918,7 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
   `~/tmp/geolang-fix/bim/thatopen-src/`.
 - [ ] Check the IFC page in Safari. `src/ifcPage/` is the page, and `docs.yml` publishes it at
   https://geolang.github.io/viewtopia/ifc/.
-- [ ] IFC page: walls in a floor plan are hollow, because section fills come from the server, and
-  the tree of a large model lists thousands of ports and openings.
-- [ ] A selected element keeps its own colour under the highlight, since Cesium
-  multiplies the two. The green roof of the duplex model turns see-through green when
-  selected, not yellow. IDS failures are painted by the same `styleElements` function and
-  were not checked.
+- [ ] IFC page: the Cut tool cuts only the newer model while two versions are compared.
 - [ ] Walk, orbit and storey views on a real IFC interior, by hand, in a headed
   Chromium with a GPU.
 - [ ] Run geolang viewer eval tasks 86, 87 and 88 (`query_elements`) at `--repeat 3`.

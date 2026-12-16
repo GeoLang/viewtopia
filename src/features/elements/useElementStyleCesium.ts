@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Cesium3DTileset } from 'cesium';
 import { repaintPickedTileFeature } from '../../hooks/useFeaturePickerCesium';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
-import { PLAIN_WHITE_UNIFORM, setTilesetStyleInputs } from '../../viewer/tilesetStyle';
+import { setTilesetStyleInputs } from '../../viewer/tilesetStyle';
 import { useElementStore } from './store';
 
 export function useElementStyleCesium() {
@@ -34,7 +34,6 @@ export function useElementStyleCesium() {
     setTilesetStyleInputs(tileset, {
       elements: nothingToStyle ? undefined : { selected, hidden, isolated, failed, colorById, suppressed },
     });
-    tileset.customShader?.setUniform(PLAIN_WHITE_UNIFORM, colorById === null ? 0 : 1);
     // Cesium re-evaluates every feature's colour for a new style, which takes off a colour set on one feature
     repaintPickedTileFeature();
   }, [layerId, selected, hidden, isolated, failed, colorById, suppressed, loaded]);

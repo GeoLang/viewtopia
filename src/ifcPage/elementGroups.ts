@@ -6,7 +6,7 @@ export const STOREY_KEY = 'Storey';
 
 const NO_VALUE = 'No value';
 const OTHER_VALUES_COLOR = '#6b7280';
-const NO_VALUE_COLOR = '#ffffff';
+const NO_VALUE_COLOR = '#f1f3f5';
 
 export interface ElementGroup {
   value: string;
@@ -87,7 +87,7 @@ export function colorsOf(groups: ElementGroup[]): Map<string, string> {
   return new Map(groups.flatMap(({ color, elements }) => elements.map((element): [string, string] => [element.id, color])));
 }
 
-const SEE_THROUGH = 'rgba(255, 255, 255, 0.12)';
+export const SEE_THROUGH = 'rgba(255, 255, 255, 0.12)';
 
 export function highlightColors(
   elements: IfcElement[],
@@ -125,11 +125,15 @@ function csvCell(value: string | number): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+export function csvOf(rows: (string | number)[][]): string {
+  return rows.map((row) => `${row.map(csvCell).join(',')}\r\n`).join('');
+}
+
 export function groupsCsv(
   groups: ElementGroup[],
   { groupBy, sumKey, units }: { groupBy: string; sumKey: string | null; units: string | null },
 ): string {
   const sumHeading = sumKey === null ? [] : [units === null ? sumKey : `${sumKey} (${units})`];
   const rows = groups.map(({ value, elements, sum }) => [value, elements.length, ...(sum === null ? [] : [sum])]);
-  return [[groupBy, 'Count', ...sumHeading], ...rows].map((row) => `${row.map(csvCell).join(',')}\r\n`).join('');
+  return csvOf([[groupBy, 'Count', ...sumHeading], ...rows]);
 }

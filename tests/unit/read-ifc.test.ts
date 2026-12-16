@@ -17,6 +17,8 @@ it('points every tile at its blob url and removes the tileset version', async ()
     }),
     elements: '[]',
     missingGeometry: undefined,
+    center: [0, 0],
+    solids: { sizes: '[]', positions: new Float32Array(), indices: new Uint32Array() },
     glbByUri: new Map([
       ['tiles/root.glb', new Uint8Array([1])],
       ['tiles/child.glb', new Uint8Array([2, 2])],

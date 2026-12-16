@@ -25,6 +25,7 @@ function element(expressId: number, fields: Partial<WasmElement>): WasmElement {
     name: null,
     storey: null,
     baseHeight: null,
+    shape: null,
     location: { longitude: 0, latitude: 0, height: expressId, radius: 1 },
     properties: [],
     ...fields,
@@ -100,9 +101,11 @@ describe('counting and checking', () => {
     const walls = modelElements(elements.byId.values()).filter(({ ifcClass }) => ifcClass === 'IfcWall');
     expect(elementsWithout(walls, FIRE_RATING).map(({ id }) => id)).toEqual(['id-5']);
 
-    elements.setProperty(['id-5'], FIRE_RATING, 'REI90');
+    const before = elements.setProperty([5], FIRE_RATING, 'REI90');
 
     expect(elementsWithout(walls, FIRE_RATING)).toEqual([]);
+    elements.restoreProperty([5], FIRE_RATING, before);
+    expect(elementsWithout(walls, FIRE_RATING).map(({ id }) => id)).toEqual(['id-5']);
   });
 
   it('searches names and property values within a class', () => {

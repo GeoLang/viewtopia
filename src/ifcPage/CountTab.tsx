@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, ColorSwatch, Group, Select, Stack, Switch, Table, UnstyledButton } from '@mantine/core';
+import { Button, ColorSwatch, Group, Select, Stack, Switch, Table, Text, UnstyledButton } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
 import { downloadFile } from '../features/spacetime/analysis/export';
 import { useElementStore } from '../features/elements/store';
@@ -86,6 +86,11 @@ export function CountTab({ elements }: { elements: IfcElement[] }) {
           ))}
         </Table.Tbody>
       </Table>
+      {groups.length > GROUPS_SHOWN && (
+        <Text size="xs" c="dimmed">
+          {groups.length - GROUPS_SHOWN} more are in the CSV.
+        </Text>
+      )}
     </Stack>
   );
 }

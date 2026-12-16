@@ -9,6 +9,16 @@ import type {
 
 const ROOT_NODE_KEY = 'root';
 
+// large models have thousands of these, and none of them is drawn
+const CLASSES_LEFT_OUT_OF_THE_TREE = new Set(['IfcOpeningElement', 'IfcOpeningStandardCase', 'IfcDistributionPort']);
+
+export interface ElementShape {
+  minimum: [number, number, number];
+  maximum: [number, number, number];
+  area: number;
+  volume: number;
+}
+
 export interface WasmElement {
   id: string;
   expressId: number;
@@ -19,6 +29,7 @@ export interface WasmElement {
   storey: string | null;
   baseHeight: number | null;
   location: { longitude: number; latitude: number; height: number; radius: number } | null;
+  shape: ElementShape | null;
   properties: { key: string; value: string | number | boolean; units: string | null }[];
 }
 
@@ -26,6 +37,7 @@ export interface IfcElement extends ElementDetail {
   expressId: number;
   treeKind: string;
   baseHeight: number | null;
+  shape: ElementShape | null;
 }
 
 function propertyOf({ value, units }: Pick<WasmElement['properties'][number], 'value' | 'units'>): ElementProperty {
@@ -42,13 +54,14 @@ function matches(element: IfcElement, filter: ElementFilter): boolean {
 
 export class IfcElements implements ElementQueries {
   readonly byId: ReadonlyMap<string, IfcElement>;
+  private readonly byExpressId: ReadonlyMap<number, IfcElement>;
   private readonly childrenByParentId = new Map<string | null, IfcElement[]>();
 
   constructor(elements: WasmElement[]) {
     const idByExpressId = new Map(elements.map((element) => [element.expressId, element.id]));
     this.byId = new Map(
       elements.map((element): [string, IfcElement] => {
-        const { id, expressId, parentExpressId, treeKind, storey, baseHeight, location } = element;
+        const { id, expressId, parentExpressId, treeKind, storey, baseHeight, location, shape } = element;
         return [
           id,
           {
@@ -57,6 +70,7 @@ export class IfcElements implements ElementQueries {
             treeKind,
             storey,
             baseHeight,
+            shape,
             label: element.name ?? undefined,
             ifcClass: element.class,
             parentId: parentExpressId === null ? null : (idByExpressId.get(parentExpressId) ?? null),
@@ -73,7 +87,9 @@ export class IfcElements implements ElementQueries {
         ];
       }),
     );
+    this.byExpressId = new Map([...this.byId.values()].map((element) => [element.expressId, element]));
     for (const element of this.byId.values()) {
+      if (CLASSES_LEFT_OUT_OF_THE_TREE.has(element.ifcClass)) continue;
       const siblings = this.childrenByParentId.get(element.parentId);
       if (siblings) siblings.push(element);
       else this.childrenByParentId.set(element.parentId, [element]);
@@ -86,11 +102,28 @@ export class IfcElements implements ElementQueries {
     return element;
   }
 
-  setProperty(ids: Iterable<string>, key: string, value: ElementProperty['value']): void {
-    for (const id of ids) {
-      const { properties } = this.known(id);
-      properties[key] = propertyOf({ value, units: properties[key]?.units ?? null });
+  setProperty(expressIds: number[], key: string, value: ElementProperty['value']): (ElementProperty | undefined)[] {
+    return expressIds.map((expressId) => {
+      const { properties } = this.withExpressId(expressId);
+      const before: ElementProperty | undefined = properties[key];
+      properties[key] = propertyOf({ value, units: before?.units ?? null });
+      return before;
+    });
+  }
+
+  restoreProperty(expressIds: number[], key: string, before: (ElementProperty | undefined)[]): void {
+    for (const [index, expressId] of expressIds.entries()) {
+      const { properties } = this.withExpressId(expressId);
+      const property = before[index];
+      if (property) properties[key] = property;
+      else delete properties[key];
     }
+  }
+
+  private withExpressId(expressId: number): IfcElement {
+    const element = this.byExpressId.get(expressId);
+    if (!element) throw new Error(`The model has no element #${expressId}.`);
+    return element;
   }
 
   async listElements({ filter: { '@id': byIds, ...filter } = {} }: { filter?: ElementFilter } = {}) {

@@ -4,27 +4,37 @@ import { IconBuilding } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { PropertyValueEditor } from '../features/elements/PropertyValueEditor';
 import { useElementStore } from '../features/elements/store';
+import type { OlderModel } from './CompareTab';
 import type { IfcElement, IfcElements } from './ifcElements';
 import { isReadFromTheIfc } from './propertySets';
 
 export function ElementDetails({
   elements,
+  older,
   onChangeProperty,
 }: {
   elements: IfcElements;
+  older: OlderModel | null;
   onChangeProperty: (element: IfcElement, key: string, value: string | number | boolean) => Promise<void>;
 }) {
   const selected = useElementStore((state) => state.selected);
   const focused = useElementStore((state) => state.focused);
   const [editing, setEditing] = useState(false);
   const { hideElements, isolateElements, clearSelection } = useElementStore.getState();
-  const element = focused ? elements.byId.get(focused.id) : undefined;
+  if (!focused) return null;
+  const current = elements.byId.get(focused.id);
+  const element = current ?? older?.model.elements.byId.get(focused.id);
   if (!element) return null;
 
   return (
     <PanelCard width={340} testId="ifc-element">
       <PanelHeader icon={<IconBuilding size={16} />} title={element.label || element.ifcClass} onClose={clearSelection} />
       <Stack gap="xs" mah="55vh" style={{ overflowY: 'auto' }}>
+        {!current && (
+          <Text size="xs" c="red">
+            Only in {older?.name}.
+          </Text>
+        )}
         <Group gap="xs" grow>
           <Button
             size="xs"
@@ -50,6 +60,7 @@ export function ElementDetails({
           size="xs"
           label="Edit properties, Enter saves"
           checked={editing}
+          disabled={!current}
           onChange={(event) => setEditing(event.currentTarget.checked)}
         />
         <Table fz="xs" verticalSpacing={4} styles={{ td: { wordBreak: 'break-word' } }}>
@@ -74,7 +85,7 @@ export function ElementDetails({
                   {key}
                 </Table.Td>
                 <Table.Td>
-                  {editing && isReadFromTheIfc(key) ? (
+                  {editing && current && isReadFromTheIfc(key) ? (
                     <PropertyValueEditor
                       name={key}
                       propertyKey={key}

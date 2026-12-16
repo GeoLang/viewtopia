@@ -45,6 +45,12 @@ cat > example.geojson <<'EOF'
 EOF
 ```
 
+## IFC page
+
+`pnpm dev:ifc` serves the browser-only IFC page in `src/ifcPage/`, and `pnpm build:ifc` builds it into `dist-ifc`.
+Its wasm comes from tiletopia's `scripts/build-wasm.sh`. Raise `READ_ANSWER_VERSION` in `savedModels.ts` when
+`ReadAnswer` changes, so models saved in a browser are read again from their IFC.
+
 ## Documentation
 
 - [Features and status](docs/FEATURES.md)

@@ -1,9 +1,12 @@
 import { IfcElements } from './ifcElements';
-import type { PropertyEdit, ReadingStep, WorkerAnswer, WorkerRequest } from './worker';
+import { SolidCuts } from './solidCuts';
+import type { PropertyEdit, ReadAnswer, ReadingStep, WorkerAnswer, WorkerRequest } from './worker';
 
 export interface ReadIfc {
   tilesetUrl: string;
   elements: IfcElements;
+  solidCuts: SolidCuts;
+  center: number[];
   missingGeometry: string | null;
   release: () => void;
 }
@@ -27,7 +30,7 @@ function pointContentAt(tile: TileJson, urlByUri: ReadonlyMap<string, string>): 
   for (const child of tile.children ?? []) pointContentAt(child, urlByUri);
 }
 
-export function readIfcFrom(answer: Extract<WorkerAnswer, { kind: 'read' }>): ReadIfc {
+export function readIfcFrom(answer: ReadAnswer): ReadIfc {
   const urlByUri = new Map<string, string>();
   for (const [uri, glb] of answer.glbByUri) {
     urlByUri.set(uri, URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })));
@@ -37,11 +40,15 @@ export function readIfcFrom(answer: Extract<WorkerAnswer, { kind: 'read' }>): Re
   delete tileset.asset.tilesetVersion;
   pointContentAt(tileset.root, urlByUri);
   const tilesetUrl = URL.createObjectURL(new Blob([JSON.stringify(tileset)], { type: 'application/json' }));
+  const solidCuts = new SolidCuts(answer.solids);
   return {
     tilesetUrl,
+    solidCuts,
+    center: answer.center,
     elements: new IfcElements(JSON.parse(answer.elements)),
     missingGeometry: answer.missingGeometry ?? null,
     release: () => {
+      solidCuts.release();
       for (const url of [tilesetUrl, ...urlByUri.values()]) URL.revokeObjectURL(url);
     },
   };
@@ -81,15 +88,18 @@ function askWorker(
 
 export async function readIfc(
   file: File,
-  options: { signal: AbortSignal; onProgress: (progress: ReadingProgress) => void },
-): Promise<ReadIfc> {
-  const answer = await askWorker({ kind: 'read', file }, options);
+  {
+    centerOfOtherModel,
+    ...options
+  }: { signal: AbortSignal; onProgress: (progress: ReadingProgress) => void; centerOfOtherModel?: number[] },
+): Promise<ReadAnswer> {
+  const answer = await askWorker({ kind: 'read', file, centerOfOtherModel }, options);
   if (answer.kind !== 'read') throw new Error(`The reader answered ${answer.kind} to a read.`);
-  return readIfcFrom(answer);
+  return answer;
 }
 
-export async function editIfc(file: File, edit: PropertyEdit): Promise<File> {
-  const answer = await askWorker({ kind: 'edit', file, edit }, {});
+export async function editIfc(file: File, edits: PropertyEdit[]): Promise<File> {
+  const answer = await askWorker({ kind: 'edit', file, edits }, {});
   if (answer.kind !== 'edited') throw new Error(`The reader answered ${answer.kind} to an edit.`);
   return answer.file;
 }
