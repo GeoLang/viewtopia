@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+  <info>
+    <title>Duplex handover requirements</title>
+    <description>Example requirements for the duplex sample house.</description>
+  </info>
+  <specifications>
+    <specification name="Doors have a security rating" ifcVersion="IFC2X3 IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCDOOR</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <property cardinality="required" dataType="IFCLABEL">
+          <propertySet><simpleValue>Pset_DoorCommon</simpleValue></propertySet>
+          <baseName><simpleValue>SecurityRating</simpleValue></baseName>
+        </property>
+      </requirements>
+    </specification>
+    <specification name="Doors have a fire rating such as EI30" ifcVersion="IFC2X3 IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCDOOR</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <property cardinality="required" dataType="IFCLABEL">
+          <propertySet><simpleValue>Pset_DoorCommon</simpleValue></propertySet>
+          <baseName><simpleValue>FireRating</simpleValue></baseName>
+          <value><xs:restriction base="xs:string"><xs:pattern value="(E|EI|REI) ?(15|30|60|90|120)"/></xs:restriction></value>
+        </property>
+      </requirements>
+    </specification>
+    <specification name="Doors are at least 0.8 m wide" ifcVersion="IFC2X3 IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCDOOR</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <attribute cardinality="required">
+          <name><simpleValue>OverallWidth</simpleValue></name>
+          <value><xs:restriction base="xs:double"><xs:minInclusive value="0.8"/></xs:restriction></value>
+        </attribute>
+      </requirements>
+    </specification>
+    <specification name="Walls have a material and state if they carry load" ifcVersion="IFC2X3 IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><xs:restriction base="xs:string"><xs:enumeration value="IFCWALL"/><xs:enumeration value="IFCWALLSTANDARDCASE"/></xs:restriction></name></entity>
+      </applicability>
+      <requirements>
+        <property cardinality="required" dataType="IFCBOOLEAN">
+          <propertySet><simpleValue>Pset_WallCommon</simpleValue></propertySet>
+          <baseName><simpleValue>LoadBearing</simpleValue></baseName>
+        </property>
+        <material cardinality="required"/>
+      </requirements>
+    </specification>
+    <specification name="Rooms have a number and a name" ifcVersion="IFC2X3 IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCSPACE</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <attribute cardinality="required"><name><simpleValue>Name</simpleValue></name></attribute>
+        <attribute cardinality="required"><name><simpleValue>LongName</simpleValue></name></attribute>
+      </requirements>
+    </specification>
+  </specifications>
+</ids>

@@ -43,6 +43,12 @@ importers:
       '@duckdb/duckdb-wasm':
         specifier: ^1.33.1-dev45.0
         version: 1.33.1-dev57.0
+      '@ifc-lite/ids':
+        specifier: ^4.0.10
+        version: 4.0.10
+      '@ifc-lite/parser':
+        specifier: ^11.4.3
+        version: 11.4.3
       '@loaders.gl/3d-tiles':
         specifier: ^4.4.1
         version: 4.5.4(@loaders.gl/core@4.4.5)(texture-compressor@1.0.2)
@@ -79,6 +85,9 @@ importers:
       '@types/three':
         specifier: ^0.185.0
         version: 0.185.1
+      '@xmldom/xmldom':
+        specifier: ^0.9.12
+        version: 0.9.12
       apache-arrow:
         specifier: ^21.1.0
         version: 21.2.0
@@ -163,7 +172,7 @@ importers:
         version: 1.64.1
       '@testing-library/jest-dom':
         specifier: ^7.0.0
-        version: 7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.12(@types/node@26.1.2)(jsdom@30.1.3)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2)))
+        version: 7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.12(@types/node@26.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2)))
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -190,7 +199,7 @@ importers:
         version: 4.7.0(supports-color@7.2.0)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))
       jsdom:
         specifier: ^30.0.0
-        version: 30.1.3
+        version: 30.1.3(@noble/hashes@2.5.0)
       pbf:
         specifier: ^5.1.2
         version: 5.1.2
@@ -208,7 +217,7 @@ importers:
         version: 1.3.0(supports-color@7.2.0)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))(workbox-build@7.4.1(@types/babel__core@7.20.5)(supports-color@7.2.0))(workbox-window@7.4.1)
       vitest:
         specifier: ^4.1.5
-        version: 4.1.12(@types/node@26.1.2)(jsdom@30.1.3)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))
+        version: 4.1.12(@types/node@26.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))
 
 packages:
 
@@ -1159,6 +1168,55 @@ packages:
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
+  '@ifc-lite/codegen@1.21.2':
+    resolution: {integrity: sha512-LaUciAlEJQUbvGdw8/c1gJGAM0odoG0lQ3fh9a3Pvisn6BpLLkaq8dT4XRglRz+OljyShmGXRB601SBjTVv2WQ==}
+
+  '@ifc-lite/data@7.2.0':
+    resolution: {integrity: sha512-S8NmNWpJrgg/koeV7voorl9ASoh8WZl78B0YuFJrdm9y9RW9ZH42zz3NztQNDMOzTh/6DxejzGAfm54Jrlwo6Q==}
+
+  '@ifc-lite/data@7.2.1':
+    resolution: {integrity: sha512-CDsAap96Z3B03haRx/K94InRVA8poMdDFf07EU1xDGnDUDfHCfqG/ER/r/CkXVr/vA9VP0XfbLto21albrCiww==}
+
+  '@ifc-lite/encoding@2.5.0':
+    resolution: {integrity: sha512-waKUExOp0bfrWi5sFCFfFxiQR3FqMC0MrFpfOYrj04XKImZ00FyIU4m24TeTjSEEaurlI4m57ylq8utCfZ7qmw==}
+
+  '@ifc-lite/encoding@2.5.1':
+    resolution: {integrity: sha512-JTJlf5hnYK4xIQmtWMHdA6Iywu8LrmzNqM4dFAfKxn0T6PDxuRDlARQPljEMwA+/eclsi6mpdsdXMLgM41M5Xw==}
+
+  '@ifc-lite/geo@0.2.1':
+    resolution: {integrity: sha512-jfGVCyd8JC2Tn/YFr9dSIXs5rmeGpOCIc8Bw22C8oeTiXUKkIqaB+rGARBspZUjSC5lYxnMm1nwABdmYVgVkyg==}
+    engines: {node: '>=18.0.0'}
+
+  '@ifc-lite/ids@4.0.10':
+    resolution: {integrity: sha512-NzK8GW9yeArmLJ9RFQNrSiNAVJOSSdiOxhM2xGXmUr3l9qmE+hzyKWveem6lkrvUc63aNnkaUxdjCtHauk4OBQ==}
+
+  '@ifc-lite/ifcx@4.8.1':
+    resolution: {integrity: sha512-XqVhlk3Qz7GYxJmygQmclBrJYPvAwN7z08fNAi+5+r5X5Jb6QvsbDfAAUe6qRAGh+ZWoOAPN/3VLbyjUWoLKWA==}
+
+  '@ifc-lite/load-trace@0.4.1':
+    resolution: {integrity: sha512-kKeHlBozRvCBF0AgxGYd+M6kaYcLHFMDzMZRYZxobpSV+mnImEMlsWE2qd/NT7L/e+hbBi3EhP2bbLLjCKMgKA==}
+
+  '@ifc-lite/mutations@4.2.3':
+    resolution: {integrity: sha512-rNw4Ig57F0u/mjwx+KzubjHnBV6AyNr87Vu3oLbcZIVsFU+/ZHm2TEZg4pq5QI2dtxH/uPr4H2zfEgBMazrJWQ==}
+
+  '@ifc-lite/parser@11.4.3':
+    resolution: {integrity: sha512-jYgtO8xxkpWRvd0H84Nks7kE1EkyEqOSzznETzZUpj5S6oq3qIGa8Xljs5H9rLGoRdiUvO1iwIXMtT4W6zBy3Q==}
+
+  '@ifc-lite/pointcloud@0.16.0':
+    resolution: {integrity: sha512-fkOQ2YJWqbb71XHe2/hYeNNfQx6rzwlHn6323j9nCTpjqHcWPNCK5ZzVWRlKvS4cBFM0Lb/DPUoeUcoZXaoSVQ==}
+
+  '@ifc-lite/regex-guard@0.3.0':
+    resolution: {integrity: sha512-YbnbFjWfLzorpSJ071uwpOidCjshiKzPmT5ATKI48tpxcOffiX0mUOTHOMx+EktIG3ELxGh7VD5qZJPpAFoiGQ==}
+
+  '@ifc-lite/regex-guard@0.3.1':
+    resolution: {integrity: sha512-4wZxetfDd9GcU+NKeOiTxQItlLY9X/N+sIxIOolTCkIXRGttXymbwn8Ty1Mj2j9fH6F97O8MvZqLAaJmnQwGBg==}
+
+  '@ifc-lite/wasm-lifecycle@0.3.0':
+    resolution: {integrity: sha512-+ct/FwFMwdDqB/AU5xZ3xxqkpApBEcpzrltqF6PgNvUgf1mdNHqdhhByJ5/5lj73HaO9Tug/fUMeAFNp6XHu+g==}
+
+  '@ifc-lite/wasm@16.0.0':
+    resolution: {integrity: sha512-jDqsKL8vVYgHxlnlOey7nkrPJA5vvhoP14X3hGPMgMguD4csGubYMkOL8ld7OTtiT2HQcw5XUpvpZHPhU/3wfg==}
+
   '@isaacs/cliui@9.0.0':
     resolution: {integrity: sha512-AokJm4tuBHillT+FpMtxQ60n8ObyXBatq7jD2/JA9dxbDDokKQm8KMht5ibGzLVU9IJDIKK4TPKgMHEYMn3lMg==}
     engines: {node: '>=18'}
@@ -1621,6 +1679,10 @@ packages:
   '@napi-rs/canvas@1.1.0':
     resolution: {integrity: sha512-k+ph/D8H9GS8ZZ48okvHrKeJynkqAA1kMUZRuzRWNlQUDHXngq7oRaWMZBdmSfd9ZhVy9bwNKei/7wMboI/uMg==}
     engines: {node: '>= 10'}
+
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+    engines: {node: '>= 20.19.0'}
 
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
@@ -2478,6 +2540,10 @@ packages:
   '@webgpu/types@0.1.72':
     resolution: {integrity: sha512-0cF7RFM2edNoiIS1ODJp0/Gzv4/xSXhwoR0YCza+OWpJWtn4wmo9DvK91aLlH9+uUnwIriP7ZiC3WitmyhuzBw==}
 
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
+
   '@zip.js/zip.js@2.15.0':
     resolution: {integrity: sha512-hYAuHAaWjt0axbofaDL5XUlmrQPsBDcK3f45ApZuh6N+8UGVk26GoGdtGDvcvzahsHytTQ6DtBVXwG9IcCMjjQ==}
     engines: {bun: '>=0.7.0', deno: '>=1.0.0', node: '>=18.0.0'}
@@ -2713,6 +2779,10 @@ packages:
   command-line-usage@7.0.4:
     resolution: {integrity: sha512-85UdvzTNx/+s5CkSgBm/0hzP80RFHAa7PsfeADE5ezZF3uHz3/Tqj9gIKGT9PTtpycc3Ua64T0oVulGfKxzfqg==}
     engines: {node: '>=12.20.0'}
+
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
 
   commander@2.20.3:
     resolution: {integrity: sha512-GpVkmM8vF2vQUkj2LvZmD35JxeJOLCwJ9cUkugyk2nuhbv3+mJvpLYYt+0+USMxE+oj+ey/lJEnhZw75x/OMcQ==}
@@ -3441,6 +3511,9 @@ packages:
   jszip@3.10.1:
     resolution: {integrity: sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==}
 
+  jszip@3.10.2:
+    resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
+
   kdbush@4.1.0:
     resolution: {integrity: sha512-e9vurzrXJQrFX6ckpHP3bvj5l+9CnYzkxDNnNQ1h2QTqdWsUAJgXiKdGNcOa1EY85dU8KbQ+z/FdQdB7P+9yfQ==}
 
@@ -3449,6 +3522,9 @@ packages:
 
   ktx-parse@2.0.0:
     resolution: {integrity: sha512-PW38i6SBZagE7c4yCYru636ICCkhJ8FNjOzAdjGkC65BZ0gElQJvFenSGc62SHFj5Fg0ft+U38PPhMZsWYQLCg==}
+
+  laz-perf@0.0.7:
+    resolution: {integrity: sha512-2xRqm/f/2UqDS5qqkjOyDb6uVIjkVw6SGmQlMoTQliVWkZhPfIbUJTubUl3mTloaWqKcjlS/urmP1CYoxelsEg==}
 
   leaflet-draw@1.0.4:
     resolution: {integrity: sha512-rsQ6saQO5ST5Aj6XRFylr5zvarWgzWnrg46zQ1MEOEIHsppdC/8hnN8qMoFvACsPvTioAuysya/TVtog15tyAQ==}
@@ -3603,6 +3679,9 @@ packages:
 
   meshoptimizer@1.2.0:
     resolution: {integrity: sha512-davRZeIJbxJrE24cwQle7ZDsxjdk/OphNOV83oX+efQinyoHY9Jcyz3MHbaoG0qySZajldGztNZ1RN/T19PZsg==}
+
+  mgrs@1.0.0:
+    resolution: {integrity: sha512-awNbTOqCxK1DBGjalK3xqWIstBZgN6fxsMSiXLs9/spqWkF2pAhb2rrYCFSsr1/tT7PhcDGjZndG8SWYn0byYA==}
 
   micromark-core-commonmark@2.0.3:
     resolution: {integrity: sha512-RDBrHEMSxVFLg6xvnXmb1Ayr2WzLAWjeSATAoxwKYJV94TeNavgoIdA0a9ytzDSVzBy2YKFK+emCPOEibLeCrg==}
@@ -3893,6 +3972,14 @@ packages:
   process@0.11.10:
     resolution: {integrity: sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==}
     engines: {node: '>= 0.6.0'}
+
+  proj4@2.23.0:
+    resolution: {integrity: sha512-vb1Z/dOztEyXg5JC2LgKc2ye+md4qUdwH/RLS0EUUMKzoIsAC2PT1IGKPIDv9qg51p7uONn93qTh9gtfh+GmOQ==}
+    peerDependencies:
+      geotiff: '*'
+    peerDependenciesMeta:
+      geotiff:
+        optional: true
 
   prop-types@15.8.1:
     resolution: {integrity: sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==}
@@ -4735,6 +4822,9 @@ packages:
     resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
     engines: {node: '>=8'}
     hasBin: true
+
+  wkt-parser@1.9.0:
+    resolution: {integrity: sha512-0muBykCBpbUgMPqmH+2rlvFlFwwH1kdgIMa0YbaQ/JZAlyWCv8Fa4HFSbEvZs2gYRaqJP/0D8xSI1G7Z4tn0vw==}
 
   wordwrapjs@5.1.1:
     resolution: {integrity: sha512-0yweIbkINJodk27gX9LBGMzyQdBDan3s/dEAiwBOj+Mf0PPyWL6/rikalkv8EeD0E8jm4o5RXEOrFTP3NXbhJg==}
@@ -5886,7 +5976,9 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
-  '@exodus/bytes@1.16.0': {}
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
+    optionalDependencies:
+      '@noble/hashes': 2.5.0
 
   '@floating-ui/core@1.7.5':
     dependencies:
@@ -5930,6 +6022,80 @@ snapshots:
       '@fortawesome/fontawesome-common-types': 6.7.2
 
   '@iconify/types@2.0.0': {}
+
+  '@ifc-lite/codegen@1.21.2':
+    dependencies:
+      '@ifc-lite/data': 7.2.0
+      commander: 15.1.0
+
+  '@ifc-lite/data@7.2.0':
+    dependencies:
+      '@ifc-lite/encoding': 2.5.0
+
+  '@ifc-lite/data@7.2.1':
+    dependencies:
+      '@ifc-lite/encoding': 2.5.1
+
+  '@ifc-lite/encoding@2.5.0': {}
+
+  '@ifc-lite/encoding@2.5.1': {}
+
+  '@ifc-lite/geo@0.2.1':
+    dependencies:
+      '@ifc-lite/data': 7.2.1
+      geotiff: 3.0.5
+      proj4: 2.23.0(geotiff@3.0.5)
+      wkt-parser: 1.9.0
+
+  '@ifc-lite/ids@4.0.10':
+    dependencies:
+      '@ifc-lite/codegen': 1.21.2
+      '@ifc-lite/data': 7.2.0
+      '@ifc-lite/encoding': 2.5.0
+      '@ifc-lite/parser': 11.4.3
+      '@ifc-lite/regex-guard': 0.3.0
+      '@xmldom/xmldom': 0.9.12
+
+  '@ifc-lite/ifcx@4.8.1':
+    dependencies:
+      '@ifc-lite/data': 7.2.1
+      '@ifc-lite/mutations': 4.2.3
+      '@ifc-lite/pointcloud': 0.16.0
+      '@noble/hashes': 2.5.0
+
+  '@ifc-lite/load-trace@0.4.1': {}
+
+  '@ifc-lite/mutations@4.2.3':
+    dependencies:
+      '@ifc-lite/data': 7.2.1
+      '@ifc-lite/regex-guard': 0.3.1
+      '@noble/hashes': 2.5.0
+
+  '@ifc-lite/parser@11.4.3':
+    dependencies:
+      '@ifc-lite/data': 7.2.1
+      '@ifc-lite/encoding': 2.5.1
+      '@ifc-lite/ifcx': 4.8.1
+      '@ifc-lite/load-trace': 0.4.1
+      '@ifc-lite/wasm': 16.0.0
+      '@ifc-lite/wasm-lifecycle': 0.3.0
+      decimal.js: 10.6.0
+      fflate: 0.8.3
+      jszip: 3.10.2
+
+  '@ifc-lite/pointcloud@0.16.0':
+    dependencies:
+      '@ifc-lite/geo': 0.2.1
+      '@ifc-lite/wasm-lifecycle': 0.3.0
+      laz-perf: 0.0.7
+
+  '@ifc-lite/regex-guard@0.3.0': {}
+
+  '@ifc-lite/regex-guard@0.3.1': {}
+
+  '@ifc-lite/wasm-lifecycle@0.3.0': {}
+
+  '@ifc-lite/wasm@16.0.0': {}
 
   '@isaacs/cliui@9.0.0': {}
 
@@ -6563,6 +6729,8 @@ snapshots:
       '@napi-rs/canvas-win32-x64-msvc': 1.1.0
     optional: true
 
+  '@noble/hashes@2.5.0': {}
+
   '@nodable/entities@3.1.0': {}
 
   '@panoramax/web-viewer@5.3.1':
@@ -6773,7 +6941,7 @@ snapshots:
       picocolors: 1.1.1
       pretty-format: 27.5.1
 
-  '@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.12(@types/node@26.1.2)(jsdom@30.1.3)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2)))':
+  '@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.12(@types/node@26.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2)))':
     dependencies:
       '@adobe/css-tools': 4.4.4
       '@testing-library/dom': 10.4.1
@@ -6783,7 +6951,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 4.1.12(@types/node@26.1.2)(jsdom@30.1.3)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))
+      vitest: 4.1.12(@types/node@26.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -8169,6 +8337,8 @@ snapshots:
 
   '@webgpu/types@0.1.72': {}
 
+  '@xmldom/xmldom@0.9.12': {}
+
   '@zip.js/zip.js@2.15.0': {}
 
   a5-js@0.10.1: {}
@@ -8416,6 +8586,8 @@ snapshots:
       table-layout: 4.1.1
       typical: 7.3.0
 
+  commander@15.1.0: {}
+
   commander@2.20.3: {}
 
   common-tags@1.8.2: {}
@@ -8480,10 +8652,10 @@ snapshots:
 
   d3-voronoi@1.1.2: {}
 
-  data-urls@8.0.0:
+  data-urls@8.0.0(@noble/hashes@2.5.0):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
+      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -8965,9 +9137,9 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  html-encoding-sniffer@7.0.0:
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -9175,17 +9347,17 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@30.1.3:
+  jsdom@30.1.3(@noble/hashes@2.5.0):
     dependencies:
       '@asamuzakjp/css-color': 7.1.9
       '@asamuzakjp/dom-selector': 10.0.5
       '@bramus/specificity': 2.4.2
       '@csstools/css-syntax-patches-for-csstree': 1.1.16(css-tree@3.2.1)
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       css-tree: 3.2.1
-      data-urls: 8.0.0
+      data-urls: 8.0.0(@noble/hashes@2.5.0)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.0)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
       parse5: 8.0.1
@@ -9195,7 +9367,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
+      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -9242,11 +9414,20 @@ snapshots:
       readable-stream: 2.3.8
       setimmediate: 1.0.5
 
+  jszip@3.10.2:
+    dependencies:
+      lie: 3.3.0
+      pako: 1.0.11
+      readable-stream: 2.3.8
+      setimmediate: 1.0.5
+
   kdbush@4.1.0: {}
 
   ktx-parse@0.7.1: {}
 
   ktx-parse@2.0.0: {}
+
+  laz-perf@0.0.7: {}
 
   leaflet-draw@1.0.4: {}
 
@@ -9535,6 +9716,8 @@ snapshots:
   meshoptimizer@1.1.1: {}
 
   meshoptimizer@1.2.0: {}
+
+  mgrs@1.0.0: {}
 
   micromark-core-commonmark@2.0.3:
     dependencies:
@@ -9900,6 +10083,13 @@ snapshots:
   process-nextick-args@2.0.1: {}
 
   process@0.11.10: {}
+
+  proj4@2.23.0(geotiff@3.0.5):
+    dependencies:
+      mgrs: 1.0.0
+      wkt-parser: 1.9.0
+    optionalDependencies:
+      geotiff: 3.0.5
 
   prop-types@15.8.1:
     dependencies:
@@ -10749,7 +10939,7 @@ snapshots:
       fsevents: 2.3.3
       terser: 5.49.2
 
-  vitest@4.1.12(@types/node@26.1.2)(jsdom@30.1.3)(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2)):
+  vitest@4.1.12(@types/node@26.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@6.4.5(@types/node@26.1.2)(terser@5.49.2))
@@ -10773,7 +10963,7 @@ snapshots:
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.1.2
-      jsdom: 30.1.3
+      jsdom: 30.1.3(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - msw
 
@@ -10793,9 +10983,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.0:
+  whatwg-url@17.3.0(@noble/hashes@2.5.0):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
@@ -10850,6 +11040,8 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  wkt-parser@1.9.0: {}
 
   wordwrapjs@5.1.1: {}
 

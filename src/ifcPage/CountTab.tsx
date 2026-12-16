@@ -17,9 +17,14 @@ import type { IfcElement } from './ifcElements';
 
 const GROUPS_SHOWN = 200;
 
-export function CountTab({ elements }: { elements: IfcElement[] }) {
-  const [groupBy, setGroupBy] = useState(CLASS_KEY);
-  const [sumKey, setSumKey] = useState<string | null>(null);
+export interface Grouping {
+  groupBy: string;
+  sumKey: string | null;
+}
+
+export function CountTab({ elements, firstGrouping }: { elements: IfcElement[]; firstGrouping: Grouping }) {
+  const [groupBy, setGroupBy] = useState(firstGrouping.groupBy);
+  const [sumKey, setSumKey] = useState(firstGrouping.sumKey);
   const [colored, setColored] = useState(true);
   const keys = useMemo(() => [CLASS_KEY, STOREY_KEY, ...propertyKeys(elements)], [elements]);
   const numericKeys = useMemo(() => numericPropertyKeys(elements), [elements]);
@@ -81,7 +86,11 @@ export function CountTab({ elements }: { elements: IfcElement[] }) {
                 </UnstyledButton>
               </Table.Td>
               <Table.Td ta="right">{members.length}</Table.Td>
-              {sum !== null && <Table.Td ta="right">{sum.toLocaleString(undefined, { maximumFractionDigits: 2 })}</Table.Td>}
+              {sum !== null && (
+                <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                  {sum.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </Table.Td>
+              )}
             </Table.Tr>
           ))}
         </Table.Tbody>

@@ -16,6 +16,7 @@ import type { Cesium3DTileset } from 'cesium';
 import { endStoreyView, enterBimMode, setBimNavigation } from '../features/bim/bimMode';
 import { setEdgesShown } from '../features/bim/edges';
 import { requireBimSession } from '../features/bim/store';
+import { removeSection } from '../features/bim/storeys';
 import { useBimNavigationCesium } from '../features/bim/useBimNavigationCesium';
 import { elementIdOf, useElementStore } from '../features/elements/store';
 import { useElementStyleCesium } from '../features/elements/useElementStyleCesium';
@@ -65,6 +66,7 @@ export function resetModelView(): void {
   elements.endIsolation();
   elements.clearSelection();
   elements.setColorById(null);
+  removeSection();
   clearTilesetSection(tileset, () => viewer.scene.requestRender());
   viewer.camera.cancelFlight();
   setBimNavigation('orbit');

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActionIcon, Anchor, Button, Divider, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Anchor, Button, Divider, Group, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconTrash, IconUpload } from '@tabler/icons-react';
+import { GUIDED_STARTS, type GuidedStart } from './sampleModels';
 import { deleteSavedModel, listSavedModels, type SavedModel } from './savedModels';
 
 const BYTES_PER_MEGABYTE = 1e6;
@@ -67,7 +68,7 @@ export function StartCard({
   onOpenSaved,
 }: {
   failure: string | null;
-  onOpenSample: () => void;
+  onOpenSample: (guidedStart: GuidedStart | null) => void;
   onOpenSaved: (saved: SavedModel) => void;
 }) {
   return (
@@ -82,9 +83,24 @@ export function StartCard({
           {failure}
         </Text>
       )}
-      <Button variant="light" onClick={onOpenSample}>
+      <Button variant="light" onClick={() => onOpenSample(null)}>
         Open a sample house
       </Button>
+      <SimpleGrid cols={2} spacing="xs" w="100%" data-testid="ifc-guided-starts">
+        {GUIDED_STARTS.map(({ start, label }) => (
+          <Button
+            key={start}
+            size="xs"
+            variant="default"
+            h="auto"
+            py={6}
+            styles={{ label: { whiteSpace: 'normal' } }}
+            onClick={() => onOpenSample(start)}
+          >
+            {label}
+          </Button>
+        ))}
+      </SimpleGrid>
       <Text size="xs" c="dimmed">
         Duplex Apartment,{' '}
         <Anchor href="https://github.com/buildingsmart-community/Community-Sample-Test-Files" size="xs">

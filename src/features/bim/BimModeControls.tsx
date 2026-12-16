@@ -5,8 +5,8 @@ import { getActiveCesiumViewer } from '../../viewer/registry';
 import { useElementStore, type ElementModel } from '../elements/store';
 import { endStoreyView, enterBimMode, leaveBimMode, setBimNavigation } from './bimMode';
 import { readEdgeData, setEdgesShown, type EdgeData } from './edges';
-import { bimStoreys, removeSection, sectionAtHeight, showStorey, storeyTop } from './storeys';
-import { ELEVATIONS, leavePlanView, planViewIsOn, planViewRevision, showElevation, showFloorPlan, subscribePlanView } from './planView';
+import { bimStoreys, cutStoreyAt, removeSection, showFloorPlanOf, showStorey, storeyTop } from './storeys';
+import { ELEVATIONS, leavePlanView, planViewIsOn, planViewRevision, showElevation, subscribePlanView } from './planView';
 import {
   storeyViewShowing,
   useBimModeStore,
@@ -81,8 +81,6 @@ function CadEdges({ tileset }: { tileset: Cesium3DTileset }) {
   );
 }
 
-const FLOOR_PLAN_CUT_METRES = 1.2;
-
 function StoreyViews({ session }: { session: BimSession }) {
   const storeys = useBimModeStore((state) => state.storeys);
   const storeyView = useBimModeStore((state) => state.storeyView);
@@ -90,7 +88,7 @@ function StoreyViews({ session }: { session: BimSession }) {
   const [scope, setScope] = useState<StoreyScope>('only');
   const [reading, setReading] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [cut, setCut] = useState<string | null>(null);
+  const cut = useBimModeStore((state) => state.storeyCutDescription);
   useSyncExternalStore(subscribePlanView, planViewRevision);
   const showing = storeyViewShowing(storeyView, isolated);
   const shownStorey = showing ? storeys?.find((known) => known.node.key === showing.storeyKey) : undefined;
@@ -101,22 +99,10 @@ function StoreyViews({ session }: { session: BimSession }) {
     bimStoreys().catch((reason: unknown) => setFailure(failureText(reason)));
   }, [session]);
 
-  const cutAt = (height: number, description: string) => {
+  const orShowFailure = (action: () => void) => {
     setFailure(null);
     try {
-      sectionAtHeight(height);
-      const heightText = `${height.toFixed(2)} m`;
-      setCut(`${description}, ${session.model.browserModel ? `at height ${heightText}` : `${heightText} above the ellipsoid`}.`);
-    } catch (reason) {
-      setFailure(failureText(reason));
-    }
-  };
-
-  const uncut = () => {
-    setFailure(null);
-    try {
-      removeSection();
-      setCut(null);
+      action();
     } catch (reason) {
       setFailure(failureText(reason));
     }
@@ -171,7 +157,11 @@ function StoreyViews({ session }: { session: BimSession }) {
           size="xs"
           variant="light"
           color="violet"
-          onClick={() => cutAt(top.height, `${shownStorey.label} is cut at the base of ${top.above.label}`)}
+          onClick={() =>
+            orShowFailure(() =>
+              cutStoreyAt(top.height, `${shownStorey.label} is cut at the base of ${top.above.label}`),
+            )
+          }
         >
           Section at the top of {shownStorey.label}
         </Button>
@@ -186,7 +176,7 @@ function StoreyViews({ session }: { session: BimSession }) {
           <Text size="xs" c="dimmed" data-testid="bim-storey-cut">
             {cut}
           </Text>
-          <Button size="compact-xs" variant="subtle" color="gray" onClick={uncut} style={{ alignSelf: 'flex-start' }}>
+          <Button size="compact-xs" variant="subtle" color="gray" onClick={() => orShowFailure(removeSection)} style={{ alignSelf: 'flex-start' }}>
             Remove the section
           </Button>
         </Stack>
@@ -201,13 +191,7 @@ function StoreyViews({ session }: { session: BimSession }) {
           size="xs"
           variant="light"
           color="violet"
-          onClick={() => {
-            cutAt(
-              floorPlanBase + FLOOR_PLAN_CUT_METRES,
-              `${shownStorey.label} is cut ${FLOOR_PLAN_CUT_METRES} m above its base`,
-            );
-            showFloorPlan(session.viewer, session.tileset);
-          }}
+          onClick={() => orShowFailure(() => showFloorPlanOf(shownStorey))}
         >
           Floor plan of {shownStorey.label}
         </Button>

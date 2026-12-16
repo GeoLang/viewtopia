@@ -16,6 +16,7 @@ import {
   type ElementTreeNode,
 } from '../elements/elementService';
 import { useElementStore } from '../elements/store';
+import { showFloorPlan } from './planView';
 import {
   requireBimSession,
   storeyViewShowing,
@@ -196,12 +197,27 @@ function horizontalSection(tileset: Cesium3DTileset, height: number): TilesetSec
   return { axis: 'z', position: inFrame.z, flip: false, enabled: true };
 }
 
-export function sectionAtHeight(height: number): void {
-  const { viewer, tileset } = requireBimSession();
+export function cutStoreyAt(height: number, description: string): void {
+  const { viewer, tileset, model } = requireBimSession();
   applyTilesetSection(tileset, horizontalSection(tileset, height), () => viewer.scene.requestRender());
+  const heightText = `${height.toFixed(2)} m`;
+  useBimModeStore.setState({
+    storeyCutDescription: `${description}, ${model.browserModel ? `at height ${heightText}` : `${heightText} above the ellipsoid`}.`,
+  });
+}
+
+const FLOOR_PLAN_CUT_METRES = 1.2;
+
+export function showFloorPlanOf(storey: Storey): void {
+  const base = storey.node.baseHeight;
+  if (base === undefined) throw new Error(`${storey.label} has no elevation in the model.`);
+  const { viewer, tileset } = requireBimSession();
+  cutStoreyAt(base + FLOOR_PLAN_CUT_METRES, `${storey.label} is cut ${FLOOR_PLAN_CUT_METRES} m above its base`);
+  showFloorPlan(viewer, tileset);
 }
 
 export function removeSection(): void {
   const { viewer, tileset } = requireBimSession();
   disableTilesetSection(tileset, () => viewer.scene.requestRender());
+  useBimModeStore.setState({ storeyCutDescription: null });
 }

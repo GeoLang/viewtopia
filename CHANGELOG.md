@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-16: **IFC page IDS check and guided starts.** The Check tab opens an IDS file and checks the model
+  against it in the browser. Each rule lists the elements that fail with the reason, and the model is painted
+  green and red. A missing text or yes/no property can be added to every element that lacks it, and the check
+  runs again after each edit and undo. The start card has four more buttons for the sample house: an IDS
+  check, a comparison with an older version, the ground floor plan, and wall areas by wall type.
 - 2026-12-16: **IFC page comparison, saving and measuring.** The Compare tab opens an older version of the
   model, paints what was added, moved, reshaped or given other data, draws removed elements in red, and
   downloads the changes as a CSV. Elements are matched by GlobalId, then by class, shape and position.

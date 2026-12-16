@@ -9,11 +9,15 @@ import { meshedContentsOf, type ElementTreeNode } from '../features/elements/ele
 import { ElementTree } from '../features/elements/ElementTree';
 import { flyToElements } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
+import type { AddProperty } from './AddPropertyForm';
 import { CheckTab } from './CheckTab';
 import { CompareTab, type OlderModelState } from './CompareTab';
 import { CountTab } from './CountTab';
+import { CLASS_KEY } from './elementGroups';
 import { FindTab } from './FindTab';
 import type { IfcElement, IfcElements } from './ifcElements';
+import { SAMPLE_WALL_AREAS, type GuidedStart } from './sampleModels';
+import type { IdsCheckState } from './useIdsCheck';
 
 function TreeTab({ elements }: { elements: IfcElements }) {
   const session = useBimModeStore((state) => state.session);
@@ -67,9 +71,20 @@ function TreeTab({ elements }: { elements: IfcElements }) {
   );
 }
 
+const FIRST_TAB: Record<GuidedStart, string> = {
+  ids: 'check',
+  compare: 'compare',
+  floor_plan: 'tree',
+  wall_areas: 'count',
+};
+
 export function ModelPanel({
   elements,
   listed,
+  guidedStart,
+  idsCheck,
+  onOpenIds,
+  onOpenSampleIds,
   older,
   onOpenOlder,
   onOpenOlderSample,
@@ -79,14 +94,18 @@ export function ModelPanel({
 }: {
   elements: IfcElements;
   listed: IfcElement[];
+  guidedStart: GuidedStart | null;
+  idsCheck: IdsCheckState;
+  onOpenIds: (file: File) => void;
+  onOpenSampleIds: (() => void) | null;
   older: OlderModelState;
   onOpenOlder: (file: File) => void;
   onOpenOlderSample: (() => void) | null;
   onCloseOlder: () => void;
-  onAddProperty: (elements: IfcElement[], key: string, value: string | number | boolean) => Promise<void>;
+  onAddProperty: AddProperty;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<string | null>('tree');
+  const [tab, setTab] = useState<string | null>(guidedStart ? FIRST_TAB[guidedStart] : 'tree');
 
   const openTab = (next: string | null) => {
     useElementStore.getState().setColorById(null);
@@ -113,10 +132,19 @@ export function ModelPanel({
             <FindTab elements={listed} />
           </Tabs.Panel>
           <Tabs.Panel value="count">
-            <CountTab elements={listed} />
+            <CountTab
+              elements={listed}
+              firstGrouping={guidedStart === 'wall_areas' ? SAMPLE_WALL_AREAS : { groupBy: CLASS_KEY, sumKey: null }}
+            />
           </Tabs.Panel>
           <Tabs.Panel value="check">
-            <CheckTab elements={listed} onAddProperty={onAddProperty} />
+            <CheckTab
+              elements={listed}
+              idsCheck={idsCheck}
+              onOpenIds={onOpenIds}
+              onOpenSampleIds={onOpenSampleIds}
+              onAddProperty={onAddProperty}
+            />
           </Tabs.Panel>
           <Tabs.Panel value="compare">
             <CompareTab

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Anchor, Box, Button, Center, FileButton, Group, Paper, Text, Title } from '@mantine/core';
 import {
   IconArrowBackUp,
@@ -13,6 +13,8 @@ import {
 import { setPanelDockElement } from '../components/PanelCard';
 import { MeasurementPanel } from '../components/tools/MeasurementPanel';
 import { saveDownloadedFile } from '../features/coordination/api';
+import { useBimModeStore } from '../features/bim/store';
+import { bimStoreys, findStorey, showFloorPlanOf, showStorey } from '../features/bim/storeys';
 import { useElementStore } from '../features/elements/store';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
 import { TilesetSectionPanel } from '../features/scene/TilesetSectionPanel';
@@ -29,7 +31,14 @@ import type { IfcElement } from './ifcElements';
 import { ModelPanel } from './ModelPanel';
 import { ReadingBar } from './ReadingBar';
 import { readIfc, readIfcFrom, type ReadIfc, type ReadingProgress } from './readIfc';
-import { OLDER_SAMPLE_NAME, SAMPLE_NAME, fetchSample } from './sampleModels';
+import {
+  OLDER_SAMPLE_NAME,
+  SAMPLE_GROUND_FLOOR,
+  SAMPLE_IDS_NAME,
+  SAMPLE_NAME,
+  fetchSample,
+  type GuidedStart,
+} from './sampleModels';
 import {
   READ_ANSWER_VERSION,
   loadSavedModel,
@@ -39,6 +48,7 @@ import {
   type SavedModel,
 } from './savedModels';
 import { StartCard } from './StartCard';
+import { useIdsCheck } from './useIdsCheck';
 import { resetModelView, useModelViewer } from './useModelViewer';
 import type { PropertyEdit } from './worker';
 
@@ -51,8 +61,11 @@ interface OpenModel {
   model: ReadIfc;
   edited: EditedIfc;
   editCount: number;
+  latestIfc: Promise<File>;
+  idsFile: File | null;
+  guidedStart: GuidedStart | null;
   listed: IfcElement[];
-  editOrStorageFailure: string | null;
+  notice: string | null;
 }
 
 type PageState =
@@ -88,6 +101,8 @@ export function IfcPage() {
     state.kind === 'open' ? store.errors[state.layerId] : undefined,
   );
   useModelViewer(containerRef);
+  const openModel = state.kind === 'open' ? state : null;
+  const idsCheck = useIdsCheck(openModel?.idsFile ?? null, openModel?.latestIfc ?? null);
 
   const changeOpenModel = (layerId: string, changes: Partial<OpenModel>) => {
     setState((current) => (current.kind === 'open' && current.layerId === layerId ? { ...current, ...changes } : current));
@@ -120,7 +135,57 @@ export function IfcPage() {
     return reading;
   };
 
-  const open = async (name: string, fileOf: (signal: AbortSignal) => Promise<File>) => {
+  const openOlder = async (
+    name: string,
+    fileOf: (signal: AbortSignal) => Promise<File>,
+    centerOfOtherModel: number[],
+  ) => {
+    const reading = startReading();
+    setOlder({ kind: 'reading', name, progress: null });
+    try {
+      const answer = await readIfc(await fileOf(reading.signal), {
+        signal: reading.signal,
+        onProgress: (progress) => setOlder({ kind: 'reading', name, progress }),
+        centerOfOtherModel,
+      });
+      const model = readIfcFrom(answer);
+      const layer = putModelLayer(name, model);
+      setOlder({
+        kind: 'open',
+        older: { name, layerId: layer.id, model, listed: modelElements(model.elements.byId.values()) },
+      });
+    } catch (failure) {
+      if (reading.signal.aborted) return;
+      setOlder({ kind: 'none', failure: `${name}: ${failureText(failure)}` });
+    }
+  };
+  const openOlderSample = (model: ReadIfc) =>
+    openOlder(OLDER_SAMPLE_NAME, (signal) => fetchSample(OLDER_SAMPLE_NAME, signal), model.center);
+
+  const openSampleIds = (layerId: string) => {
+    fetchSample(SAMPLE_IDS_NAME)
+      .then((idsFile) => changeOpenModel(layerId, { idsFile }))
+      .catch((failure: unknown) => changeOpenModel(layerId, { notice: `${SAMPLE_IDS_NAME}: ${failureText(failure)}` }));
+  };
+
+  const groundFloorLayerId = openModel?.guidedStart === 'floor_plan' ? openModel.layerId : null;
+  const session = useBimModeStore((store) => store.session);
+  useEffect(() => {
+    if (groundFloorLayerId === null || session?.model.layerId !== groundFloorLayerId) return;
+    const showGroundFloor = async () => {
+      const groundFloor = findStorey(await bimStoreys(), SAMPLE_GROUND_FLOOR);
+      if (await showStorey(groundFloor, 'only')) showFloorPlanOf(groundFloor);
+    };
+    showGroundFloor().catch((failure: unknown) =>
+      setState((current) => (current.kind === 'open' ? { ...current, notice: failureText(failure) } : current)),
+    );
+  }, [groundFloorLayerId, session]);
+
+  const open = async (
+    name: string,
+    fileOf: (signal: AbortSignal) => Promise<File>,
+    guidedStart: GuidedStart | null = null,
+  ) => {
     close();
     const reading = startReading();
     setState({ kind: 'reading', name, progress: null });
@@ -158,9 +223,14 @@ export function IfcPage() {
         model,
         edited,
         editCount: savedEdits.length,
+        latestIfc: edited.file(),
+        idsFile: null,
+        guidedStart,
         listed: modelElements(model.elements.byId.values()),
-        editOrStorageFailure: storageFailure,
+        notice: storageFailure,
       });
+      if (guidedStart === 'compare') await openOlderSample(model);
+      if (guidedStart === 'ids') openSampleIds(layer.id);
     } catch (failure) {
       if (reading.signal.aborted) return;
       setState({ kind: 'start', failure: `${name}: ${failureText(failure)}` });
@@ -174,34 +244,16 @@ export function IfcPage() {
       return contents.original;
     });
 
-  const openOlder = async (name: string, fileOf: (signal: AbortSignal) => Promise<File>) => {
-    if (state.kind !== 'open') return;
-    const reading = startReading();
-    setOlder({ kind: 'reading', name, progress: null });
-    try {
-      const answer = await readIfc(await fileOf(reading.signal), {
-        signal: reading.signal,
-        onProgress: (progress) => setOlder({ kind: 'reading', name, progress }),
-        centerOfOtherModel: state.model.center,
-      });
-      const model = readIfcFrom(answer);
-      const layer = putModelLayer(name, model);
-      setOlder({
-        kind: 'open',
-        older: { name, layerId: layer.id, model, listed: modelElements(model.elements.byId.values()) },
-      });
-    } catch (failure) {
-      if (reading.signal.aborted) return;
-      setOlder({ kind: 'none', failure: `${name}: ${failureText(failure)}` });
-    }
-  };
-
   const changeEdits = async ({ edited, layerId, model }: OpenModel, change: () => Promise<void>) => {
     await change();
     const { edits } = edited;
-    changeOpenModel(layerId, { editCount: edits.length, listed: modelElements(model.elements.byId.values()) });
+    changeOpenModel(layerId, {
+      editCount: edits.length,
+      latestIfc: edited.file(),
+      listed: modelElements(model.elements.byId.values()),
+    });
     await saveEdits(savedKeyOf(edited.original), edits).catch((failure: unknown) =>
-      changeOpenModel(layerId, { editOrStorageFailure: `This edit is not saved in this browser: ${failureText(failure)}` }),
+      changeOpenModel(layerId, { notice: `This edit is not saved in this browser: ${failureText(failure)}` }),
     );
   };
   const applyEdit = async (edit: PropertyEdit) => {
@@ -211,7 +263,7 @@ export function IfcPage() {
 
   const undoEdit = (model: OpenModel) => {
     changeEdits(model, () => model.edited.undo()).catch((failure: unknown) =>
-      changeOpenModel(model.layerId, { editOrStorageFailure: `The edit is not undone: ${failureText(failure)}` }),
+      changeOpenModel(model.layerId, { notice: `The edit is not undone: ${failureText(failure)}` }),
     );
   };
 
@@ -220,6 +272,7 @@ export function IfcPage() {
     setPanel(null);
     setModelPanelOpen(true);
     setResetCount(resetCount + 1);
+    if (openModel) changeOpenModel(openModel.layerId, { guidedStart: null });
   };
 
   const openFile = (file: File | null | undefined) => {
@@ -227,7 +280,7 @@ export function IfcPage() {
   };
   const { dragging } = useWindowFileDrop(([file]) => openFile(file));
   const togglePanel = (chosen: Panel) => setPanel(panel === chosen ? null : chosen);
-  const note = state.kind === 'open' ? (drawFailure ?? state.editOrStorageFailure ?? state.model.missingGeometry) : null;
+  const note = state.kind === 'open' ? (drawFailure ?? state.notice ?? state.model.missingGeometry) : null;
 
   return (
     <Box pos="relative" h="100vh" bg="dark.7" style={{ overflow: 'hidden' }}>
@@ -325,12 +378,14 @@ export function IfcPage() {
           key={`${state.layerId} ${resetCount}`}
           elements={state.model.elements}
           listed={state.listed}
+          guidedStart={state.guidedStart}
+          idsCheck={idsCheck}
+          onOpenIds={(idsFile) => changeOpenModel(state.layerId, { idsFile })}
+          onOpenSampleIds={state.name === SAMPLE_NAME ? () => openSampleIds(state.layerId) : null}
           older={older}
-          onOpenOlder={(file) => void openOlder(file.name, async () => file)}
+          onOpenOlder={(file) => void openOlder(file.name, async () => file, state.model.center)}
           onOpenOlderSample={
-            state.name === SAMPLE_NAME
-              ? () => void openOlder(OLDER_SAMPLE_NAME, (signal) => fetchSample(OLDER_SAMPLE_NAME, signal))
-              : null
+            state.name === SAMPLE_NAME ? () => void openOlderSample(state.model) : null
           }
           onCloseOlder={closeOlder}
           onAddProperty={(chosen, key, value) =>
@@ -373,7 +428,9 @@ export function IfcPage() {
             ) : (
               <StartCard
                 failure={state.failure}
-                onOpenSample={() => void open(SAMPLE_NAME, (signal) => fetchSample(SAMPLE_NAME, signal))}
+                onOpenSample={(guidedStart) =>
+                  void open(SAMPLE_NAME, (signal) => fetchSample(SAMPLE_NAME, signal), guidedStart)
+                }
                 onOpenSaved={openSaved}
               />
             )}

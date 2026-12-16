@@ -11,7 +11,7 @@ loadtest/out/
 .DS_Store
 data/*.osm.pbf
 # refetched by scripts/fetch-ifc-sample.mjs
-ifc/public/samples/
+ifc/public/samples/*.ifc
 # ~50 MB per duckdb-wasm bump, refetched by scripts/fetch-duckdb-extensions.mjs
 public/duckdb-extensions/
 data/graph.bin

@@ -51,6 +51,7 @@ interface BimModeState {
   floorHeight: number | null;
   storeys: Storey[] | null;
   storeyView: StoreyView | null;
+  storeyCutDescription: string | null;
   edgesShown: boolean;
   notice: string | null;
 }
@@ -61,6 +62,7 @@ export const BIM_MODE_OFF: BimModeState = {
   floorHeight: null,
   storeys: null,
   storeyView: null,
+  storeyCutDescription: null,
   edgesShown: false,
   notice: null,
 };
