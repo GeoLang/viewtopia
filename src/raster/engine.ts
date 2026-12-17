@@ -5,6 +5,7 @@
  */
 import { createWorkerCall } from '../lib/workerCall';
 import type {
+  CellSpacing,
   ContourResult,
   FocalStat,
   Neighborhood,
@@ -34,35 +35,35 @@ export function hillshade(
   dem: Float32Array,
   width: number,
   height: number,
-  cellSize: number,
+  cellSpacing: CellSpacing,
   zFactor: number,
   azimuth: number,
   altitude: number,
   noData: number | null,
 ): Promise<RasterResult> {
-  return call('hillshade', [dem, width, height, cellSize, zFactor, azimuth, altitude, noData]);
+  return call('hillshade', [dem, width, height, cellSpacing, zFactor, azimuth, altitude, noData]);
 }
 
 export function slope(
   dem: Float32Array,
   width: number,
   height: number,
-  cellSize: number,
+  cellSpacing: CellSpacing,
   zFactor: number,
   units: 'degrees' | 'percent',
   noData: number | null,
 ): Promise<RasterResult> {
-  return call('slope', [dem, width, height, cellSize, zFactor, units, noData]);
+  return call('slope', [dem, width, height, cellSpacing, zFactor, units, noData]);
 }
 
 export function aspect(
   dem: Float32Array,
   width: number,
   height: number,
-  cellSize: number,
+  cellSpacing: CellSpacing,
   noData: number | null,
 ): Promise<RasterResult> {
-  return call('aspect', [dem, width, height, cellSize, noData]);
+  return call('aspect', [dem, width, height, cellSpacing, noData]);
 }
 
 export function reclass(

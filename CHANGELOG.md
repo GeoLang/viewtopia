@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-17: **CSV imports read quoted values.** A comma inside quotes, as in `"1 Main St, Unit 5"`, shifted the
+  columns after it, so the row was left out or drawn in the wrong place. A row with blank coordinates was drawn at
+  0, 0. Rows with no valid coordinates or with too many values are left out, and the import says how many. This
+  covers file imports, the Track Import panel and the Space-Time panel.
+- 2026-12-17: **Raster slope, hillshade and aspect use the real cell size.** A raster over 1024 pixels on a side came
+  out too steep, a raster in degrees other than EPSG:4326 came out near 90 degrees everywhere, and north to south
+  slopes were twice too steep at 60 degrees latitude. A raster with no CRS is refused for these three.
 - 2026-12-17: **The self-host stack publishes Postgres on localhost only.** It was open on every interface with the
   default password `ptolemy`. Connecting from another machine now needs an SSH tunnel.
 - 2026-12-17: **Shared project maps keep every member's changes.** A save includes the version it replaces, and a map

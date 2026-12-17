@@ -4,6 +4,7 @@
  */
 import { kml, gpx } from '@tmcw/togeojson';
 import { toFeatureCollection } from '../store/agentLayers';
+import { csvNumber, parseCsv } from './csv';
 import { csvCoordColumns } from './trackParsers';
 
 export const IMPORT_FORMATS = ['.geojson', '.json', '.kml', '.gpx', '.csv'];
@@ -45,20 +46,20 @@ function parseXml(text: string, kind: 'kml' | 'gpx'): GeoJSON.FeatureCollection 
   };
 }
 
+export interface ParsedImport extends GeoJSON.FeatureCollection {
+  skippedRowCount: number;
+}
+
 /** One point feature per row, every column kept as a property. */
-function parseCsv(text: string): GeoJSON.FeatureCollection {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) throw new Error('CSV has no data rows');
-  const columns = lines[0].split(',').map((h) => h.trim());
+function parseCsvPoints(text: string): ParsedImport {
+  const { columns, rows, misalignedRowCount } = parseCsv(text);
   const { lonIdx, latIdx } = csvCoordColumns(columns.map((h) => h.toLowerCase()));
-  if (lonIdx < 0 || latIdx < 0) throw new Error('CSV needs a longitude and a latitude column');
 
   const features: GeoJSON.Feature[] = [];
-  for (const line of lines.slice(1)) {
-    const cells = line.split(',').map((c) => c.trim());
-    const lon = Number(cells[lonIdx]);
-    const lat = Number(cells[latIdx]);
-    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+  for (const cells of rows) {
+    const lon = csvNumber(cells[lonIdx]);
+    const lat = csvNumber(cells[latIdx]);
+    if (lon === null || lat === null) continue;
     const properties: Record<string, string> = {};
     columns.forEach((column, i) => {
       if (i !== lonIdx && i !== latIdx && cells[i] !== undefined) properties[column] = cells[i];
@@ -69,12 +70,18 @@ function parseCsv(text: string): GeoJSON.FeatureCollection {
       properties,
     });
   }
-  return { type: 'FeatureCollection', features };
+  if (features.length === 0) throw new Error('no CSV row has a valid longitude and latitude');
+  return {
+    type: 'FeatureCollection',
+    features,
+    skippedRowCount: misalignedRowCount + rows.length - features.length,
+  };
 }
 
 /** Parse an imported file by extension. Throws with a user-facing reason. */
-export function parseImport(name: string, text: string): GeoJSON.FeatureCollection {
+export function parseImport(name: string, text: string): ParsedImport {
   const ext = name.split('.').pop()?.toLowerCase();
+  if (ext === 'csv') return parseCsvPoints(text);
   let collection: GeoJSON.FeatureCollection | null;
   if (ext === 'geojson' || ext === 'json') {
     let raw: unknown;
@@ -89,11 +96,9 @@ export function parseImport(name: string, text: string): GeoJSON.FeatureCollecti
       throw new Error('not GeoJSON');
   } else if (ext === 'kml' || ext === 'gpx') {
     collection = parseXml(text, ext);
-  } else if (ext === 'csv') {
-    collection = parseCsv(text);
   } else {
     throw new Error(`unsupported format: .${ext}`);
   }
   if (collection.features.length === 0) throw new Error('no features found');
-  return collection;
+  return { ...collection, skippedRowCount: 0 };
 }

@@ -4,6 +4,7 @@ import {
   VECTOR_IMPORT_FORMATS,
   parseImport,
 } from './importGeoJson';
+import { skippedRowsNote } from './csv';
 import { importVectorFiles } from '../duckdb/importVector';
 import { timedImport, loadTimedImport } from './importTime';
 import { applyProject, asProject } from '../features/project/projectFile';
@@ -178,8 +179,8 @@ async function runImport(files: File[], onImport: ImportHandler, onStatus: Statu
         });
         continue;
       }
-      const collection = parseImport(file.name, text);
-      const count = `${collection.features.length} features`;
+      const { skippedRowCount, ...collection } = parseImport(file.name, text);
+      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount)}`;
       // timestamped data goes in as CZML so the clock can play it. with no
       // Cesium viewer it takes the plain-geometry path every renderer draws
       const timed = timedImport(collection);

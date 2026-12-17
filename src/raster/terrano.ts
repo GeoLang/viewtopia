@@ -11,6 +11,7 @@
 import * as wasm from './wasm/terrano_wasm';
 import { computeStats } from './operations';
 import type {
+  CellSpacing,
   ContourResult,
   FocalStat,
   Neighborhood,
@@ -21,17 +22,31 @@ import type {
   ZonalResult,
 } from './types';
 
+const METERS_PER_DEGREE = 111320;
+
 /**
  * Ground cell size for gradient ops. Geographic rasters carry degrees in
  * their resolution, and a gradient over degree spacing reads a hundred
  * thousand times too steep, so degrees convert at the raster's center
  * latitude.
  */
-export function cellSizeMeters(metadata: RasterMetadata): number {
-  const res = metadata.resolution[0];
-  if (metadata.crs !== 'EPSG:4326') return res;
+export function cellSpacingMeters(metadata: RasterMetadata): CellSpacing {
+  const [x, y] = metadata.resolution;
+  if (metadata.isGeographic === null) {
+    throw new Error('this raster has no CRS, so the size of its cells on the ground is unknown');
+  }
+  if (!metadata.isGeographic) return { x, y };
   const centerLat = (metadata.bbox[1] + metadata.bbox[3]) / 2;
-  return res * 111320 * Math.cos((centerLat * Math.PI) / 180);
+  return {
+    x: x * METERS_PER_DEGREE * Math.cos((centerLat * Math.PI) / 180),
+    y: y * METERS_PER_DEGREE,
+  };
+}
+
+function exaggerated(spacing: CellSpacing, zFactor: number): CellSpacing {
+  // dz/(8*cell/z) == (dz*z)/(8*cell), so a smaller cell scales the elevation without a pass over the buffer
+  const factor = zFactor > 0 ? zFactor : 1;
+  return { x: spacing.x / factor, y: spacing.y / factor };
 }
 
 function toF64(data: Float32Array): Float64Array {
@@ -91,17 +106,15 @@ export function terranoHillshade(
   dem: Float32Array,
   width: number,
   height: number,
-  cellSize: number,
+  cellSpacing: CellSpacing,
   zFactor: number,
   azimuth: number,
   altitude: number,
   noData: number | null,
 ): RasterResult {
   const nodata = noData ?? NO_NODATA;
-  // z-factor scales elevation, and dz/(8*cs/zf) == (dz*zf)/(8*cs), so it
-  // rides in as a smaller cell instead of a pass over the buffer
-  const cell = cellSize / (zFactor > 0 ? zFactor : 1);
-  const out = wasm.hillshade(toF64(dem), width, height, cell, nodata, azimuth, altitude);
+  const { x, y } = exaggerated(cellSpacing, zFactor);
+  const out = wasm.hillshade(toF64(dem), width, height, x, y, nodata, azimuth, altitude);
   return result('hillshade', toF32(out, nodata), width, height, 'grays', [0, 255]);
 }
 
@@ -109,14 +122,14 @@ export function terranoSlope(
   dem: Float32Array,
   width: number,
   height: number,
-  cellSize: number,
+  cellSpacing: CellSpacing,
   zFactor: number,
   units: 'degrees' | 'percent',
   noData: number | null,
 ): RasterResult {
   const nodata = noData ?? NO_NODATA;
-  const cell = cellSize / (zFactor > 0 ? zFactor : 1);
-  const out = toF32(wasm.slope(toF64(dem), width, height, cell, nodata), nodata);
+  const { x, y } = exaggerated(cellSpacing, zFactor);
+  const out = toF32(wasm.slope(toF64(dem), width, height, x, y, nodata), nodata);
   if (units === 'percent') {
     for (let i = 0; i < out.length; i++) {
       out[i] = Math.tan((out[i] * Math.PI) / 180) * 100;
@@ -129,11 +142,12 @@ export function terranoAspect(
   dem: Float32Array,
   width: number,
   height: number,
-  cellSize: number,
+  cellSpacing: CellSpacing,
   noData: number | null,
 ): RasterResult {
   const nodata = noData ?? NO_NODATA;
-  const out = wasm.aspect(toF64(dem), width, height, cellSize, nodata);
+  const { x, y } = cellSpacing;
+  const out = wasm.aspect(toF64(dem), width, height, x, y, nodata);
   return result('aspect', toF32(out, nodata), width, height, 'spectral', [0, 360]);
 }
 

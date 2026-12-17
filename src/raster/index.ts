@@ -5,6 +5,7 @@
 export type {
   RasterOperation,
   RasterMetadata,
+  CellSpacing,
   RasterResult,
   ColorRamp,
   NdviParams,
@@ -29,7 +30,7 @@ export type { LoadedRaster } from './loader';
 
 export { computeBandMath, computeStats } from './operations';
 export {
-  cellSizeMeters,
+  cellSpacingMeters,
   terranoAspect,
   terranoContours,
   terranoFocalStats,

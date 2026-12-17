@@ -18,6 +18,7 @@ import {
 } from 'cesium';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer } from '../../viewer/registry';
+import { skippedRowsNote } from '../../lib/csv';
 import { parseTrack, type ParsedTrack } from '../../lib/trackParsers';
 import { randomUuid } from '../../lib/randomUuid';
 
@@ -68,7 +69,11 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
         const text = await file.text();
         const parsed = parseTrack(file.name, text);
         if (parsed.points.length === 0) {
-          notifications.show({ title: 'No points', message: file.name, color: 'yellow' });
+          notifications.show({
+            title: 'No points',
+            message: `${file.name}${skippedRowsNote(parsed.skippedRowCount)}`,
+            color: 'yellow',
+          });
           continue;
         }
         const track: ImportedTrack = { ...parsed, id: randomUuid() };
@@ -76,7 +81,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
         renderTrack(track);
         const viewer = getActiveCesiumViewer();
         setStatus(
-          `${file.name}: ${parsed.points.length} points${viewer ? ' rendered' : ' (no viewer)'}`,
+          `${file.name}: ${parsed.points.length} points${viewer ? ' rendered' : ' (no viewer)'}${skippedRowsNote(parsed.skippedRowCount)}`,
         );
       } catch (err) {
         notifications.show({

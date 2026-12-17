@@ -54,14 +54,15 @@ export function applyUnary(data, width, height, cell_size, nodata, op, operand) 
  * @param {Float64Array} data
  * @param {number} width
  * @param {number} height
- * @param {number} cell_size
+ * @param {number} cell_size_x
+ * @param {number} cell_size_y
  * @param {number} nodata
  * @returns {Float64Array}
  */
-export function aspect(data, width, height, cell_size, nodata) {
+export function aspect(data, width, height, cell_size_x, cell_size_y, nodata) {
     const ptr0 = passArrayF64ToWasm0(data, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.aspect(ptr0, len0, width, height, cell_size, nodata);
+    const ret = wasm.aspect(ptr0, len0, width, height, cell_size_x, cell_size_y, nodata);
     if (ret[3]) {
         throw takeFromExternrefTable0(ret[2]);
     }
@@ -143,16 +144,17 @@ export function focalStats(data, width, height, nodata, radius, shape, stat) {
  * @param {Float64Array} data
  * @param {number} width
  * @param {number} height
- * @param {number} cell_size
+ * @param {number} cell_size_x
+ * @param {number} cell_size_y
  * @param {number} nodata
  * @param {number} azimuth
  * @param {number} altitude
  * @returns {Float64Array}
  */
-export function hillshade(data, width, height, cell_size, nodata, azimuth, altitude) {
+export function hillshade(data, width, height, cell_size_x, cell_size_y, nodata, azimuth, altitude) {
     const ptr0 = passArrayF64ToWasm0(data, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.hillshade(ptr0, len0, width, height, cell_size, nodata, azimuth, altitude);
+    const ret = wasm.hillshade(ptr0, len0, width, height, cell_size_x, cell_size_y, nodata, azimuth, altitude);
     if (ret[3]) {
         throw takeFromExternrefTable0(ret[2]);
     }
@@ -259,14 +261,15 @@ export function reclassify(data, width, height, cell_size, nodata, classes) {
  * @param {Float64Array} data
  * @param {number} width
  * @param {number} height
- * @param {number} cell_size
+ * @param {number} cell_size_x
+ * @param {number} cell_size_y
  * @param {number} nodata
  * @returns {Float64Array}
  */
-export function slope(data, width, height, cell_size, nodata) {
+export function slope(data, width, height, cell_size_x, cell_size_y, nodata) {
     const ptr0 = passArrayF64ToWasm0(data, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.slope(ptr0, len0, width, height, cell_size, nodata);
+    const ret = wasm.slope(ptr0, len0, width, height, cell_size_x, cell_size_y, nodata);
     if (ret[3]) {
         throw takeFromExternrefTable0(ret[2]);
     }

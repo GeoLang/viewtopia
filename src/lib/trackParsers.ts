@@ -3,11 +3,14 @@
  * renderers can build a polyline plus points directly.
  */
 
+import { csvNumber, parseCsv } from './csv';
+
 export type TrackPoint = [number, number, number?];
 
 export interface ParsedTrack {
   name: string;
   points: TrackPoint[];
+  skippedRowCount: number;
 }
 
 function parseGpx(text: string): TrackPoint[] {
@@ -46,40 +49,35 @@ export function csvCoordColumns(header: string[]): {
   latIdx: number;
   eleIdx: number;
 } {
+  const lonIdx = header.findIndex((h) => ['lon', 'lng', 'longitude', 'x'].includes(h));
+  const latIdx = header.findIndex((h) => ['lat', 'latitude', 'y'].includes(h));
+  if (lonIdx < 0 || latIdx < 0) throw new Error('CSV needs a longitude and a latitude column');
   return {
-    lonIdx: header.findIndex((h) => ['lon', 'lng', 'longitude', 'x'].includes(h)),
-    latIdx: header.findIndex((h) => ['lat', 'latitude', 'y'].includes(h)),
+    lonIdx,
+    latIdx,
     eleIdx: header.findIndex((h) =>
       ['ele', 'elevation', 'alt', 'altitude', 'z'].includes(h),
     ),
   };
 }
 
-function parseCsv(text: string): TrackPoint[] {
-  const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-  const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
-  const { lonIdx, latIdx, eleIdx } = csvCoordColumns(header);
-  if (lonIdx < 0 || latIdx < 0) return [];
+function parseCsvTrack(name: string, text: string): ParsedTrack {
+  const { columns, rows, misalignedRowCount } = parseCsv(text);
+  const { lonIdx, latIdx, eleIdx } = csvCoordColumns(columns.map((h) => h.toLowerCase()));
   const points: TrackPoint[] = [];
-  for (const line of lines.slice(1)) {
-    const cols = line.split(',');
-    const lon = Number(cols[lonIdx]);
-    const lat = Number(cols[latIdx]);
-    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-    const eleRaw = eleIdx >= 0 ? cols[eleIdx]?.trim() : '';
-    const ele = eleRaw ? Number(eleRaw) : undefined;
-    points.push([lon, lat, Number.isFinite(ele as number) ? ele : undefined]);
+  for (const cells of rows) {
+    const lon = csvNumber(cells[lonIdx]);
+    const lat = csvNumber(cells[latIdx]);
+    if (lon === null || lat === null) continue;
+    points.push([lon, lat, csvNumber(cells[eleIdx]) ?? undefined]);
   }
-  return points;
+  return { name, points, skippedRowCount: misalignedRowCount + rows.length - points.length };
 }
 
 export function parseTrack(name: string, text: string): ParsedTrack {
   const ext = name.split('.').pop()?.toLowerCase();
-  let points: TrackPoint[];
-  if (ext === 'gpx') points = parseGpx(text);
-  else if (ext === 'kml') points = parseKml(text);
-  else if (ext === 'csv') points = parseCsv(text);
-  else throw new Error(`unsupported track format: ${ext}`);
-  return { name, points };
+  if (ext === 'gpx') return { name, points: parseGpx(text), skippedRowCount: 0 };
+  if (ext === 'kml') return { name, points: parseKml(text), skippedRowCount: 0 };
+  if (ext === 'csv') return parseCsvTrack(name, text);
+  throw new Error(`unsupported track format: ${ext}`);
 }

@@ -1,9 +1,9 @@
 # terrano wasm (vendored)
 
-Built artifact of GeoLang/terrano `crates/terrano-wasm`, committed so the app
-builds without a Rust toolchain.
+Built artifact of GeoLang/terrano `crates/terrano-wasm` at 47b22b6, committed so
+the app builds without a Rust toolchain.
 
-Regenerate after changing terrano:
+Regenerate after changing terrano, and update the commit above:
 
 ```sh
 cd ../terrano/crates/terrano-wasm

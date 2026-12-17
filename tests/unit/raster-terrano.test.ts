@@ -5,10 +5,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fromArrayBuffer } from 'geotiff';
+import { fromArrayBuffer, writeArrayBuffer } from 'geotiff';
 import { initSync } from '../../src/raster/wasm/terrano_wasm';
 import {
-  cellSizeMeters,
+  cellSpacingMeters,
   terranoAspect,
   terranoContours,
   terranoHillshade,
@@ -22,6 +22,7 @@ import {
   terranoZonalStats,
   terranoZonalStatsByPolygons,
 } from '../../src/raster/terrano';
+import { loadCogFromBuffer } from '../../src/raster/loader';
 
 beforeAll(() => {
   // vitest rewrites import.meta.url under jsdom, so resolve from the repo root
@@ -75,7 +76,7 @@ describe('terrano wasm wrappers', () => {
   });
 
   it('hillshade fills the interior in 0..255 and NaNs the border', () => {
-    const res = terranoHillshade(ramp(5, 5, 10), 5, 5, 30, 1, 315, 45, null);
+    const res = terranoHillshade(ramp(5, 5, 10), 5, 5, { x: 30, y: 30 }, 1, 315, 45, null);
 
     expect(res.width).toBe(5);
     const center = res.data[12];
@@ -87,22 +88,22 @@ describe('terrano wasm wrappers', () => {
 
   it('z-factor is elevation scaling: doubling it equals halving the cell', () => {
     const dem = ramp(5, 5, 3);
-    const doubled = terranoHillshade(dem, 5, 5, 30, 2, 315, 45, null);
-    const halved = terranoHillshade(dem, 5, 5, 15, 1, 315, 45, null);
+    const doubled = terranoHillshade(dem, 5, 5, { x: 30, y: 30 }, 2, 315, 45, null);
+    const halved = terranoHillshade(dem, 5, 5, { x: 15, y: 15 }, 1, 315, 45, null);
     expect(doubled.data[12]).toBeCloseTo(halved.data[12], 6);
   });
 
   it('slope of a unit-rise ramp is 45 degrees, or 100 percent', () => {
     const dem = ramp(5, 5, 1);
-    const degrees = terranoSlope(dem, 5, 5, 1, 1, 'degrees', null);
-    const percent = terranoSlope(dem, 5, 5, 1, 1, 'percent', null);
+    const degrees = terranoSlope(dem, 5, 5, { x: 1, y: 1 }, 1, 'degrees', null);
+    const percent = terranoSlope(dem, 5, 5, { x: 1, y: 1 }, 1, 'percent', null);
 
     expect(degrees.data[12]).toBeCloseTo(45, 4);
     expect(percent.data[12]).toBeCloseTo(100, 3);
   });
 
   it('aspect of a south-dipping ramp faces north-or-south consistently', () => {
-    const res = terranoAspect(ramp(5, 5, 1), 5, 5, 1, null);
+    const res = terranoAspect(ramp(5, 5, 1), 5, 5, { x: 1, y: 1 }, null);
     const a = res.data[12];
     expect(a).toBeGreaterThanOrEqual(0);
     expect(a).toBeLessThanOrEqual(360);
@@ -281,12 +282,58 @@ describe('terrano wasm wrappers', () => {
       crs: 'EPSG:4326',
       noData: null,
       resolution: [0.001, 0.001] as [number, number],
+      isGeographic: true,
       sampleFormats: ['f32' as const],
     };
-    const expected = 0.001 * 111320 * Math.cos((45 * Math.PI) / 180);
-    expect(cellSizeMeters(meta)).toBeCloseTo(expected, 6);
+    const spacing = cellSpacingMeters(meta);
+    expect(spacing.x).toBeCloseTo(78.715, 3);
+    expect(spacing.y).toBeCloseTo(111.32, 6);
     // projected rasters already carry ground units
-    expect(cellSizeMeters({ ...meta, crs: 'EPSG:32632' })).toBe(0.001);
+    expect(cellSpacingMeters({ ...meta, isGeographic: false })).toEqual({ x: 0.001, y: 0.001 });
+    expect(() => cellSpacingMeters({ ...meta, isGeographic: null })).toThrow(/no CRS/);
+  });
+
+  it('slope of a raster read down to a smaller grid keeps its angle', async () => {
+    // 10 m cells climbing 10 m per column, read at half the size
+    const size = 16;
+    const elevations = Float32Array.from({ length: size * size }, (_, i) => (i % size) * 10);
+    const tiff = writeArrayBuffer(elevations, {
+      width: size,
+      height: size,
+      ModelPixelScale: [10, 10, 0],
+      ModelTiepoint: [0, 0, 0, 500000, 5000000, 0],
+      GTModelTypeGeoKey: 1,
+      ProjectedCSTypeGeoKey: 32632,
+    }) as ArrayBuffer;
+    const { bands, metadata } = await loadCogFromBuffer(tiff, { maxDimension: 8 });
+
+    expect(metadata.width).toBe(8);
+    const slope = terranoSlope(bands[0], 8, 8, cellSpacingMeters(metadata), 1, 'degrees', null);
+    expect(slope.data[3 * 8 + 3]).toBeCloseTo(45, 3);
+  });
+
+  it('slope in degrees of NAD83 at 60 north uses the height and width of a cell', async () => {
+    // a thousandth of a degree is 111.32 m north to south and 55.66 m east to west
+    const size = 5;
+    const loadPlane = (elevation: (x: number, y: number) => number) => {
+      const elevations = Float32Array.from({ length: size * size }, (_, i) =>
+        elevation(i % size, Math.floor(i / size)),
+      );
+      const tiff = writeArrayBuffer(elevations, {
+        width: size,
+        height: size,
+        ModelPixelScale: [0.001, 0.001, 0],
+        ModelTiepoint: [0, 0, 0, 10, 60.0025, 0],
+        GTModelTypeGeoKey: 2,
+        GeographicTypeGeoKey: 4269,
+      }) as ArrayBuffer;
+      return loadCogFromBuffer(tiff);
+    };
+    const centerSlope = ({ bands, metadata }: Awaited<ReturnType<typeof loadPlane>>) =>
+      terranoSlope(bands[0], size, size, cellSpacingMeters(metadata), 1, 'degrees', null).data[12];
+
+    expect(centerSlope(await loadPlane((_, y) => y * 111.32))).toBeCloseTo(45, 3);
+    expect(centerSlope(await loadPlane((x) => x * 55.66))).toBeCloseTo(45, 3);
   });
 
   it('writes a cog a reader opens, 8-bit samples staying 8-bit', async () => {

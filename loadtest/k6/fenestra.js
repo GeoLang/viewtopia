@@ -4,12 +4,10 @@
 // Both go through the viewtopia proxy at /ogc/, same origin as every other
 // scenario. LOADTEST_FENESTRA_URL points them at the published :3003 instead.
 //
-// fenestra fetches a layer by exporting the whole branch as GeoJSON from
-// ptolemy and filtering in process, with no bbox pushdown. Its latency
-// therefore tracks the layer's total feature count, not the requested extent,
-// which is why the default layer is the smallest seeded chain. The budgets below
-// are sized for that layer. Point it at loadtest-wide with
-// LOADTEST_FENESTRA_LAYER to measure that cliff on purpose.
+// fenestra asks ptolemy for the features inside the requested bbox, 10,000 at a
+// time, so its latency tracks how many features the bbox has. The budgets below
+// are sized for the default layer, the smallest seeded chain. Point it at
+// loadtest-wide with LOADTEST_FENESTRA_LAYER to measure a large one.
 
 import { API, DEPTHS, FENESTRA, get, probe, scenario, summaryTo, thresholds } from './lib.js';
 import { CHAIN_BBOX, chainDataset } from '../geo.js';
@@ -48,7 +46,7 @@ export default function (data) {
   get(
     SPECS[0],
     `${FENESTRA}/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${data.layer}` +
-      `&STYLES=&CRS=EPSG:4326&BBOX=${BBOX}&WIDTH=512&HEIGHT=512&FORMAT=image/png`,
+      `&STYLES=&CRS=CRS:84&BBOX=${BBOX}&WIDTH=512&HEIGHT=512&FORMAT=image/png`,
   );
   get(
     SPECS[1],

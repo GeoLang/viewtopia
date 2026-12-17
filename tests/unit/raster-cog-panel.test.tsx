@@ -62,6 +62,7 @@ function loadedRaster(sampleFormats: SampleFormat[], noData: number | null): Loa
       crs: 'EPSG:4326',
       noData,
       resolution: [1, 2],
+      isGeographic: true,
       bandLabels: sampleFormats.map((_, i) => `Band ${i + 1}`),
       sampleFormats,
     },

@@ -5,7 +5,7 @@ export function applyBinary(a: Float64Array, b: Float64Array, width: number, hei
 
 export function applyUnary(data: Float64Array, width: number, height: number, cell_size: number, nodata: number, op: string, operand: number): Float64Array;
 
-export function aspect(data: Float64Array, width: number, height: number, cell_size: number, nodata: number): Float64Array;
+export function aspect(data: Float64Array, width: number, height: number, cell_size_x: number, cell_size_y: number, nodata: number): Float64Array;
 
 export function contours(data: Float64Array, width: number, height: number, cell_size: number, nodata: number, interval: number, base: number): Float64Array;
 
@@ -16,7 +16,7 @@ export function fillSinks(data: Float64Array, width: number, height: number, cel
  */
 export function focalStats(data: Float64Array, width: number, height: number, nodata: number, radius: number, shape: string, stat: string): Float64Array;
 
-export function hillshade(data: Float64Array, width: number, height: number, cell_size: number, nodata: number, azimuth: number, altitude: number): Float64Array;
+export function hillshade(data: Float64Array, width: number, height: number, cell_size_x: number, cell_size_y: number, nodata: number, azimuth: number, altitude: number): Float64Array;
 
 /**
  * (a - b) / (a + b), the NDVI/NDWI family, composed from the same binary ops
@@ -37,7 +37,7 @@ export function rasterize(polygons: Float64Array, width: number, height: number,
  */
 export function reclassify(data: Float64Array, width: number, height: number, cell_size: number, nodata: number, classes: Float64Array): Float64Array;
 
-export function slope(data: Float64Array, width: number, height: number, cell_size: number, nodata: number): Float64Array;
+export function slope(data: Float64Array, width: number, height: number, cell_size_x: number, cell_size_y: number, nodata: number): Float64Array;
 
 /**
  * Encode a raster as a Cloud Optimized GeoTIFF, returning the file bytes.
@@ -71,16 +71,16 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly applyBinary: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly applyUnary: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
-    readonly aspect: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly aspect: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly contours: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly fillSinks: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly focalStats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
-    readonly hillshade: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly hillshade: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly normalizedDifference: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly polygonize: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly rasterize: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly reclassify: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
-    readonly slope: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly slope: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly writeCog: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number) => [number, number, number, number];
     readonly writeCogBands: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number) => [number, number, number, number];
     readonly zonalStats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];

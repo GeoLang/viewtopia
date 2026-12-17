@@ -38,7 +38,7 @@ import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { loadCogFromUrl, loadCogFromBuffer, type LoadedRaster } from './loader';
 import { computeBandMath, computeStats } from './operations';
 import * as engine from './engine';
-import { cellSizeMeters } from './terrano';
+import { cellSpacingMeters } from './terrano';
 import { INDEX_PRESETS } from './indices';
 import { equalIntervals, ReclassEditor, type ReclassClass } from './ReclassEditor';
 import { ZonalTable } from './ZonalTable';
@@ -236,7 +236,6 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
     if (!raster) return;
     const { bands, metadata } = raster;
     const { width, height, noData, bbox } = metadata;
-    const cellSize = cellSizeMeters(metadata);
 
     setRunning(op);
     setError(null);
@@ -272,7 +271,7 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
             bands[0],
             width,
             height,
-            cellSize,
+            cellSpacingMeters(metadata),
             zFactor,
             azimuth,
             altitude,
@@ -280,10 +279,18 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
           );
           break;
         case 'slope':
-          res = await engine.slope(bands[0], width, height, cellSize, zFactor, slopeUnits, noData);
+          res = await engine.slope(
+            bands[0],
+            width,
+            height,
+            cellSpacingMeters(metadata),
+            zFactor,
+            slopeUnits,
+            noData,
+          );
           break;
         case 'aspect':
-          res = await engine.aspect(bands[0], width, height, cellSize, noData);
+          res = await engine.aspect(bands[0], width, height, cellSpacingMeters(metadata), noData);
           break;
         case 'band-math':
           res = computeBandMath(bands, width, height, { expression: bandMathExpr }, noData);

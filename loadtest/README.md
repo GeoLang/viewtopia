@@ -116,12 +116,11 @@ that actually route, by pulling addresses from geokode (which imported the same
 extract) and probing them, rather than hardcoding coordinates for one region. It
 logs how many pairs it found.
 
-**fenestra** WMS GetMap and WFS GetFeature. fenestra resolves a layer by
-exporting the whole ptolemy branch as GeoJSON and filtering in process, with no
-bbox pushdown, so its latency tracks the layer's total feature count rather than
-the requested extent. The default layer is the shallowest seeded chain (100
-features) for that reason. Point `LOADTEST_FENESTRA_LAYER` at `loadtest-wide` to
-measure the 50k-feature cliff deliberately.
+**fenestra** WMS GetMap and WFS GetFeature. fenestra asks ptolemy for the
+features inside the requested bbox, 10,000 at a time, so its latency tracks how
+many features the bbox has. The default layer is the shallowest seeded chain (100
+features). Point `LOADTEST_FENESTRA_LAYER` at `loadtest-wide` to measure 50k
+features.
 
 ## Thresholds
 

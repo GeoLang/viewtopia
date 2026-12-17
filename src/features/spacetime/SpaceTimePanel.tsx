@@ -29,6 +29,7 @@ import { EntityList } from './components/EntityList';
 import { TrackPlayer } from './components/TrackPlayer';
 import { CreateLinkDialog } from './components/CreateLinkDialog';
 import type { Entity, Track } from './types';
+import { csvNumber, parseCsv, skippedRowsNote, type CsvTable } from '../../lib/csv';
 import { randomUuid } from '../../lib/randomUuid';
 
 const ANALYSIS_BUTTONS: { kind: AnalysisKind; label: string }[] = [
@@ -93,12 +94,14 @@ export function SpaceTimePanel() {
     reader.onload = (e) => {
       const text = e.target?.result as string;
       if (!text) return;
-      const lines = text.trim().split('\n');
-      if (lines.length < 2) {
-        setImportStatus('CSV has no data rows');
+      let table: CsvTable;
+      try {
+        table = parseCsv(text);
+      } catch (error) {
+        setImportStatus((error as Error).message);
         return;
       }
-      const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+      const headers = table.columns.map((h) => h.toLowerCase());
       const nameIdx = headers.findIndex((h) => h === 'name' || h === 'entity');
       const kindIdx = headers.findIndex((h) => h === 'kind' || h === 'type');
       const latIdx = headers.findIndex((h) => h === 'lat' || h === 'latitude');
@@ -117,13 +120,20 @@ export function SpaceTimePanel() {
       const allLats: number[] = [];
       const allLngs: number[] = [];
 
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',').map((c) => c.trim());
+      // a CSV with no coordinate columns lists entities only
+      const hasPositions = latIdx >= 0 && lngIdx >= 0;
+      let skippedRowCount = table.misalignedRowCount;
+
+      for (const cols of table.rows) {
         const name = cols[nameIdx];
-        if (!name) continue;
+        if (!name) {
+          skippedRowCount++;
+          continue;
+        }
         const kind = kindIdx >= 0 ? cols[kindIdx] : 'person';
-        const lat = latIdx >= 0 ? parseFloat(cols[latIdx]) : NaN;
-        const lng = lngIdx >= 0 ? parseFloat(cols[lngIdx]) : NaN;
+        const lat = csvNumber(cols[latIdx]) ?? NaN;
+        const lng = csvNumber(cols[lngIdx]) ?? NaN;
+        if (hasPositions && (Number.isNaN(lat) || Number.isNaN(lng))) skippedRowCount++;
         let timestamp = 0;
         if (timeIdx >= 0) {
           const raw = cols[timeIdx];
@@ -199,10 +209,9 @@ export function SpaceTimePanel() {
         flyTo(centerLng, centerLat, zoom);
       }
 
+      const downsampled = dropped > 0 ? ` (downsampled, ${dropped} dropped)` : '';
       setImportStatus(
-        dropped > 0
-          ? `Imported ${entityCount} entities, ${kept} positions (downsampled, ${dropped} dropped)`
-          : `Imported ${entityCount} entities, ${kept} positions`,
+        `Imported ${entityCount} entities, ${kept} positions${downsampled}${skippedRowsNote(skippedRowCount)}`,
       );
     };
     reader.readAsText(file);

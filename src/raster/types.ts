@@ -35,9 +35,16 @@ export interface RasterMetadata {
   crs: string;
   noData: number | null;
   resolution: [number, number];
+  // null when the file has no CRS
+  isGeographic: boolean | null;
   bandLabels?: string[];
   /** the sample type each loaded band came in as, one entry per band */
   sampleFormats: SampleFormat[];
+}
+
+export interface CellSpacing {
+  x: number;
+  y: number;
 }
 
 /** Parameters for NDVI computation */

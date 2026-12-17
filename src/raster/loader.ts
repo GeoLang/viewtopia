@@ -21,6 +21,18 @@ function sampleFormatOf(band: ArrayLike<number>): SampleFormat {
   return 'f32';
 }
 
+// values of the GeoTIFF key GTModelTypeGeoKey
+const MODEL_TYPE_PROJECTED = 1;
+const MODEL_TYPE_GEOGRAPHIC = 2;
+
+function isGeographicCrs(geoKeys: ReturnType<GeoTIFFImage['getGeoKeys']>): boolean | null {
+  if (!geoKeys) return null;
+  const modelType = geoKeys.GTModelTypeGeoKey;
+  if (modelType === MODEL_TYPE_GEOGRAPHIC) return true;
+  if (modelType === MODEL_TYPE_PROJECTED || geoKeys.ProjectedCSTypeGeoKey) return false;
+  return geoKeys.GeographicTypeGeoKey ? true : null;
+}
+
 /** Loaded raster with bands and metadata */
 export interface LoadedRaster {
   metadata: RasterMetadata;
@@ -110,7 +122,11 @@ async function loadFromTiff(tiff: GeoTIFF, options?: {
     bbox,
     crs: `EPSG:${epsg}`,
     noData,
-    resolution: [Math.abs(resolution[0]), Math.abs(resolution[1])],
+    resolution: [
+      (Math.abs(resolution[0]) * width) / readWidth,
+      (Math.abs(resolution[1]) * height) / readHeight,
+    ],
+    isGeographic: isGeographicCrs(geoKeys),
     bandLabels: bandIndices.map((i) => `Band ${i + 1}`),
     sampleFormats,
   };
@@ -150,6 +166,7 @@ export async function loadCogOverview(url: string, overviewLevel: number): Promi
       width, height, bands: numBands, bbox,
       crs: `EPSG:${epsg}`, noData,
       resolution: [Math.abs(resolution[0]), Math.abs(resolution[1])],
+      isGeographic: isGeographicCrs(geoKeys),
       sampleFormats,
     },
     bands,
