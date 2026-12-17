@@ -9,6 +9,8 @@ export type LiveConnectionState = 'idle' | 'connecting' | 'open' | 'reconnecting
 export interface LiveSocketOptions {
   documentId: string;
   token: string;
+  /** The token for a reconnect, or null while there is none, as after a session expired. */
+  renewToken: () => Promise<string | null>;
   /**
    * Highest applied sequence, so a reconnect resumes instead of resyncing, or
    * null before the first snapshot has arrived. `since` claims "I hold the
@@ -38,11 +40,15 @@ export class LiveSocket {
   constructor(private readonly options: LiveSocketOptions) {}
 
   connect(): void {
+    this.open(this.options.token);
+  }
+
+  private open(token: string): void {
     this.closedByCaller = false;
     this.options.onStateChange(this.reconnectAttempt === 0 ? 'connecting' : 'reconnecting');
     const socket = new WebSocket(
       agoraSocketUrl(this.options.documentId, this.options.sinceForResume()),
-      [BEARER_SUBPROTOCOL, this.options.token],
+      [BEARER_SUBPROTOCOL, token],
     );
     this.socket = socket;
 
@@ -91,7 +97,17 @@ export class LiveSocket {
     this.reconnectAttempt += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      this.connect();
+      void this.reconnect();
     }, delay);
+  }
+
+  private async reconnect(): Promise<void> {
+    const token = await this.options.renewToken().catch((failure: unknown) => {
+      console.warn('could not renew the live map token', failure);
+      return null;
+    });
+    if (this.closedByCaller) return;
+    if (token === null) this.scheduleReconnect();
+    else this.open(token);
   }
 }

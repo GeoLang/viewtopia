@@ -64,8 +64,8 @@ medium, L is large.
 
 ### 6. Medium, by repo
 
-- [ ] **viewtopia, live maps:** a refused edit stays pending and stops undo, an oversized frame
-  loops the connection, and the socket reuses an expired token. [viewtopia 17, 18]
+- [ ] **viewtopia, live maps:** a refused edit stays pending and stops undo, and an oversized frame
+  loops the connection. [viewtopia 17]
 - [ ] **viewtopia, editing:** the Dataset Editor reports a conflict with the user's earlier edit,
   branch features stop at 500 with no notice, and a styled layer is stored twice in a project map
   (`sourceGeojson`), which counts towards its 5 MB limit. [viewtopia 11, 13, 19]
@@ -92,10 +92,10 @@ medium, L is large.
   nothing, the replication feed is never written, schema migrations are only logged, and
   `ST_ContourLines` does not exist. Delete what nobody uses. [ptolemy 14, 23, 24, 25, 29]
 - [ ] **ptolemy, other:** upstream traces also return downstream, GeoJSON import ignores `crs`,
-  auto-merge drops the other side's edits, metrics memory grows with every distinct path, and
-  `ptolemy restore` probably cannot load a default backup. [ptolemy 13, 22, 26, 27, 28]
-- [ ] **agora:** loading one busy room holds the lock for all rooms, a socket keeps its role after
-  the member is removed, and documents and attachments have no quota. [ptolemy 31, 32, 33]
+  metrics memory grows with every distinct path, and `ptolemy restore` probably cannot load a
+  default backup. [ptolemy 13, 22, 26, 28]
+- [ ] **agora:** loading one busy room holds the lock for all rooms, and documents and attachments
+  have no quota. [ptolemy 31, 33]
 - [ ] **tiletopia, analysis:** live slope tiles at 60°N read 16 degrees for 30, one staged DEM cell
   turns its neighbours to sea level, and numeric cron weekdays are one day early.
   Static maps shade with the mean of the x and y cell size, and solar leaves flat cells transparent.
@@ -106,9 +106,9 @@ medium, L is large.
 - [ ] **tiletopia, server:** section, drawing and DXF answer 500 on an IFC over the mesh budget, a
   stalled SRTM download holds a build slot, `base_asset_id` has no size cap, and an Overpass timeout
   is cached as no buildings. [tiletopia 13, 17, 20, 23]
-- [ ] **tiletopia, other:** exports ignore `crs` and `bounds`, "Organization" sharing reaches every
-  account, `/metrics` has no counters, and the model registry and entity links do nothing. An
-  abandoned IFC edit or upload may leave partial state. [tiletopia 16, 24, 25, 26, 28, 29]
+- [ ] **tiletopia, other:** exports ignore `crs` and `bounds`, `/metrics` has no counters, and the
+  model registry and entity links do nothing. An abandoned IFC edit or upload may leave partial
+  state. [tiletopia 16, 25, 26, 28, 29]
 - [ ] **tiletopia `deploy/terraform`:** it sets no JWT secret and has no persistent storage. Delete
   it, `infrastructure` is what deploys. That also closes the Host header entry below.
   [tiletopia 30]
@@ -139,8 +139,8 @@ medium, L is large.
   Feature ids are dropped, and `/validate` accepts a misspelled `join_type`. [geodukt 22 to 28]
 - [ ] **verne:** an ArcGIS error body is saved as an attachment, and requests stop at 30 seconds with
   no retry. [geodukt 14, 16]
-- [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, the
-  capture time is the upload time, and five failed pushes abandon the queue. [geodukt 29 to 32]
+- [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, and
+  the capture time is the upload time. [geodukt 29 to 31]
 - [ ] **itinera:** private roads are routed, car one-way rules apply on foot, snapping uses degrees,
   two points on one node lose a matrix row, one bad trace point breaks `/match`, a hierarchy is
   not checked against the profile, and a road with a missing shape node is too short. [services 11 to 17]

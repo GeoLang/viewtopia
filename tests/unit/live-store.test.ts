@@ -168,7 +168,7 @@ describe('live store', () => {
     expect(state.document.layers['layer-b'].order).toBe('W');
   });
 
-  it('resends an unacked batch as a batch after a reconnect', () => {
+  it('resends an unacked batch as a batch after a reconnect', async () => {
     server.autoAck = false;
     connectAndAccept();
     const operations = [
@@ -179,7 +179,7 @@ describe('live store', () => {
     useLiveStore.getState().sendOperation('layers/layer-c', null);
 
     server.connection.dropConnection();
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     server.accept({ replay: true });
 
     expect(server.connections[1].sentMessages).toEqual([
@@ -208,14 +208,14 @@ describe('live store', () => {
     expect(useLiveStore.getState().seq).toBe(2);
   });
 
-  it('resumes from the last applied sequence and applies the replay', () => {
+  it('resumes from the last applied sequence and applies the replay', async () => {
     connectAndAccept();
     server.applyFromPeer('ada', 'layers/layer-a', layerEntry());
     expect(useLiveStore.getState().seq).toBe(1);
 
     server.connection.dropConnection();
     expect(useLiveStore.getState().connection).toBe('reconnecting');
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     expect(server.connections).toHaveLength(2);
     expect(server.connection.sinceParameter).toBe(1);
 
@@ -235,11 +235,11 @@ describe('live store', () => {
     expect(state.seq).toBe(2);
   });
 
-  it('replays a batch as the one frame it was applied in', () => {
+  it('replays a batch as the one frame it was applied in', async () => {
     connectAndAccept();
     server.applyFromPeer('ada', 'layers/layer-a', layerEntry());
     server.connection.dropConnection();
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     server.applyBatchFromPeer('ada', [
       { key: 'layers/layer-b', value: layerEntry({ layerId: 'layer-b', order: 'W' }) },
       { key: 'layers/layer-c', value: layerEntry({ layerId: 'layer-c', order: 'X' }) },
@@ -256,7 +256,7 @@ describe('live store', () => {
     expect(state.seq).toBe(3);
   });
 
-  it('falls back to the snapshot when the server cannot replay', () => {
+  it('falls back to the snapshot when the server cannot replay', async () => {
     connectAndAccept();
     server.connection.dropConnection();
     server.document = {
@@ -266,7 +266,7 @@ describe('live store', () => {
       },
     };
     server.seq = 42;
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     server.accept();
     const state = useLiveStore.getState();
     expect(state.document.meta.name).toBe('rebuilt');
@@ -274,19 +274,19 @@ describe('live store', () => {
     expect(state.seq).toBe(42);
   });
 
-  it('resends unacked operations after a reconnect', () => {
+  it('resends unacked operations after a reconnect', async () => {
     server.autoAck = false;
     connectAndAccept();
     useLiveStore.getState().sendOperation('layers/layer-a', layerEntry());
     server.connection.dropConnection();
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     server.accept({ replay: true });
     expect(server.connections[1].operationsSent).toEqual([
       { type: 'op', clientSeq: 1, key: 'layers/layer-a', value: layerEntry() },
     ]);
   });
 
-  it('throttles presence to one trailing message per interval', () => {
+  it('throttles presence to one trailing message per interval', async () => {
     connectAndAccept();
     const { sendPresence } = useLiveStore.getState();
     sendPresence({ cursor: [1, 1], selection: [], viewport: null });
@@ -294,25 +294,25 @@ describe('live store', () => {
     sendPresence({ cursor: [3, 3], selection: ['layers/layer-a'], viewport: null });
     expect(server.connection.presenceSent).toHaveLength(0);
 
-    vi.advanceTimersByTime(100);
+    await vi.advanceTimersByTimeAsync(100);
     expect(server.connection.presenceSent).toEqual([
       { type: 'presence', cursor: [3, 3], selection: ['layers/layer-a'], viewport: null },
     ]);
 
     sendPresence({ cursor: [4, 4], selection: [], viewport: null });
-    vi.advanceTimersByTime(99);
+    await vi.advanceTimersByTimeAsync(99);
     expect(server.connection.presenceSent).toHaveLength(1);
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(server.connection.presenceSent).toHaveLength(2);
   });
 
-  it('drops presence queued before a reconnect instead of buffering it', () => {
+  it('drops presence queued before a reconnect instead of buffering it', async () => {
     connectAndAccept();
     useLiveStore.getState().sendPresence({ cursor: [5, 5], selection: [], viewport: null });
     server.connection.dropConnection();
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     server.accept({ replay: true });
-    vi.advanceTimersByTime(200);
+    await vi.advanceTimersByTimeAsync(200);
     expect(server.connections[0].presenceSent).toHaveLength(0);
     expect(server.connections[1].presenceSent).toHaveLength(0);
   });

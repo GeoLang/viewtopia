@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-17: **A live map reconnects after its token expired.** Every reconnect used the token the map was opened
+  with, so after 24 hours, or 12 for a share link guest, it retried forever and edits were lost with the tab. A
+  member reconnects once signed in again, and a guest gets a new session from the link. agora now closes sockets
+  with an expired token, so deploy this before or with it.
 - 2026-12-17: **Split and merged parcels keep their attributes.** The new parcels had only the APN, address, owner
   and zoning. They have every attribute now, and their area and centre are measured from the new shape. Where
   merged parcels differ, the first one selected wins. Values such as the assessed value are copied, not divided.

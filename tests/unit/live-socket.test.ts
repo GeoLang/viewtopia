@@ -8,11 +8,13 @@ let states: LiveConnectionState[];
 let received: ServerMessage[];
 let sinceForResume: number | null;
 let socket: LiveSocket;
+let renewToken: () => Promise<string | null>;
 
 function makeSocket(): LiveSocket {
   return new LiveSocket({
     documentId: 'doc-1',
     token: 'jwt-token',
+    renewToken: () => renewToken(),
     sinceForResume: () => sinceForResume,
     onMessage: (message) => received.push(message),
     onStateChange: (state) => states.push(state),
@@ -27,6 +29,7 @@ describe('live socket', () => {
     states = [];
     received = [];
     sinceForResume = null;
+    renewToken = async () => 'jwt-token';
     socket = makeSocket();
   });
 
@@ -68,65 +71,109 @@ describe('live socket', () => {
     expect(socket.send({ type: 'op', clientSeq: 1, key: 'meta/name', value: 'x' })).toBe(true);
   });
 
-  it('doubles the reconnect delay while the connection keeps failing', () => {
+  it('doubles the reconnect delay while the connection keeps failing', async () => {
     socket.connect();
     for (const delay of [500, 1000, 2000, 4000]) {
       server.connection.dropConnection();
       expect(states.at(-1)).toBe('reconnecting');
       const connectionsBefore = server.connections.length;
-      vi.advanceTimersByTime(delay - 1);
+      await vi.advanceTimersByTimeAsync(delay - 1);
       expect(server.connections).toHaveLength(connectionsBefore);
-      vi.advanceTimersByTime(1);
+      await vi.advanceTimersByTimeAsync(1);
       expect(server.connections).toHaveLength(connectionsBefore + 1);
     }
   });
 
-  it('caps the reconnect delay', () => {
+  it('caps the reconnect delay', async () => {
     socket.connect();
     for (const delay of [500, 1000, 2000, 4000, 8000, 15000, 15000]) {
       server.connection.dropConnection();
-      vi.advanceTimersByTime(delay);
+      await vi.advanceTimersByTimeAsync(delay);
     }
     const attempts = server.connections.length;
     server.connection.dropConnection();
-    vi.advanceTimersByTime(14999);
+    await vi.advanceTimersByTimeAsync(14999);
     expect(server.connections).toHaveLength(attempts);
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(server.connections).toHaveLength(attempts + 1);
   });
 
-  it('resets the backoff after a successful handshake', () => {
+  it('resets the backoff after a successful handshake', async () => {
     socket.connect();
     server.connection.dropConnection();
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     server.connection.dropConnection();
-    vi.advanceTimersByTime(1000);
+    await vi.advanceTimersByTimeAsync(1000);
     server.accept();
 
     server.connection.dropConnection();
     const attempts = server.connections.length;
-    vi.advanceTimersByTime(499);
+    await vi.advanceTimersByTimeAsync(499);
     expect(server.connections).toHaveLength(attempts);
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(server.connections).toHaveLength(attempts + 1);
   });
 
-  it('resumes from the caller sequence on reconnect', () => {
+  it('resumes from the caller sequence on reconnect', async () => {
     socket.connect();
     server.accept();
     sinceForResume = 9;
     server.connection.dropConnection();
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     expect(server.connection.sinceParameter).toBe(9);
   });
 
-  it('stops reconnecting once closed by the caller', () => {
+  it('reconnects with a renewed token', async () => {
+    socket.connect();
+    server.accept();
+    renewToken = async () => 'renewed-token';
+    server.connection.dropConnection();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(server.connection.offeredToken).toBe('renewed-token');
+  });
+
+  it('waits for a token, and connects once there is one', async () => {
+    socket.connect();
+    server.accept();
+    const attempts = server.connections.length;
+    renewToken = async () => null;
+    server.connection.dropConnection();
+    await vi.advanceTimersByTimeAsync(500);
+    renewToken = async () => {
+      throw new Error('agora is down');
+    };
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(server.connections).toHaveLength(attempts);
+    expect(states.at(-1)).toBe('reconnecting');
+
+    renewToken = async () => 'signed-in-again';
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(server.connection.offeredToken).toBe('signed-in-again');
+  });
+
+  it('opens nothing when closed while the token is being renewed', async () => {
+    socket.connect();
+    server.accept();
+    let answer: (token: string) => void = () => {};
+    renewToken = () => new Promise((resolve) => {
+      answer = resolve;
+    });
+    server.connection.dropConnection();
+    await vi.advanceTimersByTimeAsync(500);
+    const attempts = server.connections.length;
+    socket.close();
+    answer('late-token');
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(server.connections).toHaveLength(attempts);
+  });
+
+  it('stops reconnecting once closed by the caller', async () => {
     socket.connect();
     server.accept();
     socket.close();
     expect(states.at(-1)).toBe('closed');
     const attempts = server.connections.length;
-    vi.advanceTimersByTime(60000);
+    await vi.advanceTimersByTimeAsync(60000);
     expect(server.connections).toHaveLength(attempts);
   });
 });
