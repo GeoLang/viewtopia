@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 - 2026-12-17: **Raster slope, hillshade and aspect use the real cell size.** A raster over 1024 pixels on a side came
   out too steep, a raster in degrees other than EPSG:4326 came out near 90 degrees everywhere, and north to south
   slopes were twice too steep at 60 degrees latitude. A raster with no CRS is refused for these three.
+- 2026-12-17: **Raster hillshade is bright on the slopes that face the light.** The light came from the wrong side, so
+  hills looked like hollows.
 - 2026-12-17: **The self-host stack publishes Postgres on localhost only.** It was open on every interface with the
   default password `ptolemy`. Connecting from another machine now needs an SSH tunnel.
 - 2026-12-17: **Shared project maps keep every member's changes.** A save includes the version it replaces, and a map

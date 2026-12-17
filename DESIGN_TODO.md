@@ -37,18 +37,12 @@ medium, L is large.
   branch `wrong-answers` in `.worktrees/geokode-wrong-answers`, not pushed: the index format goes to
   version 3, so the planet index has to be rebuilt first. Also before that rebuild, `way_outcome`
   in `build.rs` stores Queen Street East and Queen Street West as one street. [services 5, 6]
-- [ ] **terrano: hillshade is dark on slopes that face the light.** `hillshade_with_spacing` in
-  `terrain.rs` swaps the sine and cosine of the sun altitude and subtracts a math angle from a
-  compass azimuth. The viewer's Raster panel and tiletopia's static maps use it, geoplumb does not.
-  Then rebuild the viewer's terrano wasm. S
 - [ ] **geolang: an Overpass timeout reads as no features.** Overpass can answer 200 with a `remark`
   and no elements, which osmnx only logs. Check the response beside `PacedRequests` in
   `external_pacing.py`. S
 - [ ] **itinera: the contraction hierarchy can return a longer route or none.** `ch_level` is a `u16`,
   so it wraps on a graph over 65,536 nodes, and `needs_shortcut` ignores a turn ban on the other
   path. M
-- [ ] **itinera: an old `graph.bin` loads with no error** and keeps two-way roundabouts. Raising
-  `itinera-graph-v2` to v3 makes it fail with the import command. S
 
 ### 4. Features that do not work
 
@@ -221,7 +215,7 @@ The low findings are only in the reports.
   lock holds both, a `cargo deny` bans warning. Moving collecta-server to 0.42 means
   porting the OpenRosa xform and instance code to 0.42's `str` names.
 - [ ] itinera's `main` returns `Box<dyn Error>`, so loading a pre-postcard graph prints
-  `UnknownFormat { magic: "itinera-graph-v2", rebuild_command: "itinera import" }` where
+  `UnknownFormat { magic: "itinera-graph-v3", rebuild_command: "itinera import" }` where
   the `Display` text says to rebuild it.
 
 ## Open bugs from the 2026-11 audit
