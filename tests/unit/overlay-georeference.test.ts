@@ -13,7 +13,7 @@ import {
   cornersAxisAligned,
   cornersOfBbox,
 } from '../../src/overlay/georeference';
-import { cornersToLonLat } from '../../src/overlay/projicio';
+import { cornersToLonLat, lonLatToUtm } from '../../src/overlay/projicio';
 import { imageCorners, overlayFileKind, parseWorldFile } from '../../src/overlay/worldFile';
 import { initSync } from '../../src/overlay/wasm/projicio_wasm';
 
@@ -147,6 +147,25 @@ describe('cornersToLonLat', () => {
         'PROJCS["broken"',
       ),
     ).rejects.toThrow('.prj');
+  });
+});
+
+// expected values from the Krueger series of sixth order, worked out separately
+describe('lonLatToUtm', () => {
+  it.each([
+    ['London', -0.1278, 51.5074, 30, 'N', 699316.234, 5710163.758],
+    ['Sydney', 151.2093, -33.8688, 56, 'S', 334368.634, 6250948.345],
+    ['Bergen, in the wider zone 32', 5.3221, 60.3913, 32, 'N', 297353.933, 6700648.345],
+  ])('projects %s', async (_place, longitude, latitude, zone, hemisphere, easting, northing) => {
+    const position = await lonLatToUtm(longitude, latitude);
+
+    expect(position).toMatchObject({ zone, hemisphere });
+    expect(position?.easting).toBeCloseTo(easting, 2);
+    expect(position?.northing).toBeCloseTo(northing, 2);
+  });
+
+  it('answers nothing past the latitudes UTM covers', async () => {
+    expect(await lonLatToUtm(10, 85)).toBeNull();
   });
 });
 

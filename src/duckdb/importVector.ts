@@ -5,6 +5,7 @@
  */
 import { unzipSync } from 'fflate';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import { randomUuid } from '../lib/randomUuid';
 import { getConnection, getDb } from './worker';
 
 export interface ImportedLayer {
@@ -43,7 +44,10 @@ export interface VectorTarget {
 }
 
 interface SourceFile {
+  /** file name, with its folder when it came out of a zip */
   name: string;
+  /** name of the zip it came out of, null for a loose file */
+  archive: string | null;
   bytes: Uint8Array;
 }
 
@@ -87,13 +91,12 @@ async function rowsOf(target: VectorTarget, sql: string): Promise<Record<string,
   return result.toArray().map((row) => row.toJSON());
 }
 
-/** Zip entries join the pool as if they had been dropped alongside the zip. */
 async function readSources(files: File[], problems: ImportProblem[]): Promise<SourceFile[]> {
   const sources: SourceFile[] = [];
   for (const file of files) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (extOf(file.name) !== 'zip') {
-      sources.push({ name: file.name, bytes });
+      sources.push({ name: file.name, archive: null, bytes });
       continue;
     }
     let entries: Record<string, Uint8Array>;
@@ -104,17 +107,21 @@ async function readSources(files: File[], problems: ImportProblem[]): Promise<So
       continue;
     }
     for (const [path, entry] of Object.entries(entries)) {
-      if (path.startsWith('__MACOSX/')) continue;
-      const name = path.split('/').pop();
-      if (name) sources.push({ name, bytes: entry });
+      const isFolder = path.endsWith('/');
+      if (isFolder || path.startsWith('__MACOSX/')) continue;
+      sources.push({ name: path, archive: file.name, bytes: entry });
     }
   }
   return sources;
 }
 
+function shapefileKey(source: SourceFile): string {
+  return JSON.stringify([source.archive, stemOf(source.name)]);
+}
+
 function groupJobs(sources: SourceFile[], problems: ImportProblem[]): ImportJob[] {
-  const shpStems = new Set(
-    sources.filter((s) => extOf(s.name) === 'shp').map((s) => stemOf(s.name)),
+  const shapefiles = new Set(
+    sources.filter((s) => extOf(s.name) === 'shp').map((s) => shapefileKey(s)),
   );
   const jobs: ImportJob[] = [];
   for (const source of sources) {
@@ -123,12 +130,12 @@ function groupJobs(sources: SourceFile[], problems: ImportProblem[]): ImportJob[
       const sidecars =
         ext === 'shp'
           ? sources.filter(
-              (s) => s !== source && stemOf(s.name) === stemOf(source.name) && SIDECAR_EXTS.includes(extOf(s.name)),
+              (s) => shapefileKey(s) === shapefileKey(source) && SIDECAR_EXTS.includes(extOf(s.name)),
             )
           : [];
       jobs.push({ source, sidecars });
     } else if (SIDECAR_EXTS.includes(ext)) {
-      if (!shpStems.has(stemOf(source.name)))
+      if (!shapefiles.has(shapefileKey(source)))
         problems.push({ file: source.name, message: 'needs the matching .shp', level: 'error' });
     } else {
       problems.push({ file: source.name, message: `unsupported format: .${ext}`, level: 'error' });
@@ -137,26 +144,41 @@ function groupJobs(sources: SourceFile[], problems: ImportProblem[]): ImportJob[
   return jobs;
 }
 
-function readerSql(source: SourceFile, layer: string | null): string {
-  const name = literal(source.name);
-  const ext = extOf(source.name);
-  if (ext === 'parquet' || ext === 'geoparquet') return `read_parquet('${name}')`;
-  if (layer) return `ST_Read('${name}', layer='${literal(layer)}')`;
-  return `ST_Read('${name}')`;
+function readerSql(registeredName: string, layer: string | null): string {
+  const ext = extOf(registeredName);
+  if (ext === 'parquet' || ext === 'geoparquet') return `read_parquet('${registeredName}')`;
+  if (layer) return `ST_Read('${registeredName}', layer='${literal(layer)}')`;
+  return `ST_Read('${registeredName}')`;
 }
 
-async function gpkgLayers(target: VectorTarget, source: SourceFile): Promise<(string | null)[]> {
+async function gpkgLayers(
+  target: VectorTarget,
+  registeredName: string,
+): Promise<(string | null)[]> {
   const rows = await rowsOf(
     target,
-    `SELECT unnest(layers).name AS name FROM st_read_meta('${literal(source.name)}')`,
+    `SELECT unnest(layers).name AS name FROM st_read_meta('${registeredName}')`,
   );
   const names = rows.map((row) => row['name']).filter((n): n is string => typeof n === 'string');
   return names.length > 0 ? names : [null];
 }
 
-/** The reader reports its CRS in the column type, e.g. GEOMETRY('EPSG:3857'). */
+const LON_LAT_CRS = ['EPSG:4326', 'OGC:CRS84'];
+
+/**
+ * The reader reports its CRS in the column type, e.g. GEOMETRY('EPSG:3857'), or
+ * as PROJJSON when no code matches it.
+ */
 function crsOf(columnType: string): string | null {
-  return /^GEOMETRY\('([A-Za-z]+:\d+)'\)$/.exec(columnType)?.[1] ?? null;
+  const quoted = /^GEOMETRY\('(.+)'\)$/s.exec(columnType)?.[1];
+  return quoted?.replaceAll("''", "'") ?? null;
+}
+
+export function lonLatGeometry(quotedColumn: string, columnType: string): string {
+  const crs = crsOf(columnType);
+  if (!crs || LON_LAT_CRS.includes(crs)) return quotedColumn;
+  // always_xy keeps EPSG:4326 output in lon/lat instead of PROJ's lat/lon
+  return `ST_Transform(${quotedColumn}, '${literal(crs)}', 'EPSG:4326', always_xy := true)`;
 }
 
 function toFeatures(rows: Record<string, unknown>[]): Feature[] {
@@ -180,12 +202,22 @@ function toFeatures(rows: Record<string, unknown>[]): Feature[] {
   return features;
 }
 
+async function unusedTableName(target: VectorTarget, name: string): Promise<string> {
+  const rows = await rowsOf(target, 'SELECT lower(table_name) AS name FROM information_schema.tables');
+  const used = new Set(rows.map((row) => row['name']));
+  const wanted = slug(name);
+  let tableName = wanted;
+  for (let suffix = 2; used.has(tableName); suffix++) tableName = `${wanted}_${suffix}`;
+  return tableName;
+}
+
 async function readLayer(
   target: VectorTarget,
-  source: SourceFile,
+  registeredName: string,
+  name: string,
   layer: string | null,
 ): Promise<ImportedLayer> {
-  const reader = readerSql(source, layer);
+  const reader = readerSql(registeredName, layer);
   const columns = await rowsOf(target, `DESCRIBE SELECT * FROM ${reader}`);
   const geomColumn = columns.find(
     (c) => typeof c['column_type'] === 'string' && c['column_type'].startsWith('GEOMETRY'),
@@ -193,21 +225,15 @@ async function readLayer(
   const geomName = geomColumn?.['column_name'];
   if (typeof geomName !== 'string') throw new Error('no geometry column');
 
-  const crs = crsOf(String(geomColumn?.['column_type']));
   const quoted = ident(geomName);
-  // always_xy keeps EPSG:4326 output in lon/lat instead of PROJ's lat/lon
-  const geomExpr =
-    crs && crs !== 'EPSG:4326'
-      ? `ST_Transform(${quoted}, '${literal(crs)}', 'EPSG:4326', always_xy := true)`
-      : quoted;
+  const geomExpr = lonLatGeometry(quoted, String(geomColumn?.['column_type']));
 
   const rows = await rowsOf(
     target,
     `SELECT * EXCLUDE (${quoted}), ST_AsGeoJSON(${geomExpr}) AS ${GEOM_ALIAS} FROM ${reader} AS _t`,
   );
-  const name = layer ?? source.name;
-  const tableName = slug(name);
-  await target.conn.query(`CREATE OR REPLACE TABLE ${ident(tableName)} AS SELECT * FROM ${reader}`);
+  const tableName = await unusedTableName(target, name);
+  await target.conn.query(`CREATE TABLE ${ident(tableName)} AS SELECT * FROM ${reader}`);
   return {
     name,
     tableName,
@@ -220,8 +246,11 @@ async function runJob(
   job: ImportJob,
   problems: ImportProblem[],
 ): Promise<ImportedLayer[]> {
+  // GDAL finds sidecars by stem, and an earlier import can have registered the same file name
+  const registeredStem = randomUuid();
+  const registeredName = `${registeredStem}.${extOf(job.source.name)}`;
   for (const file of [job.source, ...job.sidecars]) {
-    await target.db.registerFileBuffer(file.name, file.bytes);
+    await target.db.registerFileBuffer(`${registeredStem}.${extOf(file.name)}`, file.bytes);
   }
   if (extOf(job.source.name) === 'shp' && !job.sidecars.some((s) => extOf(s.name) === 'dbf')) {
     problems.push({
@@ -231,10 +260,10 @@ async function runJob(
     });
   }
   const layers =
-    extOf(job.source.name) === 'gpkg' ? await gpkgLayers(target, job.source) : [null];
+    extOf(job.source.name) === 'gpkg' ? await gpkgLayers(target, registeredName) : [null];
   const imported: ImportedLayer[] = [];
   for (const layer of layers) {
-    imported.push(await readLayer(target, job.source, layer));
+    imported.push(await readLayer(target, registeredName, layer ?? job.source.name, layer));
   }
   return imported;
 }

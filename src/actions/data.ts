@@ -33,6 +33,7 @@ import {
 } from '../features/convert/formats';
 import { ACCEPT_FORMATS } from '../lib/importFiles';
 import { downloadBytes } from '../lib/downloadBytes';
+import { leftOutNote, lonLatFeatures } from '../lib/lonLatFeatures';
 import { getViewBounds } from '../lib/viewBounds';
 import { toFeatureCollection, useAgentLayerStore } from '../store/agentLayers';
 import { addTilesetToGlobe, CHAT_TILESET_WAIT_SECONDS } from '../viewer/addTileset';
@@ -93,17 +94,22 @@ function fetchableUrl(url: string): string {
   return url;
 }
 
+function acceptedFormatOf(fileName: string): string | undefined {
+  return ACCEPT_FORMATS.find((format) => fileName.toLowerCase().endsWith(format));
+}
+
 /**
  * The file name the import routes by: what the caller called it, else the
- * URL's last path segment, carrying the format the caller named.
+ * URL's last path segment, carrying the format the caller named or the URL's.
  */
 function importFileName(url: string, name: string | undefined, format: string | undefined): string {
-  const path = new URL(url).pathname;
-  const base = name ?? decodeURIComponent(path.split('/').pop() ?? '');
+  const urlFileName = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+  const base = name ?? urlFileName;
   if (base === '') throw new ActionError('the URL names no file, so give it a name');
-  if (!format) return base;
-  if (base.toLowerCase().endsWith(format)) return base;
-  return `${base.replace(/\.[^.]+$/, '')}${format}`;
+  const wanted = format ?? acceptedFormatOf(urlFileName);
+  if (!wanted || base.toLowerCase().endsWith(wanted)) return base;
+  const replaced = acceptedFormatOf(base) ?? '';
+  return `${base.slice(0, base.length - replaced.length)}${wanted}`;
 }
 
 registerAction({
@@ -147,9 +153,10 @@ registerAction({
     layer_name: { type: 'string', description: 'Name for the layer.' },
     color: { type: 'string', description: 'CSS colour for the features, blue by default.' },
   },
-  run: (args) => {
-    const geojson = toFeatureCollection(args.geojson);
-    if (!geojson) throw new ActionError('that is not GeoJSON I can draw');
+  run: async (args) => {
+    const given = toFeatureCollection(args.geojson);
+    if (!given) throw new ActionError('that is not GeoJSON I can draw');
+    const { geojson, leftOutCount } = await lonLatFeatures(given);
     const name = typeof args.layer_name === 'string' ? args.layer_name : 'GeoJSON';
     useAgentLayerStore.getState().addLayer({
       id: randomUuid(),
@@ -157,7 +164,9 @@ registerAction({
       color: typeof args.color === 'string' ? args.color : '#3388ff',
       geojson,
     });
-    return { text: `Drew ${geojson.features.length} features as "${name}".` };
+    return {
+      text: `Drew ${geojson.features.length} features as "${name}"${leftOutNote(leftOutCount)}.`,
+    };
   },
 });
 

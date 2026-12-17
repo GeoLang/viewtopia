@@ -41,31 +41,31 @@ jobs:
       GEOLANG_EXECUTOR_SECRET: ci-platform-sweep-executor-secret
     steps:
       - name: Checkout viewtopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: viewtopia
 
       - name: Checkout ptolemy
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/ptolemy, path: ptolemy }
       - name: Checkout tiletopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/tiletopia, path: tiletopia }
       - name: Checkout geokode
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geokode, path: geokode }
       - name: Checkout itinera
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/itinera, path: itinera }
 
       - name: Checkout geolang
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geolang, path: geolang }
       - name: Checkout sibyl
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/sibyl, path: sibyl }
       - name: Checkout geodukt
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geodukt, path: geodukt }
 
       # sibyl treats an empty key as unset and refuses to start against the
@@ -87,11 +87,11 @@ jobs:
           # and every tool in the sweep runs there
           health-services: ptolemy tiletopia geokode itinera geodukt sibyl geolang-api geolang-executor
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       # no moving v9 major tag yet, only the exact release
-      - uses: astral-sh/setup-uv@v9.0.0
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
       - name: Run the tool sweep through the nginx origin
         working-directory: geolang
@@ -110,7 +110,7 @@ jobs:
       # report, and a failed run is the one worth reading
       - name: Upload sweep results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tool-sweep-results
           path: geolang/tool-sweep.jsonl

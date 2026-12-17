@@ -1,9 +1,10 @@
 /**
  * topoi computes in a plane while layers carry lon/lat, so every op runs in a
  * local equirectangular frame in meters, centred on the combined bbox of its
- * inputs. That is what makes a buffer distance, a simplify tolerance and a grid
- * cell mean meters, and what keeps voronoi cells and nearest-neighbour
- * distances isotropic instead of stretched by the latitude the data sits at.
+ * inputs, or on each feature for an op that takes them one by one. That is what
+ * makes a buffer distance, a simplify tolerance and a grid cell mean meters, and
+ * what keeps voronoi cells and nearest-neighbour distances isotropic instead of
+ * stretched by the latitude the data sits at.
  */
 
 export type Bbox = [number, number, number, number];
@@ -29,6 +30,21 @@ export function frameFor(bbox: Bbox): Frame {
     mPerDegLon: M_PER_DEG_LON_EQUATOR * Math.cos((lat0 * Math.PI) / 180),
     mPerDegLat: M_PER_DEG_LAT,
   };
+}
+
+const WARNED_DISTANCE_ERROR = 0.01;
+
+function eastWestError([, south, , north]: Bbox): number {
+  const cosine = (latitude: number) => Math.cos((latitude * Math.PI) / 180);
+  const middle = cosine((south + north) / 2);
+  return Math.max(...[south, north].map((latitude) => Math.abs(cosine(latitude) / middle - 1)));
+}
+
+/** What to tell the user when a frame over one of these extents is over 1% off, else null. */
+export function distanceWarning(extents: Bbox[]): string | null {
+  const worst = extents.reduce((error, extent) => Math.max(error, eastWestError(extent)), 0);
+  if (worst <= WARNED_DISTANCE_ERROR) return null;
+  return `East to west distances are up to ${Math.round(worst * 100)}% off, because the area spans too many degrees of latitude. Split it into smaller areas for exact distances.`;
 }
 
 function toMeters(frame: Frame, c: number[]): number[] {

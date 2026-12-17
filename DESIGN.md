@@ -33,23 +33,23 @@ expands at run time:
 
 | Repo | Role | Tests | Read |
 |------|------|-------|------|
-| tiletopia | 3D tiles / terrain / COG | 811 | Mature ✅ |
-| ptolemy | versioned PostGIS backbone | 722 | Hardened ✅ |
-| jung | cartographic rendering library | 338 | Labels render on the default path (style text properties, priority collision, curved along lines, caller-supplied TTF), in the browser via the wasm `Renderer.add_font`, and `{token}` labels read real GeoJSON properties; viewtopia does not use the wasm crate |
-| verne | foreign-format inventory + extractor (§2.7) | 233 | ✅ live-load CI against ptolemy |
-| agora | live shared map documents (§2.0) | 240 | ✅ documents, presence, feeds and region watches in the platform stack |
-| geodukt / fluvius | ETL+workflow / spatial streams | 247 / 213 | geodukt consumed; fluvius not deployed |
-| nubis / topoi | point cloud / geometry | 165 / 266 | nubis via geoplumb; topoi as viewer wasm |
-| geoplumb | pull-based windowed compute engine (§2.0) | 238 | COG, STAC, GeoJSON and LAS layers served as XYZ tiles; agora region watches reduce over its layers |
-| terravista | mobile SDK | 130 Rust | Android fetches and draws (Canvas), including MVT; the core has no GPU backend ⚠️ |
-| collecta | field collection | 160 | OpenRosa + attachments + Field Data panel, which publishes a form into a ptolemy dataset |
-| projicio / sibyl | CRS / agent loop (§2.4) | 210 / 181 | ✅ |
-| terrano / fenestra | raster / OGC gateway (WMS/WFS/WMTS/WCS/OGC API) | 180 / 152 | ✅ |
-| geokode / geogit / itinera | geocode / geo VCS / routing | 107 / 124 / 134 | geogit is CLI-only, not in the viewer |
-| interiora | indoor | 82 | ✅ |
-| panoptes | imagery ML | 55 | ONNX path real; building segmentation weights published, other models have none |
-| viewtopia | flagship viewer | 2,516 Vitest tests + 35 platform E2E | registry panels + plugin panels (§2.6) |
-| geolang | NL→GIS agent | 790 pytest functions | wired to ptolemy/itinera/geokode/geodukt (§2.4) |
+| tiletopia | 3D tiles / terrain / COG | 1554 | Mature ✅ |
+| ptolemy | versioned PostGIS backbone | 773 | Hardened ✅ |
+| jung | cartographic rendering library | 357 | Labels render on the default path (style text properties, priority collision, curved along lines, caller-supplied TTF), in the browser via the wasm `Renderer.add_font`, and `{token}` labels read real GeoJSON properties; viewtopia does not use the wasm crate |
+| verne | foreign-format inventory + extractor (§2.7) | 237 | ✅ live-load CI against ptolemy |
+| agora | live shared map documents (§2.0) | 248 | ✅ documents, presence, feeds and region watches in the platform stack |
+| geodukt / fluvius | ETL+workflow / spatial streams | 308 / 235 | geodukt consumed; fluvius not deployed |
+| nubis / topoi | point cloud / geometry | 166 / 288 | nubis via geoplumb; topoi as viewer wasm |
+| geoplumb | pull-based windowed compute engine (§2.0) | 965 | COG, STAC, GeoJSON and LAS layers served as XYZ tiles; agora region watches reduce over its layers |
+| terravista | mobile SDK | 138 Rust | Android fetches and draws (Canvas), including MVT; the core has no GPU backend ⚠️ |
+| collecta | field collection | 186 | OpenRosa + attachments + Field Data panel, which publishes a form into a ptolemy dataset |
+| projicio / sibyl | CRS / agent loop (§2.4) | 1069 / 186 | ✅ |
+| terrano / fenestra | raster / OGC gateway (WMS/WFS/WMTS/WCS/OGC API) | 208 / 182 | ✅ |
+| geokode / geogit / itinera | geocode / geo VCS / routing | 124 / 150 / 180 | geogit is CLI-only, not in the viewer |
+| interiora | indoor | 88 | ✅ |
+| panoptes | imagery ML | 65 | ONNX path real; building segmentation weights published, other models have none |
+| viewtopia | flagship viewer | 3,207 Vitest tests + 35 platform E2E | registry panels + plugin panels (§2.6) |
+| geolang | NL→GIS agent | 927 pytest functions | wired to ptolemy/itinera/geokode/geodukt (§2.4) |
 | infrastructure | Terraform for the AWS deployment (§2.9) | none | `terraform.yml` is its only CI workflow |
 | renovate-config | shared Renovate policy | none | active code repos opt in through `renovate.json` |
 | GeoLang.github.io | website and developer documentation | none | static site, no CI workflow |
@@ -633,7 +633,7 @@ camera, project and live document instead of guessing, and it acts through one o
 `viewer_control(action='run', name, args)`, which reaches the viewer as a
 `__VIEWER_CMD__` marker carrying `{action: 'run', params: {name, args}}`. A capability added
 to the viewer's registry needs no geolang change. `run` is the only action geolang knows:
-the action names belong to the viewer's catalogue, and the 82-task set in
+the action names belong to the viewer's catalogue, and the 93-task set in
 `evals/viewer/` is what scores the model against it. Contract details in geolang's
 `docs/api_reference.md`.
 
@@ -690,7 +690,7 @@ unknown one, so a misspelled parameter sitting beside a valid one still validate
 prose. `--repeat` exists because scoring one sample per task let a flaky task report a clean
 sheet. A rejected manifest is not counted as the model's answer. The newest recorded run of
 the 10-task workflow set scores 0.96 aggregate for the local Qwen3.5-35B-A3B model at three
-runs per task, with three tasks flaky. `evals/viewer/` is the separate 82-task set that
+runs per task, with three tasks flaky. `evals/viewer/` is the separate 93-task set that
 scores the viewer action catalogue.
 
 **Tool behaviour worth knowing:**
@@ -974,8 +974,8 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   five statuses and the moves each allows, so a closed deal stays closed and a dropped one only
   reopens into prospecting. The comments stay in agora and the deal holds only their ids, so
   their text shows only while a live map holding them is joined.
-- Imports carrying timestamps (CSV/GeoJSON properties, GPX `coordTimes`) become playable CZML
-  with availability, so Timeline Fit-to-Data works through the UI.
+- Imported points with a timestamp property and GPX tracks with `coordTimes` also become playable
+  CZML with availability, beside the ordinary layer, so Timeline Fit-to-Data works through the UI.
 - SQL exports go through `COPY (...) TO '<temp>'` and `copyFileToBuffer`, then drop the temp file.
   In the browser that file lives in the wasm filesystem, under the node bundle used by the tests it
   lands in the process working directory instead.
@@ -990,7 +990,7 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   never uses, counted in from the bottom of a signed range or the top of an unsigned one.
 - Binary vector imports read registered buffers through DuckDB spatial. Zips are unpacked with
   fflate because `/vsizip/` cannot see a registered buffer, the geometry column and its CRS both
-  come from `DESCRIBE` (`GEOMETRY('EPSG:3857')`), and `ST_Transform` needs `always_xy` or EPSG:4326
+  come from `DESCRIBE` (`GEOMETRY('EPSG:3857')`, or PROJJSON when no code matches), and `ST_Transform` needs `always_xy` or EPSG:4326
   comes back as lat/lon.
 - A ptolemy dataset's field aliases are displayed wherever a column name is. `lib/datasetSchema.ts`
   is the one mirror of ptolemy's `FieldDef` JSON, and the vector-tiles panel loads a dataset's
@@ -1061,21 +1061,22 @@ tree, and WebGL context timeouts flake and pass on retry.
 ### 2.7 verne (foreign-format inventory and migration)
 
 verne is a read-only inventory and extractor for foreign GIS sources: `verne-core` (model plus
-verdicts), `verne-kml`, a feature-gated Esri File Geodatabase crate, `verne-arcgis` (hosted
-ArcGIS feature services over REST, no GDAL, always built), `verne-load` and `verne-cli`. Public
-AGPL. It lists a portal's feature services (`verne services`, `sharing/rest/search`), reads
-KML/KMZ, `.gdb`, FeatureServer and MapServer URLs (whole or scoped to one layer id, the shape
-portal item URLs come in; a map service's group layers become hierarchy rows, its rasters are
-named for terrano, and per-layer versioning reaches the report; `--gdb-version` reads a named
-geodatabase version, one per extraction), reports what a migration into
-GeoLang would keep and lose, and can extract a geodatabase or a feature or map service into a
-sidecar that `verne load` posts into a running ptolemy. A geodatabase extraction also writes a GeoPackage;
-a REST extraction cannot (no GDAL), so its feature files and sidecar are the whole output. On
-the REST path the service itself reprojects to 4326 (`outSR`); the untransformed original is
-fetched in a second per-page pass keyed by object id and rides on each insert as an EPSG code
-or WKT. The token comes from `VERNE_ARCGIS_TOKEN` in the `X-Esri-Authorization` header, never
-an argument, or verne mints one itself from `VERNE_ARCGIS_CLIENT_ID`/`_SECRET` via OAuth
-client_credentials against the portal in `VERNE_ARCGIS_PORTAL`.
+verdicts), `verne-kml`, `verne-gdb` (Esri file geodatabases through geoplumb's file geodatabase
+reader), `verne-arcgis` (hosted ArcGIS feature and map services over REST), `verne-load` and
+`verne-cli`. Public AGPL. It lists a portal's feature services (`verne services`,
+`sharing/rest/search`), reads KML/KMZ, `.gdb`, FeatureServer and MapServer URLs (whole or scoped
+to one layer id, the shape portal item URLs come in). A map service's group layers become
+hierarchy rows, its rasters are named for terrano, and per-layer versioning reaches the report.
+`--gdb-version` reads a named geodatabase version, one per extraction. verne reports what a
+migration into GeoLang would keep and lose, and can extract a geodatabase or a feature or map
+service into a sidecar that `verne load` posts into a running ptolemy. A geodatabase extraction
+also writes `features.gpkg` with geoplumb's GeoPackage writer. A REST extraction writes no
+GeoPackage, so its feature files and sidecar are the whole output. On the REST path the service
+itself reprojects to 4326 (`outSR`). The untransformed original is fetched in a second per-page
+pass keyed by object id and rides on each insert as an EPSG code or WKT. The token comes from
+`VERNE_ARCGIS_TOKEN` in the `X-Esri-Authorization` header, never an argument, or verne mints one
+itself from `VERNE_ARCGIS_CLIENT_ID`/`_SECRET` via OAuth client_credentials against the portal in
+`VERNE_ARCGIS_PORTAL`.
 
 **The report is the product, so a loss it names is a work item, not a footnote.** Each row is
 faithful, approximated or unsupported, and `Losses` cannot be constructed empty, so an
@@ -1087,28 +1088,17 @@ branching-beats-SDE-history is an advantage only over enterprise sources.
 A truncated source must be detected explicitly: quick_xml reaches Eof without objecting to
 elements left open, so an unchecked read reports a truncated file as a clean one.
 
-- **Licence position holds in code, not prose.** The geodatabase opens with `allowed_drivers`
-  pinned to `OpenFileGDB`, so Esri's SDK driver can never be picked up.
-- GDAL reads the two hardest semantic layers (coded and range domains since 3.3, relationship
-  classes with cardinality and composite flag since 3.6) but georust's crate wraps neither, so
-  verne carries 317 lines of read-only glue over `gdal-sys` in `verne-gdb/src/glue.rs`. Esri
-  subtypes have no GDAL model
-  at all and are parsed out of the geodatabase's own catalog XML.
-- The domain and relationship handles are borrowed const pointers the dataset owns, and freeing
-  them aborts the process. Only the two `*Names` lists are the caller's to destroy.
-- **All GeoPackage work is serialised behind one mutex, read-back included.** GDAL 3.8's
-  GeoPackage driver calls `spatialite_cleanup_ex` on every dataset close, tearing down libxml2's
-  process-global encoding table, so two threads closing a GeoPackage at once free it twice. GDAL
-  3.11 never reaches that path, which makes the bug invisible on newer GDAL and on machines with
-  enough cores to spread the work. A thread-local flag with a debug assertion catches an
-  unguarded close on any version, since otherwise a future call added outside the lock would pass
-  every local test and abort only on CI.
-- Written GeoPackage layers are paired to source tables **by name**, with a single-candidate rule
-  for real renames and a loud refusal when two candidates make attribution a guess. Pairing by
-  position is wrong on real output, where a GeoPackage lists its spatial layers first, and it made
-  the report claim renames that never happened and invent dropped fields and lost features. In a
-  product whose value is an honest account of losses, a fabricated loss is the worst failure
-  available.
+- **Licence position holds in code, not prose.** `verne-gdb` opens a `.gdb` with geoplumb's
+  `Geodatabase::open`, which parses the tables directly, so Esri's FileGDB SDK is never loaded.
+- geoplumb's reader returns the two hardest semantic layers: coded and range domains
+  (`Geodatabase::domains`) and relationship classes with cardinality and the composite flag
+  (`Geodatabase::relationships`). geoplumb does not model Esri subtypes, so they are parsed out
+  of each layer's definition XML in the geodatabase catalog (`verne-gdb/src/definition.rs`).
+- Written GeoPackage layers are paired to source tables **by name**. `write_filegdb_geopackage`
+  returns each layer under its source table's name, and writes tables with rows before empty
+  ones, so its output order differs from the order of the tables passed in. Pairing by position
+  puts one table's feature count and losses on another. In a product whose value is an honest
+  account of losses, a fabricated loss is the worst failure available.
 - The extraction sidecar's structs mirror ptolemy's request bodies field for field, so loading is
   a POST of each struct rather than a translation that can drift. Four fields cannot mirror. Two
   because ptolemy wants the id of a row that does not exist until the load runs: a subtype's
@@ -1118,20 +1108,21 @@ elements left open, so an unchecked read reports a truncated file as a clean one
   reads it and base64s it into `data`, and a dataset carries an ArcGIS layer's whole
   `drawingInfo`, which the loader wraps in a format tag and posts as one symbology rule.
 - A feature-service extraction can be incremental. `verne extract --since <earlier extraction
-  directory>` asks the service's `extractChanges` what moved and writes insert, update and
-  delete operations `verne load` commits onto the datasets that earlier extraction created.
-  It reads which feature is which from the object id index that extraction wrote under
-  `object-ids`, and attachments from `attachment-ids`. A geodatabase is always extracted
-  whole, so `--since` against one is refused.
+  directory>` writes insert, update and delete operations that `verne load` commits onto the
+  datasets the first load created. When the earlier extraction recorded generations in
+  `server-gens.json`, the service's `extractChanges` names what changed. Otherwise the whole
+  service is read again and paired with the earlier feature files by object id. A delta on the
+  `extractChanges` path writes `object-ids` and `attachment-ids`, so it can be the basis of the
+  next `--since`. A geodatabase is always extracted whole, so `--since` against one is refused.
 - The extraction log records every report row as carried, carried-with-losses or skipped, decided
   from the verdict rather than from the caller, so the report and the log cannot give different
   accounts of the same thing. Operator and timestamp are required, because the licence position
   is that "with permission" must be a mechanism with a record of what was taken.
 - **The loader's live tests run in CI** (`live-load` against `ghcr.io/geolang/ptolemy:master`).
-- The measured comparison in verne's README is the clearest statement of why the project exists:
-  for the same conversion, GDAL's GeoPackage keeps 18 of 62 domains, none of the 10 relationship
-  classes and no subtypes at all. Most of those domains are reachable only through subtypes,
-  which GDAL does not model, so it never sees them used and never carries them.
+- The measured comparison in verne's `docs/reference.md` is the clearest statement of why the
+  project exists: for the same conversion, GDAL's GeoPackage keeps 18 of 62 domains, none of the
+  10 relationship classes and no subtypes at all. Most of those domains are reachable only
+  through subtypes, which GDAL does not model, so it never sees them used and never carries them.
 
 **What the platform carries because of the report.** jung's `StyleRule` carries min/max zoom and
 ptolemy's `symbology_rules` table carries min/max scale. `SpriteAtlas::insert` takes any icon, so jung symbolises
@@ -1156,7 +1147,7 @@ deletion, so an attribute-only placemark needs its own convention.
 |---------|-------|-------------|
 | geokode + itinera | `data/region.osm.pbf` (OSM extract, Monaco for the demo) | `scripts/platform-up.sh` fetches it |
 | itinera | `data/graph.bin` (built from the `.pbf`) | built by `platform-up.sh` |
-| geokode | an index directory, built by the one-shot `geokode-index` service into the `geokode-index` volume from one `--pbf` and any number of `--addresses` inputs (`.pbf`, `.csv`, `.geojson`, `.json`) | the platform file passes `data/region.osm.pbf` as both, the re and verticals files pass it with `data/addresses.csv` as the addresses |
+| geokode | an index directory, built by the one-shot `geokode-index` service into the `geokode-index` volume from one `--pbf` and any number of `--addresses` inputs (`.pbf`, `.csv`, `.geojson`, `.json`) | the platform file passes `data/region.osm.pbf` as both |
 | geolang | LLM key (`SIBYL_CLOUD_API_KEY`) and optional local model pair. Settings can switch local/cloud and paste a replacement cloud key, which sibyl stores in sqlite | `geolang/.env` via `env_file`, or Settings → AI Model |
 | aavaaz (optional, `speech` profile) | NVIDIA GPU + nvidia container runtime, checkout at `../../Aavaaz/aavaaz` | sibling repo beside GeoLang, `platform-up.sh` opts in when both are present |
 | fenestra WCS | `COVERAGE_DIR` of `.tif`/`.tiff` (optional) | operator-supplied |
@@ -1184,7 +1175,7 @@ PostgreSQL cluster (min 0 ACU, auto-pause, ptolemy and agora as two databases on
 the shared data mounts, and no NAT gateway, tasks have public IPs. The Rust and Python
 services run ghcr images, the proxy and viewtopia are ECR builds. Sibyl calls Bedrock through
 the mantle endpoint, locked to `openai.gpt-oss-120b` (viewer eval 0.92 over the 76 tasks
-in report 20260922T192650, the set has 82, the Qwen models Bedrock offers score lower and it
+in report 20260922T192650, the set has 93, the Qwen models Bedrock offers score lower and it
 has no Qwen3.5 or 3.8). A static landing page in a private S3 bucket sits behind the same distribution with a public wake Lambda URL
 (reserved concurrency 1) that scales the stack up. A nightly scale-down at 23:00 Toronto, a
 morning scale-up at 08:00 and a scale-down after 30 minutes without chat activity keep cost
@@ -1233,31 +1224,40 @@ the global daily counters in geolang-api are in memory so a restart resets them.
 
 ### 2.10 projicio (CRS engine)
 
-Projicio is pure Rust. Its algorithms were ported from PROJ 9.8.1 and its
-current embedded registry comes from PROJ 9.9.0. Its
+Projicio is pure Rust. Its algorithms are ported from PROJ 9.9.0 and its embedded registry
+comes from PROJ 9.9.0's proj.db. Its
 target is cs2cs's answer within 1 cm, height included, or a refusal where PROJ refuses, for
 every current EPSG CRS and operation in proj.db. `projicio/tools/proj-agreement` measures
 it from EPSG:4326 (EPSG:4979 for 3D and compound targets) to every CRS, and for every
 operation from its source CRS to its target CRS, with a coordinate epoch for dynamic CRSs.
 
 - **Model.** ISO 19111 as PROJ 6+, WKT2 and PROJJSON have it. A geographic CRS is a datum
-  (EPSG code, ellipsoid, prime meridian), axes and units. A projected CRS is a base
-  geographic CRS, a conversion (EPSG method code and parameters with units) and axes. Datum
-  identity is the EPSG datum code, so NAD83 is never WGS 84. Vertical, compound,
-  engineering and bound CRSs are in the model.
-- **Input.** EPSG codes from the embedded registry, WKT1 GDAL and ESRI, WKT2 2015 and 2019,
-  and PROJJSON. A PROJ string is legacy input: `+datum=` maps to the EPSG datum and
-  `+towgs84` becomes a BoundCRS to WGS 84. PROJJSON is the canonical text form.
+  or datum ensemble (name, ellipsoid, prime meridian), axes and units. A projected CRS is a
+  base geographic or geocentric CRS, a conversion (method and parameters with units) and
+  axes. Two datums are equivalent as in PROJ: their names match, directly or through
+  proj.db's datum aliases, and so do their ellipsoids and prime meridians. So NAD83 is never
+  WGS 84. Geocentric, vertical, compound, engineering, bound, temporal and parametric CRSs
+  and the derived CRSs are in the model.
+- **Input.** `Crs::from_user_input` reads what PROJ's `createFromUserInput` reads: authority
+  codes from the embedded registry (EPSG, ESRI, IGNF, IAU_2015, OGC and others), CRS names
+  from the registry, OGC URNs and CRS URLs, WMS AUTO codes, WKT1 GDAL and ESRI, WKT2 2015
+  and 2019, PROJJSON and PROJ strings. A PROJ string is legacy input: `+datum=` maps to the
+  EPSG datum and `+towgs84` becomes a BoundCRS to WGS 84. `Crs::from_cf_grid_mapping` and
+  `Crs::from_geokeys` read CF grid mappings and GeoTIFF geokeys as GDAL reads them.
+  PROJJSON is the canonical text form.
 - **Registry.** `tools/gen-epsg-registry` generates it from PROJ 9.9.0's proj.db (EPSG
-  v13.102). The generator's `--check` verifies reproducibility. It holds every EPSG CRS,
-  deprecated ones included, every current EPSG operation, and the PROJ-authority operations
-  between EPSG CRSs. The wasm build embeds it.
+  v13.102). The generator's `--check` verifies reproducibility. It holds every EPSG CRS and
+  every EPSG operation, deprecated ones included, the PROJ and NKG operations between EPSG
+  CRSs, and proj.db's ESRI, IGNF, IAU_2015 and OGC CRSs with the ESRI, IGNF and NRCAN
+  operations. The wasm build embeds it.
 - **Ported, not rewritten.** The object model, `io.cpp`'s readers and writers,
   `factory.cpp`, `coordinateoperationfactory.cpp`'s candidate search, pivots and
   `SortFunction`, `crs_to_crs.cpp`'s per-point selection, the projections in
-  `src/projections` keyed by EPSG method code with no PROJ string between, and the grid
-  readers: NTv2, NTv1, CTable2, GeoTIFF through geotiff-reader, TIN JSON, velocity grids
-  and deformation model master files. Each ported file has PROJ's MIT notice.
+  `src/projections`, keyed by EPSG method code with no PROJ string between or by `+proj=`
+  name where the method has no EPSG code, and the grid readers: NTv2, NTv1, CTable2, GTX,
+  GeoTIFF through geotiff-reader, TIN JSON and GeoPackage, velocity grids and deformation
+  model master files. The CF grid mapping and GeoTIFF geokey readers and writers are ported
+  from GDAL. Each ported file has a notice naming its source file and licence.
 - **`Transform`.** `convert(Coord3d) -> Coord3d` and `convert_batch(&[Coord3d])` for every
   CRS kind, and a 2D point passes z 0. `convert` answers as `proj_trans` on a
   `proj_create_crs_to_crs` object with PROJ's shipped proj.ini: operations whose grid is
@@ -1265,26 +1265,34 @@ operation from its source CRS to its target CRS, with a coordinate epoch for dyn
   operations are tried. The strict modes are opt-in through `CrsToCrsOptions`: `allow_ballpark: false`
   (cs2cs `--no-ballpark`) and `only_best: true` (cs2cs `--only-best`).
 - **PROJ.4 init rules.** `+init=epsg:` and `+init=IGNF:` read only through
-  `Crs::from_proj_string_with_proj4_init_rules`, `ProjPipeline::new_with_proj4_init_rules`
-  or `CrsToCrsOptions { proj4_init_rules: true }`. The library never reads
-  `PROJ_USE_PROJ4_INIT_RULES`. projicio-cli reads it, and turns the rules on when it is
-  unset, as cs2cs does.
-- **Epochs.** Time-dependent operations are candidates only with an epoch, through
-  `Transform::at_epoch`. Without one they are left out, where PROJ uses the reference epoch.
-  `CandidateOperations::between_epochs` runs a CRS at one epoch to a CRS at another, as
+  `Crs::from_proj_string_with_proj4_init_rules`, `Crs::from_user_input_with_proj4_init_rules`,
+  `ProjPipeline::new_with_proj4_init_rules` or `CrsToCrsOptions { proj4_init_rules: true }`.
+  The library never reads `PROJ_USE_PROJ4_INIT_RULES`. projicio-cli reads it, and turns the
+  rules on when it is unset, as cs2cs does.
+- **Epochs.** Time-dependent operations are candidates with or without an epoch, as in
+  PROJ. Without one, the time-dependent and time-specific Helmerts run at their reference
+  epoch, and an operation that needs a coordinate epoch raises at each point, so the next
+  candidate runs. `Transform::at_epoch` gives the epoch. `Transform::between_epochs` and
+  `CandidateOperations::between_epochs` run a CRS at one epoch to a CRS at another, as
   cs2cs does with `EPSG:a@epoch`: point motion operations carry the epoch change, and every
   other operation runs at the source epoch. Inside a datum pivot, the point motion operation
   of the source pivot CRS, or else of the target pivot CRS, carries the epoch change, and the
   steps after it run at the target epoch.
-- **Grids.** The caller registers grids, viewtopia through `register_grid` with the names
-  `missing_grids` lists. projicio fetches nothing.
-- **Known divergence.** EPSG:4979 to the Kumul 34, Kiunga, POM96 and POM08 heights (7651,
-  7652, 7832, 7841): PROJ 9.8.1 refuses with "Mismatched units between step 4 and 5",
-  because its geogoffset step runs after the coordinates are back in degrees. projicio
-  answers, and the agreement run reports these apart from failures (OSGeo/PROJ#4956).
-- **Out of scope.** `+proj=ob_tran +o_proj=longlat` and `+proj=topocentric` as CRSs. PROJ
-  reads them as a derived geographic CRS and as a projected CRS on a geocentric base, which
-  the model has no type for.
+- **Grids.** The caller registers grids by name, through `horizontal_shift_grid::register_file`
+  or `register_bytes`, or `register_grid` in the wasm build. viewtopia fetches each name
+  `missing_grids_at` lists from `/grids/` and registers it with `register_grid`. geoplumb
+  calls `horizontal_shift_grid::search_proj_directories()` at startup, so grids in PROJ's
+  search directories count as registered. projicio fetches nothing.
+- **Known divergences.** The "Differences from PROJ" table in `projicio/docs/guide.md`
+  lists each case where projicio answers differently from PROJ 9.9.0. An example is
+  EPSG:4979 to the Kumul 34 height (7651): PROJ refuses with "Mismatched units between step
+  4 and 5" because its geogoffset step runs after the coordinates are back in degrees, and
+  projicio answers. The compared cases are listed in `tools/proj-agreement/known_divergences.tsv`
+  and `deliberate_differences.tsv`. The proofs count them as passing, and the agreement run
+  reports them apart from failures.
+- **Out of scope.** A CRS at a coordinate epoch, such as `EPSG:9000@2025`, which PROJ reads
+  as a CoordinateMetadata. `Crs::from_user_input` refuses it, and `Transform::at_epoch` and
+  `Transform::between_epochs` take the epoch instead.
 - **Tests.** projinfo, cs2cs and cct output is the oracle. PROJ's `test/gie` and the IOGP
   GIGS files run through a runner with a manifest of passing cases that must not regress.
 

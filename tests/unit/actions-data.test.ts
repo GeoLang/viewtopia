@@ -160,6 +160,16 @@ describe('data.import_url', () => {
     expect(layerNames()).toEqual(['roads.geojson']);
   });
 
+  it('reads the format from the URL when the layer has a name of its own', async () => {
+    const result = await runAction('data.import_url', {
+      url: 'https://example.org/data/roads.geojson',
+      layer_name: 'Ward 2.5 roads',
+    });
+
+    expect(layerNames()).toEqual(['Ward 2.5 roads.geojson']);
+    expect(result.text).toBe('Ward 2.5 roads.geojson: 1 features');
+  });
+
   it('refuses a format the importer does not read', async () => {
     await expect(
       runAction('data.import_url', { url: 'https://example.org/x.geojson', format: '.docx' }),
@@ -458,6 +468,24 @@ describe('data.add_geojson', () => {
     });
 
     expect(useAgentLayerStore.getState().layers[0].geojson.features).toHaveLength(2);
+  });
+
+  it('counts only the features it drew, and fails when it drew none', async () => {
+    const metres = { type: 'Feature', geometry: { type: 'Point', coordinates: [630644, 4834275] }, properties: {} };
+    const degrees = { type: 'Feature', geometry: TRIANGLE, properties: {} };
+
+    const result = await runAction('data.add_geojson', {
+      geojson: { type: 'FeatureCollection', features: [degrees, metres] },
+      layer_name: 'Sites',
+    });
+    expect(result.text).toBe(
+      'Drew 1 features as "Sites", 1 feature with no valid longitude and latitude left out.',
+    );
+
+    await expect(runAction('data.add_geojson', { geojson: metres })).rejects.toThrow(
+      'no feature has a valid longitude and latitude',
+    );
+    expect(layerNames()).toEqual(['Sites']);
   });
 
   it('refuses something that is not GeoJSON', async () => {

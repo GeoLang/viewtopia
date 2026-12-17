@@ -4,8 +4,14 @@
  * these functions and render what the store holds.
  */
 
+import { notifications } from '@mantine/notifications';
 import { create } from 'zustand';
-import { fetchBranchCoverage, branchLayerId, type BranchCoverage } from '../../lib/branchFeatures';
+import {
+  BRANCH_TRUNCATED_NOTE,
+  branchLayerId,
+  fetchBranchCoverage,
+  type BranchCoverage,
+} from '../../lib/branchFeatures';
 import { removeGeoJsonLayer } from '../../lib/mapLayers';
 import {
   COMPARE_PANE,
@@ -73,6 +79,14 @@ export interface ComparedBranches {
   distanceMeters: number;
 }
 
+/** Whether a side draws a past moment, while its coverage is the branch head's. */
+export function drawsPastMoment(compared: ComparedBranches): boolean {
+  return compared.baseAt !== null || compared.scenarioAt !== null;
+}
+
+export const COVERAGE_MOMENT_NOTE =
+  'Coverage counts each branch as it stands now, not the moment drawn.';
+
 export interface CoveragePair {
   base: BranchCoverage;
   scenario: BranchCoverage;
@@ -101,8 +115,19 @@ interface SplitViewBefore {
 let splitViewBefore: SplitViewBefore | null = null;
 
 async function drawPair(compared: ComparedBranches): Promise<CoveragePair> {
-  await drawBranchLayer(compared.baseBranchId, compared.baseAt, BRANCH_STYLE);
-  await drawBranchLayer(compared.scenarioBranchId, compared.scenarioAt, SCENARIO_BRANCH_STYLE);
+  const drawnBase = await drawBranchLayer(compared.baseBranchId, compared.baseAt, BRANCH_STYLE);
+  const drawnScenario = await drawBranchLayer(
+    compared.scenarioBranchId,
+    compared.scenarioAt,
+    SCENARIO_BRANCH_STYLE,
+  );
+  if (drawnBase.isTruncated || drawnScenario.isTruncated) {
+    notifications.show({
+      title: 'Comparison drawn in part',
+      message: `${BRANCH_TRUNCATED_NOTE} The coverage figures count every feature.`,
+      color: 'yellow',
+    });
+  }
   const [base, scenario] = await Promise.all([
     fetchBranchCoverage(compared.baseBranchId, compared.distanceMeters),
     fetchBranchCoverage(compared.scenarioBranchId, compared.distanceMeters),

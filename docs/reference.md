@@ -521,7 +521,7 @@ bash scripts/platform-up.sh       # from the viewtopia/ checkout
 | Geokode | 3001 | Geocoder, serves the index that the one-shot `geokode-index` builds from `data/region.osm.pbf` |
 | Itinera | 3002 | Router and isochrones, builds `data/graph.bin` from `data/region.osm.pbf` |
 | Fenestra | 3003 | WMS, WFS, WMTS and WCS gateway |
-| TileTopia | 3100 | 3D Tiles, terrain, assets, auth, portal, terrain analysis, realtime rooms |
+| TileTopia | 3100, localhost only | 3D Tiles, terrain, assets, auth, portal, terrain analysis, realtime rooms |
 | GeoLang API | 8080 | Agent API. Tool code runs in `geolang-executor`, which has no host port |
 | Sibyl | 8090 | Agent loop |
 | ViewTopia | 5174 | Web app and the nginx proxy in front of everything |
@@ -562,6 +562,19 @@ with no trailing slash. It has no default and compose stops on an empty value.
 `platform-up.sh` writes `http://localhost:5174` when the file has no value, so
 change that line on any other host. A proxy in front of nginx must pass the `Host`
 header unchanged, because an Ion upload's signature covers it.
+
+TileTopia locks an account after ten wrong passwords from one client address, and
+reads that address from the `X-Forwarded-For` entry nginx appends. With one more
+proxy in front of nginx, set `TILETOPIA_TRUSTED_PROXY_HOPS=2` in `.env.platform`,
+have that proxy append to `X-Forwarded-For`, and block direct access to 5174.
+
+The population tools take totals from the WorldPop API until the stack has a raster.
+Running the `geolang-population-init` service once downloads the global 1 km GHS-POP
+raster, 322 MB, into the `geolang-population` volume:
+
+```bash
+docker compose -f docker-compose.platform.yml --env-file .env.platform run --rm geolang-population-init
+```
 
 Global terrain is optional. `/tiles/v1/terrain/global/` answers 503 and the Global
 Terrain panel shows the message until `.env.platform` sets these three:
@@ -643,8 +656,7 @@ run makes a new live map with the model, the asset points, the temperature
 rule and a feed token. The elements are read from `TILETOPIA_URL`, default `http://localhost:5174`.
 
 The geokode index also takes an OpenAddresses CSV (`LON,LAT,NUMBER,STREET,CITY,REGION,POSTCODE`)
-through another `--addresses` entry in the `geokode-index` command. A sample is at
-`data/addresses.csv`.
+through another `--addresses` entry in the `geokode-index` command.
 
 **Troubleshooting:**
 
@@ -659,23 +671,6 @@ docker compose --env-file .env.platform -f docker-compose.platform.yml up -d --b
 
 # after editing deploy/nginx-platform.conf, no recreate needed
 docker compose --env-file .env.platform -f docker-compose.platform.yml exec viewtopia nginx -s reload
-```
-
-### All-in-one container
-
-Ptolemy, Fenestra, TileTopia and PostGIS in one image, with no agent and no
-viewer. Build it from the directory that holds the ptolemy, fenestra, tiletopia
-and viewtopia checkouts. Ptolemy and TileTopia refuse to start without a JWT
-secret of 32 bytes or more, so pass the same one under both names. No proxy runs
-in this image, so `TILETOPIA_ION_BASE_URL` is TileTopia's own published address:
-
-```bash
-docker build -f viewtopia/Dockerfile.allinone -t geolang-allinone .
-SECRET=$(openssl rand -base64 48)
-docker run -e PLATFORM_JWT_SECRET="$SECRET" -e TILETOPIA_JWT_SECRET="$SECRET" \
-  -e TILETOPIA_ION_BASE_URL=http://localhost:3100 \
-  -p 3000:3000 -p 3003:3003 -p 3100:3100 -p 5432:5432 geolang-allinone
-# Ptolemy :3000, Fenestra :3003, TileTopia :3100, PostGIS :5432
 ```
 
 ---

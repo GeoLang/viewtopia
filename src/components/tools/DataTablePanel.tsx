@@ -18,13 +18,7 @@ import {
   IconSortAscending,
   IconSortDescending,
 } from '@tabler/icons-react';
-import type { Entity } from 'cesium';
-import {
-  useEntityLayers,
-  getEntityLayer,
-  entityAttributes,
-  flyToEntity,
-} from '../../lib/entityLayers';
+import { useAttributeLayers, type AttributeRow } from '../../lib/attributeLayers';
 import {
   agentLayerId,
   attributeColumns,
@@ -54,18 +48,13 @@ const NO_FIELDS: VirtualField[] = [];
 
 type Tool = 'fields' | 'join' | 'stats';
 
-interface FeatureRow {
-  entity: Entity;
-  attrs: Record<string, unknown>;
-}
-
 /** A right-hand column name that collides gets this in front of it. */
 function joinPrefix(name: string): string {
   return `${name.replace(/\.[a-z0-9]+$/i, '').replace(/[^a-zA-Z0-9]+/g, '_')}_`;
 }
 
 export function DataTablePanel({ onClose }: { onClose: () => void }) {
-  const layers = useEntityLayers();
+  const layers = useAttributeLayers();
   const agentLayers = useAgentLayerStore((s) => s.layers);
   const sources = useGeoJsonSources();
   const allVirtualFields = useVirtualFieldStore((s) => s.fields);
@@ -82,32 +71,27 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
   const [evalError, setEvalError] = useState<string | null>(null);
 
   const layerOptions = layers.map((l) => ({
-    value: String(l.index),
+    value: l.key,
     label: `${l.name} (${l.count})`,
   }));
 
-  const layerKey = layers.find((l) => String(l.index) === selectedLayer)?.name ?? null;
+  const layer = layers.find((l) => l.key === selectedLayer);
+  const layerKey = layer?.name ?? null;
   const layerId = layerKey ? agentLayerId(layerKey) : null;
   const storeLayer = layerId ? agentLayers.find((l) => l.id === layerId) : undefined;
   const virtualFields = (layerKey && allVirtualFields[layerKey]) || NO_FIELDS;
   const isVirtual = (column: string) => virtualFields.some((f) => f.name === column);
 
-  const { columns, rows } = useMemo((): { columns: string[]; rows: FeatureRow[] } => {
-    if (selectedLayer == null) return { columns: [], rows: [] };
-    const ds = getEntityLayer(Number(selectedLayer));
-    if (!ds) return { columns: [], rows: [] };
-    const rows = ds.entities.values.map((entity) => ({
-      entity,
-      attrs: entityAttributes(entity),
-    }));
-    const columns = attributeColumns(rows.map((r) => r.attrs));
-    // entities without a property bag still get a row via their name/id
-    if (columns.length === 0 && rows.length > 0) {
-      for (const row of rows) row.attrs = { name: row.entity.name ?? row.entity.id };
-      columns.push('name');
-    }
-    return { columns, rows };
-  }, [selectedLayer, layers]);
+  const { columns, rows } = useMemo((): { columns: string[]; rows: AttributeRow[] } => {
+    if (!layer) return { columns: [], rows: [] };
+    const rows = layer.rows();
+    const columns = attributeColumns(rows.map((r) => r.attributes));
+    if (columns.length > 0 || rows.length === 0) return { columns, rows };
+    return {
+      columns: ['name'],
+      rows: rows.map((row) => ({ ...row, attributes: { name: row.name } })),
+    };
+  }, [layer]);
 
   useEffect(() => {
     if (virtualFields.length === 0) {
@@ -117,7 +101,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
     }
     let cancelled = false;
     evaluateFields(
-      rows.map((r) => r.attrs),
+      rows.map((r) => r.attributes),
       virtualFields,
     )
       .then((values) => {
@@ -139,8 +123,8 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
     if (virtualFields.length === 0) return rows;
     return rows.map((row, i) => ({
       ...row,
-      attrs: {
-        ...row.attrs,
+      attributes: {
+        ...row.attributes,
         ...Object.fromEntries(virtualFields.map((f) => [f.name, virtualValues[f.name]?.[i]])),
       },
     }));
@@ -150,19 +134,19 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
 
   const filteredRows = filter
     ? viewRows.filter((r) =>
-        Object.values(r.attrs).some(
+        Object.values(r.attributes).some(
           (v) => v != null && String(v).toLowerCase().includes(filter.toLowerCase()),
         ),
       )
     : viewRows;
 
   // sorted before the cap, so the cap shows the true top rows
-  const sortedRows = sortRows(filteredRows, (r) => r.attrs[sort?.column ?? ''], sort);
+  const sortedRows = sortRows(filteredRows, (r) => r.attributes[sort?.column ?? ''], sort);
   const shownRows = sortedRows.slice(0, MAX_ROWS);
 
-  const selectRow = (row: FeatureRow) => {
-    setSelectedRowId(row.entity.id);
-    flyToEntity(row.entity);
+  const selectRow = (row: AttributeRow) => {
+    setSelectedRowId(row.id);
+    row.flyTo();
   };
 
   async function calculateField(field: VirtualField): Promise<string> {
@@ -282,7 +266,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
         />
       )}
       {tool === 'stats' && (
-        <StatsSection columns={allColumns} rows={filteredRows.map((r) => r.attrs)} />
+        <StatsSection columns={allColumns} rows={filteredRows.map((r) => r.attributes)} />
       )}
 
       <ScrollArea flex={1}>
@@ -314,17 +298,16 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
             <Table.Tbody>
               {shownRows.map((row) => (
                 <Table.Tr
-                  key={row.entity.id}
+                  key={row.id}
                   onClick={() => selectRow(row)}
                   style={{
                     cursor: 'pointer',
-                    background:
-                      row.entity.id === selectedRowId ? 'rgba(167,139,250,0.2)' : undefined,
+                    background: row.id === selectedRowId ? 'rgba(167,139,250,0.2)' : undefined,
                   }}
                 >
                   {allColumns.map((col) => (
                     <Table.Td key={col}>
-                      <Text size="xs" c="gray.3">{String(row.attrs[col] ?? '')}</Text>
+                      <Text size="xs" c="gray.3">{String(row.attributes[col] ?? '')}</Text>
                     </Table.Td>
                   ))}
                 </Table.Tr>
@@ -334,7 +317,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
         ) : (
           <Text size="xs" c="dimmed" ta="center" py="xl">
             {layers.length === 0
-              ? 'No layers loaded on the globe. Import data or ask the agent to add a layer.'
+              ? 'No layers loaded on the map. Import data or ask the agent to add a layer.'
               : 'Select a layer to view its features. Click a row to fly to the feature.'}
           </Text>
         )}

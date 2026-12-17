@@ -6,7 +6,7 @@
  */
 import { MAXIMUM_FOLLOW_UPS, postSystemNotice, useChatStore } from '../store/chat';
 import { useConfirmStore } from './confirm';
-import { findAction, runAction, type ActionArguments, type ActionDefinition } from './registry';
+import { findAction, runAction, type ActionArguments, type ActionDefinition, type ActionResult } from './registry';
 import './index';
 
 /** Replies that run the pending destructive action. Anything else cancels it. */
@@ -42,22 +42,40 @@ function queueFailure(name: string, message: string): void {
   chat.queueFollowUp(`${name} failed: ${message}`);
 }
 
-async function execute(definition: ActionDefinition, args: ActionArguments, announce: boolean): Promise<void> {
+export interface ReportedRun {
+  name: string;
+  /** whether the result goes back to the model as the next turn */
+  reads: boolean;
+  announce: boolean;
+  run: () => Promise<ActionResult>;
+}
+
+/** Run something for the chat, posting what it did or why it failed. */
+export async function reportRun({ name, reads, announce, run }: ReportedRun): Promise<void> {
   let text: string;
   try {
-    ({ text } = await runAction(definition.name, args));
+    ({ text } = await run());
   } catch (failure) {
     const message = failure instanceof Error ? failure.message : String(failure);
     postSystemNotice(message);
-    if (announce) queueFailure(definition.name, message);
+    if (announce) queueFailure(name, message);
     return;
   }
   if (!announce) return;
   postSystemNotice(text);
-  if (!definition.reads) return;
+  if (!reads) return;
   const chat = useChatStore.getState();
   if (chat.followUpCount >= MAXIMUM_FOLLOW_UPS) return;
-  chat.queueFollowUp(`Result of ${definition.name}: ${text}`);
+  chat.queueFollowUp(`Result of ${name}: ${text}`);
+}
+
+function execute(definition: ActionDefinition, args: ActionArguments, announce: boolean): Promise<void> {
+  return reportRun({
+    name: definition.name,
+    reads: definition.reads === true,
+    announce,
+    run: () => runAction(definition.name, args),
+  });
 }
 
 declare global {

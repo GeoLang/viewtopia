@@ -62,8 +62,8 @@ one setting, `maxStops`, which nothing reads.
 
 ### Geofencing (GeofencePanel)
 - The Geofences panel has no UI entry point in the current viewer.
-- The crossing calculation handles circular fences. Polygon fences require
-  vertices, which the panel does not populate.
+- A circle fence needs a latitude, longitude and radius. A polygon fence takes
+  the last polygon drawn with the Draw tool.
 - Crossings are found by the Geofence Crossings analysis in the Space-Time
   panel, over imported tracks. There is no alerting and no live event stream
 - No renderer draws a fence

@@ -1,13 +1,16 @@
 import {
+  COVERAGE_MOMENT_NOTE,
   DEFAULT_BUFFER_METERS,
   MAX_BUFFER_METERS,
   MIN_BUFFER_METERS,
   coverageDifference,
+  drawsPastMoment,
   formatArea,
   formatDifference,
   startCompare,
   stopCompare,
   useScenarioCompareStore,
+  type ComparedBranches,
 } from '../features/scenario/compare';
 import { DATASET_ARGUMENT_DESCRIPTION, resolveBranch, resolveDataset } from './branchLookup';
 import { ActionError, registerAction } from './registry';
@@ -47,7 +50,7 @@ registerAction({
       );
     }
 
-    const coverage = await startCompare({
+    const compared: ComparedBranches = {
       datasetId: dataset.id,
       baseBranchId: base.id,
       scenarioBranchId: scenario.id,
@@ -55,10 +58,12 @@ registerAction({
       scenarioAt:
         args.scenario_at === undefined ? null : isoMoment('scenario_at', args.scenario_at as string),
       distanceMeters,
-    });
+    };
+    const coverage = await startCompare(compared);
     const difference = formatDifference(coverageDifference(coverage.base, coverage.scenario));
+    const note = drawsPastMoment(compared) ? ` ${COVERAGE_MOMENT_NOTE}` : '';
     return {
-      text: `${side(base.name, coverage.base)}, ${side(scenario.name, coverage.scenario)}, a difference of ${difference}.`,
+      text: `${side(base.name, coverage.base)}, ${side(scenario.name, coverage.scenario)}, a difference of ${difference}.${note}`,
     };
   },
 });

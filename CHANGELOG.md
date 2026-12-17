@@ -4,8 +4,66 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- 2026-12-17: **The all-in-one image and the verticals compose file.** Neither could start. `Dockerfile.allinone`,
+  `docker-compose.verticals.yml`, their files under `deploy/` and the sample `data/addresses.csv` are deleted.
+
 ### Fixed
 
+- 2026-12-17: **The Dataset Editor no longer conflicts with your own edit.** Changing the same attribute or dragging a
+  vertex again, after the first change had synced by itself, opened the conflict dialog. After a conflict is
+  resolved, the panel shows the version that was picked.
+- 2026-12-17: **Branches with over 500 features are read whole.** The Dataset Editor, the Scenario panel, the chat and
+  the Collecta, Construction and Field panels stopped at 500 with no notice. They read up to 50,000 and say when the
+  branch has more. The Dataset Editor lists 500 at a time and has a filter for the rest.
+- 2026-12-17: **A layer styled by its data is saved once in a project.** It was saved twice, which counted twice towards
+  the 5 MB limit of a project map.
+- 2026-12-17: **Imports count only the features that are drawn.** Features outside the longitude and latitude range were
+  dropped and reported as imported. The import now says how many were left out, and fails when none is left. A GeoJSON
+  with a `crs` member and a shapefile whose `.prj` matches no EPSG code are converted to longitude and latitude.
+- 2026-12-17: **Dated polygons and lines import whole on the Cesium globe.** They became one point each and were missing
+  from the layer list. Dated points and GPS tracks are on the timeline and in the layer list.
+- 2026-12-17: **Shapefiles with the same name keep their own attributes.** Two in different folders of a zip, or in two
+  zips, both got the attributes of one. Layers with the same name also shared one SQL table. The second one now gets
+  its own, such as `parcels_shp_2`.
+- 2026-12-17: **A live map edit that agora refuses is taken back.** One refused edit turned undo off for the rest of the
+  session and was sent again at every reconnect. It is undone with a notice that gives the reason, and a new layer stays
+  on your screen with its share button. This needs the agora of the same date.
+- 2026-12-17: **Large live map edits are shared.** Deleting a comment thread with over 60 entries, or any other change of
+  over 60 items, was refused. It is sent in parts over a few seconds. A change over 128 KiB closed the connection again
+  and again. Layer colours with too many classes to share, such as one per address, stay on your screen with a notice.
+- 2026-12-17: **Publishing a form names the submissions that were refused.** The panel reported success without them.
+- 2026-12-17: **A self-hosted stack can have its own population raster.** The `geolang-population-init` service downloads
+  it once. Without it, population totals come from the WorldPop API.
+- 2026-12-17: **Ten wrong passwords no longer lock an account for everyone on a self-hosted stack.** Every login had
+  nginx's address, so a stranger could lock the owner out for 15 minutes. The lockout now applies to the address the
+  wrong passwords came from. TileTopia's port 3100 is published on localhost only.
+- 2026-12-17: **The agent's SQL answers are shown in the chat.** A count or a failed query showed nothing. The first 5
+  rows or the error are posted and sent back to the model. A `CREATE TABLE` no longer runs twice and reports an
+  error. Geometry and WKT columns are drawn, before only longitude and latitude columns were.
+- 2026-12-17: **The agent can import a URL and name the layer.** `data.import_url` with a name answered "unsupported
+  file", because the format was read from the name.
+- 2026-12-17: **The agent can turn and tilt the camera.** `camera.fly_to` ignored pitch, and on Cesium also heading.
+- 2026-12-17: **Comparing branches at a past moment says what the areas count.** The map drew the past, the areas in
+  the chat were today's, and nothing said so.
+- 2026-12-17: **Coordinate Tools shows real UTM coordinates.** It printed the longitude and latitude as metres.
+- 2026-12-17: **Polygon geofences match tracks.** A polygon fence was saved with no points. It takes the last drawn
+  polygon, and a circle needs coordinates where a blank one was placed at 0, 0.
+- 2026-12-17: **The Data Table and Charts count each feature once.** On Cesium a country of four islands was four
+  rows, and weighed four times in the statistics. Both panels now list layers on MapLibre and Leaflet too.
+- 2026-12-17: **Spatial statistics, heatmaps and hexagons use points only.** The corners of a polygon or line each
+  counted as a point. Points with a blank value counted as 0 in a mean, they are left out and counted in the result.
+  A sum or mean without a property is refused.
+- 2026-12-17: **Toolbox buffers are the right size on layers that span many degrees of latitude.** From Toronto to
+  Iqaluit a buffer was up to 25% off. Buffer and simplify measure at each feature. Grids, nearest joins, Voronoi
+  cells and single features that span too far come with a warning.
+- 2026-12-17: **Raster nodata cells are left out.** The nodata value of a GeoTIFF was never read, so those cells were
+  in the statistics, slopes and zonal results.
+- 2026-12-17: **Slopes of web mercator rasters are right away from the equator.** At 60 degrees a 45 degree slope came
+  out near 27.
+- 2026-12-17: **The Space-Time panel leaves out rows with no time.** A position with a blank or unreadable time was
+  placed at 1970 or near it. The import says how many rows it skipped.
 - 2026-12-17: **Heatmaps, terrain profiles and tables from the agent are shown.** The agent made them and nothing
   appeared. They are drawn under the reply in the chat, and stay there after a reload. Click an image to open it at
   full size. This needs the geolang of the same date.

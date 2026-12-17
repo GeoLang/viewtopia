@@ -8,7 +8,13 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { initSync } from '../../src/toolbox/wasm/topoi_wasm';
-import { bboxOf, frameFor, projectFc, unprojectFc } from '../../src/toolbox/projection';
+import {
+  bboxOf,
+  distanceWarning,
+  frameFor,
+  projectFc,
+  unprojectFc,
+} from '../../src/toolbox/projection';
 import { collect, explode } from '../../src/toolbox/multipart';
 import {
   topoiBuffer,
@@ -186,6 +192,49 @@ describe('the metric frame', () => {
     expect(lon / lat).toBeCloseTo(M_PER_DEG_LAT / (M_PER_DEG_LON_EQUATOR * cos45), 6);
     expect(lon / lat).toBeCloseTo(1 / cos45, 1);
     expect(lon * M_PER_DEG_LON_EQUATOR * cos45).toBeCloseTo(2000, 0);
+  });
+});
+
+describe('a layer spanning many degrees of latitude', () => {
+  const TORONTO = 43.65;
+  const IQALUIT = 63.75;
+
+  it('buffers each feature by the distance at its own latitude', () => {
+    const buffered = topoiBuffer(fc([point(-79.38, TORONTO), point(-68.52, IQALUIT)]), 1000, 16);
+
+    // 2000 m over 111320 m times the cosine of each latitude
+    const [toronto, iqaluit] = buffered.features.map((feature) => extent(fc([feature])).lon);
+    expect(toronto).toBeCloseTo(0.02483, 6);
+    expect(iqaluit).toBeCloseTo(0.040621, 6);
+  });
+
+  it('simplifies each feature by the tolerance at its own latitude', () => {
+    // the middle vertex is 0.0007 degrees east of the line: 56 m at Toronto, 34 m at Iqaluit
+    const bentLine = (latitude: number): GeoJSON.Feature => ({
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [-75, latitude],
+          [-74.9993, latitude + 0.05],
+          [-75, latitude + 0.1],
+        ],
+      },
+    });
+    // one frame at the middle latitude makes both 46 m
+    const simplified = topoiSimplify(fc([bentLine(TORONTO), bentLine(IQALUIT)]), 40);
+
+    const vertexCounts = simplified.features.map(
+      (feature) => (feature.geometry as GeoJSON.LineString).coordinates.length,
+    );
+    expect(vertexCounts).toEqual([3, 2]);
+  });
+
+  it('warns once one frame is over one percent off', () => {
+    expect(distanceWarning([[-80, TORONTO, -68, IQALUIT]])).toContain('up to 25% off');
+    expect(distanceWarning([[-79.6, 43.6, -79.1, 43.9]])).toBeNull();
+    expect(distanceWarning([])).toBeNull();
   });
 });
 

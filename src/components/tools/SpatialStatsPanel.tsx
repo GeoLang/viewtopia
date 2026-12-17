@@ -71,10 +71,20 @@ export function SpatialStatsPanel({ onClose }: { onClose: () => void }) {
       setResult('No points found in source');
       return;
     }
-    const { summary, label } = showSpatialStatsGrid(points, method, property, cellSize);
-    setResult(
-      `points: ${summary.total}\ncells: ${summary.cells}\nmethod: ${label}\nmin/cell: ${formatCellValue(summary.min)}\nmax/cell: ${formatCellValue(summary.max)}`,
-    );
+    try {
+      const { summary, label, leftOutCount } = showSpatialStatsGrid(
+        points,
+        method,
+        property,
+        cellSize,
+      );
+      const leftOut = leftOutCount > 0 ? `\nleft out, no number: ${leftOutCount}` : '';
+      setResult(
+        `points: ${summary.total}\ncells: ${summary.cells}\nmethod: ${label}\nmin/cell: ${formatCellValue(summary.min)}\nmax/cell: ${formatCellValue(summary.max)}${leftOut}`,
+      );
+    } catch (error) {
+      setResult(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const clear = () => {

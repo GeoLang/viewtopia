@@ -64,9 +64,7 @@ that exercises it.
 - Only Dataset Editor feature property and geometry edits go through the
   offline operation queue. No other resource is queued.
 - Geofence Crossings reads configured active fences from the Space-Time store.
-  The Geofences panel has no UI entry point. Circle fences have a working
-  crossing calculation. Polygon fences require vertices, which the panel
-  does not populate.
+  The Geofences panel has no UI entry point.
 - Vertical plugins read configured service datasets or demo data. They do not
   provide those datasets.
 - Viewshed, flood, routing, travel time, and some terrain tools depend on the

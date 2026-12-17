@@ -7,6 +7,7 @@ import { GridLayer } from '@deck.gl/aggregation-layers';
 import {
   gridSummary,
   gridWeight,
+  pointsWithNumber,
   showPanelDeckLayer,
   type GridAggregation,
   type GridSummary,
@@ -36,6 +37,8 @@ export interface GriddedPoints {
   summary: GridSummary;
   /** the reduction as it reads back, "mean(height)" or "count" */
   label: string;
+  /** points with no number in the property, which no cell includes */
+  leftOutCount: number;
 }
 
 export function showSpatialStatsGrid(
@@ -46,12 +49,15 @@ export function showSpatialStatsGrid(
 ): GriddedPoints {
   // count has no weight to read, so the property only applies to sum/mean
   const weightProperty = method === 'count' ? null : property;
+  if (method !== 'count' && !weightProperty) throw new Error(`${method} needs a numeric property`);
+  const weighed = weightProperty ? pointsWithNumber(points, weightProperty) : points;
+  if (weighed.length === 0) throw new Error(`no point has a number in ${weightProperty}`);
   const aggregation = DECK_AGGREGATIONS[method];
   showPanelDeckLayer(
     SPATIAL_STATS_GROUP,
     new GridLayer<PointRecord>({
       id: `panel-grid-${Date.now()}`,
-      data: points,
+      data: weighed,
       getPosition: (point) => point.position,
       getColorWeight: (point) => gridWeight(point, weightProperty),
       colorAggregation: aggregation,
@@ -65,7 +71,8 @@ export function showSpatialStatsGrid(
     }),
   );
   return {
-    summary: gridSummary(points, cellMeters, method, weightProperty),
+    summary: gridSummary(weighed, cellMeters, method, weightProperty),
     label: weightProperty ? `${method}(${weightProperty})` : method,
+    leftOutCount: points.length - weighed.length,
   };
 }

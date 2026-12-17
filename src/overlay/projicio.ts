@@ -43,6 +43,11 @@ async function toLonLatPreferringGrids(
   }
 }
 
+export async function coordinatesToLonLat(crs: string, flat: Float64Array): Promise<Float64Array> {
+  await projicioReady();
+  return toLonLatPreferringGrids(crs, flat);
+}
+
 async function toLonLat(projectionWkt: string, flat: Float64Array): Promise<Float64Array> {
   try {
     return await toLonLatPreferringGrids(projectionWkt, flat);
@@ -79,4 +84,44 @@ export async function cornersToLonLat(
     [flat[4], flat[5]],
     [flat[6], flat[7]],
   ];
+}
+
+export interface UtmPosition {
+  zone: number;
+  hemisphere: 'N' | 'S';
+  easting: number;
+  northing: number;
+}
+
+const UTM_SOUTH_LIMIT = -80;
+const UTM_NORTH_LIMIT = 84;
+
+function utmZone(longitude: number, latitude: number): number {
+  // zone 32 is wider in southern Norway, and Svalbard has only the odd zones 31 to 37
+  if (latitude >= 56 && latitude < 64 && longitude >= 3 && longitude < 12) return 32;
+  if (latitude >= 72 && longitude >= 0 && longitude < 42) {
+    if (longitude < 9) return 31;
+    if (longitude < 21) return 33;
+    return longitude < 33 ? 35 : 37;
+  }
+  return Math.floor((longitude + 180) / 6) + 1;
+}
+
+/** WGS84 longitude and latitude in UTM metres, null where UTM has no zone. */
+export async function lonLatToUtm(
+  longitude: number,
+  latitude: number,
+): Promise<UtmPosition | null> {
+  if (!(latitude >= UTM_SOUTH_LIMIT && latitude <= UTM_NORTH_LIMIT)) return null;
+  const wrapped = ((((longitude + 180) % 360) + 360) % 360) - 180;
+  const zone = utmZone(wrapped, latitude);
+  const hemisphere = latitude >= 0 ? 'N' : 'S';
+  const epsgCode = (hemisphere === 'N' ? 32600 : 32700) + zone;
+  await projicioReady();
+  const [easting, northing] = transform_coordinates(
+    'EPSG:4326',
+    `EPSG:${epsgCode}`,
+    new Float64Array([wrapped, latitude]),
+  );
+  return { zone, hemisphere, easting, northing };
 }

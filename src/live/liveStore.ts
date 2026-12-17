@@ -1,12 +1,21 @@
+import { notifications } from '@mantine/notifications';
 import { create } from 'zustand';
 import { getAuthToken } from '../features/auth/store';
 import { useAssetStateStore } from './assetState';
 import { nextReversal, operationsFor, stepFor, type HistoryStep } from './history';
+import {
+  EditRateLimit,
+  encodedBytes,
+  MAXIMUM_OPERATION_VALUE_BYTES,
+  splitIntoFrames,
+} from './outgoingEdits';
 import { LiveSocket, type LiveConnectionState } from './socket';
 import { useWatchStateStore } from './watchState';
 import {
   applyDocumentKey,
   emptyLiveDocument,
+  parseDocumentKey,
+  readDocumentKey,
   type ClientMessage,
   type LiveDocument,
   type LiveOperation,
@@ -48,6 +57,7 @@ interface LiveState {
   actor: string | null;
   seq: number;
   document: LiveDocument;
+  confirmedDocument: LiveDocument;
   peers: LivePeer[];
   presence: Record<string, LivePresence>;
   /** the peer whose presence viewport the local camera tracks, null when not following */
@@ -79,6 +89,8 @@ interface LiveState {
 
 let socket: LiveSocket | null = null;
 let clientSeqCounter = 0;
+let lastSentClientSeq = 0;
+const editRateLimit = new EditRateLimit(() => sendPendingFrames());
 let presenceTimer: ReturnType<typeof setTimeout> | null = null;
 let latestPresence: LivePresence | null = null;
 
@@ -116,21 +128,68 @@ function frameFor(frame: PendingFrame): ClientMessage {
   return { type: 'batch', clientSeq: frame.clientSeq, ops: frame.operations };
 }
 
-/** Where a frame leaves the history stacks, read off the document it applied to. */
+function sendPendingFrames(): void {
+  const { connection, pending } = useLiveStore.getState();
+  if (connection !== 'open') return;
+  for (const frame of pendingInOrder(pending)) {
+    if (frame.clientSeq <= lastSentClientSeq) continue;
+    if (!editRateLimit.hasRoomFor(frame.operations.length)) return;
+    lastSentClientSeq = frame.clientSeq;
+    editRateLimit.sent(frame.clientSeq, frame.operations.length);
+    socket?.send(frameFor(frame));
+  }
+}
+
+/** Where an edit leaves the history stacks, read off the document it applied to. */
 type HistoryUpdate = (state: LiveState) => Pick<LiveState, 'undoSteps' | 'redoSteps'>;
 
-/** Apply a frame of our own, send it, and move the history stacks with it. */
-function applyLocalFrame(operations: LiveOperation[], history: HistoryUpdate): void {
-  const { documentId, role } = useLiveStore.getState();
-  if (documentId === null || role !== 'edit' || operations.length === 0) return;
-  clientSeqCounter += 1;
-  const frame: PendingFrame = { clientSeq: clientSeqCounter, operations };
+/** Apply an edit of our own, send it, and move the history stacks with it. */
+function applyLocalEdit(operations: LiveOperation[], history: HistoryUpdate): void {
+  if (!canEditLiveDocument() || operations.length === 0) return;
+  const frames = splitIntoFrames(operations).map((frameOperations): PendingFrame => {
+    clientSeqCounter += 1;
+    return { clientSeq: clientSeqCounter, operations: frameOperations };
+  });
   useLiveStore.setState((state) => ({
     document: applyOperations(state.document, operations),
-    pending: { ...state.pending, [frame.clientSeq]: frame },
+    pending: {
+      ...state.pending,
+      ...Object.fromEntries(frames.map((frame) => [frame.clientSeq, frame])),
+    },
     ...history(state),
   }));
-  socket?.send(frameFor(frame));
+  sendPendingFrames();
+}
+
+function takeBack(
+  refused: LiveOperation[],
+  pending: Record<number, PendingFrame>,
+  reason: string,
+): void {
+  const keys = new Set(refused.map((operation) => operation.key));
+  useLiveStore.setState((state) => {
+    const document = applyOperations(state.document, [
+      ...[...keys].map((key) => ({ key, value: readDocumentKey(state.confirmedDocument, key) })),
+      ...pendingInOrder(pending)
+        .flatMap((frame) => frame.operations)
+        .filter((operation) => keys.has(operation.key)),
+    ]);
+    const layersLeftOut = [...keys].flatMap((key) => {
+      const parsed = parseDocumentKey(key);
+      return parsed?.namespace === 'layers' && !document.layers[parsed.id] ? [parsed.id] : [];
+    });
+    return {
+      document,
+      pending,
+      unsharedLayerIds: new Set([...state.unsharedLayerIds, ...layersLeftOut]),
+    };
+  });
+  notifications.show({
+    id: 'live-edit-refused',
+    title: 'Your change was not shared',
+    message: `The live map refused it: ${reason}.`,
+    color: 'red',
+  });
 }
 
 export const useLiveStore = create<LiveState>((set, get) => ({
@@ -143,6 +202,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
   actor: null,
   seq: 0,
   document: emptyLiveDocument(),
+  confirmedDocument: emptyLiveDocument(),
   peers: [],
   presence: {},
   followedActor: null,
@@ -170,6 +230,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       connection: 'connecting',
       seq: 0,
       document: emptyLiveDocument(),
+      confirmedDocument: emptyLiveDocument(),
       peers: [],
       presence: {},
       followedActor: null,
@@ -187,15 +248,15 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       sinceForResume: () => (get().actor === null ? null : get().seq),
       onMessage: (message) => get().receive(message),
       onStateChange: (connection) => {
+        editRateLimit.clear();
+        lastSentClientSeq = 0;
         set({ connection });
         if (connection !== 'open') {
           dropPresence();
           return;
         }
         // unacked local edits may never have reached the server, so offer them again
-        for (const frame of pendingInOrder(get().pending)) {
-          socket?.send(frameFor(frame));
-        }
+        sendPendingFrames();
       },
     });
     socket.connect();
@@ -215,6 +276,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       actor: null,
       seq: 0,
       document: emptyLiveDocument(),
+      confirmedDocument: emptyLiveDocument(),
       peers: [],
       presence: {},
       followedActor: null,
@@ -237,8 +299,14 @@ export const useLiveStore = create<LiveState>((set, get) => ({
   },
 
   sendOperations: (operations) => {
-    applyLocalFrame(operations, (state) => ({
-      undoSteps: [...state.undoSteps, stepFor(state.document, operations)],
+    if (!canEditLiveDocument()) return;
+    const tooLarge = operations.filter(
+      (operation) => encodedBytes(operation.value) > MAXIMUM_OPERATION_VALUE_BYTES,
+    );
+    if (tooLarge.length > 0) takeBack(tooLarge, get().pending, 'it is larger than 64 KiB');
+    const sendable = operations.filter((operation) => !tooLarge.includes(operation));
+    applyLocalEdit(sendable, (state) => ({
+      undoSteps: [...state.undoSteps, stepFor(state.document, sendable)],
       redoSteps: [],
     }));
   },
@@ -252,7 +320,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       set({ undoSteps: [] });
       return;
     }
-    applyLocalFrame(operationsFor(taken.reversal), () => ({
+    applyLocalEdit(operationsFor(taken.reversal), () => ({
       undoSteps: taken.remaining,
       redoSteps: [...state.redoSteps, taken.reversal],
     }));
@@ -266,7 +334,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       set({ redoSteps: [] });
       return;
     }
-    applyLocalFrame(operationsFor(taken.reversal), () => ({
+    applyLocalEdit(operationsFor(taken.reversal), () => ({
       undoSteps: [...state.undoSteps, taken.reversal],
       redoSteps: taken.remaining,
     }));
@@ -295,6 +363,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
           }
           return {
             document,
+            confirmedDocument: { ...emptyLiveDocument(), ...message.state },
             seq: message.seq,
             actor: message.actor ?? state.actor,
             // joins that carry no link role (the bell, a comment deep link)
@@ -306,16 +375,19 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       case 'op':
         set((state) => ({
           document: applyDocumentKey(state.document, message.key, message.value),
+          confirmedDocument: applyDocumentKey(state.confirmedDocument, message.key, message.value),
           seq: Math.max(state.seq, message.seq),
         }));
         return;
       case 'batch':
         set((state) => ({
           document: applyOperations(state.document, message.ops),
+          confirmedDocument: applyOperations(state.confirmedDocument, message.ops),
           seq: Math.max(state.seq, ...message.ops.map((operation) => operation.seq)),
         }));
         return;
       case 'ack':
+        editRateLimit.answered(message.clientSeq);
         set((state) => {
           const acked = state.pending[message.clientSeq];
           const pending = { ...state.pending };
@@ -324,7 +396,17 @@ export const useLiveStore = create<LiveState>((set, get) => ({
           const document = acked
             ? applyOperations(state.document, acked.operations)
             : state.document;
-          return { document, pending, seq: Math.max(state.seq, message.seq) };
+          // agora also sends our own operations back, so past this seq they are in there already
+          const confirmedDocument =
+            acked && message.seq > state.seq
+              ? applyOperations(state.confirmedDocument, acked.operations)
+              : state.confirmedDocument;
+          return {
+            document,
+            confirmedDocument,
+            pending,
+            seq: Math.max(state.seq, message.seq),
+          };
         });
         return;
       case 'peers':
@@ -355,6 +437,11 @@ export const useLiveStore = create<LiveState>((set, get) => ({
         return;
       case 'error':
         set({ error: message.reason });
+        if (message.clientSeq !== undefined) {
+          editRateLimit.answered(message.clientSeq);
+          const { [message.clientSeq]: refused, ...pending } = get().pending;
+          if (refused) takeBack(refused.operations, pending, message.reason);
+        }
         return;
       case 'readings':
       case 'assets':

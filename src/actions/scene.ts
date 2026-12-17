@@ -261,9 +261,16 @@ registerAction({
       MAX_CELL_METERS,
     );
 
-    const { summary, label } = showSpatialStatsGrid(points, method, property, cellMeters);
+    const { summary, label, leftOutCount } = showSpatialStatsGrid(
+      points,
+      method,
+      property,
+      cellMeters,
+    );
+    const leftOut =
+      leftOutCount > 0 ? ` ${leftOutCount} with no number in ${property} are left out.` : '';
     return {
-      text: `${summary.total} points of ${layer.name} in ${summary.cells} cells of ${cellMeters} m, ${label} from ${formatCellValue(summary.min)} to ${formatCellValue(summary.max)}.`,
+      text: `${summary.total} points of ${layer.name} in ${summary.cells} cells of ${cellMeters} m, ${label} from ${formatCellValue(summary.min)} to ${formatCellValue(summary.max)}.${leftOut}`,
     };
   },
 });

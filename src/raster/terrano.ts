@@ -23,22 +23,29 @@ import type {
 } from './types';
 
 const METERS_PER_DEGREE = 111320;
+const WEB_MERCATOR = 'EPSG:3857';
+const WEB_MERCATOR_RADIUS_METERS = 6378137;
 
 /**
  * Ground cell size for gradient ops. Geographic rasters carry degrees in
  * their resolution, and a gradient over degree spacing reads a hundred
  * thousand times too steep, so degrees convert at the raster's center
- * latitude.
+ * latitude. Web mercator meters are stretched by one over the cosine of the
+ * latitude, so they shrink back there too.
  */
 export function cellSpacingMeters(metadata: RasterMetadata): CellSpacing {
   const [x, y] = metadata.resolution;
   if (metadata.isGeographic === null) {
     throw new Error('this raster has no CRS, so the size of its cells on the ground is unknown');
   }
+  const centerY = (metadata.bbox[1] + metadata.bbox[3]) / 2;
+  if (metadata.crs === WEB_MERCATOR) {
+    const cosineOfLatitude = 1 / Math.cosh(centerY / WEB_MERCATOR_RADIUS_METERS);
+    return { x: x * cosineOfLatitude, y: y * cosineOfLatitude };
+  }
   if (!metadata.isGeographic) return { x, y };
-  const centerLat = (metadata.bbox[1] + metadata.bbox[3]) / 2;
   return {
-    x: x * METERS_PER_DEGREE * Math.cos((centerLat * Math.PI) / 180),
+    x: x * METERS_PER_DEGREE * Math.cos((centerY * Math.PI) / 180),
     y: y * METERS_PER_DEGREE,
   };
 }

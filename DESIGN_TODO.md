@@ -26,9 +26,7 @@ trigger and fix for each finding and a list of what was not read, are in
 finding number.
 
 Groups 4 and 5 were each read a second time in the code, except where an entry says
-unconfirmed. Group 6 was read once, so check an entry before working it. tiletopia and
-viewtopia entries were compared with `origin/master` on 2026-12-17. Size: S is small, M is
-medium, L is large.
+unconfirmed. Size: S is small, M is medium, L is large.
 
 ### 4. Features that do not work
 
@@ -45,120 +43,17 @@ medium, L is large.
   twelve repos are at the limit of five. About 72 have no failing check. Merge those, then turn on
   automerge for grouped minor updates with CI as a required check. M [deploy 12]
 
-### 6. Medium, by repo
+### 6. Left from group 6
 
-- [ ] **viewtopia, live maps:** a refused edit stays pending and stops undo, and an oversized frame
-  loops the connection. [viewtopia 17]
-- [ ] **viewtopia, editing:** the Dataset Editor reports a conflict with the user's earlier edit,
-  branch features stop at 500 with no notice, and a styled layer is stored twice in a project map
-  (`sourceGeojson`), which counts towards its 5 MB limit. [viewtopia 11, 13, 19]
-- [ ] **viewtopia, import:** features outside the lon/lat range are dropped and counted as
-  imported, dated polygons on Cesium keep one point, and same-named layers share one SQL table.
-  [viewtopia 14, 15, 16]
-- [ ] **viewtopia, agent actions:** `sql_query` results and errors reach nothing, `data.import_url`
-  fails with a `layer_name`, `camera.fly_to` ignores heading and pitch, and `scenario.compare`
-  gives today's coverage for a past date. [viewtopia 21 to 24]
-- [ ] **viewtopia, numbers:** the UTM readout prints degrees, polygon geofences never match, tables
-  count each part of a multipart feature, the statistics grid counts vertices, toolbox buffers are
-  over 20% off on a layer spanning 20 degrees of latitude, and float32 nodata such as 1e20 is read
-  as data. Slopes of a web mercator raster are too shallow away from the equator, and a Space-Time
-  row with a blank time gets time 0. [viewtopia 25 to 30]
-- [ ] **ptolemy, reads:** the dataset tile route draws every branch at once, OGC items have no
-  next link or real count, `features/at` on a fork can return nothing, a commit can be hidden
-  by its parent, and vertical listings filter after the limit. [ptolemy 7 to 10, 15]
-- [ ] **ptolemy, numbers:** evacuation, tower and comps circles are 28% too narrow at Toronto,
-  survey volume is metres times a point count, nearest neighbours and linear measures use degrees,
-  and anomaly detection leaves out the mean. [ptolemy 16 to 20]
-- [ ] **ptolemy, permissions:** reusing a public feature's id in a private dataset makes the public
-  URL answer 404. [ptolemy 12]
-- [ ] **ptolemy, no effect:** external datasets analyse as empty, QGIS locks and conflict routes do
-  nothing, the replication feed is never written, schema migrations are only logged, and
-  `ST_ContourLines` does not exist. Delete what nobody uses. [ptolemy 14, 23, 24, 25, 29]
-- [ ] **ptolemy, other:** upstream traces also return downstream, GeoJSON import ignores `crs`,
-  metrics memory grows with every distinct path, and `ptolemy restore` probably cannot load a
-  default backup. [ptolemy 13, 22, 26, 28]
-- [ ] **agora:** loading one busy room holds the lock for all rooms, and documents and attachments
-  have no quota. [ptolemy 31, 33]
-- [ ] **tiletopia, analysis:** live slope tiles at 60°N read 16 degrees for 30, one staged DEM cell
-  turns its neighbours to sea level, and numeric cron weekdays are one day early.
-  Static maps shade with the mean of the x and y cell size, and solar leaves flat cells transparent.
-  [tiletopia 8, 12, 22]
-- [ ] **tiletopia, ingest:** a UTM `.prj` is read as WGS84 whatever its datum, a cloud with no CRS
-  is placed near the Earth's centre with only a log line, CityGML holes are filled, and point clouds
-  have no memory budget. [tiletopia 3, 15, 21, 27]
-- [ ] **tiletopia, server:** section, drawing and DXF answer 500 on an IFC over the mesh budget, a
-  stalled SRTM download holds a build slot, `base_asset_id` has no size cap, and an Overpass timeout
-  is cached as no buildings. [tiletopia 13, 17, 20, 23]
-- [ ] **tiletopia, other:** exports ignore `crs` and `bounds`, the `png` export has south at the top,
-  the `citygml` export stops at 2,000 points with no notice, `/metrics` has no counters, and the
-  model registry and entity links do nothing. An abandoned IFC edit or upload may leave partial
-  state. [tiletopia 16, 25, 26, 28, 29]
-- [ ] **tiletopia `deploy/terraform`:** it sets no JWT secret and has no persistent storage. Delete
-  it, `infrastructure` is what deploys. That also closes the Host header entry below.
-  [tiletopia 30]
-- [ ] **geoplumb, cache:** it keeps old PostGIS, Zarr and WMS data across restarts and results from
-  before an upgrade, and a region watch over STAC never gets a new scene. [geoplumb 3, 5, 6]
-- [ ] **geoplumb, values:** zonal statistics count cells outside an integer raster as 0, reprojection
-  leaves holes at a pole and the antimeridian, float32 fill values stay as data, and features outside
-  a stale GeoPackage extent are missed. [geoplumb 7, 8, 10, 13]
-- [ ] **geoplumb, limits:** a GeoTIFF without overviews is read whole, the HTTP client has no
-  timeout, and a COG that grows is cropped. [geoplumb 4, 9, 12]
-- [ ] **geotiff-reader:** any later page is used as an overview, and a JPEG block is decoded at the
-  size its header gives. [geoplumb 11, 14]
-- [ ] **geolang, results:** "drive" gives a walking isochrone, `trade_area` mixes census and raster
-  population, rivers and lakes answer 404, missing elevation is drawn as 0 m, small overlaps round to
-  zero, and `spatial_join` counts rows. `score_sites` counts a stop or a cafe with two tags twice.
-  [geolang 13 to 16, 18 to 22, 27]
-- [ ] **geolang, files:** an upload with no CRS is taken as EPSG:4326, a second zip with the same
-  inner name is never read, `export_to_gpkg` leaves the old layer first, an address CSV is refused,
-  and a projected GeoJSON upload probably fails. [geolang 23 to 26, 31]
-- [ ] **geolang, service:** layer reads block the event loop, QGIS extent and CRS parameters may open
-  another caller's file, `asset_readings` cannot reach agora on AWS, and neither deployment has a
-  population raster. [geolang 17, 29, 30, 32]
-- [ ] **sibyl:** stopped model calls are charged for input only, a plan over 20,000 characters is cut
-  and lost, and a reply that stops early is shown as finished. [geolang 34, 35, 36]
-- [ ] **geodukt:** `incremental` skips a changed manifest, a projected layer is written to GeoJSON with
-  no CRS, an expression it cannot parse is written as text, `$area` is in square degrees, buffers are
-  off far from the centre, and `spatial_join` fails after a step that ran on geoplumb.
-  Feature ids are dropped, and `/validate` accepts a misspelled `join_type`. [geodukt 22 to 28]
-- [ ] **verne:** an ArcGIS error body is saved as an attachment, and requests stop at 30 seconds with
-  no retry. [geodukt 14, 16]
-- [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, and
-  the capture time is the upload time. [geodukt 29 to 31]
-- [ ] **itinera:** a `no_u_turn` on one way also bans driving straight on along it, private roads are
-  routed, car one-way rules apply on foot, snapping uses degrees,
-  two points on one node lose a matrix row, one bad trace point breaks `/match`, a hierarchy is
-  not checked against the profile, and a road with a missing shape node is too short. [services 11 to 17]
-- [ ] **geokode:** a reverse lookup returns an address at any distance before a nearby town
-  [services 18], and `Main Street, Ottawa` lists nine streets in two US counties before the one in
-  Ottawa, Ontario.
-- [ ] **fenestra:** holes are filled, opacity is ignored, SLD scale and rule order are wrong, bad
-  styles and bboxes answer 200, capabilities list a CRS that is refused, and one 3D feature may fail a
-  whole layer. [services 19 to 23]
-- [ ] **jung, interiora:** expressions compare text with colours, class breaks may take the next
-  class, and changing floors costs nothing. Delete jung's `sld.rs`, which has no caller.
-  [services 24, 25, 26, 40]
-- [ ] **fluvius, panoptes, not deployed:** closing a window clears all state, one future timestamp
-  drops later events, failures exit 0, Kafka offsets are committed early, and panoptes skips two image
-  edges and writes an empty file when ONNX fails. [services 27 to 34]
-- [ ] **nubis:** writing a lon/lat LAS rounds to 111 m and drops the CRS. The Moran's I z-score is
-  wrong and has no caller. [projicio 7, 12]
-- [ ] **topoi:** the GeoJSON reader drops bad geometry and bad holes silently, and `Polygon::centroid`
-  ignores holes. [projicio 11]
-- [ ] **infrastructure, before the preview resumes:** CloudFront keeps tilesets for at least a day and
-  drops `?v=`, agora has no `PTOLEMY_URL`, and each deploy runs two tiletopia and two sibyl tasks on
-  one SQLite file. [deploy 8, 9, 10]
-- [ ] **self-host:** ten wrong passwords lock an account for everyone, since every login has nginx's
-  address. [deploy 11]
-- [ ] **delete two viewtopia stacks that cannot start:** `Dockerfile.allinone` and
-  `docker-compose.verticals.yml`, with their deploy files. [deploy 15, 16]
-- [ ] **terravista:** a basemap switch saves tiles under the wrong source, a twist turns the map
-  backwards, the map is blank past the source's last zoom, bad tiles are kept for good, CI does
-  not check the committed Android libraries, and a first fix far from the start but near the end
-  reports ARRIVED. [deploy 4 to 7, 17]
-- [ ] **all repos:** pin GitHub actions to commits and give `cross` a revision. [deploy 18]
-- [ ] **DESIGN.md is out of date** at sections 2.7 (verne no longer uses GDAL) and 2.10 (projicio), at
-  lines 42 and 46 (test counts), 634, 691 and 1181 (93 eval tasks, not 82) and 1230 (PROJ 9.9.0).
+- [ ] **geodukt writes features without their ids.** topoi features have no id field, so the fix
+  starts in topoi. Decide first whether string ids are kept or only integer ids. M
+- [ ] **itinera snaps to the nearest node, never to a point along a road.** A start in the middle of
+  a long road begins at one of its ends. L [services 13]
+- [ ] **fenestra draws no SLD dashes, mark shapes or mark rotation.** All three are parsed. M
+  [services 19]
+- [ ] **tiletopia refuses section, drawing, DXF, alignment, volume and edit requests on an IFC
+  past the mesh memory budget** with 422 `MODEL_TOO_LARGE`. Stream batches through those routes, as
+  the tiling job does. M [tiletopia 13]
 
 The low findings are only in the reports.
 
@@ -418,146 +313,6 @@ API.
 README.md and docs/index.html in every repo were compared against the code on
 2026-09-02 and edited in place, uncommitted. Open items only, an item is
 deleted when it is done.
-
-### Modules removed 2026-09-02, rebuild from history if wanted
-
-Owner call 2026-09-02: library code that no route, command or manifest
-reached was deleted rather than left advertising itself. Each entry names the
-last commit that still has the file, so `git show <sha>:<path>` recovers it.
-Wire one only when a user asks for the feature.
-
-- [ ] geokode API keys with per-key rate limits, an offline index file, and a
-  Rayon parallel batch geocoder. `crates/geokode-server/src/api_keys.rs`,
-  `crates/geokode-server/src/hex.rs`, `crates/geokode-core/src/offline.rs`,
-  `crates/geokode-core/src/batch.rs` at 0852bcc. The offline file would let a client geocode with no server and no
-  rebuild from CSV or PBF. `/batch` stays sequential through
-  `Geocoder::batch_forward`.
-- [ ] itinera API keys with permissions and rate limit tiers, a copy of the
-  geokode module. `crates/itinera-server/src/api_keys.rs` and `hex.rs` at
-  a80e93c. Auth is
-  platform JWT only.
-- [ ] fenestra OGC API Processes request and response types, a server-side
-  plugin trait with request and response hooks, and the four stub crates that
-  implemented it: `fenestra-inspire` (CSW types and three INSPIRE substring
-  checks), `fenestra-geofence` (rule types), `fenestra-printing` (PDF stub),
-  `fenestra-cascade` (upstream URL rewrite and cache, no HTTP request).
-  `crates/fenestra-core/src/processes.rs`, `crates/fenestra-core/src/plugin.rs`
-  and `crates/fenestra-{inspire,geofence,printing,cascade}/` at 9be4e75. The
-  server linked none of the four.
-- [ ] geodukt database and object store connectors. `DatabaseConnector` trait
-  for PostGIS, SQL Server and Oracle with a `PostGisConnector` whose reads
-  returned nothing, an `object_store` builder for S3, GCS and Azure, and the
-  empty `geodukt-plugins` crate. `crates/geodukt-io/src/database_io.rs`,
-  `crates/geodukt-io/src/cloud_io.rs`, `crates/geodukt-plugins/` at d9f1b76.
-  A manifest source or sink for object stores is the one piece that did real
-  work.
-- [ ] fluvius edge runtime (single-threaded ingest, map operators, buffered
-  forward flush for constrained devices), trajectory prediction (linear and
-  weighted extrapolation per entity plus an anomaly flag on distance from the
-  prediction), and multi-tenant quotas with API keys.
-  `crates/fluvius-core/src/edge.rs`, `predict.rs`, `tenant.rs` at a5023b8.
-  Also the unused k-NN and radius queries on `SpatialIndex`.
-- [ ] geogit feature-level three-way merge: auto-resolves non-overlapping
-  deltas, merges column edits on the same feature, returns typed conflicts
-  (both modified, modify versus delete) with a side-picking strategy.
-  `crates/geogit-core/src/merge.rs` at d856b5d. `ggt merge` merges one
-  MessagePack blob per feature through git instead.
-- [ ] ptolemy OTLP trace export. `crates/ptolemy-api/src/telemetry.rs`
-  (`init_telemetry`, `TelemetryConfig`, `OtlpProtocol`) built a fmt layer and
-  logged that the exporter crate was missing, the CLI never called it. At the
-  2026-09-02 HEAD of ptolemy. Rebuilding means adding the opentelemetry crates
-  to `ptolemy-api` and calling the init from `ptolemy-cli`.
-- [ ] tiletopia `crates/tiletopia-cache`, a workspace member with no caller and
-  no tests, and `GET /api/v1/assets/{id}/thumbnail`, which nothing ever wrote a
-  file for. At 68313a8.
-- [ ] tiletopia crdt, geofence and tenant modules, 13 unit tests and no
-  caller. `crates/tiletopia-server/src/crdt.rs`, `geofence.rs`, `tenant.rs`
-  at 71910e3. Agora region watches cover the live geofence case.
-- [ ] tiletopia s3, gcs, azure and hybrid tile store backends, nothing
-  constructed them (the CLI and server build `LocalStore` only), with the
-  aws, cloud-storage and azure_storage crates, the deploy tile bucket and the
-  MinIO compose service. `crates/tiletopia-store/src/{s3,gcs,azure,hybrid}.rs`
-  at 818e00f.
-- [ ] tiletopia 2D map tile demo engine: an XYZ proxy-and-cache `fetch_tile`
-  no route reached, four sources and a MapLibre style compiled into the
-  binary, TileJSON over them and fixed cache stats, served as
-  `GET /api/v1/tiles/*`. `crates/tiletopia-server/src/map_tiles.rs` above the
-  martin module at 79ba8fb. Tiles from built tilesets are served under
-  `/martin`.
-- [ ] viewtopia admin dashboard, removed 2026-09-24: a separate Next.js app
-  on port 4000 for service health, container logs, metrics, migrations and
-  config, with its own lockfile that nothing built or deployed and that
-  carried ten npm advisories. `dashboard/` at 37bce6d5.
-
-### Modules removed 2026-10-19, rebuild from history if wanted
-
-Same owner call as above: no caller, so deleted and recorded by path and the
-last commit that still has the file.
-
-- [ ] ptolemy websocket support, which was only the `/ws/rooms/{room_id}`
-  relay: every text frame a client sent went to every other client in the
-  room, 256 messages kept per room, no membership check. Nothing in the
-  platform connected to it. `crates/ptolemy-api/src/room_relay.rs`, the
-  `/ws/` rule and bearer subprotocol token in `crates/ptolemy-api/src/auth.rs`,
-  and the handshake tests in `api_integration.rs`, all at 9a6353e.
-- [ ] tiletopia facades: `/classification/models`, `/terrain-analysis/operations`,
-  `/multispectral/indices` and `/multispectral/sensors` were static lists of
-  operations nothing served, and the modules behind them had no other caller.
-  `crates/tiletopia-server/src/{terrain_analysis,multispectral,classification}.rs`,
-  `crates/tiletopia-core/src/{measurement,anomaly,clash_detection}.rs` and
-  `geostatistics::morans_i` at 483ed94.
-
-### Modules removed 2026-11-04, rebuild from history if wanted
-
-Same owner call as above: no caller, so deleted and recorded by path and the
-last commit that still has the file.
-
-- [ ] viewtopia `docker-compose.yml` (3355f4b7): the stack could not start, its
-  tiletopia had no `TILETOPIA_JWT_SECRET` and its proxy no `/tiles/` route.
-- [ ] tiletopia facade routes with no caller in viewtopia, geolang or
-  tiletopia's gui. `GET /api/v1/photogrammetry/projects` listed an in-memory
-  engine nothing created a project in, `GET /api/v1/bim4d/projects` one
-  built-in demo project, `GET /api/v1/indoor/buildings` built-in demo
-  buildings, `GET /api/v1/metering/summary` a usage store nothing recorded
-  into, and `GET /api/v1/metering/pricing` three fixed tiers. The routes are in
-  `crates/tiletopia-server/src/premium_routes.rs` at 76c0366, the modules
-  `crates/tiletopia-server/src/photogrammetry.rs` and `bim4d.rs` at 73a6fda,
-  `indoor.rs` at d34c42c and `metering.rs` at 32bdd18. `indoor.rs` also had
-  `find_route`, a petgraph Dijkstra between rooms that no route called, and
-  the `petgraph` dependency went with it, in `Cargo.toml` at eb600b4 and
-  `crates/tiletopia-server/Cargo.toml` at 18e2dc5.
-  `GET /api/v1/photogrammetry/presets` stays.
-- [ ] tiletopia vendored `draco-rs` crate and the optional `draco` feature
-  built on it, with `draco_encode_mesh` and `draco_decode_mesh`.
-  `patches/draco-rs/` at ae61592, `crates/tiletopia-core/src/compression.rs`
-  at 87cc740. Tiles are Draco-compressed through the `draco-gltf` crate now,
-  and nothing in tiletopia decodes Draco.
-- [ ] viewtopia `docker-compose.re.yml`, the real-estate subset of
-  `docker-compose.verticals.yml`, at 2ad09e48. The verticals file seeds the
-  same three parcels and three sales.
-- [ ] viewtopia Show Preview Tools setting, which hid menu entries flagged
-  `preview` when no entry had the flag. `settings.showPreviewTools` in
-  `src/store/app.ts` and `PreviewMarker` in `src/components/ToolPanels.tsx` at
-  25aae306, the switch in `src/components/tools/SettingsPanel.tsx` at
-  4b73cb7a, the `preview` field, `visibleToolItems` and `isPreviewPanel` in
-  `src/components/toolMenus.ts` at 8174a56d, and the Preview badges in
-  `src/components/CommandPalette.tsx` and `ViewerToolbar.tsx` at 8b5a4745.
-- [ ] viewtopia proxies to ptolemy routes that no longer exist: the `/ws/`
-  and `/api/v1/sse` locations in `deploy/nginx-platform.conf` at 07e7dccf,
-  `/ws/` in `deploy/nginx-verticals.conf` at 3bb87e36, and `/ws` in the dev
-  proxy list in `vite.config.js` at 02e59429.
-
-### Modules removed 2026-11-05, rebuild from history if wanted
-
-- [ ] tiletopia annotations store and its routes, removed by the BIM
-  coordination patch because agora holds annotations.
-  `crates/tiletopia-server/src/annotations.rs` at 34f844e.
-
-### Modules removed 2026-11-26, rebuild from history if wanted
-
-- [ ] tiletopia-terrain `contours`, `hillshade`, `slope`, `aspect` and
-  `to_terrano_raster`, which had no callers, the analysis routes call terrano
-  and geoplumb. `crates/tiletopia-terrain/src/lib.rs` at ebaa886.
 
 ## Self-host preview release, follow-ups
 

@@ -100,17 +100,16 @@ function featureName(feature: GeoJSON.Feature, index: number): string {
 
 /**
  * The timed subset of a parsed import, or null when nothing carries a time.
- * Features with one timestamp become an entity that appears then; a track with
- * per-vertex times becomes one that moves along them.
+ * A point with one timestamp becomes an entity that appears then, and a track
+ * with per-vertex times becomes one that moves along them.
  */
 export function timedImport(collection: GeoJSON.FeatureCollection): TimedImport | null {
   const features: TimedFeature[] = [];
   collection.features.forEach((feature, index) => {
     let samples = coordTimeSamples(feature);
-    if (samples.length === 0) {
+    if (samples.length === 0 && feature.geometry?.type === 'Point') {
       const time = featureTime(feature.properties ?? {});
-      const coord = vertices(feature.geometry)[0];
-      if (time !== null && coord) samples = [sample(coord, time)];
+      if (time !== null) samples = [sample(feature.geometry.coordinates, time)];
     }
     if (samples.length > 0) {
       features.push({ id: `timed-${index}`, name: featureName(feature, index), samples });

@@ -31,6 +31,7 @@ import {
   type SubmissionInfo,
 } from '../../lib/collecta';
 import {
+  BRANCH_TRUNCATED_NOTE,
   branchFeatureCollection,
   branchLayerId,
   fetchBranchFeatures,
@@ -39,6 +40,7 @@ import { addGeoJsonLayer } from '../../lib/mapLayers';
 
 const SUBMISSIONS_LAYER = 'collecta-submissions';
 const LAYER_COLOR = '#0ca678';
+const REFUSED_SUBMISSIONS_SHOWN = 5;
 const PUBLISHED_LAYER_STYLE = { color: '#4c6ef5', lineWidth: 2, filled: true, stroked: true };
 const PUBLISH_FAILED = 'Publish failed';
 
@@ -138,7 +140,8 @@ export function CollectaPanel({ onClose }: { onClose: () => void }) {
     try {
       const result = await publishForm(formId);
       setPublished(result);
-      const features = await fetchBranchFeatures(result.branchId);
+      const { features, isTruncated } = await fetchBranchFeatures(result.branchId);
+      const note = isTruncated ? `. ${BRANCH_TRUNCATED_NOTE}` : '';
       addGeoJsonLayer(
         branchLayerId(result.branchId),
         branchFeatureCollection(features),
@@ -146,9 +149,21 @@ export function CollectaPanel({ onClose }: { onClose: () => void }) {
       );
       notifications.show({
         title: 'Published to Ptolemy',
-        message: `Published ${plural(result.published, 'submission')}, ${result.skipped} skipped`,
+        message: `Published ${plural(result.published, 'submission')}, ${result.skipped} skipped${note}`,
         color: 'teal',
       });
+      if (result.refused.length > 0) {
+        notifications.show({
+          title: `${plural(result.refused.length, 'submission')} not published`,
+          message: result.refused
+            .slice(0, REFUSED_SUBMISSIONS_SHOWN)
+            .map((refused) => `${refused.submission_id}: ${refused.reason}`)
+            .join('\n'),
+          color: 'orange',
+          autoClose: false,
+          style: { whiteSpace: 'pre-line' },
+        });
+      }
     } catch (e) {
       notifications.show({ title: PUBLISH_FAILED, message: message(e), color: 'red' });
     } finally {

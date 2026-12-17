@@ -52,24 +52,24 @@ jobs:
       PTOLEMY_EXTERNAL_DATABASE_URL: postgres://ptolemy:ptolemy@db/ptolemy
     steps:
       - name: Checkout viewtopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: viewtopia
 
       - name: Checkout ptolemy
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/ptolemy, path: ptolemy }
       - name: Checkout tiletopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/tiletopia, path: tiletopia }
       - name: Checkout fenestra
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/fenestra, path: fenestra }
       - name: Checkout geokode
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geokode, path: geokode }
       - name: Checkout itinera
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/itinera, path: itinera }
 
       - uses: ./viewtopia/.github/actions/platform-stack-up
@@ -78,7 +78,7 @@ jobs:
           start-services: ptolemy tiletopia fenestra geokode itinera viewtopia
           health-services: ptolemy tiletopia fenestra geokode itinera
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
@@ -160,7 +160,7 @@ jobs:
 
       - name: Upload k6 summaries
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: k6-summaries
           path: viewtopia/loadtest/out/

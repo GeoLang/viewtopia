@@ -27,7 +27,10 @@ vi.mock('../../src/duckdb/worker', () => ({
   getConnection: async () => ({
     query: async (sql: string) => {
       if (mockDb.throwError) throw new Error('Parser Error: syntax error at BADSQL');
-      if (/limit 0/i.test(sql)) return makeTable(mockDb.fields, []);
+      if (sql.startsWith('DESCRIBE')) {
+        const described = mockDb.fields.map((f) => ({ column_name: f.name, column_type: f.type }));
+        return makeTable([], described);
+      }
       if (sql.includes('__geom__')) return makeTable(mockDb.fields, mockDb.geomRows);
       return makeTable(mockDb.fields, mockDb.rows);
     },
@@ -38,6 +41,14 @@ vi.mock('../../src/duckdb/worker', () => ({
 
 import { runSqlQuery, type SqlResultSummary } from '../../src/duckdb/sqlCommand';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
+import { useChatStore } from '../../src/store/chat';
+import { executeViewerCommand } from '../../src/viewer/commands';
+
+const notices = (): string[] =>
+  useChatStore
+    .getState()
+    .activeMessages()
+    .map((message) => message.content);
 
 function captureEvent(name: string): { detail: unknown | null } {
   const box: { detail: unknown | null } = { detail: null };
@@ -54,6 +65,7 @@ describe('sql_query command', () => {
     mockDb.geomRows = [];
     mockDb.throwError = false;
     useAgentLayerStore.setState({ layers: [], generation: 0 });
+    useChatStore.setState({ sessions: [], activeSessionId: null, followUp: null, followUpCount: 0 });
     delete window.__viewtopiaSqlResults;
   });
 
@@ -139,12 +151,53 @@ describe('sql_query command', () => {
     const error = captureEvent('viewtopia:sql_error');
     const ok = captureEvent('viewtopia:sql_result');
 
-    await runSqlQuery({ sql: 'SELECT BADSQL' });
+    await expect(runSqlQuery({ sql: 'SELECT BADSQL' })).rejects.toThrow('syntax error');
 
     const detail = error.detail as { sql: string; error: string };
     expect(detail.sql).toBe('SELECT BADSQL');
     expect(detail.error).toContain('syntax error');
     expect(ok.detail).toBeNull();
     expect(window.__viewtopiaSqlResults).toBeUndefined();
+  });
+
+  it('posts an aggregate to the chat and sends it back to the model', async () => {
+    mockDb.fields = [
+      { name: 'city', type: 'VARCHAR' },
+      { name: 'parcels', type: 'BIGINT' },
+    ];
+    mockDb.rows = [
+      { city: 'Bern', parcels: 12n },
+      { city: 'Thun', parcels: 3n },
+    ];
+
+    executeViewerCommand({
+      action: 'sql_query',
+      params: { sql: 'SELECT city, count(*) AS parcels FROM parcels GROUP BY city' },
+    });
+
+    const text = '2 rows:\ncity: Bern, parcels: 12\ncity: Thun, parcels: 3';
+    await vi.waitFor(() => expect(notices()).toEqual([text]));
+    expect(useChatStore.getState().followUp).toBe(`Result of sql_query: ${text}`);
+  });
+
+  it('posts a failing query to the chat and sends it back to the model', async () => {
+    mockDb.throwError = true;
+
+    executeViewerCommand({ action: 'sql_query', params: { sql: 'SELECT BADSQL' } });
+
+    const message = 'Parser Error: syntax error at BADSQL';
+    await vi.waitFor(() => expect(notices()).toEqual([message]));
+    expect(useChatStore.getState().followUp).toBe(`sql_query failed: ${message}`);
+  });
+
+  it('says when a drawn result has no coordinates the map can show', async () => {
+    mockDb.fields = [{ name: 'geom', type: 'GEOMETRY' }];
+    mockDb.rows = [{ geom: 'binary' }];
+    mockDb.geomRows = [{ __geom__: '{"type":"Point","coordinates":[500000,4649776]}' }];
+
+    const { text } = await runSqlQuery({ sql: 'SELECT geom FROM survey' });
+
+    expect(text).toContain('not drawn on the map');
+    expect(useAgentLayerStore.getState().layers).toEqual([]);
   });
 });

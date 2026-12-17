@@ -138,6 +138,30 @@ describe('the Field Data panel publishes a form to ptolemy', () => {
     expect(await screen.findByTestId('collecta-publish')).toHaveTextContent('Publish again');
   });
 
+  it('names the submissions ptolemy refused', async () => {
+    serve(
+      jsonResponse(200, {
+        dataset_id: DATASET_ID,
+        branch_id: BRANCH_ID,
+        published: 1,
+        skipped: 0,
+        refused: [{ submission_id: SUBMISSION_ID, reason: 'depth is not a number' }],
+        total_published: 1,
+      }),
+    );
+
+    fireEvent.click(await pickTheForm());
+
+    await waitFor(() =>
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: '1 submission not published',
+          message: `${SUBMISSION_ID}: depth is not a number`,
+        }),
+      ),
+    );
+  });
+
   it('shows what collecta refused with and draws nothing', async () => {
     serve(jsonResponse(503, { error: 'COLLECTA_PTOLEMY_URL is not set' }));
 

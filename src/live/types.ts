@@ -367,6 +367,8 @@ export interface ServerPeersMessage {
 export interface ServerErrorMessage {
   type: 'error';
   reason: string;
+  // agora leaves it out when the error is not about an op or a batch
+  clientSeq?: number;
 }
 
 /**

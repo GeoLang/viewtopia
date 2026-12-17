@@ -14,6 +14,7 @@ vi.mock('../../src/offline/sync', () => ({
   queueFeatureUpdate: sync.queueFeatureUpdate,
   syncNow: sync.syncNow,
   getSyncState: () => ({ conflicts: [] }),
+  onFeatureCommitted: () => () => {},
   onSyncStateChange: (fn: (s: unknown) => void) => {
     sync.emit = fn;
     fn({ status: 'idle', pendingCount: 0, lastSyncAt: null, lastError: null, conflicts: [] });
@@ -114,6 +115,33 @@ describe('the dataset editor edits a ptolemy branch', () => {
 
     expect(await screen.findByDisplayValue('main')).toBeInTheDocument();
     expect(await screen.findByText('lot 4')).toBeInTheDocument();
+  });
+
+  it('lists 500 features and reaches the rest through the filter', async () => {
+    const servePanel = fetch;
+    const lots = Array.from({ length: 501 }, (_, i) => ({
+      id: `ft-${i + 1}`,
+      geometry_wkb: [...Buffer.from(POINT_HEX, 'hex')],
+      properties: { name: `lot ${i + 1}` },
+    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('/features?')
+          ? ({ ok: true, json: async () => ({ features: lots }) } as Response)
+          : servePanel(url),
+      ),
+    );
+    open();
+    fireEvent.click(await screen.findByPlaceholderText('Pick a dataset'));
+    fireEvent.click(await screen.findByText('parcels'));
+
+    expect(await screen.findByText(/Showing 500 of 501/)).toBeInTheDocument();
+    expect(screen.queryByText('lot 501')).toBeNull();
+
+    fireEvent.change(screen.getByTestId('dataset-editor-filter'), { target: { value: 'Lot 501' } });
+    expect(screen.getByText('lot 501')).toBeInTheDocument();
+    expect(screen.getAllByTestId('dataset-editor-feature')).toHaveLength(1);
   });
 
   it('queues an edit against the branch the feature came from', async () => {

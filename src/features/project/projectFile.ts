@@ -14,7 +14,11 @@ import {
   PtolemyRequestError,
   uploadProjectAttachment,
 } from '../../projects/api';
-import { migrateLegacyChoropleth } from '../symbology/symbology';
+import {
+  migrateLegacyChoropleth,
+  withoutStyledCopy,
+  withStyledCopy,
+} from '../symbology/symbology';
 import { useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useSplitViewStore, asPaneRenderer, type Pane } from '../../store/splitView';
@@ -124,7 +128,7 @@ export function serializeProject(name: string): ViewtopiaProject {
       : {}),
     camera: liveCamera(app.renderer),
     splitView: { active: split.active, comparePanes: split.comparePanes },
-    agentLayers: agent.layers,
+    agentLayers: agent.layers.map(withoutStyledCopy),
     markers: agent.markers,
     imageOverlays: [
       ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
@@ -378,7 +382,7 @@ export function applyProject(project: ViewtopiaProject, projectId?: string): voi
     split.setActive(project.splitView.active);
   }
 
-  useAgentLayerStore.getState().setLayers(project.agentLayers);
+  useAgentLayerStore.getState().setLayers(project.agentLayers.map(withStyledCopy));
   useAgentLayerStore.getState().setMarkers(project.markers);
   useAgentLayerStore.setState({ rasterLayers: [], editingRasterId: null });
   void restoreImageOverlays(project.imageOverlays, projectId);

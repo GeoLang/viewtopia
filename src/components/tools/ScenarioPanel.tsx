@@ -5,10 +5,12 @@ import { IconArrowsSplit2, IconPlayerStop, IconRefresh } from '@tabler/icons-rea
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { createBranch, fetchBranches, fetchDatasets, type NamedRecord } from '../../lib/branchFeatures';
 import {
+  COVERAGE_MOMENT_NOTE,
   DEFAULT_BUFFER_METERS,
   MAX_BUFFER_METERS,
   MIN_BUFFER_METERS,
   coverageDifference,
+  drawsPastMoment,
   formatArea,
   formatDifference,
   recomputeCompare,
@@ -117,7 +119,6 @@ export function ScenarioPanel({ onClose }: { onClose: () => void }) {
   }
 
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
-  const drawnAtAMoment = baseAt.trim() !== '' || scenarioAt.trim() !== '';
 
   return (
     <PanelCard width={340}>
@@ -259,9 +260,9 @@ export function ScenarioPanel({ onClose }: { onClose: () => void }) {
             <Text size="xs" c={PANEL_COLOR} data-testid="scenario-difference">
               {formatDifference(coverageDifference(coverage.base, coverage.scenario))}
             </Text>
-            {drawnAtAMoment && (
+            {compared && drawsPastMoment(compared) && (
               <Text size="xs" c="dimmed">
-                Coverage counts each branch as it stands now, not the moment drawn.
+                {COVERAGE_MOMENT_NOTE}
               </Text>
             )}
           </>

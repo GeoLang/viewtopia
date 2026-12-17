@@ -114,7 +114,11 @@ export function SpaceTimePanel() {
       }
 
       // Group rows by entity name for track building
-      const entityRows: Map<string, { lat: number; lng: number; timestamp: number; kind: string }[]> = new Map();
+      interface EntityRow {
+        kind: string;
+        position: { lat: number; lng: number; timestamp: number } | null;
+      }
+      const entityRows: Map<string, EntityRow[]> = new Map();
       let minTime = Infinity;
       let maxTime = -Infinity;
       const allLats: number[] = [];
@@ -131,22 +135,26 @@ export function SpaceTimePanel() {
           continue;
         }
         const kind = kindIdx >= 0 ? cols[kindIdx] : 'person';
-        const lat = csvNumber(cols[latIdx]) ?? NaN;
-        const lng = csvNumber(cols[lngIdx]) ?? NaN;
-        if (hasPositions && (Number.isNaN(lat) || Number.isNaN(lng))) skippedRowCount++;
-        let timestamp = 0;
+        const lat = csvNumber(cols[latIdx]);
+        const lng = csvNumber(cols[lngIdx]);
+        let timestamp: number | null = 0;
         if (timeIdx >= 0) {
           const raw = cols[timeIdx];
           const parsed = Date.parse(raw);
-          timestamp = isNaN(parsed) ? parseFloat(raw) || 0 : parsed;
+          timestamp = isNaN(parsed) ? csvNumber(raw) : parsed;
         }
+        const position =
+          lat === null || lng === null || timestamp === null ? null : { lat, lng, timestamp };
+        if (hasPositions && !position) skippedRowCount++;
 
         if (!entityRows.has(name)) entityRows.set(name, []);
-        entityRows.get(name)!.push({ lat, lng, timestamp, kind });
+        entityRows.get(name)!.push({ kind, position });
 
-        if (!isNaN(lat)) allLats.push(lat);
-        if (!isNaN(lng)) allLngs.push(lng);
-        if (timestamp > 0) {
+        if (position) {
+          allLats.push(position.lat);
+          allLngs.push(position.lng);
+        }
+        if (timestamp !== null && timestamp > 0) {
           minTime = Math.min(minTime, timestamp);
           maxTime = Math.max(maxTime, timestamp);
         }
@@ -170,17 +178,10 @@ export function SpaceTimePanel() {
         });
         entityCount++;
 
-        // Build track from rows with valid coordinates
         const events = rows
-          .filter((r) => !isNaN(r.lat) && !isNaN(r.lng))
+          .flatMap((row) => (row.position ? [row.position] : []))
           .sort((a, b) => a.timestamp - b.timestamp)
-          .map((r) => ({
-            id: randomUuid(),
-            entityId,
-            lat: r.lat,
-            lng: r.lng,
-            timestamp: r.timestamp,
-          }));
+          .map((position) => ({ id: randomUuid(), entityId, ...position }));
 
         if (events.length > 0) {
           builtTracks.push({ id: randomUuid(), entityId, events });

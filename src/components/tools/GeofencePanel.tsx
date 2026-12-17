@@ -15,6 +15,7 @@ import { IconMapPins, IconPlus, IconTrash } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { useSpaceTimeStore } from '../../features/spacetime/store';
 import type { Geofence } from '../../features/spacetime/types';
+import { useDrawStore } from '../../store/draw';
 import { randomUuid } from '../../lib/randomUuid';
 
 export function GeofencePanel({ onClose }: { onClose: () => void }) {
@@ -25,21 +26,20 @@ export function GeofencePanel({ onClose }: { onClose: () => void }) {
   const [lng, setLng] = useState<number | string>('');
   const [radius, setRadius] = useState<number | string>(500);
 
+  const drawnFeatures = useDrawStore((state) => state.features);
+  const polygon = drawnFeatures.filter((feature) => feature.type === 'Polygon').at(-1);
+
+  // NumberInput gives an empty string for a blank field
+  let shape: Pick<Geofence, 'center' | 'radius' | 'points'> | null = null;
+  if (type === 'polygon') {
+    if (polygon) shape = { points: polygon.coords };
+  } else if (typeof lat === 'number' && typeof lng === 'number' && typeof radius === 'number') {
+    shape = { center: [lng, lat], radius };
+  }
+
   const handleAdd = () => {
-    if (!name.trim()) return;
-    const fence: Geofence = {
-      id: randomUuid(),
-      name: name.trim(),
-      type,
-      active: true,
-      ...(type === 'circle'
-        ? {
-            center: [Number(lng) || 0, Number(lat) || 0],
-            radius: Number(radius) || 500,
-          }
-        : { points: [] }),
-    };
-    addGeofence(fence);
+    if (!name.trim() || !shape) return;
+    addGeofence({ id: randomUuid(), name: name.trim(), type, active: true, ...shape });
     setName('');
     setLat('');
     setLng('');
@@ -85,6 +85,8 @@ export function GeofencePanel({ onClose }: { onClose: () => void }) {
                 label="Latitude"
                 value={lat}
                 onChange={setLat}
+                min={-90}
+                max={90}
                 decimalScale={6}
               />
               <NumberInput
@@ -92,6 +94,8 @@ export function GeofencePanel({ onClose }: { onClose: () => void }) {
                 label="Longitude"
                 value={lng}
                 onChange={setLng}
+                min={-180}
+                max={180}
                 decimalScale={6}
               />
             </Group>
@@ -108,7 +112,9 @@ export function GeofencePanel({ onClose }: { onClose: () => void }) {
 
         {type === 'polygon' && (
           <Text size="xs" c="dimmed" ta="center">
-            Click on the map to define polygon vertices. Double-click to finish.
+            {polygon
+              ? `The last drawn polygon, ${polygon.coords.length} points.`
+              : 'Draw a polygon with the Draw tool first.'}
           </Text>
         )}
 
@@ -117,7 +123,7 @@ export function GeofencePanel({ onClose }: { onClose: () => void }) {
           color="violet"
           leftSection={<IconPlus size={12} />}
           onClick={handleAdd}
-          disabled={!name.trim()}
+          disabled={!name.trim() || !shape}
         >
           Add Geofence
         </Button>

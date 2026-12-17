@@ -84,7 +84,8 @@ services:
     build:
       context: ../tiletopia
     ports:
-      - "3100:3000"
+      # a direct caller can forge X-Forwarded-For, the address tiletopia counts failed logins by
+      - "127.0.0.1:3100:3000"
     volumes:
       - tiletopia-data:/data
     environment:
@@ -95,6 +96,7 @@ services:
       TILETOPIA_PORT: "3000"
       RUST_LOG: info
       TILETOPIA_JWT_SECRET: ${PLATFORM_JWT_SECRET:-}
+      TILETOPIA_TRUSTED_PROXY_HOPS: ${TILETOPIA_TRUSTED_PROXY_HOPS:-1}
       # tiletopia's WMTS, TMS and Ion urls start with this origin
       TILETOPIA_ION_BASE_URL: ${TILETOPIA_ION_BASE_URL:?set it to the origin clients open the viewer at}
       # tiletopia reads an empty value as unset, and its global terrain route answers 503 naming the first three
@@ -351,6 +353,26 @@ services:
         chown "$$DOCKER_UID:$$DOCKER_GID" /app/geolang/outputs
         /app/geolang/user_data /app/geolang/live_data /app/geolang/natural_earth
 
+  # started by hand, it downloads 322 MB
+  geolang-population-init:
+    build:
+      context: ../geolang
+      dockerfile: Dockerfile
+    image: geolang-platform:latest
+    profiles: [population]
+    user: "0:0"
+    volumes:
+      - geolang-population:/app/geolang/population
+    working_dir: /tmp
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        name=GHS_POP_E2020_GLOBE_R2023A_4326_30ss
+        curl -fLO "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/$$name/V1-0/$${name}_V1_0.zip"
+        python -m zipfile -e "$${name}_V1_0.zip" .
+        mv "$${name}_V1_0.tif" /app/geolang/population/ghsl_pop.tif
+
   geodukt:
     build:
       context: ../geodukt
@@ -392,6 +414,7 @@ services:
       - geolang-user-data:/app/geolang/user_data
       - geolang-live-data:/app/geolang/live_data
       - geolang-natural-earth:/app/geolang/natural_earth
+      - geolang-population:/app/geolang/population:ro
     depends_on:
       geolang-data-init:
         condition: service_completed_successfully
@@ -579,6 +602,7 @@ volumes:
   speech-models:
   geolang-live-data:
   geolang-natural-earth:
+  geolang-population:
   sibyl-data:
   interiora-data:
   geoplumb-cache:

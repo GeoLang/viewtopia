@@ -279,6 +279,59 @@ describe('analysis.spatial_stats', () => {
     expect(result.text).toBe('3 points of Sensors in 2 cells of 500 m, count from 1 to 2.');
   });
 
+  it('refuses a sum or mean with no property, or one with no numbers', async () => {
+    for (const method of ['sum', 'mean']) {
+      await expect(
+        runAction('analysis.spatial_stats', { layer: 'sensors', method }),
+      ).rejects.toThrow(`${method} needs a numeric property`);
+    }
+    await expect(
+      runAction('analysis.spatial_stats', { layer: 'sensors', method: 'sum', property: 'depth' }),
+    ).rejects.toThrow('no point has a number in depth');
+  });
+
+  it('refuses a polygon layer instead of counting its vertices', async () => {
+    const parcels = pointLayer('parcels', 'Parcels');
+    const ring = [
+      [7, 46],
+      [8, 46],
+      [8, 47],
+      [7, 46],
+    ];
+    parcels.geojson.features = [
+      {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [ring] },
+        properties: { population: 100 },
+      },
+    ];
+    useAgentLayerStore.setState({ layers: [parcels] });
+
+    await expect(
+      runAction('analysis.spatial_stats', {
+        layer: 'parcels',
+        method: 'sum',
+        property: 'population',
+      }),
+    ).rejects.toThrow('Parcels has no points to grid');
+  });
+
+  it('says how many points had no number', async () => {
+    const sensors = pointLayer('sensors', 'Sensors');
+    sensors.geojson.features[1].properties = { height: null };
+    useAgentLayerStore.setState({ layers: [sensors] });
+
+    const result = await runAction('analysis.spatial_stats', {
+      layer: 'sensors',
+      method: 'mean',
+      property: 'height',
+    });
+
+    expect(result.text).toBe(
+      '2 points of Sensors in 2 cells of 500 m, mean(height) from 4 to 20. 1 with no number in height are left out.',
+    );
+  });
+
   it('refuses a layer with no features and a cell size off the slider', async () => {
     await expect(runAction('analysis.spatial_stats', { layer: 'nowhere' })).rejects.toThrow(
       'no layer matches "nowhere"',

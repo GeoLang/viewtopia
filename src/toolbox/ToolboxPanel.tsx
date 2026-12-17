@@ -5,7 +5,8 @@
  * through runTool, so a single run and a batch step take the same path.
  *
  * Every distance, tolerance and cell size is meters: the ops run in a local
- * equirectangular frame centred on their inputs (projection.ts).
+ * equirectangular frame centred on their inputs (projection.ts), and a result
+ * whose frame is over 1% off comes with a warning.
  */
 import { useState } from 'react';
 import {
@@ -445,6 +446,11 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
             <Text size="xs" fw={500} c="white">
               {TOOLS[result.tool].label}: {result.output.geojson.features.length} features
             </Text>
+            {result.output.warning && (
+              <Text size="xs" c="yellow">
+                {result.output.warning}
+              </Text>
+            )}
             <Button
               size="xs"
               mt={6}
@@ -536,6 +542,11 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
                         placeholder="pick an input"
                       />
                     ))}
+                  {out?.kind === 'features' && out.warning && (
+                    <Text size="xs" c="yellow">
+                      {out.warning}
+                    </Text>
+                  )}
                   {out && (
                     <Group gap={8} mt={4}>
                       <Badge size="xs" color="green">

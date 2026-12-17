@@ -93,6 +93,30 @@ const savedArchive = {
   pmtiles: { kind: 'vector', vectorLayers: ['stale'], minZoom: 0, maxZoom: 4 },
 };
 
+describe('a layer styled by its data', () => {
+  const depths = { kind: 'categorized' as const, field: 'depth', categories: [{ value: 3, color: '#ff0000' }] };
+
+  it('is saved once, and is styled again when the project opens', () => {
+    useAgentLayerStore.getState().setLayers([venice]);
+    useAgentLayerStore.getState().setSymbology('venice', depths);
+
+    const saved = JSON.stringify(serializeProject('venice study'));
+    const [savedLayer] = JSON.parse(saved).agentLayers;
+    expect(savedLayer.geojson).toEqual(venice.geojson);
+    expect(savedLayer).not.toHaveProperty('sourceGeojson');
+
+    resetStores();
+    applyProject(parseProject(saved));
+    flushCameraPoll();
+
+    const [opened] = useAgentLayerStore.getState().layers;
+    expect(opened.geojson.features[0].properties).toEqual({ depth: 3, 'marker-color': '#ff0000' });
+
+    useAgentLayerStore.getState().setSymbology('venice', null);
+    expect(useAgentLayerStore.getState().layers[0].geojson).toEqual(venice.geojson);
+  });
+});
+
 describe('project round trip', () => {
   it('restores renderer, basemap, layers, markers, ogc services and split view', () => {
     useAppStore.setState({ renderer: 'maplibre', basemap: 'dark' });

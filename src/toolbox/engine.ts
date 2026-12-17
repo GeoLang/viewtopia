@@ -6,7 +6,7 @@
  */
 import { createWorkerCall } from '../lib/workerCall';
 import type { ToolId } from './catalog';
-import type { Bbox } from './projection';
+import { bboxOf, distanceWarning, type Bbox } from './projection';
 import type { GridKind, JoinPredicate, ValidateReport } from './topoi';
 
 type Fc = GeoJSON.FeatureCollection;
@@ -34,7 +34,7 @@ export interface ToolParams {
 }
 
 export type ToolOutput =
-  | { kind: 'features'; geojson: Fc }
+  | { kind: 'features'; geojson: Fc; warning?: string | null }
   | { kind: 'report'; report: ValidateReport };
 
 function need<T>(value: T | null, what: string): T {
@@ -42,8 +42,19 @@ function need<T>(value: T | null, what: string): T {
   return value;
 }
 
-async function features(op: string, args: unknown[]): Promise<ToolOutput> {
-  return { kind: 'features', geojson: await call<Fc>(op, args) };
+/** `measured` are the extents whose frame a distance, tolerance or cell size was read in. */
+async function features(op: string, args: unknown[], measured: Bbox[] = []): Promise<ToolOutput> {
+  return {
+    kind: 'features',
+    geojson: await call<Fc>(op, args),
+    warning: distanceWarning(measured),
+  };
+}
+
+function featureExtents(fc: Fc): Bbox[] {
+  return fc.features
+    .filter((feature) => feature.geometry)
+    .map((feature) => bboxOf([{ type: 'FeatureCollection', features: [feature] }]));
 }
 
 export async function runTool(
@@ -51,14 +62,20 @@ export async function runTool(
   { a, b }: ToolInputs,
   p: ToolParams,
 ): Promise<ToolOutput> {
-  const grid = (kind: GridKind) =>
-    features('grid', [need(p.extent, 'an extent'), p.cellSize, kind]);
+  const grid = (kind: GridKind) => {
+    const extent = need(p.extent, 'an extent');
+    return features('grid', [extent, p.cellSize, kind], [extent]);
+  };
 
   switch (tool) {
-    case 'buffer':
-      return features('buffer', [need(a, 'an input layer'), p.distance, p.segments]);
-    case 'simplify':
-      return features('simplify', [need(a, 'an input layer'), p.tolerance]);
+    case 'buffer': {
+      const input = need(a, 'an input layer');
+      return features('buffer', [input, p.distance, p.segments], featureExtents(input));
+    }
+    case 'simplify': {
+      const input = need(a, 'an input layer');
+      return features('simplify', [input, p.tolerance], featureExtents(input));
+    }
     case 'centroid':
       return features('centroid', [need(a, 'an input layer')]);
     case 'convex-hull':
@@ -82,19 +99,24 @@ export async function runTool(
       return features('dissolve', [need(a, 'the layers to union'), null]);
     case 'dissolve':
       return features('dissolve', [need(a, 'an input layer'), p.field || null]);
-    case 'voronoi':
-      return features('voronoi', [need(a, 'a point layer'), need(p.extent, 'an envelope')]);
+    case 'voronoi': {
+      const sites = need(a, 'a point layer');
+      const envelope = need(p.extent, 'an envelope');
+      return features('voronoi', [sites, envelope], [bboxOf([sites], [envelope])]);
+    }
     case 'grid-square':
       return grid('square');
     case 'grid-hex':
       return grid('hex');
-    case 'spatial-join':
-      return features('spatial-join', [
-        need(a, 'a target layer'),
-        need(b, 'a source layer'),
-        p.predicate,
-        p.prefix,
-      ]);
+    case 'spatial-join': {
+      const target = need(a, 'a target layer');
+      const source = need(b, 'a source layer');
+      return features(
+        'spatial-join',
+        [target, source, p.predicate, p.prefix],
+        p.predicate === 'nearest' ? [bboxOf([target, source])] : [],
+      );
+    }
     case 'make-valid':
       return features('make-valid', [need(a, 'an input layer')]);
     case 'validate':

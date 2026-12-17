@@ -3,12 +3,13 @@
  * Equivalent to: QGIS Lat Lon Tools (1.7M downloads)
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Paper, Text, Stack, TextInput, Button, Group, Badge, Select, CopyButton, ActionIcon, Table } from '@mantine/core';
 import { IconCrosshair, IconCopy, IconCheck } from '@tabler/icons-react';
 import type { PluginDefinition, PluginContext } from '../sdk';
+import { lonLatToUtm } from '../../overlay/projicio';
 
-type CoordFormat = 'dd' | 'dms' | 'ddm' | 'utm' | 'mgrs' | 'geohash' | 'wkt' | 'geojson';
+type CoordFormat = 'dd' | 'dms' | 'ddm' | 'utm' | 'geohash' | 'wkt' | 'geojson';
 
 function toDMS(deg: number, isLat: boolean): string {
   const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
@@ -27,11 +28,11 @@ function toDDM(deg: number, isLat: boolean): string {
   return `${d}°${m.toFixed(4)}'${dir}`;
 }
 
-function toUTM(lat: number, lng: number): string {
-  const zone = Math.floor((lng + 180) / 6) + 1;
-  const letter = lat >= 0 ? 'N' : 'S';
-  // Simplified UTM — full conversion requires complex math
-  return `${zone}${letter} ${lng.toFixed(0)}mE ${lat.toFixed(0)}mN`;
+async function toUTM(lat: number, lng: number): Promise<string> {
+  const position = await lonLatToUtm(lng, lat);
+  if (!position) return 'outside UTM, which covers 80°S to 84°N';
+  const { zone, hemisphere, easting, northing } = position;
+  return `${zone}${hemisphere} ${easting.toFixed(0)}mE ${northing.toFixed(0)}mN`;
 }
 
 function toGeohash(lat: number, lng: number, precision = 8): string {
@@ -81,6 +82,21 @@ function CoordinateToolsPanel({ ctx }: { ctx: PluginContext }) {
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [format, setFormat] = useState<CoordFormat>('dd');
+  const [utm, setUtm] = useState('—');
+
+  useEffect(() => {
+    setUtm('—');
+    if (lat === null || lng === null) return;
+    let cancelled = false;
+    toUTM(lat, lng)
+      .catch((error: unknown) => (error instanceof Error ? error.message : String(error)))
+      .then((text) => {
+        if (!cancelled) setUtm(text);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lat, lng]);
 
   const handleParse = () => {
     const result = parseCoordInput(input);
@@ -111,8 +127,7 @@ function CoordinateToolsPanel({ ctx }: { ctx: PluginContext }) {
       case 'dd': return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       case 'dms': return `${toDMS(lat, true)}, ${toDMS(lng, false)}`;
       case 'ddm': return `${toDDM(lat, true)}, ${toDDM(lng, false)}`;
-      case 'utm': return toUTM(lat, lng);
-      case 'mgrs': return `(approx) ${toUTM(lat, lng)}`;
+      case 'utm': return utm;
       case 'geohash': return toGeohash(lat, lng);
       case 'wkt': return `POINT(${lng.toFixed(6)} ${lat.toFixed(6)})`;
       case 'geojson': return JSON.stringify({ type: 'Point', coordinates: [lng, lat] });

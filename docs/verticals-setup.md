@@ -75,9 +75,9 @@ properties bag.
 **Dataset name:** `construction` (`CONSTRUCTION_DATASET`)
 
 **Geometry:** polygon per survey, joined by feature id from
-`fetchBranchGeometry(branchId)`. Milestones have no geometry. Comparing two
-surveys without geometry still reports cut and fill volumes, it just draws
-nothing.
+`fetchBranchGeometry(branchId)`. Milestones have no geometry. The
+compared volume is measured over the area two surveys share, so surveys without
+overlapping polygons, or without a `mean_elevation`, are refused.
 
 **API rows:** one dataset feeds two endpoints off the same branch.
 

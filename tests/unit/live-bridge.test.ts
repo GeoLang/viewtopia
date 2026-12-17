@@ -1,6 +1,9 @@
+import { notifications } from '@mantine/notifications';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Symbology } from '../../src/features/symbology/symbology';
 import {
   captureStateForNewDocument,
+  shareLayer,
   startDocumentBridge,
 } from '../../src/live/documentBridge';
 import { useLiveStore } from '../../src/live/liveStore';
@@ -592,6 +595,65 @@ describe('live document bridge', () => {
     useLiveStore.getState().undo();
     expect(server.document.layers.roads).toBeUndefined();
     expect(useAppStore.getState().layers).toHaveLength(0);
+  });
+
+  it('keeps a layer agora refused on screen as unshared, and shares it on request', () => {
+    vi.spyOn(notifications, 'show').mockImplementation(() => '');
+    goLive();
+    server.autoAck = false;
+    useAgentLayerStore.getState().addLayer(agentLayer('parks'), false);
+    server.connection.deliver({
+      type: 'error',
+      clientSeq: 1,
+      reason: 'document state limit reached',
+    });
+
+    expect(documentLayers().parks).toBeUndefined();
+    expect(useAgentLayerStore.getState().layers.map((layer) => layer.id)).toEqual(['parks']);
+    expect([...useLiveStore.getState().unsharedLayerIds]).toEqual(['parks']);
+
+    server.autoAck = true;
+    shareLayer('parks');
+    expect(server.document.layers.parks.source?.kind).toBe('geojson');
+    expect(useLiveStore.getState().unsharedLayerIds.size).toBe(0);
+  });
+
+  it('takes a refused annotation off the map', () => {
+    vi.spyOn(notifications, 'show').mockImplementation(() => '');
+    goLive();
+    server.autoAck = false;
+    useAnnotationStore.getState().addAnnotation(annotation('note'));
+    server.connection.deliver({ type: 'error', clientSeq: 1, reason: 'database error' });
+    expect(useAnnotationStore.getState().annotations).toEqual([]);
+  });
+
+  it('keeps colours with too many classes to share on this screen, with one notice', () => {
+    const shown = vi.spyOn(notifications, 'show').mockImplementation(() => '');
+    goLive();
+    useAgentLayerStore.getState().addLayer(agentLayer('addresses'), false);
+    // 2000 categories of over 33 bytes each are more than 64 KiB
+    const symbology: Symbology = {
+      kind: 'categorized',
+      field: 'address',
+      categories: Array.from({ length: 2000 }, (_, index) => ({
+        value: `${index} Main Street`,
+        color: '#4e79a7',
+      })),
+    };
+    useAgentLayerStore.getState().setSymbology('addresses', symbology);
+    useAgentLayerStore.getState().setLayerOpacity('addresses', 0.5);
+    server.applyFromPeer('ada', 'layers/addresses', {
+      ...documentLayers().addresses,
+      name: 'renamed',
+    });
+
+    expect(useLiveStore.getState().pending).toEqual({});
+    expect(server.document.layers.addresses.styleOverrides).toEqual({
+      color: '#ff0000',
+      style: { opacity: 0.5 },
+    });
+    expect(useAgentLayerStore.getState().layers[0].symbology).toEqual(symbology);
+    expect(shown).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a bookmark added during a session out of local storage', () => {

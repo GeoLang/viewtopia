@@ -132,6 +132,19 @@ describe('running a tool', () => {
     expect(added?.geojson.features).toEqual(square(8).features);
   });
 
+  it('shows the warning of a result whose distances are off', async () => {
+    const warning = 'East to west distances are up to 25% off';
+    vi.mocked(runTool).mockResolvedValue({ ...features(square(8)), warning });
+    renderPanel();
+
+    pick('Input layer', 'Plots');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));
+    });
+
+    expect(screen.getByText(warning)).toBeInTheDocument();
+  });
+
   it('reports the failure instead of a layer', async () => {
     vi.mocked(runTool).mockRejectedValue(new Error('the layers do not overlap'));
     renderPanel();

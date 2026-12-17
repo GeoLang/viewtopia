@@ -70,15 +70,16 @@ The viewer:
 - when `show_on_map` is not `false`, converts the result with `queryAsGeoJson`
   and adds it as an agent layer, which Cesium, MapLibre and Leaflet all draw,
   framing it unless `fit` is `false`
+- posts the row count and the first 5 rows, or the error, in the chat, and sends
+  the same text back to the model as its next turn. The text of one value is cut
+  at 200 characters
 - keeps a summary (`sql`, `rowCount`, `columns`, the first 5 rows as `sample`)
   in `window.__viewtopiaSqlResults`, a ring buffer of 20
 - dispatches `viewtopia:sql_result` or `viewtopia:sql_error` on `window`
 
 ## Not implemented
 
-- Returning SQL result rows to the agent for follow-up reasoning. The summary
-  goes to a window event and the ring buffer, both read by the UI, never sent
-  back to the model as a turn.
+- Sending the agent more than the first 5 rows of a SQL result.
 - Attaching a map layer that did not come from a DuckDB import.
 - PMTiles in SQL, an OPFS-persistent catalog, and write-back to Ptolemy.
 

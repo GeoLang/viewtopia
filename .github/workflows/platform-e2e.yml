@@ -40,37 +40,37 @@ jobs:
       TILETOPIA_ION_BASE_URL: http://localhost:5174
     steps:
       - name: Checkout viewtopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: viewtopia
 
       - name: Checkout ptolemy
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/ptolemy, path: ptolemy }
       - name: Checkout tiletopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/tiletopia, path: tiletopia }
       - name: Checkout geokode
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geokode, path: geokode }
       - name: Checkout itinera
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/itinera, path: itinera }
       - name: Checkout agora
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/agora, path: agora }
 
       - name: Checkout geolang
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geolang, path: geolang }
       - name: Checkout sibyl
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/sibyl, path: sibyl }
       - name: Checkout geodukt
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/geodukt, path: geodukt }
       - name: Checkout collecta
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/collecta, path: collecta }
 
       # sibyl treats an empty key as unset and refuses to start against the
@@ -84,9 +84,9 @@ jobs:
       # the geolang image installs QGIS from qgis.org, which goes 503 for hours
       # at a time. its layers are cached across runs so an outage only bites
       # when the Dockerfile changed. compose reuses the loaded tag on `up`.
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build the geolang image with a layer cache
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: geolang
           load: true
@@ -106,10 +106,10 @@ jobs:
           # and the tool-run spec calls a tool that runs there
           health-services: ptolemy tiletopia geokode itinera agora sibyl geodukt collecta geolang-api geolang-executor jupyter
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           package_json_file: viewtopia/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm

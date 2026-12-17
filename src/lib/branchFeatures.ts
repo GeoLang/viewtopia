@@ -118,25 +118,54 @@ export function branchIdOfLayer(layerId: string): string | null {
     : null;
 }
 
-export async function fetchBranchFeatures(
-  branchId: string,
-  limit = 500,
-): Promise<BranchFeature[]> {
-  const res = await requestOk(`/branches/${branchId}/features?limit=${limit}`);
-  const page = (await res.json()) as { features: RawFeature[] };
-  return page.features.map(toBranchFeature);
+// ptolemy lowers a larger limit to 10,000
+const FEATURES_PER_PAGE = 10_000;
+const MAX_BRANCH_FEATURES = 50_000;
+
+export const BRANCH_TRUNCATED_NOTE =
+  `The branch has over ${MAX_BRANCH_FEATURES.toLocaleString('en')} features, ` +
+  `and only ${MAX_BRANCH_FEATURES.toLocaleString('en')} of them are loaded.`;
+
+export interface BranchFeatures {
+  features: BranchFeature[];
+  /** the branch has more than MAX_BRANCH_FEATURES */
+  isTruncated: boolean;
+}
+
+async function fetchFeaturePages(
+  pathOfNextPage: (read: BranchFeature[], limit: number) => string,
+): Promise<BranchFeatures> {
+  const features: BranchFeature[] = [];
+  const readNextPage = async (limit: number): Promise<BranchFeature[]> => {
+    const res = await requestOk(pathOfNextPage(features, limit));
+    const page = (await res.json()) as { features: RawFeature[] };
+    return page.features.map(toBranchFeature);
+  };
+
+  let page: BranchFeature[];
+  do {
+    page = await readNextPage(FEATURES_PER_PAGE);
+    features.push(...page);
+  } while (page.length === FEATURES_PER_PAGE && features.length < MAX_BRANCH_FEATURES);
+
+  const isTruncated = page.length === FEATURES_PER_PAGE && (await readNextPage(1)).length > 0;
+  return { features, isTruncated };
+}
+
+export function fetchBranchFeatures(branchId: string): Promise<BranchFeatures> {
+  return fetchFeaturePages((read, limit) => {
+    const last = read.at(-1);
+    const cursor = last ? `&cursor=${last.id}` : '';
+    return `/branches/${branchId}/features?limit=${limit}${cursor}`;
+  });
 }
 
 /** The branch as it stood at an RFC 3339 moment, rather than at its head. */
-export async function fetchBranchFeaturesAt(
-  branchId: string,
-  at: string,
-  limit = 500,
-): Promise<BranchFeature[]> {
-  const query = `at=${encodeURIComponent(at)}&limit=${limit}`;
-  const res = await requestOk(`/branches/${branchId}/features/at?${query}`);
-  const page = (await res.json()) as { features: RawFeature[] };
-  return page.features.map(toBranchFeature);
+export function fetchBranchFeaturesAt(branchId: string, at: string): Promise<BranchFeatures> {
+  return fetchFeaturePages(
+    (read, limit) =>
+      `/branches/${branchId}/features/at?at=${encodeURIComponent(at)}&limit=${limit}&offset=${read.length}`,
+  );
 }
 
 /** A new branch of the dataset, forked from an existing one. */
@@ -193,16 +222,19 @@ export function branchFeatureCollection(
   };
 }
 
-/** feature id -> geometry, skipping features whose WKB type wkb.ts doesn't decode. */
-export async function fetchBranchGeometry(
-  branchId: string,
-  limit = 500,
-): Promise<Map<string, GeoJSON.Geometry>> {
+export interface BranchGeometry {
+  /** feature id -> geometry, skipping features whose WKB type wkb.ts doesn't decode */
+  geometry: Map<string, GeoJSON.Geometry>;
+  isTruncated: boolean;
+}
+
+export async function fetchBranchGeometry(branchId: string): Promise<BranchGeometry> {
+  const { features, isTruncated } = await fetchBranchFeatures(branchId);
   const geometry = new Map<string, GeoJSON.Geometry>();
-  for (const feature of await fetchBranchFeatures(branchId, limit)) {
+  for (const feature of features) {
     if (feature.geometry) geometry.set(feature.id, feature.geometry);
   }
-  return geometry;
+  return { geometry, isTruncated };
 }
 
 /** One feature at the branch head, or null when it is not live there. */

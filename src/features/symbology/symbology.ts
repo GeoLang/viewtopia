@@ -456,6 +456,16 @@ export function clearSymbology(layer: AgentLayer): AgentLayer {
   };
 }
 
+export function withoutStyledCopy(layer: AgentLayer): AgentLayer {
+  if (!layer.symbology || !layer.sourceGeojson) return layer;
+  const { sourceGeojson, ...rest } = layer;
+  return { ...rest, geojson: sourceGeojson };
+}
+
+export function withStyledCopy(layer: AgentLayer): AgentLayer {
+  return layer.symbology ? applySymbology(layer, layer.symbology) : layer;
+}
+
 /** A number short enough for a label. */
 export const shortNumber = (v: number) => String(Number(v.toPrecision(3)));
 

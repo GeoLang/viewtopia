@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { zipSync } from 'fflate';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import * as duckdb from '@duckdb/duckdb-wasm/blocking';
 import { importVectorFiles, type VectorTarget } from '../../src/duckdb/importVector';
 
@@ -41,6 +42,12 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(() => process.chdir(cwd));
+
+afterEach(() => {
+  for (const row of conn.query('SHOW TABLES').toArray()) {
+    conn.query(`DROP TABLE "${row.toJSON()['name']}"`);
+  }
+});
 
 const count = (sql: string) => Number(conn.query(sql).toArray()[0].toJSON()['count_star()']);
 
@@ -104,6 +111,61 @@ describe('importVectorFiles', () => {
     expect(layers).toHaveLength(1);
     expect(layers[0].name).toBe('probe.shp');
     expect(layers[0].geojson.features[0].properties?.['name']).toBe('Lisbon');
+  });
+
+  describe('shapefiles with one name', () => {
+    const inMadrid = () => Buffer.from(bytes('probe.dbf').toString('latin1').replaceAll('Lisbon', 'Madrid'), 'latin1');
+    const parcels = (folder: string, dbf: Buffer) => ({
+      [`${folder}parcels.shp`]: new Uint8Array(bytes('probe.shp')),
+      [`${folder}parcels.shx`]: new Uint8Array(bytes('probe.shx')),
+      [`${folder}parcels.prj`]: new Uint8Array(bytes('probe.prj')),
+      [`${folder}parcels.dbf`]: new Uint8Array(dbf),
+    });
+    const cityOf = (tableName: string) =>
+      conn.query(`SELECT name FROM "${tableName}"`).toArray()[0].toJSON()['name'];
+
+    it('keeps the attributes of each folder of a zip apart', async () => {
+      const zip = zipSync({ ...parcels('2020/', bytes('probe.dbf')), ...parcels('2021/', inMadrid()) });
+      const { layers, problems } = await importVectorFiles([new File([zip], 'parcels.zip')], target);
+
+      expect(problems).toEqual([]);
+      expect(layers.map((l) => [l.name, l.geojson.features[0].properties?.['name']])).toEqual([
+        ['2020/parcels.shp', 'Lisbon'],
+        ['2021/parcels.shp', 'Madrid'],
+      ]);
+      expect(layers.map((l) => cityOf(l.tableName))).toEqual(['Lisbon', 'Madrid']);
+    });
+
+    it('keeps two zips apart, in their attributes and in their tables', async () => {
+      const zips = [
+        new File([zipSync(parcels('', bytes('probe.dbf')))], '2020.zip'),
+        new File([zipSync(parcels('', inMadrid()))], '2021.zip'),
+      ];
+      const { layers, problems } = await importVectorFiles(zips, target);
+
+      expect(problems).toEqual([]);
+      expect(layers.map((l) => l.tableName)).toEqual(['parcels_shp', 'parcels_shp_2']);
+      expect(layers.map((l) => l.geojson.features[0].properties?.['name'])).toEqual(['Lisbon', 'Madrid']);
+      expect(layers.map((l) => cityOf(l.tableName))).toEqual(['Lisbon', 'Madrid']);
+    });
+  });
+
+  it('reprojects a shapefile whose .prj matches no EPSG code', async () => {
+    const siteGrid =
+      'PROJCS["Site_Grid",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",0.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",10.5],PARAMETER["Scale_Factor",1.0],PARAMETER["Latitude_Of_Origin",50.25],UNIT["Meter",1.0]]';
+    const files = [
+      ...['shp', 'shx', 'dbf'].map((ext) => load(`probe.${ext}`, `site.${ext}`)),
+      new File([siteGrid], 'site.prj'),
+    ];
+    const { layers, problems } = await importVectorFiles(files, target);
+
+    expect(problems).toEqual([]);
+    const geometry = layers[0].geojson.features[0].geometry;
+    if (geometry.type !== 'Polygon') throw new Error('expected a polygon');
+    // cs2cs of the first vertex, -9.2298356 38.6953276 read as metres
+    const [lon, lat] = geometry.coordinates[0][0];
+    expect(lon).toBeCloseTo(10.4998705906, 8);
+    expect(lat).toBeCloseTo(50.2503478735, 8);
   });
 
   it('reads FlatGeobuf', async () => {

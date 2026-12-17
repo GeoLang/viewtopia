@@ -23,6 +23,7 @@ import {
   terranoZonalStatsByPolygons,
 } from '../../src/raster/terrano';
 import { loadCogFromBuffer } from '../../src/raster/loader';
+import { computeBandMath } from '../../src/raster/operations';
 
 beforeAll(() => {
   // vitest rewrites import.meta.url under jsdom, so resolve from the repo root
@@ -334,6 +335,46 @@ describe('terrano wasm wrappers', () => {
 
     expect(centerSlope(await loadPlane((_, y) => y * 111.32))).toBeCloseTo(45, 3);
     expect(centerSlope(await loadPlane((x) => x * 55.66))).toBeCloseTo(45, 3);
+  });
+
+  it('slope of a web mercator raster at 60 north uses ground metres', async () => {
+    // a 10 m web mercator cell is 5 m of ground there, so 5 m per column is 45 degrees
+    const size = 5;
+    const tiff = writeArrayBuffer(
+      Float32Array.from({ length: size * size }, (_, i) => (i % size) * 5),
+      {
+        width: size,
+        height: size,
+        ModelPixelScale: [10, 10, 0],
+        ModelTiepoint: [0, 0, 0, 0, 8399737.89 + 25, 0],
+        GTModelTypeGeoKey: 1,
+        ProjectedCSTypeGeoKey: 3857,
+      },
+    ) as ArrayBuffer;
+    const { bands, metadata } = await loadCogFromBuffer(tiff);
+
+    const slope = terranoSlope(
+      bands[0],
+      size,
+      size,
+      cellSpacingMeters(metadata),
+      1,
+      'degrees',
+      null,
+    );
+    expect(slope.data[12]).toBeCloseTo(45, 3);
+  });
+
+  it.each(['-9999', '-9999.9', '1e+20'])('leaves out cells with the nodata value %s', async (tag) => {
+    const tiff = writeArrayBuffer(new Float32Array([10, 20, Number(tag), 30]), {
+      width: 2,
+      height: 2,
+      GDAL_NODATA: tag,
+    }) as ArrayBuffer;
+    const { bands, metadata } = await loadCogFromBuffer(tiff);
+
+    const copied = computeBandMath(bands, 2, 2, { expression: 'b1' }, metadata.noData);
+    expect(copied.stats).toMatchObject({ min: 10, max: 30, mean: 20 });
   });
 
   it('writes a cog a reader opens, 8-bit samples staying 8-bit', async () => {

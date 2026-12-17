@@ -129,4 +129,26 @@ describe('space-time CSV import', () => {
     expect([...entities.values()].map((entity) => entity.name)).toEqual(['Doe, Jane']);
     expect(tracks[0].events.map(({ lng, lat }) => [lng, lat])).toEqual([[-79.38, 43.65]]);
   });
+
+  it('leaves out a position whose time is blank or unreadable', async () => {
+    const { container } = render(
+      <MantineProvider>
+        <SpaceTimePanel />
+      </MantineProvider>,
+    );
+    const csv = [
+      'name,lat,lng,timestamp',
+      'Jane,43.65,-79.38,2024-01-15T08:00:00Z',
+      'Jane,43.66,-79.39,',
+      'Jane,43.67,-79.40,12:30',
+    ].join('\n');
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([csv], 'people.csv')] } });
+
+    expect(await screen.findByTestId('spacetime-import-status')).toHaveTextContent(
+      'Imported 1 entities, 1 positions, 2 rows skipped',
+    );
+    const [track] = useSpaceTimeStore.getState().tracks;
+    expect(track.events.map(({ timestamp }) => timestamp)).toEqual([1705305600000]);
+  });
 });

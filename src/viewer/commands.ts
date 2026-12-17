@@ -18,7 +18,7 @@ import { HexagonLayer } from '@deck.gl/aggregation-layers';
 import { ArcLayer, ScatterplotLayer } from '@deck.gl/layers';
 import type { Layer } from '@deck.gl/core';
 import { notifications } from '@mantine/notifications';
-import { runViewerAction, type RunOptions } from '../actions/dispatch';
+import { reportRun, runViewerAction, type RunOptions } from '../actions/dispatch';
 import { NO_CESIUM_GLOBE } from '../actions/globe';
 import { getActiveCesiumViewer, getActiveMapLibre } from './registry';
 import { setSharedCamera } from '../hooks/sharedCamera';
@@ -80,7 +80,9 @@ function moveCamera(p: Record<string, unknown>, setView: boolean): void {
   const duration = num(p.duration, 2);
   const zoom = heightToZoom(height);
   const bearing = num(p.heading, 0);
-  setSharedCamera({ longitude: lon, latitude: lat, zoom, bearing });
+  // cesium pitch is -90 straight down, the shared camera and maplibre use 0 for that
+  const mapPitch = typeof p.pitch === 'number' ? p.pitch + 90 : undefined;
+  setSharedCamera({ longitude: lon, latitude: lat, zoom, bearing, pitch: mapPitch });
 
   // the map tab draws with leaflet, which only ViewerArea holds
   if (useAppStore.getState().activeTab === 'map') {
@@ -91,17 +93,15 @@ function moveCamera(p: Record<string, unknown>, setView: boolean): void {
   const cesium = getActiveCesiumViewer();
   if (cesium) {
     const destination = Cartesian3.fromDegrees(lon, lat, height);
+    const orientation = {
+      heading: CesiumMath.toRadians(bearing),
+      pitch: CesiumMath.toRadians(num(p.pitch, setView ? -45 : -90)),
+      roll: CesiumMath.toRadians(num(p.roll, 0)),
+    };
     if (setView) {
-      cesium.camera.setView({
-        destination,
-        orientation: {
-          heading: CesiumMath.toRadians(bearing),
-          pitch: CesiumMath.toRadians(num(p.pitch, -45)),
-          roll: CesiumMath.toRadians(num(p.roll, 0)),
-        },
-      });
+      cesium.camera.setView({ destination, orientation });
     } else {
-      cesium.camera.flyTo({ destination, duration });
+      cesium.camera.flyTo({ destination, duration, orientation });
     }
     return;
   }
@@ -111,6 +111,7 @@ function moveCamera(p: Record<string, unknown>, setView: boolean): void {
     center: [lon, lat],
     zoom,
     bearing,
+    pitch: mapPitch,
     duration: setView ? 0 : duration * 1000,
   });
 }
@@ -158,7 +159,8 @@ const handlers: Record<string, Handler> = {
     });
   },
 
-  sql_query: (p) => runSqlQuery(p),
+  sql_query: (p, { announce = true }) =>
+    reportRun({ name: 'sql_query', reads: true, announce, run: () => runSqlQuery(p) }),
 
   load_tileset: async (p) => {
     if (typeof p.url !== 'string') return;

@@ -1,4 +1,4 @@
-import { fetchBranches, fetchDatasets } from '../lib/branchFeatures';
+import { BRANCH_TRUNCATED_NOTE, fetchBranches, fetchDatasets } from '../lib/branchFeatures';
 import { drawBranchLayer } from '../features/scenario/branchLayer';
 import {
   DATASET_ARGUMENT_DESCRIPTION,
@@ -39,8 +39,11 @@ registerAction({
     const dataset = await resolveDataset(args.dataset as string);
     const branch = await resolveBranch(dataset.id, (args.branch as string) ?? DEFAULT_BRANCH_NAME);
     const at = args.at === undefined ? null : isoMoment('at', args.at as string);
-    const drawn = await drawBranchLayer(branch.id, at);
+    const { featureCount, isTruncated } = await drawBranchLayer(branch.id, at);
     const when = at ? ` as it stood at ${at}` : '';
-    return { text: `Drew ${drawn} features from ${branch.name} of ${dataset.name}${when}.` };
+    const note = isTruncated ? ` ${BRANCH_TRUNCATED_NOTE}` : '';
+    return {
+      text: `Drew ${featureCount} features from ${branch.name} of ${dataset.name}${when}.${note}`,
+    };
   },
 });

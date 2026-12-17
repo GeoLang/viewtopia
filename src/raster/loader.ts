@@ -33,6 +33,12 @@ function isGeographicCrs(geoKeys: ReturnType<GeoTIFFImage['getGeoKeys']>): boole
   return geoKeys.GeographicTypeGeoKey ? true : null;
 }
 
+function noDataOf(image: GeoTIFFImage): number | null {
+  const noData = image.getGDALNoData();
+  // the bands are float32, which has no exact 1e20 or -9999.9
+  return noData === null ? null : Math.fround(noData);
+}
+
 /** Loaded raster with bands and metadata */
 export interface LoadedRaster {
   metadata: RasterMetadata;
@@ -106,11 +112,6 @@ async function loadFromTiff(tiff: GeoTIFF, options?: {
     sampleFormats.push(sampleFormatOf(bandData));
   }
 
-  // Get noData value
-  const fileDir = image.getFileDirectory() as unknown as Record<string, unknown>;
-  const noDataRaw = fileDir['GDAL_NODATA'];
-  const noData = noDataRaw != null ? parseFloat(String(noDataRaw)) : null;
-
   // CRS info
   const geoKeys = image.getGeoKeys();
   const epsg = geoKeys?.ProjectedCSTypeGeoKey || geoKeys?.GeographicTypeGeoKey || 4326;
@@ -121,7 +122,7 @@ async function loadFromTiff(tiff: GeoTIFF, options?: {
     bands: bandIndices.length,
     bbox,
     crs: `EPSG:${epsg}`,
-    noData,
+    noData: noDataOf(image),
     resolution: [
       (Math.abs(resolution[0]) * width) / readWidth,
       (Math.abs(resolution[1]) * height) / readHeight,
@@ -155,16 +156,13 @@ export async function loadCogOverview(url: string, overviewLevel: number): Promi
     sampleFormats.push(sampleFormatOf(bandData));
   }
 
-  const fileDir2 = image.getFileDirectory() as unknown as Record<string, unknown>;
-  const noDataRaw = fileDir2['GDAL_NODATA'];
-  const noData = noDataRaw != null ? parseFloat(String(noDataRaw)) : null;
   const geoKeys = image.getGeoKeys();
   const epsg = geoKeys?.ProjectedCSTypeGeoKey || geoKeys?.GeographicTypeGeoKey || 4326;
 
   return {
     metadata: {
       width, height, bands: numBands, bbox,
-      crs: `EPSG:${epsg}`, noData,
+      crs: `EPSG:${epsg}`, noData: noDataOf(image),
       resolution: [Math.abs(resolution[0]), Math.abs(resolution[1])],
       isGeographic: isGeographicCrs(geoKeys),
       sampleFormats,

@@ -251,12 +251,18 @@ export async function loadSubmissions(formId: string): Promise<SubmissionLayer> 
   return submissionsToGeoJson(geoFieldOrder(form), submissions);
 }
 
+interface RefusedSubmission {
+  submission_id: string;
+  reason: string;
+}
+
 /** What collecta wrote into ptolemy for one form, and where it put it. */
 export interface PublishResult {
   datasetId: string;
   branchId: string;
   published: number;
   skipped: number;
+  refused: RefusedSubmission[];
   totalPublished: number;
 }
 
@@ -283,6 +289,8 @@ export async function publishForm(formId: string): Promise<PublishResult> {
     branchId: body.branch_id,
     published: count(body.published),
     skipped: count(body.skipped),
+    // collecta leaves it out when ptolemy took every submission
+    refused: (body.refused as RefusedSubmission[] | undefined) ?? [],
     totalPublished: count(body.total_published),
   };
 }

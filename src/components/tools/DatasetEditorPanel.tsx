@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, Stack, Group, Button, Select, ScrollArea, Badge } from '@mantine/core';
+import { Text, Stack, Group, Button, Select, ScrollArea, Badge, TextInput } from '@mantine/core';
 import {
   IconDatabaseEdit,
   IconMap,
@@ -11,6 +11,7 @@ import {
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { useDrawStore, drawnFeatureGeometry, type DrawMode } from '../../store/draw';
 import {
+  BRANCH_TRUNCATED_NOTE,
   branchFeatureCollection,
   branchLayerId,
   fetchBranches,
@@ -21,8 +22,15 @@ import {
   type NamedRecord,
 } from '../../lib/branchFeatures';
 import { addGeoJsonLayer } from '../../lib/mapLayers';
-import { getSyncState, onSyncStateChange, queueFeatureUpdate, syncNow } from '../../offline/sync';
+import {
+  getSyncState,
+  onFeatureCommitted,
+  onSyncStateChange,
+  queueFeatureUpdate,
+  syncNow,
+} from '../../offline/sync';
 import type { FeatureVersion } from '../../offline/conflicts';
+import { canonicalJson } from '../../projects/mergeProjectMaps';
 import {
   PropertyRows,
   rowsFromProperties,
@@ -31,6 +39,7 @@ import {
 } from './PropertyRows';
 
 const PANEL_COLOR = 'teal';
+const MAX_LISTED_FEATURES = 500;
 const LAYER_STYLE = { color: '#20c997', opacity: 0.5, lineWidth: 2, filled: true, stroked: true };
 
 function featureLabel(feature: BranchFeature): string {
@@ -93,10 +102,14 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
   const [branches, setBranches] = useState<NamedRecord[]>([]);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [features, setFeatures] = useState<BranchFeature[]>([]);
+  const [isTruncated, setIsTruncated] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const loadingBranch = useRef<string | null>(null);
+  const [filter, setFilter] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rows, setRows] = useState<PropertyRow[]>([]);
   /** the selected feature as the branch held it, the merge's ancestor */
-  const [openedAs, setOpenedAs] = useState<FeatureVersion | null>(null);
+  const mergeBase = useRef<FeatureVersion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
   const [syncStatus, setSyncStatus] = useState('idle');
@@ -111,6 +124,10 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
   const editingVerticesRef = useRef(false);
 
   const selected = features.find((f) => f.id === selectedId) ?? null;
+  const matchingFeatures = features.filter((f) =>
+    featureLabel(f).toLowerCase().includes(filter.trim().toLowerCase()),
+  );
+  const listedFeatures = matchingFeatures.slice(0, MAX_LISTED_FEATURES);
 
   const stopRedraw = useCallback(() => {
     if (!redrawingRef.current) return;
@@ -158,12 +175,22 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
     setError(null);
     setSelectedId(null);
     setRows([]);
-    setOpenedAs(null);
+    mergeBase.current = null;
+    setFeatures([]);
+    setIsTruncated(false);
+    setFilter('');
+    setIsLoading(true);
+    loadingBranch.current = branch;
+    const isStillPicked = () => loadingBranch.current === branch;
     try {
-      setFeatures(await fetchBranchFeatures(branch));
+      const loaded = await fetchBranchFeatures(branch);
+      if (!isStillPicked()) return;
+      setFeatures(loaded.features);
+      setIsTruncated(loaded.isTruncated);
     } catch (err) {
-      setFeatures([]);
-      setError(message(err));
+      if (isStillPicked()) setError(message(err));
+    } finally {
+      if (isStillPicked()) setIsLoading(false);
     }
   }, [stopEditing]);
 
@@ -175,7 +202,7 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
     stopEditing();
     setSelectedId(feature.id);
     setRows(rowsFromProperties(feature.properties));
-    setOpenedAs(asVersion(feature));
+    mergeBase.current = asVersion(feature);
   }
 
   function edit(next: PropertyRow[]) {
@@ -186,7 +213,7 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
     void queueFeatureUpdate(
       branchId,
       { ...asVersion(selected), properties },
-      openedAs,
+      mergeBase.current,
     );
   }
 
@@ -213,9 +240,9 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
       setFeatures((current) =>
         current.map((f) => (f.id === selected.id ? { ...f, geometry } : f)),
       );
-      void queueFeatureUpdate(branchId, { ...asVersion(selected), geometry }, openedAs);
+      void queueFeatureUpdate(branchId, { ...asVersion(selected), geometry }, mergeBase.current);
     },
-    [branchId, selected, openedAs],
+    [branchId, selected],
   );
 
   const applyRedraw = useCallback(
@@ -251,6 +278,23 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
     });
   }, [editingVertices, saveGeometry]);
 
+  useEffect(
+    () =>
+      onFeatureCommitted((committedBranchId, committed) => {
+        if (committedBranchId !== branchId) return;
+        if (committed.id === selectedId) mergeBase.current = committed;
+
+        const shown = features.find((f) => f.id === committed.id);
+        if (!shown || canonicalJson(asVersion(shown)) === canonicalJson(committed)) return;
+        const { id, properties, geometry = null } = committed;
+        setFeatures((current) => current.map((f) => (f.id === id ? { id, properties, geometry } : f)));
+        if (id !== selectedId) return;
+        stopEditing();
+        setRows(rowsFromProperties(properties));
+      }),
+    [branchId, features, selectedId, stopEditing],
+  );
+
   /**
    * Commit the queue, then take the branch's answer as the new ancestor, or the
    * next edit would conflict with the value this browser just wrote.
@@ -262,7 +306,7 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
     if (!fresh) return;
     setFeatures((current) => current.map((f) => (f.id === fresh.id ? fresh : f)));
     setRows(rowsFromProperties(fresh.properties));
-    setOpenedAs(asVersion(fresh));
+    mergeBase.current = asVersion(fresh);
   }
 
   function showOnMap() {
@@ -315,14 +359,36 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
 
         {branchId && features.length === 0 && !error && (
           <Text size="xs" c="dimmed">
-            This branch has no features.
+            {isLoading ? 'Loading features.' : 'This branch has no features.'}
+          </Text>
+        )}
+
+        {isTruncated && (
+          <Text size="xs" c="yellow">
+            {BRANCH_TRUNCATED_NOTE}
+          </Text>
+        )}
+
+        {features.length > MAX_LISTED_FEATURES && (
+          <TextInput
+            size="xs"
+            placeholder="Filter by name"
+            data-testid="dataset-editor-filter"
+            value={filter}
+            onChange={(event) => setFilter(event.currentTarget.value)}
+          />
+        )}
+
+        {matchingFeatures.length > MAX_LISTED_FEATURES && (
+          <Text size="xs" c="dimmed">
+            Showing {MAX_LISTED_FEATURES} of {matchingFeatures.length}. Filter to reach the rest.
           </Text>
         )}
 
         {features.length > 0 && (
           <ScrollArea.Autosize mah={140}>
             <Stack gap={2}>
-              {features.map((f) => (
+              {listedFeatures.map((f) => (
                 <Group
                   key={f.id}
                   data-testid="dataset-editor-feature"

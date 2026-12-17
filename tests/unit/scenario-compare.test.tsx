@@ -312,6 +312,31 @@ describe('the scenario panel', () => {
     expect(screen.queryByTestId('scenario-base-coverage')).toBeNull();
   });
 
+  it('says the coverage is of today for a past comparison the chat started', () => {
+    const coverage = {
+      base: { featureCount: 3, squareMeters: 31_000 },
+      scenario: { featureCount: 4, squareMeters: 62_000 },
+    };
+    const compared = {
+      datasetId: DATASET.id,
+      baseBranchId: BASE_BRANCH.id,
+      scenarioBranchId: SCENARIO_BRANCH.id,
+      baseAt: null,
+      scenarioAt: null,
+      distanceMeters: 100,
+    };
+    useScenarioCompareStore.setState({ compared, coverage });
+    panel();
+    expect(screen.queryByText(/not the moment drawn/)).toBeNull();
+
+    act(() =>
+      useScenarioCompareStore.setState({
+        compared: { ...compared, baseAt: '2026-08-01T09:00:00.000Z' },
+      }),
+    );
+    expect(screen.getByText(/not the moment drawn/)).toBeInTheDocument();
+  });
+
   it('drops the first pair when a second compare starts', async () => {
     panel();
 

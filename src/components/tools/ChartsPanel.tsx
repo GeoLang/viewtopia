@@ -9,7 +9,7 @@ import { IconChartBar } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { ChartView } from '../../features/dashboards/ChartWidget';
 import type { ChartDatum, ChartType } from '../../features/dashboards/types';
-import { useEntityLayers, getEntityLayer, entityAttributes } from '../../lib/entityLayers';
+import { useAttributeLayers } from '../../lib/attributeLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 
 const MAX_FEATURES = 1000;
@@ -56,19 +56,18 @@ export function buildChartData(values: unknown[]): ChartDatum[] {
 }
 
 export function ChartsPanel({ onClose }: { onClose: () => void }) {
-  const layers = useEntityLayers();
+  const layers = useAttributeLayers();
   const [chartType, setChartType] = useState<string | null>('bar');
   const [dataSource, setDataSource] = useState<string | null>(null);
   const [attribute, setAttribute] = useState<string | null>(null);
 
   const { columnOptions } = useColumnLabels();
 
-  const attrRows = useMemo(() => {
-    if (dataSource == null) return [];
-    const ds = getEntityLayer(Number(dataSource));
-    if (!ds) return [];
-    return ds.entities.values.slice(0, MAX_FEATURES).map((e) => entityAttributes(e));
-  }, [dataSource, layers]);
+  const layer = layers.find((l) => l.key === dataSource);
+  const attrRows = useMemo(
+    () => (layer?.rows() ?? []).slice(0, MAX_FEATURES).map((row) => row.attributes),
+    [layer],
+  );
 
   const attributeNames = useMemo(() => {
     const names: string[] = [];
@@ -98,7 +97,7 @@ export function ChartsPanel({ onClose }: { onClose: () => void }) {
           size="xs"
           label="Layer"
           placeholder={layers.length ? 'Select a loaded layer...' : 'No layers loaded'}
-          data={layers.map((l) => ({ value: String(l.index), label: `${l.name} (${l.count})` }))}
+          data={layers.map((l) => ({ value: l.key, label: `${l.name} (${l.count})` }))}
           value={dataSource}
           onChange={(v) => {
             setDataSource(v);
@@ -139,7 +138,7 @@ export function ChartsPanel({ onClose }: { onClose: () => void }) {
           ) : (
             <Text size="xs" c="dimmed" ta="center" mt="xl">
               {layers.length === 0
-                ? 'Load a layer on the globe to chart its attributes'
+                ? 'Load a layer to chart its attributes'
                 : 'Select a layer and attribute to generate a chart'}
             </Text>
           )}

@@ -3,13 +3,6 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 
-vi.mock('../../src/lib/entityLayers', () => ({
-  useEntityLayers: () => LAYER_REFS,
-  getEntityLayer: () => ({ entities: { values: entities } }),
-  entityAttributes: (entity: { attrs: Record<string, unknown> }) => entity.attrs,
-  flyToEntity: vi.fn(),
-}));
-
 import { parseDatasetFields, fieldLabel } from '../../src/lib/datasetSchema';
 import { useDatasetSchemaStore } from '../../src/store/datasetSchemas';
 import { DataTablePanel } from '../../src/components/tools/DataTablePanel';
@@ -67,8 +60,6 @@ const ROWS = [
   { constructionmaterial: 'brick', plain: 'z' },
 ];
 
-const entities = ROWS.map((attrs, i) => ({ id: `e${i}`, name: attrs.plain, attrs }));
-const LAYER_REFS = [{ index: 0, name: 'agent-layer-plots', count: 3 }];
 
 const FC: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',

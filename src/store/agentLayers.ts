@@ -205,7 +205,7 @@ function geometryInRange(g: GeoJSON.Geometry | null | undefined): boolean {
   return coordsInRange((g as { coordinates?: unknown }).coordinates);
 }
 
-function inRangeFeatures(geojson: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
+export function inRangeFeatures(geojson: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
   return { ...geojson, features: geojson.features.filter((f) => geometryInRange(f.geometry)) };
 }
 

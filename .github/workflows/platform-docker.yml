@@ -16,50 +16,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout viewtopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: viewtopia
 
       - name: Checkout ptolemy
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/ptolemy
           path: ptolemy
 
       - name: Checkout tiletopia
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/tiletopia
           path: tiletopia
 
       - name: Checkout geokode
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/geokode
           path: geokode
 
       - name: Checkout itinera
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/itinera
           path: itinera
 
       - name: Checkout geolang
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/geolang
           path: geolang
         continue-on-error: true
 
       - name: Checkout sibyl
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/sibyl
           path: sibyl
         continue-on-error: true
 
       - name: Checkout fenestra
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: GeoLang/fenestra
           path: fenestra

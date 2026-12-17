@@ -21,10 +21,12 @@ import {
   type OGCLayer,
 } from '../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import type { Symbology } from '../features/symbology/symbology';
 import { agoraErrorText, attachmentSourceUrl, uploadAttachment } from './api';
 import { decodeDataUrl, MAXIMUM_ATTACHMENT_BYTES } from './attachments';
 import { compareFractionalIndex, generateIndexBetween } from './fractionalIndex';
 import { isLiveDocumentActive, useLiveStore } from './liveStore';
+import { encodedBytes, MAXIMUM_OPERATION_VALUE_BYTES } from './outgoingEdits';
 import {
   documentKey,
   MAXIMUM_INLINE_SOURCE_BYTES,
@@ -78,6 +80,7 @@ let stateForNewDocument: LocalState | null = null;
 const documentSources = new Map<string, LiveLayerSource>();
 const layerAttachments = new Map<string, LayerAttachment>();
 const overlayBitmaps = new Map<string, AttachmentUpload>();
+const symbologiesTooLargeToShare = new WeakSet<Symbology>();
 
 function applyFromDocument(apply: () => void): void {
   applyingFromDocument = true;
@@ -231,6 +234,21 @@ function overridesFor(layer: AgentLayer): LiveLayerStyleOverrides | undefined {
   return Object.keys(overrides).length > 0 ? overrides : undefined;
 }
 
+function withoutOversizedSymbology(entry: LiveLayerEntry): LiveLayerEntry {
+  if (!entry.styleOverrides?.symbology) return entry;
+  if (encodedBytes(entry) <= MAXIMUM_OPERATION_VALUE_BYTES) return entry;
+  const { symbology, ...shared } = entry.styleOverrides;
+  if (!symbologiesTooLargeToShare.has(symbology)) {
+    symbologiesTooLargeToShare.add(symbology);
+    notifications.show({
+      title: `The colours of "${entry.name}" stay on your screen`,
+      message: 'They have too many classes to share. Others see the layer in one colour.',
+      color: 'gray',
+    });
+  }
+  return { ...entry, styleOverrides: shared };
+}
+
 /** Style and symbology for layers the document already references. */
 function syncStyleOverridesToDocument(): void {
   const entries = useLiveStore.getState().document.layers;
@@ -238,18 +256,15 @@ function syncStyleOverridesToDocument(): void {
   for (const layer of useAgentLayerStore.getState().layers) {
     const entry = entries[layer.id];
     if (!entry) continue;
-    const next = overridesFor(layer);
-    if (sameJson(entry.styleOverrides, next)) continue;
-    operations.push({
-      key: documentKey('layers', layer.id),
-      value: { ...entry, styleOverrides: next },
-    });
+    const next = withoutOversizedSymbology({ ...entry, styleOverrides: overridesFor(layer) });
+    if (sameJson(entry.styleOverrides, next.styleOverrides)) continue;
+    operations.push({ key: documentKey('layers', layer.id), value: next });
   }
   sendOperations(operations);
 }
 
 function withinInlineLimit(entry: LiveLayerEntry): boolean {
-  return new TextEncoder().encode(JSON.stringify(entry)).length < MAXIMUM_INLINE_SOURCE_BYTES;
+  return encodedBytes(entry) < MAXIMUM_INLINE_SOURCE_BYTES;
 }
 
 function lastOrder(entries: Record<string, LiveLayerEntry>): string | null {
@@ -356,7 +371,10 @@ function syncAgentLayerSourcesToDocument(layers: AgentLayer[]): void {
     }
     if (!current) previousOrder = order;
     documentSources.set(layer.id, source);
-    operations.push({ key: documentKey('layers', layer.id), value: entry });
+    operations.push({
+      key: documentKey('layers', layer.id),
+      value: withoutOversizedSymbology(entry),
+    });
   }
 
   sendOperations(operations);
@@ -632,7 +650,11 @@ function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
   if (opacity !== undefined && opacity !== layer.style?.opacity) {
     applyFromDocument(() => setLayerOpacity(layer.id, opacity));
   }
-  if (!sameJson(overrides.symbology, layer.symbology)) {
+  const keepsLocalSymbology =
+    !overrides.symbology &&
+    layer.symbology !== undefined &&
+    symbologiesTooLargeToShare.has(layer.symbology);
+  if (!keepsLocalSymbology && !sameJson(overrides.symbology, layer.symbology)) {
     applyFromDocument(() => setSymbology(layer.id, overrides.symbology ?? null));
   }
   if (!sameJson(overrides.zoomRange, layer.zoomRange)) {
@@ -795,7 +817,7 @@ function applySourcesFromDocument(document: LiveDocument): void {
     const entry = document.layers[id];
     if (entry?.source) continue;
     documentSources.delete(id);
-    if (entry) continue;
+    if (entry || isUnshared(id)) continue;
     const store = useAgentLayerStore.getState();
     overlayBitmaps.delete(id);
     applyFromDocument(() => {

@@ -184,7 +184,7 @@ test.describe('Tools panels (batch 2)', () => {
         exact: true,
       }),
     ).toBeVisible();
-    await expect(panel.getByText('No layers loaded on the globe.')).toHaveCount(0);
+    await expect(panel.getByText('No layers loaded on the map.')).toHaveCount(0);
     await expect(panel.locator('tbody tr')).toHaveCount(0);
 
     await panel.getByPlaceholder('Select layer…').click();

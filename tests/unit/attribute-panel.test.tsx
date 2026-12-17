@@ -8,14 +8,6 @@ import { MantineProvider } from '@mantine/core';
  * covered against the real engine by attribute-expressions.test.ts, so only
  * those two calls are stubbed here.
  */
-vi.mock('../../src/lib/entityLayers', () => ({
-  // one array for every render, the way the real hook's state behaves
-  useEntityLayers: () => LAYER_REFS,
-  getEntityLayer: () => ({ entities: { values: entities } }),
-  entityAttributes: (entity: { attrs: Record<string, unknown> }) => entity.attrs,
-  flyToEntity: vi.fn(),
-}));
-
 vi.mock('../../src/features/attributes/expressions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/features/attributes/expressions')>()),
   evaluateFields: vi.fn(),
@@ -44,10 +36,6 @@ const PARCELS = [
   { parcel: 'B-200', pop: 400 },
   { parcel: 'C-300', pop: 900 },
 ];
-
-const entities = PARCELS.map((attrs, i) => ({ id: `e${i}`, name: attrs.parcel, attrs }));
-
-const LAYER_REFS = [{ index: 0, name: 'agent-layer-plots', count: 3 }];
 
 const FC: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',

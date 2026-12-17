@@ -5,6 +5,7 @@ import {
   parseImport,
 } from './importGeoJson';
 import { skippedRowsNote } from './csv';
+import { leftOutNote, lonLatFeatures } from './lonLatFeatures';
 import { importVectorFiles } from '../duckdb/importVector';
 import { timedImport, loadTimedImport } from './importTime';
 import { applyProject, asProject } from '../features/project/projectFile';
@@ -41,13 +42,22 @@ async function handleVectorFiles(files: File[], onImport: ImportHandler, onStatu
   const names = files.map((f) => f.name).join(', ');
   try {
     const { layers, problems } = await importVectorFiles(files);
+    const imported: string[] = [];
     for (const layer of layers) {
-      onImport(layer.name, layer.geojson);
-      notifications.show({
-        title: 'Imported',
-        message: `${layer.name} — ${layer.geojson.features.length} features`,
-        color: 'green',
-      });
+      try {
+        const { geojson, leftOutCount } = await lonLatFeatures(layer.geojson);
+        onImport(layer.name, geojson);
+        const count = `${geojson.features.length} features${leftOutNote(leftOutCount)}`;
+        imported.push(`${layer.name}: ${count}`);
+        notifications.show({
+          title: 'Imported',
+          message: `${layer.name} — ${count}`,
+          color: 'green',
+        });
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'could not be drawn';
+        problems.push({ file: layer.name, message: reason, level: 'error' });
+      }
     }
     for (const problem of problems) {
       notifications.show({
@@ -57,13 +67,13 @@ async function handleVectorFiles(files: File[], onImport: ImportHandler, onStatu
       });
     }
     const unreadableFiles = new Set(problems.filter((p) => p.level !== 'warning').map((p) => p.file));
-    if (layers.length) {
+    if (imported.length) {
       for (const file of files) if (!unreadableFiles.has(file.name)) void uploadFileToAgent(file);
     }
-    const summary = layers.length
-      ? layers.map((l) => `${l.name}: ${l.geojson.features.length} features`).join(', ')
+    const summary = imported.length
+      ? imported.join(', ')
       : problems.map((p) => `${p.file}: ${p.message}`).join(', ');
-    onStatus({ text: summary || `${names}: nothing to import`, failed: layers.length === 0 });
+    onStatus({ text: summary || `${names}: nothing to import`, failed: imported.length === 0 });
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'import failed';
     onStatus({ text: `${names}: ${reason}`, failed: true });
@@ -179,13 +189,13 @@ async function runImport(files: File[], onImport: ImportHandler, onStatus: Statu
         });
         continue;
       }
-      const { skippedRowCount, ...collection } = parseImport(file.name, text);
-      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount)}`;
-      // timestamped data goes in as CZML so the clock can play it. with no
-      // Cesium viewer it takes the plain-geometry path every renderer draws
+      const { skippedRowCount, ...parsed } = parseImport(file.name, text);
+      const { geojson: collection, leftOutCount } = await lonLatFeatures(parsed);
+      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount)}${leftOutNote(leftOutCount)}`;
+      onImport(file.name, collection);
+      // timestamped data goes in as CZML too, so the Cesium clock can play it
       const timed = timedImport(collection);
       const onTimeline = timed ? await loadTimedImport(file.name, timed) : false;
-      if (!onTimeline) onImport(file.name, collection);
       void uploadFileToAgent(file);
       const summary = onTimeline
         ? `${count}, ${timed?.features.length} on the timeline`

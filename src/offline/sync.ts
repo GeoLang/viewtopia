@@ -64,6 +64,31 @@ export function onSyncStateChange(fn: SyncListener): () => void {
   return () => listeners.delete(fn);
 }
 
+type CommitListener = (branchId: string, committed: FeatureVersion) => void;
+
+const commitListeners = new Set<CommitListener>();
+const newestRevisions = new Map<string, string>();
+
+export function onFeatureCommitted(fn: CommitListener): () => void {
+  commitListeners.add(fn);
+  return () => commitListeners.delete(fn);
+}
+
+function newRevision(operationId: string): string {
+  const revision = randomUuid();
+  newestRevisions.set(operationId, revision);
+  return revision;
+}
+
+function announceCommitted(sent: PendingOperation): void {
+  const newest = newestRevisions.get(sent.id);
+  const editedDuringCommit = newest !== undefined && newest !== sent.revision;
+  if (editedDuringCommit) return;
+  newestRevisions.delete(sent.id);
+  const { branchId, ours } = sent.payload as FeatureUpdatePayload;
+  for (const fn of commitListeners) fn(branchId, ours);
+}
+
 /** Get current sync state */
 export function getSyncState(): SyncState {
   return syncState;
@@ -114,6 +139,7 @@ export async function queueFeatureUpdate(
   if (!hasIndexedDb()) return;
 
   const id = featureUpdateOpId(branchId, ours.id);
+  const revision = newRevision(id);
   await pendingOps.change(id, (queued) => ({
     id,
     createdAt: queued?.createdAt ?? Date.now(),
@@ -128,7 +154,7 @@ export async function queueFeatureUpdate(
       geometry: ours.geometry,
     } satisfies FeatureUpdatePayload,
     attempts: 0,
-    revision: randomUuid(),
+    revision,
   }));
   await announceQueued();
 }
@@ -142,6 +168,7 @@ export async function applyConflictResolutions(
 ): Promise<void> {
   for (const resolution of resolutions) {
     const conflict = syncState.conflicts.find((c) => c.operationId === resolution.operationId);
+    const revision = newRevision(resolution.operationId);
     await pendingOps.change(resolution.operationId, (op) => {
       if (!op) return null;
       const payload = op.payload as FeatureUpdatePayload;
@@ -149,7 +176,7 @@ export async function applyConflictResolutions(
         ...op,
         attempts: 0,
         lastError: undefined,
-        revision: randomUuid(),
+        revision,
         payload: {
           ...payload,
           base: conflict?.theirs ?? payload.base,
@@ -234,6 +261,7 @@ async function syncQueue(): Promise<void> {
   for (const op of ops) {
     try {
       await executeSync(op);
+      announceCommitted(op);
       await removeCommitted(op);
     } catch (err) {
       if (err instanceof UnsendableError) {

@@ -6,7 +6,8 @@
  *
  * Collections cross the boundary as GeoJSON text and every op runs in meters,
  * so each wrapper projects its inputs into one shared frame and unprojects the
- * result. Distances, tolerances and cell sizes are therefore meters everywhere.
+ * result. Buffer and simplify give each feature a frame of its own. Distances,
+ * tolerances and cell sizes are therefore meters.
  */
 import * as wasm from './wasm/topoi_wasm';
 import {
@@ -43,14 +44,22 @@ function geographic(json: string, frame: Frame): Fc {
   return unprojectFc(JSON.parse(json) as Fc, frame);
 }
 
+function eachInItsOwnFrame(fc: Fc, run: (planarJson: string) => string): Fc {
+  const features = fc.features.flatMap((feature) => {
+    if (!feature.geometry) return [feature];
+    const single: Fc = { type: 'FeatureCollection', features: [feature] };
+    const frame = frameFor(bboxOf([single]));
+    return geographic(run(planar(single, frame)), frame).features;
+  });
+  return { type: 'FeatureCollection', features };
+}
+
 export function topoiBuffer(fc: Fc, distance: number, segments: number): Fc {
-  const frame = frameFor(bboxOf([fc]));
-  return geographic(wasm.fcBuffer(planar(fc, frame), distance, segments), frame);
+  return eachInItsOwnFrame(fc, (json) => wasm.fcBuffer(json, distance, segments));
 }
 
 export function topoiSimplify(fc: Fc, tolerance: number): Fc {
-  const frame = frameFor(bboxOf([fc]));
-  return geographic(wasm.fcSimplify(planar(fc, frame), tolerance), frame);
+  return eachInItsOwnFrame(fc, (json) => wasm.fcSimplify(json, tolerance));
 }
 
 export function topoiCentroid(fc: Fc): Fc {

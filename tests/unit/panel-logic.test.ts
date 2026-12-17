@@ -11,7 +11,7 @@ import {
 } from '../../src/store/ogcLayers';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { parseImport } from '../../src/lib/importGeoJson';
-import { gridSummary, collectPoints } from '../../src/lib/pointData';
+import { gridSummary, collectPoints, pointsWithNumber } from '../../src/lib/pointData';
 import { exportPixelSize } from '../../src/features/printLayout/imageExport';
 import { useSpaceTimeStore } from '../../src/features/spacetime/store';
 
@@ -333,13 +333,51 @@ describe('gridSummary', () => {
     expect(mean).not.toEqual(sum);
   });
 
-  it('weighs a missing or non-numeric property as zero', () => {
-    expect(gridSummary(points, 500, 'sum', 'missing')).toEqual({
-      total: 5,
-      cells: 2,
-      min: 0,
-      max: 0,
+  it('leaves out points whose property is missing, blank or text', () => {
+    const [point] = points;
+    const readings = [10, 20, null, '', 'n/a', undefined].map((value) => ({
+      ...point,
+      properties: { value },
+    }));
+    const weighed = pointsWithNumber(readings, 'value');
+
+    expect(gridSummary(weighed, 500, 'mean', 'value')).toEqual({
+      total: 2,
+      cells: 1,
+      min: 15,
+      max: 15,
     });
+  });
+
+  it('takes points only from point and multipoint features', () => {
+    const ring = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+    ];
+    const collected = collectPoints({
+      type: 'FeatureCollection',
+      features: [
+        { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } },
+        { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ring } },
+        {
+          type: 'Feature',
+          properties: { id: 7 },
+          geometry: {
+            type: 'MultiPoint',
+            coordinates: [
+              [2, 3],
+              [4, 5],
+            ],
+          },
+        },
+      ],
+    });
+    expect(collected).toEqual([
+      { position: [2, 3], properties: { id: 7 } },
+      { position: [4, 5], properties: { id: 7 } },
+    ]);
   });
 
   it('reports nothing for no points', () => {

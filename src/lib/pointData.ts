@@ -14,7 +14,13 @@ export interface PointRecord {
   properties: Record<string, unknown>;
 }
 
-/** Flatten a GeoJSON object into point records, using every vertex of each geometry. */
+function pointPositions(geometry: GeoJSON.Geometry | null): GeoJSON.Position[] {
+  if (geometry?.type === 'Point') return [geometry.coordinates];
+  if (geometry?.type === 'MultiPoint') return geometry.coordinates;
+  return [];
+}
+
+/** The points of a GeoJSON object. Lines and polygons have none. */
 export function collectPoints(geojson: unknown): PointRecord[] {
   const out: PointRecord[] = [];
   const features = (geojson as { features?: unknown[] })?.features;
@@ -24,24 +30,22 @@ export function collectPoints(geojson: unknown): PointRecord[] {
       ? [geojson]
       : [];
 
-  const pushCoords = (coords: unknown, props: Record<string, unknown>) => {
-    if (
-      Array.isArray(coords) &&
-      typeof coords[0] === 'number' &&
-      typeof coords[1] === 'number'
-    ) {
-      out.push({ position: [coords[0], coords[1]], properties: props });
-      return;
+  for (const { geometry, properties } of list as GeoJSON.Feature[]) {
+    for (const [longitude, latitude] of pointPositions(geometry)) {
+      out.push({ position: [longitude, latitude], properties: properties ?? {} });
     }
-    if (Array.isArray(coords)) for (const c of coords) pushCoords(c, props);
-  };
-
-  for (const f of list) {
-    const feat = f as { geometry?: { coordinates?: unknown }; properties?: Record<string, unknown> };
-    if (!feat?.geometry?.coordinates) continue;
-    pushCoords(feat.geometry.coordinates, feat.properties ?? {});
   }
   return out;
+}
+
+function isNumeric(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value);
+  // Number('') is 0
+  return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
+}
+
+export function pointsWithNumber(records: PointRecord[], property: string): PointRecord[] {
+  return records.filter((record) => isNumeric(record.properties[property]));
 }
 
 /** Property keys whose values parse as finite numbers across the records. */
@@ -49,7 +53,7 @@ export function numericProperties(records: PointRecord[]): string[] {
   const keys = new Set<string>();
   for (const r of records) {
     for (const [k, v] of Object.entries(r.properties)) {
-      if (v !== '' && v != null && Number.isFinite(Number(v))) keys.add(k);
+      if (isNumeric(v)) keys.add(k);
     }
   }
   return [...keys];
@@ -57,7 +61,11 @@ export function numericProperties(records: PointRecord[]): string[] {
 
 /** Select options for the drawn features that carry point data. */
 export function drawLayerOptions(features: DrawnFeature[]): { value: string; label: string }[] {
-  return features.map((f, i) => ({ value: f.id, label: `${f.type} #${i + 1}` }));
+  return features.flatMap((f, i) =>
+    f.type === 'Point' || f.type === 'Circle'
+      ? [{ value: f.id, label: `${f.type} #${i + 1}` }]
+      : [],
+  );
 }
 
 /** Points from a single drawn feature by id, or all drawn features when id is null. */
@@ -78,7 +86,7 @@ export interface GridSummary {
 
 /** Weight of one record, matching what the deck aggregation layers are given. */
 export function gridWeight(record: PointRecord, property: string | null): number {
-  return property ? Number(record.properties[property]) || 0 : 1;
+  return property ? Number(record.properties[property]) : 1;
 }
 
 /**

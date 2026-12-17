@@ -46,6 +46,18 @@ describe('scenario actions', () => {
     expect(split.comparePanes[0].hiddenLayerIds).toEqual([BASE_LAYER]);
     expect(result.text).toContain('main covers 3.10 ha over 3 features');
     expect(result.text).toContain('a difference of +3.10 ha (+100.0%)');
+    expect(result.text).not.toContain('not the moment drawn');
+  });
+
+  it('says the coverage is of the branch heads when a side draws a past moment', async () => {
+    const result = await runAction('scenario.compare', {
+      ...COMPARE,
+      scenario_at: '2026-08-01T09:00:00Z',
+    });
+
+    expect(result.text).toContain(
+      'Coverage counts each branch as it stands now, not the moment drawn.',
+    );
   });
 
   it('holds what is being compared, so a snapshot can read it', async () => {

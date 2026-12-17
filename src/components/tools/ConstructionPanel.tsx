@@ -23,7 +23,7 @@ import {
   missingDatasetMessage,
   type ElevationStats,
 } from '../../lib/verticals';
-import { fetchBranchGeometry } from '../../lib/branchFeatures';
+import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry } from '../../lib/branchFeatures';
 
 interface Survey {
   id: string;
@@ -79,11 +79,12 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
         return;
       }
       setBranchId(branch);
-      const [surveyRows, milestoneRows, geometry] = await Promise.all([
+      const [surveyRows, milestoneRows, { geometry, isTruncated }] = await Promise.all([
         listSurveys(branch),
         listMilestones(branch),
         fetchBranchGeometry(branch),
       ]);
+      if (isTruncated) setError(`${BRANCH_TRUNCATED_NOTE} Surveys among the rest have no shape here.`);
       setSurveys(
         surveyRows.map((s) => ({
           id: s.id,

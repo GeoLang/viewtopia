@@ -22,7 +22,7 @@ import {
   missingDatasetMessage,
 } from '../../lib/verticals';
 import type { NdviResponse } from '../../lib/verticals';
-import { fetchBranchGeometry } from '../../lib/branchFeatures';
+import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry } from '../../lib/branchFeatures';
 
 interface Field {
   id: string;
@@ -87,10 +87,11 @@ export function FieldPanel({ onHighlightField, onShowNdvi, onClose }: FieldPanel
         return;
       }
       setBranchId(branchId);
-      const [rows, geometry] = await Promise.all([
+      const [rows, { geometry, isTruncated }] = await Promise.all([
         listFields(branchId),
         fetchBranchGeometry(branchId),
       ]);
+      if (isTruncated) setError(`${BRANCH_TRUNCATED_NOTE} Fields among the rest have no shape here.`);
       setFields(
         rows.map((f) => {
           const p = f.properties;

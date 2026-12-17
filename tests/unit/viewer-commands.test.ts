@@ -17,7 +17,10 @@ import { getSharedCamera } from '../../src/hooks/sharedCamera';
 // stub MapLibre map, mirroring the globe renderer the command must now support.
 const reg = vi.hoisted(() => ({
   map: null as { flyTo: (o: unknown) => void } | null,
-  viewer: null as { flyTo: (t: unknown) => Promise<void> } | null,
+  viewer: null as {
+    flyTo?: (t: unknown) => Promise<void>;
+    camera?: { flyTo: (options: unknown) => void };
+  } | null,
 }));
 vi.mock('../../src/viewer/registry', () => ({
   getActiveCesiumViewer: () => reg.viewer,
@@ -144,6 +147,36 @@ describe('agent viewer commands', () => {
     expect(cam.longitude).toBeCloseTo(7.42);
     expect(cam.latitude).toBeCloseTo(43.74);
     reg.map = null;
+  });
+
+  it('fly_to turns and tilts the MapLibre map', () => {
+    const flyTo = vi.fn();
+    reg.map = { flyTo };
+    executeViewerCommand({
+      action: 'fly_to',
+      params: { lon: 7.42, lat: 43.74, height: 1000, heading: 45, pitch: -20 },
+    });
+    // maplibre measures pitch from straight down, so 20 degrees below the horizon is 70
+    expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ bearing: 45, pitch: 70 }));
+    expect(getSharedCamera()).toMatchObject({ bearing: 45, pitch: 70 });
+    reg.map = null;
+  });
+
+  it('fly_to turns and tilts the Cesium camera, straight down by default', () => {
+    const flyTo = vi.fn();
+    reg.viewer = { camera: { flyTo } };
+    executeViewerCommand({
+      action: 'fly_to',
+      params: { lon: 7.42, lat: 43.74, height: 1000, heading: 45, pitch: -20 },
+    });
+    executeViewerCommand({ action: 'fly_to', params: { lon: 7.42, lat: 43.74 } });
+
+    const [turned, straightDown] = flyTo.mock.calls.map(([options]) => options.orientation);
+    expect(turned.heading).toBeCloseTo(0.7853982, 6);
+    expect(turned.pitch).toBeCloseTo(-0.3490659, 6);
+    expect(straightDown.heading).toBe(0);
+    expect(straightDown.pitch).toBeCloseTo(-1.5707963, 6);
+    reg.viewer = null;
   });
 
   it('fly_to on the map tab asks ViewerArea to move the leaflet map', () => {
