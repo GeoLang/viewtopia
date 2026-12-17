@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-17: **The self-host stack takes files over 1 MB.** nginx answered 413 on the agent, ptolemy, agora and indoor
+  map routes, so a larger layer was drawn and the agent never got it, and a large project map was not saved. The
+  limits are now 256 MB for the agent and each service's own limit for the rest: 64, 16 and 2 MB.
 - 2026-12-17: **CSV imports read quoted values.** A comma inside quotes, as in `"1 Main St, Unit 5"`, shifted the
   columns after it, so the row was left out or drawn in the wrong place. A row with blank coordinates was drawn at
   0, 0. Rows with no valid coordinates or with too many values are left out, and the import says how many. This

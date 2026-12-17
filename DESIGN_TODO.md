@@ -37,18 +37,12 @@ medium, L is large.
   branch `wrong-answers` in `.worktrees/geokode-wrong-answers`, not pushed: the index format goes to
   version 3, so the planet index has to be rebuilt first. Also before that rebuild, `way_outcome`
   in `build.rs` stores Queen Street East and Queen Street West as one street. [services 5, 6]
-- [ ] **geolang: an Overpass timeout reads as no features.** Overpass can answer 200 with a `remark`
-  and no elements, which osmnx only logs. Check the response beside `PacedRequests` in
-  `external_pacing.py`. S
 - [ ] **itinera: the contraction hierarchy can return a longer route or none.** `ch_level` is a `u16`,
   so it wraps on a graph over 65,536 nodes, and `needs_shortcut` ignores a turn ban on the other
   path. M
 
 ### 4. Features that do not work
 
-- [ ] **geolang: `find_nearest` fails on every call.** The pinned geopandas `sjoin_nearest` has no
-  `k`. The nightly sweep passes it because it looks only for ❌, which 37 tool modules never
-  write. Make tools raise and mark the failure in one place. S [geolang 1]
 - [ ] **geolang, viewtopia: heatmaps and tables never appear.** `uiSpec.ts:50` returns for any
   type but `map`, and `server.py:612` forwards only the first spec of a run. M [geolang 2]
 - [ ] **tiletopia: exports invent their content.** `3dtiles_zip`, the viewer's preselected format,
@@ -56,9 +50,6 @@ medium, L is large.
   projected DEM's metres as degrees. `glb` and `geojson` are placeholders, and
   `ExportEngine::new` seeds two demo jobs. Zip the asset's tiles and the `write_dem_bundle` tree.
   M [tiletopia 4, 5]
-- [ ] **self-host: files over 1 MB fail at nginx** on `/agent/`, `/api/`, `/agora/` and
-  `/api/indoor/`. The layer is drawn and the agent never gets it. Set `client_max_body_size`. S
-  [deploy 1, ptolemy 6]
 - [ ] **sibyl, unconfirmed: Stop during a tool call may leave a session that cannot be used.** The
   stored call has no result (`run.rs:350`). Check whether Bedrock refuses that history. S
   [geolang 12]
