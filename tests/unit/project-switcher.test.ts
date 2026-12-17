@@ -12,12 +12,15 @@ const api = vi.hoisted(() => ({
   listWorkspaceProjects: vi.fn(),
   updateProject: vi.fn(),
   getProjectState: vi.fn(),
-  putProjectState: vi.fn(),
+  replaceProjectState: vi.fn(),
   uploadProjectAttachment: vi.fn(),
   getProjectAttachmentDataUrl: vi.fn(),
 }));
 
-vi.mock('../../src/projects/api', () => api);
+vi.mock('../../src/projects/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/projects/api')>()),
+  ...api,
+}));
 
 vi.mock('../../src/offline/db', () => ({
   projectMaps: {
@@ -77,6 +80,8 @@ beforeEach(() => {
   state.projects = [];
   state.maps.clear();
   api.listProjects.mockResolvedValue(state.projects);
+  api.getProjectState.mockResolvedValue(null);
+  api.replaceProjectState.mockResolvedValue('2026-08-22T12:00:00Z');
   useAuthStore.setState({ loggedIn: true, user: { email: 'owner@example.com' }, token: 'account-a', error: null });
   useProjectsStore.setState({ items: [], activeProjectId: null, loading: false });
   useAppStore.setState({ renderer: 'maplibre', basemap: 'liberty', layers: [] });

@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-17: **Shared project maps keep every member's changes.** A save includes the version it replaces, and a map
+  another member saved first is merged with this one, per layer, marker, overlay and model. When both changed the same
+  one, this browser's version is saved. Moving the camera alone no longer saves the map, and members who may only view
+  a project never save it. A ptolemy without `expected_updated_at` still lets the last save win.
+- 2026-12-17: **Live maps and projects stay apart.** A live map link no longer draws the active project over the shared
+  map, and a live map is never saved into the project. Leaving one reopens the project. Layers on screen before joining
+  stay private until their share button is pressed. Starting a live map still publishes the layers on screen.
+- 2026-12-17: **Image overlays are kept when their picture has not loaded.** A save made before the download ends, or
+  after it fails, used to drop the overlay. The attachment of a removed overlay is now deleted, where the request used
+  to answer 404.
+- 2026-12-17: **Offline edits are no longer lost.** An edit made while a sync runs stays queued, a 401 keeps the queue
+  until the next sign in, and edits to one feature on two branches are queued separately.
+- 2026-12-17: **Editing one attribute leaves the others alone.** The Dataset Editor turned null into an empty string and
+  an object into `[object Object]`.
+
 ### Added
 
 - 2026-12-16: **Scan page.** `pnpm dev:scan` and `pnpm build:scan` serve and build a page where a visitor drops LAS

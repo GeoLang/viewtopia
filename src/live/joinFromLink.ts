@@ -11,8 +11,13 @@ import {
 import { useLiveStore } from './liveStore';
 
 export async function joinLiveFromToken(token: string): Promise<void> {
-  const { doc, role, sessionToken } = await resolveShareLink(token);
-  useLiveStore.getState().connect({ documentId: doc, token: sessionToken, role, guest: true });
+  useLiveStore.setState({ openingShareLink: true });
+  try {
+    const { doc, role, sessionToken } = await resolveShareLink(token);
+    useLiveStore.getState().connect({ documentId: doc, token: sessionToken, role, guest: true });
+  } finally {
+    useLiveStore.setState({ openingShareLink: false });
+  }
 }
 
 function reportJoinFailure(failure: unknown): void {

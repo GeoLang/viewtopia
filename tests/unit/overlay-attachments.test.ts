@@ -7,7 +7,10 @@ const api = vi.hoisted(() => ({
   getProjectAttachmentDataUrl: vi.fn(),
 }));
 
-vi.mock('../../src/projects/api', () => api);
+vi.mock('../../src/projects/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/projects/api')>()),
+  ...api,
+}));
 
 vi.mock('../../src/offline/db', () => ({
   overlayImages: {
@@ -21,10 +24,15 @@ vi.mock('../../src/offline/db', () => ({
 
 import {
   restoreImageOverlays,
+  serializeProject,
   storeOverlayImages,
-  type ImageOverlayEntry,
 } from '../../src/features/project/projectFile';
-import { useAgentLayerStore, type AgentRasterLayer } from '../../src/store/agentLayers';
+import { PtolemyRequestError } from '../../src/projects/api';
+import {
+  useAgentLayerStore,
+  type AgentRasterLayer,
+  type ImageOverlayEntry,
+} from '../../src/store/agentLayers';
 
 const PROJECT = 'project-1';
 const BITMAP = 'data:image/png;base64,aGVsbG8=';
@@ -51,14 +59,20 @@ beforeEach(() => {
   cache.clear();
   api.uploadProjectAttachment.mockResolvedValue('attachment-1');
   api.getProjectAttachmentDataUrl.mockResolvedValue(BITMAP);
-  useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });
+  useAgentLayerStore.setState({
+    layers: [],
+    rasterLayers: [],
+    missingOverlays: [],
+    markers: [],
+    generation: 0,
+  });
 });
 
 describe('an overlay bitmap goes to the project', () => {
   it('uploads it and puts the attachment id on the layer', async () => {
     useAgentLayerStore.setState({ rasterLayers: [overlay('venice')] });
 
-    await storeOverlayImages(PROJECT);
+    await storeOverlayImages(useAgentLayerStore.getState().rasterLayers, PROJECT);
 
     expect(api.uploadProjectAttachment).toHaveBeenCalledWith(PROJECT, 'overlay venice', BITMAP);
     expect(useAgentLayerStore.getState().rasterLayers[0].attachmentId).toBe('attachment-1');
@@ -70,7 +84,7 @@ describe('an overlay bitmap goes to the project', () => {
       rasterLayers: [overlay('venice', { attachmentId: 'attachment-1' })],
     });
 
-    await storeOverlayImages(PROJECT);
+    await storeOverlayImages(useAgentLayerStore.getState().rasterLayers, PROJECT);
 
     expect(api.uploadProjectAttachment).not.toHaveBeenCalled();
   });
@@ -79,7 +93,7 @@ describe('an overlay bitmap goes to the project', () => {
     api.uploadProjectAttachment.mockRejectedValue(new Error('offline'));
     useAgentLayerStore.setState({ rasterLayers: [overlay('venice'), overlay('padua')] });
 
-    await expect(storeOverlayImages(PROJECT)).rejects.toThrow('offline');
+    await expect(storeOverlayImages(useAgentLayerStore.getState().rasterLayers, PROJECT)).rejects.toThrow('offline');
 
     expect(cache.has('venice')).toBe(true);
     expect(cache.has('padua')).toBe(true);
@@ -88,7 +102,7 @@ describe('an overlay bitmap goes to the project', () => {
   it('uploads nothing for a project file, which names only ids', async () => {
     useAgentLayerStore.setState({ rasterLayers: [overlay('venice')] });
 
-    await storeOverlayImages();
+    await storeOverlayImages(useAgentLayerStore.getState().rasterLayers);
 
     expect(api.uploadProjectAttachment).not.toHaveBeenCalled();
     expect(cache.get('venice')?.dataUrl).toBe(BITMAP);
@@ -122,10 +136,33 @@ describe('an overlay this browser has never seen', () => {
     expect(useAgentLayerStore.getState().rasterLayers[0].url).toBe(BITMAP);
   });
 
-  it('is skipped rather than drawn blank when the download fails', async () => {
-    api.getProjectAttachmentDataUrl.mockRejectedValue(new Error('gone'));
+  it('is not drawn when the download fails, and stays in the next save', async () => {
+    api.getProjectAttachmentDataUrl.mockRejectedValue(new Error('offline'));
 
     await restoreImageOverlays([entry], PROJECT);
+
+    expect(useAgentLayerStore.getState().rasterLayers).toHaveLength(0);
+    expect(serializeProject('Venice').imageOverlays).toEqual([entry]);
+  });
+
+  it('leaves the next save when the server has deleted its bitmap', async () => {
+    api.getProjectAttachmentDataUrl.mockRejectedValue(
+      new PtolemyRequestError(404, '', 'GET', '/attachments/attachment-1'),
+    );
+
+    await restoreImageOverlays([entry], PROJECT);
+
+    expect(serializeProject('Venice').imageOverlays).toEqual([]);
+  });
+
+  it('is not drawn over a project opened while it was downloading', async () => {
+    let answer: (dataUrl: string) => void = () => {};
+    api.getProjectAttachmentDataUrl.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    const restoring = restoreImageOverlays([entry], PROJECT);
+    await restoreImageOverlays([], 'project-2');
+    answer(BITMAP);
+    await restoring;
 
     expect(useAgentLayerStore.getState().rasterLayers).toHaveLength(0);
   });

@@ -8,6 +8,8 @@
  */
 
 import { notifications } from '@mantine/notifications';
+import { useAuthStore } from '../features/auth/store';
+import { randomUuid } from '../lib/randomUuid';
 import { hasIndexedDb, pendingOps, type PendingOperation } from './db';
 import { isUnreachableStatus } from './backends';
 import { isOnline } from './network';
@@ -17,6 +19,7 @@ import {
   threeWayMerge,
   type ConflictResolution,
   type MergeConflict,
+  type QueuedConflict,
   type FeatureVersion,
 } from './conflicts';
 
@@ -28,7 +31,7 @@ interface SyncState {
   lastSyncAt: number | null;
   lastError: string | null;
   /** Unresolved conflicts from last sync attempt */
-  conflicts: MergeConflict[];
+  conflicts: QueuedConflict[];
 }
 
 type SyncListener = (state: SyncState) => void;
@@ -42,7 +45,8 @@ let syncState: SyncState = {
   conflicts: [],
 };
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
-let isSyncing = false;
+let runningSync: Promise<void> | null = null;
+let syncAgain = false;
 
 function notify() {
   for (const fn of listeners) fn(syncState);
@@ -84,8 +88,8 @@ interface FeatureUpdatePayload {
   geometry?: GeoJSON.Geometry;
 }
 
-function featureUpdateOpId(featureId: string): string {
-  return `feature-update-${featureId}`;
+function featureUpdateOpId(branchId: string, featureId: string): string {
+  return `feature-update-${branchId}-${featureId}`;
 }
 
 /** The payload of a syncable op, or null for one this build cannot send. */
@@ -99,8 +103,8 @@ function featureUpdate(op: PendingOperation): FeatureUpdatePayload | null {
 
 /**
  * Queue a feature edit for sync. `base` is what the branch held when the editor
- * opened the feature, the merge's common ancestor. Repeat edits to one feature
- * share an op id and collapse into a single update keeping the first base.
+ * opened the feature, the merge's common ancestor. Repeat edits to one feature on
+ * one branch share an op id and collapse into a single update keeping the first base.
  */
 export async function queueFeatureUpdate(
   branchId: string,
@@ -109,25 +113,23 @@ export async function queueFeatureUpdate(
 ): Promise<void> {
   if (!hasIndexedDb()) return;
 
-  const id = featureUpdateOpId(ours.id);
-  const queued = (await pendingOps.getAll()).find((op) => op.id === id);
-  const payload: FeatureUpdatePayload = {
-    branchId,
-    base: queued ? (queued.payload as FeatureUpdatePayload).base : base,
-    ours,
-    properties: ours.properties,
-    geometry: ours.geometry,
-  };
-
-  await pendingOps.add({
+  const id = featureUpdateOpId(branchId, ours.id);
+  await pendingOps.change(id, (queued) => ({
     id,
     createdAt: queued?.createdAt ?? Date.now(),
     type: 'update',
     resource: 'feature',
     resourceId: ours.id,
-    payload,
+    payload: {
+      branchId,
+      base: queued ? (queued.payload as FeatureUpdatePayload).base : base,
+      ours,
+      properties: ours.properties,
+      geometry: ours.geometry,
+    } satisfies FeatureUpdatePayload,
     attempts: 0,
-  });
+    revision: randomUuid(),
+  }));
   await announceQueued();
 }
 
@@ -138,29 +140,28 @@ export async function queueFeatureUpdate(
 export async function applyConflictResolutions(
   resolutions: ConflictResolution[],
 ): Promise<void> {
-  const queued = await pendingOps.getAll();
-
   for (const resolution of resolutions) {
-    const op = queued.find((candidate) => candidate.id === featureUpdateOpId(resolution.featureId));
-    if (!op) continue;
-
-    const payload = op.payload as FeatureUpdatePayload;
-    const conflict = syncState.conflicts.find((c) => c.featureId === resolution.featureId);
-    await pendingOps.add({
-      ...op,
-      attempts: 0,
-      lastError: undefined,
-      payload: {
-        ...payload,
-        base: conflict?.theirs ?? payload.base,
-        ours: {
-          ...payload.ours,
+    const conflict = syncState.conflicts.find((c) => c.operationId === resolution.operationId);
+    await pendingOps.change(resolution.operationId, (op) => {
+      if (!op) return null;
+      const payload = op.payload as FeatureUpdatePayload;
+      return {
+        ...op,
+        attempts: 0,
+        lastError: undefined,
+        revision: randomUuid(),
+        payload: {
+          ...payload,
+          base: conflict?.theirs ?? payload.base,
+          ours: {
+            ...payload.ours,
+            properties: resolution.properties,
+            geometry: resolution.geometry,
+          },
           properties: resolution.properties,
           geometry: resolution.geometry,
-        },
-        properties: resolution.properties,
-        geometry: resolution.geometry,
-      } satisfies FeatureUpdatePayload,
+        } satisfies FeatureUpdatePayload,
+      };
     });
   }
 
@@ -186,15 +187,39 @@ function scheduleRetry() {
   syncTimer = setTimeout(() => syncNow(), delay);
 }
 
-/** Manually trigger sync (e.g. user clicks "Sync Now") */
-export async function syncNow(): Promise<void> {
-  if (isSyncing) return;
+async function removeCommitted(sent: PendingOperation): Promise<void> {
+  const sentEdit = (sent.payload as FeatureUpdatePayload).ours;
+  await pendingOps.change(sent.id, (queued) => {
+    const queuedAgainDuringCommit = queued && queued.revision !== sent.revision;
+    if (!queuedAgainDuringCommit) return null;
+    return {
+      ...queued,
+      payload: { ...(queued.payload as FeatureUpdatePayload), base: sentEdit },
+    };
+  });
+}
+
+export function syncNow(): Promise<void> {
+  syncAgain = true;
+  runningSync ??= syncUntilSettled().finally(() => {
+    runningSync = null;
+  });
+  return runningSync;
+}
+
+async function syncUntilSettled(): Promise<void> {
+  while (syncAgain) {
+    syncAgain = false;
+    await syncQueue();
+  }
+}
+
+async function syncQueue(): Promise<void> {
   if (!isOnline()) {
     setState({ status: 'idle', lastError: 'Offline — will sync when connected' });
     return;
   }
 
-  isSyncing = true;
   setState({ status: 'syncing', lastError: null });
 
   const ops = await pendingOps.getAll();
@@ -204,17 +229,22 @@ export async function syncNow(): Promise<void> {
   let allSucceeded = true;
   let retryableFailure = false;
   let refusal: string | null = null;
-  const conflicts: MergeConflict[] = [];
+  const conflicts: QueuedConflict[] = [];
 
   for (const op of ops) {
     try {
       await executeSync(op);
-      await pendingOps.remove(op.id);
+      await removeCommitted(op);
     } catch (err) {
       if (err instanceof UnsendableError) {
         console.warn(`[sync] discarding ${op.id}: ${err.message}`);
         await pendingOps.remove(op.id);
         continue;
+      }
+      if (isSignInNeeded(err)) {
+        allSucceeded = false;
+        setState({ lastError: SIGN_IN_TO_SYNC });
+        break;
       }
       const refusedWith = refusalMessage(err);
       if (refusedWith) {
@@ -228,7 +258,7 @@ export async function syncNow(): Promise<void> {
       allSucceeded = false;
       if (err instanceof ConflictError) {
         // stays queued until the user picks a side, and is not a failed attempt
-        conflicts.push(...err.conflicts);
+        conflicts.push(...err.conflicts.map((conflict) => ({ ...conflict, operationId: op.id })));
         continue;
       }
       const message = err instanceof Error ? err.message : String(err);
@@ -256,7 +286,6 @@ export async function syncNow(): Promise<void> {
     conflicts,
   });
 
-  isSyncing = false;
   if (retryableFailure) {
     scheduleRetry();
   } else {
@@ -323,13 +352,20 @@ function isRetryableError(err: unknown): boolean {
   return err.status === 0 || err.status === 429 || err.status >= 500;
 }
 
-const REFUSAL_STATUSES = new Set([401, 403]);
+const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
+const SIGN_IN_TO_SYNC = 'Sign in to send the edits waiting here.';
+
+function isSignInNeeded(err: unknown): boolean {
+  return err instanceof PtolemyRequestError && err.status === UNAUTHORIZED;
+}
+
 const NO_WRITE_ACCESS = 'you do not have write access to this branch';
 
 /** Why the server refused the commit outright, or null when it did not. */
 function refusalMessage(err: unknown): string | null {
   if (!(err instanceof PtolemyRequestError)) return null;
-  if (!REFUSAL_STATUSES.has(err.status)) return null;
+  if (err.status !== FORBIDDEN) return null;
   return err.responseText.trim() || NO_WRITE_ACCESS;
 }
 
@@ -346,6 +382,12 @@ export function initSync(): void {
   window.addEventListener('online', () => {
     console.log('[sync] Back online — syncing pending changes…');
     scheduleSyncSoon();
+  });
+
+  useAuthStore.subscribe((state, previous) => {
+    if (state.token !== null && state.token !== previous.token && syncState.pendingCount > 0) {
+      scheduleSyncSoon();
+    }
   });
 
   // Update pending count on startup

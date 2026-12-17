@@ -339,6 +339,22 @@ export async function putProjectState(projectId: string, key: string, value: unk
   await ptolemyFetch(statePath(projectId, key), { method: 'PUT', body: JSON.stringify(value) });
 }
 
+const EXPECT_UNSET = 'none';
+
+export async function replaceProjectState(
+  projectId: string,
+  key: string,
+  value: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<string> {
+  const expected = new URLSearchParams({ expected_updated_at: expectedUpdatedAt ?? EXPECT_UNSET });
+  const written = await ptolemyRequest<ProjectStateResponse>(
+    `${statePath(projectId, key)}?${expected}`,
+    { method: 'PUT', body: JSON.stringify(value) },
+  );
+  return written.updated_at;
+}
+
 // ─── Project attachments ─────────────────────────────────────────────
 
 interface AttachmentMetaResponse {
@@ -384,9 +400,10 @@ export async function uploadProjectAttachment(
   return created.id;
 }
 
-/** ptolemy files attachments by id alone, so the delete route names no project. */
-export function deleteProjectAttachment(attachmentId: string): Promise<Response> {
-  return ptolemyFetch(`/attachments/${encodeURIComponent(attachmentId)}`, { method: 'DELETE' });
+export function deleteProjectAttachment(projectId: string, attachmentId: string): Promise<Response> {
+  return ptolemyFetch(`${attachmentsPath(projectId)}/${encodeURIComponent(attachmentId)}`, {
+    method: 'DELETE',
+  });
 }
 
 export async function getProjectAttachmentDataUrl(

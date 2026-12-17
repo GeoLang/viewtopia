@@ -5,8 +5,14 @@ import { create } from 'zustand';
 import { projectMaps } from '../offline/db';
 import { useAuthStore } from '../features/auth/store';
 import { createProject, deleteProject, listProjects, listWorkspaceProjects, updateProject } from './api';
-import { loadProjectMap, pushUnsavedMaps, saveProjectMap, watchMapForSaving } from './mapSync';
-import type { Project } from './types';
+import {
+  loadProjectMap,
+  pushUnsavedMaps,
+  restoreProjectMap,
+  saveProjectMap,
+  watchMapForSaving,
+} from './mapSync';
+import { canEdit, type Project } from './types';
 
 function currentSession(token: string | null): boolean {
   return token !== null && useAuthStore.getState().token === token;
@@ -18,10 +24,7 @@ let watchingMap = false;
 function startMapSaving(): void {
   if (watchingMap) return;
   watchingMap = true;
-  watchMapForSaving(() => {
-    const project = useProjectsStore.getState().getActive();
-    return project ? { id: project.id, name: project.name } : null;
-  });
+  watchMapForSaving(() => useProjectsStore.getState().getActive());
 }
 
 export interface ProjectsState {
@@ -76,7 +79,7 @@ export const useProjectsStore = create<ProjectsState & ProjectsActions>((set, ge
         savedId && items.some((project) => project.id === savedId) ? savedId : items[0]?.id ?? null;
       set({ items, activeProjectId });
       startMapSaving();
-      if (activeProjectId) await loadProjectMap(activeProjectId);
+      if (activeProjectId) await restoreProjectMap(activeProjectId);
     } finally {
       if (currentSession(token)) set({ loading: false });
     }
@@ -112,7 +115,7 @@ export const useProjectsStore = create<ProjectsState & ProjectsActions>((set, ge
     if (activeProjectId === projectId) return;
 
     const leaving = items.find((project) => project.id === activeProjectId);
-    if (leaving) await saveProjectMap(leaving.id, leaving.name);
+    if (leaving && canEdit(leaving.role)) await saveProjectMap(leaving.id, leaving.name);
     await pushUnsavedMaps();
 
     get().setActive(projectId);

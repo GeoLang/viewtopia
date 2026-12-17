@@ -52,6 +52,8 @@ export interface PendingOperation {
   payload: unknown;
   /** Number of sync attempts */
   attempts: number;
+  // operations queued by an older build have no revision
+  revision?: string;
   /** Last error message if sync failed */
   lastError?: string;
 }
@@ -241,9 +243,28 @@ export const annotations = {
 
 // ─── Pending Operations ──────────────────────────────────────────────
 
+async function changePendingOperation(
+  id: string,
+  change: (queued: PendingOperation | undefined) => PendingOperation | null,
+): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('pendingOps', 'readwrite');
+    const store = tx.objectStore('pendingOps');
+    const req = store.get(id);
+    req.onsuccess = () => {
+      const next = change(req.result);
+      if (next) store.put(next);
+      else store.delete(id);
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 export const pendingOps = {
   getAll: () => getAll<PendingOperation>('pendingOps'),
-  add: (op: PendingOperation) => put('pendingOps', op),
+  change: changePendingOperation,
   remove: (id: string) => remove('pendingOps', id),
   clear: () => clear('pendingOps'),
 
@@ -258,14 +279,10 @@ export const pendingOps = {
     });
   },
 
-  async updateAttempts(id: string, error: string): Promise<void> {
-    const op = await getById<PendingOperation>('pendingOps', id);
-    if (op) {
-      op.attempts += 1;
-      op.lastError = error;
-      await put('pendingOps', op);
-    }
-  },
+  updateAttempts: (id: string, error: string) =>
+    changePendingOperation(id, (queued) =>
+      queued ? { ...queued, attempts: queued.attempts + 1, lastError: error } : null,
+    ),
 };
 
 // ─── API Cache ───────────────────────────────────────────────────────
@@ -408,8 +425,13 @@ export interface ProjectMap {
   map: ViewtopiaProject;
   /** the server has not taken this snapshot yet, so it is waiting for a retry */
   unpushed: boolean;
-  /** overlays removed since the server last took a snapshot, deleted once it does */
-  droppedAttachmentIds?: string[];
+  // maps cached by an older build have no base, and null means the server had no map
+  base?: ServerMap | null;
+}
+
+export interface ServerMap {
+  map: ViewtopiaProject;
+  updatedAt: string;
 }
 
 export const projectMaps = {

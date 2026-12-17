@@ -22,6 +22,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { LayerLoadError } from './LayerLoadError';
+import { ShareLayerButton } from './ShareLayerButton';
 import { downloadOutput } from '../../features/workflow/plan';
 import {
   layerStyle,
@@ -120,6 +121,7 @@ function AgentLayerRow({
         </Group>
         <Group gap={4} wrap="nowrap">
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
+          <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
             agent
           </Badge>
@@ -257,6 +259,7 @@ function RasterLayerRow({
         </Group>
         <Group gap={4} wrap="nowrap">
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
+          <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
             raster
           </Badge>
@@ -390,6 +393,7 @@ function Tiles3dLayerRow({
         </Group>
         <Group gap={4} wrap="nowrap">
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
+          <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
             3D tiles
           </Badge>
@@ -483,6 +487,7 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
                 </Group>
                 <Group gap={4} wrap="nowrap">
                   <LayerLoadError layerId={layer.id} layerName={layer.name} />
+                  <ShareLayerButton layerId={layer.id} layerName={layer.name} />
                   <Badge size="xs" variant="light" color="gray">
                     {layer.type}
                   </Badge>

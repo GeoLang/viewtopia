@@ -11,5 +11,5 @@ export { registerAppShellWorker } from './appShellWorker';
 export { useOnlineStatus, useSyncStatus } from './hooks';
 export { OfflineIndicator } from './OfflineIndicator';
 export { threeWayMerge, batchMerge, resolveAllConflicts, resolveConflictManually } from './conflicts';
-export type { MergeConflict, MergeResult, FeatureVersion, ConflictType, ConflictStrategy, ConflictResolution } from './conflicts';
+export type { MergeConflict, QueuedConflict, MergeResult, FeatureVersion, ConflictType, ConflictStrategy, ConflictResolution } from './conflicts';
 export { ConflictResolver } from './ConflictResolver';

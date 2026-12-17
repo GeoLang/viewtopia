@@ -5,6 +5,10 @@
 /** Role within a workspace or project */
 export type Role = 'owner' | 'editor' | 'viewer';
 
+export function canEdit(role: Role | undefined): boolean {
+  return role === 'owner' || role === 'editor';
+}
+
 export interface Member {
   userId: string;
   role: Role;

@@ -40,6 +40,8 @@ interface LiveState {
    * token rather than a platform one and the member routes would refuse it
    */
   guest: boolean;
+  openingShareLink: boolean;
+  unsharedLayerIds: ReadonlySet<string>;
   /** our own id in this session, learnt from the snapshot frame */
   actor: string | null;
   seq: number;
@@ -134,6 +136,8 @@ export const useLiveStore = create<LiveState>((set, get) => ({
   documentId: null,
   role: 'edit',
   guest: false,
+  openingShareLink: false,
+  unsharedLayerIds: new Set(),
   actor: null,
   seq: 0,
   document: emptyLiveDocument(),
@@ -204,6 +208,7 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       connection: 'idle',
       documentId: null,
       guest: false,
+      unsharedLayerIds: new Set(),
       actor: null,
       seq: 0,
       document: emptyLiveDocument(),
@@ -363,6 +368,12 @@ export const useLiveStore = create<LiveState>((set, get) => ({
 
 export function isLiveDocumentActive(): boolean {
   return useLiveStore.getState().documentId !== null;
+}
+
+export function liveDocumentTakesScreen(
+  state: Pick<LiveState, 'documentId' | 'openingShareLink'>,
+): boolean {
+  return state.documentId !== null || state.openingShareLink;
 }
 
 /** true when this session joined a live document through a view-role link */

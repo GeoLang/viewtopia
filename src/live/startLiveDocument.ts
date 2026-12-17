@@ -1,4 +1,5 @@
 import { useProjectsStore } from '../projects/projectsStore';
+import { canEdit } from '../projects/types';
 import { createLiveDocument } from './api';
 import { captureStateForNewDocument } from './documentBridge';
 import { useLiveStore } from './liveStore';
@@ -10,7 +11,7 @@ const DEFAULT_LIVE_MAP_NAME = 'Untitled live map';
 function projectForNewDocument(): string | null {
   const { items, activeProjectId } = useProjectsStore.getState();
   const activeRole = items.find((project) => project.id === activeProjectId)?.role;
-  return activeRole === 'owner' || activeRole === 'editor' ? activeProjectId : null;
+  return canEdit(activeRole) ? activeProjectId : null;
 }
 
 export async function startLiveDocument(name: string): Promise<LiveDocumentSummary> {

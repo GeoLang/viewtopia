@@ -6,9 +6,14 @@ import {
   type AgentLayer,
   type AgentMarker,
   type AgentRasterLayer,
+  type ImageOverlayEntry,
 } from '../../store/agentLayers';
 import { overlayImages } from '../../offline/db';
-import { getProjectAttachmentDataUrl, uploadProjectAttachment } from '../../projects/api';
+import {
+  getProjectAttachmentDataUrl,
+  PtolemyRequestError,
+  uploadProjectAttachment,
+} from '../../projects/api';
 import { migrateLegacyChoropleth } from '../symbology/symbology';
 import { useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
@@ -54,8 +59,6 @@ export interface ViewtopiaProject {
   imageOverlays: ImageOverlayEntry[];
   deal?: Deal;
 }
-
-export type ImageOverlayEntry = Omit<AgentRasterLayer, 'url'>;
 
 /** MapLibre zoom and Cesium height, the conversion the share link already uses. */
 function heightFromZoom(zoom: number): number {
@@ -123,7 +126,10 @@ export function serializeProject(name: string): ViewtopiaProject {
     splitView: { active: split.active, comparePanes: split.comparePanes },
     agentLayers: agent.layers,
     markers: agent.markers,
-    imageOverlays: agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
+    imageOverlays: [
+      ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
+      ...agent.missingOverlays,
+    ],
     // a dropped .pmtiles is a browser File the protocol resolves in this
     // session only, so saving its entry would only produce a dead layer
     ogcLayers: useOgcLayerStore.getState().layers.filter((l) => !l.pmtiles?.local),
@@ -224,45 +230,75 @@ export function parseProject(text: string): ViewtopiaProject {
  * an overlay it has never seen. IndexedDB stays the local cache either way, and
  * a project saved to a file still names only ids.
  */
-export async function storeOverlayImages(projectId?: string): Promise<void> {
+export async function storeOverlayImages(
+  overlays: AgentRasterLayer[],
+  projectId?: string,
+): Promise<Map<string, string>> {
+  const uploaded = new Map<string, string>();
   // every bitmap is cached before the first upload, so an upload that fails
   // offline does not leave the later overlays out of this browser's cache
-  for (const layer of useAgentLayerStore.getState().rasterLayers) {
-    await overlayImages.put({ id: layer.id, dataUrl: layer.url });
+  for (const overlay of overlays) {
+    await overlayImages.put({ id: overlay.id, dataUrl: overlay.url });
   }
-  if (!projectId) return;
-  for (const layer of useAgentLayerStore.getState().rasterLayers) {
-    if (layer.attachmentId) continue;
-    const attachmentId = await uploadProjectAttachment(projectId, layer.name, layer.url);
-    useAgentLayerStore.getState().addRasterLayer({ ...layer, attachmentId });
+  if (!projectId) return uploaded;
+  for (const overlay of overlays) {
+    if (overlay.attachmentId) continue;
+    const attachmentId = await uploadProjectAttachment(projectId, overlay.name, overlay.url);
+    uploaded.set(overlay.id, attachmentId);
+    useAgentLayerStore.setState((state) => ({
+      rasterLayers: state.rasterLayers.map((layer) =>
+        layer.id === overlay.id ? { ...layer, attachmentId } : layer,
+      ),
+    }));
   }
+  return uploaded;
+}
+
+const NOT_FOUND = 404;
+
+async function readOverlayBitmap(
+  entry: ImageOverlayEntry,
+  projectId: string | undefined,
+): Promise<string | null> {
+  const cached = await overlayImages.get(entry.id);
+  if (cached) return cached.dataUrl;
+  if (!projectId || !entry.attachmentId) return null;
+  const dataUrl = await getProjectAttachmentDataUrl(projectId, entry.attachmentId);
+  await overlayImages.put({ id: entry.id, dataUrl });
+  return dataUrl;
 }
 
 /**
  * Put back the overlays this browser can draw: the bitmap it still holds, or
- * the project attachment the entry names. An overlay with neither is dropped
- * rather than drawn blank.
+ * the project attachment the entry names. An overlay with neither is not drawn,
+ * and stays in `missingOverlays` so the next save keeps it.
  */
 export async function restoreImageOverlays(
   entries: ImageOverlayEntry[],
   projectId?: string,
 ): Promise<void> {
+  useAgentLayerStore.setState({ missingOverlays: entries });
+  const isStillMissing = (entry: ImageOverlayEntry) =>
+    useAgentLayerStore.getState().missingOverlays.includes(entry);
+  const forget = (entry: ImageOverlayEntry) =>
+    useAgentLayerStore.setState((state) => ({
+      missingOverlays: state.missingOverlays.filter((missing) => missing !== entry),
+    }));
+
   for (const entry of entries) {
-    const cached = await overlayImages.get(entry.id);
-    if (cached) {
-      useAgentLayerStore.getState().addRasterLayer({ ...entry, url: cached.dataUrl });
-      continue;
-    }
-    if (!projectId || !entry.attachmentId) {
-      console.warn(`image overlay "${entry.name}" skipped: its picture is not in this browser`);
-      continue;
-    }
     try {
-      const dataUrl = await getProjectAttachmentDataUrl(projectId, entry.attachmentId);
-      await overlayImages.put({ id: entry.id, dataUrl });
-      useAgentLayerStore.getState().addRasterLayer({ ...entry, url: dataUrl });
+      const url = await readOverlayBitmap(entry, projectId);
+      // another project can be opened while a bitmap downloads
+      if (!isStillMissing(entry)) continue;
+      if (url === null) {
+        console.warn(`image overlay "${entry.name}" skipped: its picture is not in this browser`);
+        continue;
+      }
+      forget(entry);
+      useAgentLayerStore.getState().addRasterLayer({ ...entry, url });
     } catch (failure) {
       console.warn(`image overlay "${entry.name}" could not be downloaded`, failure);
+      if (failure instanceof PtolemyRequestError && failure.status === NOT_FOUND) forget(entry);
     }
   }
 }
@@ -393,7 +429,7 @@ function slug(name: string): string {
 }
 
 export async function saveProjectFile(name: string): Promise<void> {
-  await storeOverlayImages();
+  await storeOverlayImages(useAgentLayerStore.getState().rasterLayers);
   const blob = new Blob([JSON.stringify(serializeProject(name), null, 2)], {
     type: 'application/json',
   });

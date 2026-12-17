@@ -116,7 +116,9 @@ bookmarks both ways, draws peer cursors on MapLibre, and re-offers unacked ops
 after a reconnect. WMS, WMTS, XYZ and remote PMTiles travel as the service
 handle alone; a WFS layer does not, because its features are already published
 from the agent layers, and neither does a dropped archive, which is a browser
-File nobody else can read. Clicking a peer avatar in the header follows that peer, putting the
+File nobody else can read. Joining publishes none of the layers already on screen: their ids are
+in `unsharedLayerIds` until the layer's share button is pressed, and a layer added afterwards is
+published. Starting a document publishes everything on screen. Clicking a peer avatar in the header follows that peer, putting the
 local camera on each presence viewport it reports until a local camera gesture
 takes it back, told apart from the client's own `jumpTo` by MapLibre only
 setting `originalEvent` on a real gesture. Undo is per-user inverse ops. Feature co-editing is phase two: new
@@ -951,23 +953,27 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   intelligence platform: no ontology, no CDR import, no classification markings, no per-record
   access control, no entity resolution and no case management.
 - A project carries its map, and the map lives on the server: the snapshot goes to ptolemy under
-  the project's `map` state key, debounced behind any change, and is read back on project switch
-  and on sign-in. `projectMaps` in IndexedDB is the offline cache of the same shape as a
-  `.viewtopia.json` file, the newer `savedAt` of the two wins, and a save the network refused goes
-  out again on the next change, the next project switch, or the browser's `online` event. Overlay
-  bitmaps go up as ptolemy project attachments and the snapshot names them, with `overlayImages`
-  as the local cache, so a member who has never seen a picture still draws the overlay. A project
-  with no stored map keeps what is on screen, so creating one forks the current map rather than
-  clearing it. Switching inside a live document imports the project into it, because the
-  outbound sync watches the stores `applyProject` writes. Dashboards sit in the same store under
+  the project's `map` state key, debounced behind any change except a camera move, and is read back
+  on project switch and on sign-in. Only owners and editors save it. `projectMaps` in IndexedDB is the
+  offline cache, with the server version each map was read from. The PUT sends that version's
+  `updated_at` as `expected_updated_at`, and on a 409 `mergeProjectMaps` does a three-way merge per
+  layer, marker, overlay, model state and deal field, with this browser's version where both sides
+  changed one, then saves again. A save the network refused goes out again on the next change, the
+  next project switch, or the browser's `online` event. Overlay bitmaps go up as ptolemy project
+  attachments and the snapshot names them, with `overlayImages` as the local cache, so a member who
+  has never seen a picture still draws the overlay. An overlay whose bitmap has not arrived is in
+  `missingOverlays`, which every save includes. A project with no stored map keeps what is on screen,
+  so creating one forks the current map rather than clearing it. While a live document is joined the
+  project map is neither drawn nor saved, and leaving the document reads it from the server again.
+  Switching projects inside a live document imports the project into it, because the outbound sync
+  watches the stores `applyProject` writes. Dashboards sit in the same store under
   the project's `dashboards` state key rather than in localStorage, so they follow the project
   rather than the browser. A project holds at most one deal, the snapshot's optional `deal`
   field: a name, a status, a shortlist of parcel feature ids each with a label, and the ids of
   the live map comment threads behind it. `DEAL_STATUSES` in `features/deals/deal.ts` lists the
   five statuses and the moves each allows, so a closed deal stays closed and a dropped one only
   reopens into prospecting. The comments stay in agora and the deal holds only their ids, so
-  their text shows only while a live map holding them is joined. OGC layers are the one thing a
-  document cannot hold, see DESIGN_TODO.
+  their text shows only while a live map holding them is joined.
 - Imports carrying timestamps (CSV/GeoJSON properties, GPX `coordTimes`) become playable CZML
   with availability, so Timeline Fit-to-Data works through the UI.
 - SQL exports go through `COPY (...) TO '<temp>'` and `copyFileToBuffer`, then drop the temp file.

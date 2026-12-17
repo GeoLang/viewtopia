@@ -12,6 +12,7 @@ import { IconX, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { OGCLayer } from '../../store/ogcLayers';
 import { LayerLoadError } from '../../components/layers/LayerLoadError';
+import { ShareLayerButton } from '../../components/layers/ShareLayerButton';
 import {
   addOgcService,
   SERVICE_TYPE_LABELS,
@@ -129,6 +130,7 @@ export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
               </Stack>
               <Group gap={4}>
                 <LayerLoadError layerId={layer.id} layerName={layer.name} />
+                <ShareLayerButton layerId={layer.id} layerName={layer.name} />
                 <Badge size="xs" variant="light">
                   {layer.type.toUpperCase()}
                 </Badge>

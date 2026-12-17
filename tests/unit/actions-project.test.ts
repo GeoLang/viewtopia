@@ -16,6 +16,7 @@ vi.mock('../../src/projects/api', () => ({
 
 const mapSync = vi.hoisted(() => ({
   loadProjectMap: vi.fn(async () => {}),
+  restoreProjectMap: vi.fn(async () => {}),
   saveProjectMap: vi.fn(async () => {}),
   pushUnsavedMaps: vi.fn(async () => {}),
   watchMapForSaving: vi.fn(),

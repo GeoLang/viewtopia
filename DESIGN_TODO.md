@@ -9,7 +9,7 @@
 > Ranked 2026-08-21 against the DESIGN.md goal: ship the viewer, the agent, and
 > the services that make a shared map, not more surface. Pick from **Do next**.
 > Do not start at a parked item.
-> Last brought current: **2026-11-04**.
+> Last brought current: **2026-12-17**.
 >
 > Verify an entry against the code before working it, and do not trust the
 > mechanism it names. Three items in this file were already closed when someone
@@ -17,6 +17,292 @@
 > existed.
 
 ---
+
+## Audit 2026-12-17, proposed work
+
+Nine read-only audits covered the 28 repos. Nothing was built or run. The reports, with the
+trigger and fix for each finding and a list of what was not read, are in
+`/home/aaron/tmp/geolang-fix/audit-2026-12-17/`. The names in brackets are the report and its
+finding number.
+
+Groups 1 to 5 were each read a second time in the code, except where an entry says
+unconfirmed. Group 6 was read once, so check an entry before working it. tiletopia and
+viewtopia entries were compared with `origin/master` on 2026-12-17. Size: S is small, M is
+medium, L is large.
+
+### 1. Lost or overwritten user data
+
+- [ ] **ptolemy: a merge can overwrite a commit that lands while it runs.** `commit_merge` never
+  compares the head with the one the operations came from. Merge, conflict resolve, sync push,
+  QGIS push, ArcGIS `applyEdits` and repair all call it. Pass the expected head. M [ptolemy 4]
+- [ ] **ptolemy: compacting a branch deletes features from its forks.** The delete at
+  `postgres.rs:3407` ranks versions by branch and ignores fork points. M [ptolemy 2]
+- [ ] **ptolemy: merging a feature inserted and then edited on the source answers 500.** `diff`
+  reports it as an `Update`, and the commit finds no earlier version on the target. Report an
+  `Insert` when the feature was absent at `from`. M [ptolemy 1]
+- [ ] **ptolemy CLI: multi-part geometries are written as `POINT(0 0)`** on GeoJSON import and on
+  export, with success reported (`main.rs:713`, `:854`). Use `ptolemy_core::geoconvert`. M
+  [ptolemy 5]
+- [ ] **geogit: uncommitted edits are lost.** `switch`, `merge`, `pull` and `restore` delete the
+  working copy first (`main.rs:822`). Refuse when there are tracked changes. M [geodukt 3]
+- [ ] **geogit: a commit during a conflicted merge, or a bare `ggt resolve`, drops the other
+  side's edits.** `ggt merge --continue` also needs a branch argument it should not. M [geodukt 5]
+- [ ] **geogit: two edits that never reach the right place.** With a spatial filter a new feature
+  can take a hidden feature's key and replace it, and edits to a dataset named `county/parcels`
+  are skipped without a message (`main.rs:918`). M [geodukt 6, 7]
+- [ ] **tiletopia: deleting an asset that has an annotation fails halfway.** `delete_asset`
+  (`db.rs`) has no transaction and leaves annotations, whose foreign key refuses the last
+  statement after the jobs are gone. S [tiletopia 6]
+- [ ] **tiletopia: any editor can schedule `prune_finished_jobs`,** which deletes every user's
+  job rows. They are the only record of an asset's placement, so re-tiling then fails. Make it
+  admin-only and keep the newest job of each asset. S [tiletopia 11]
+- [ ] **tiletopia: a mesh with over 256 materials loses geometry.** `mesh_tiler.rs:500` casts the
+  group index to `u8`, so later tiles overwrite earlier ones. S [tiletopia 1]
+- [ ] **collecta: answers to a renamed question are dropped with a 201** when a device submits an
+  older form version. The instance's `version` is never read (`instance.rs:95`). M [geodukt 12]
+- [ ] **collecta: a hidden required question gets a 400 on every retry** when its `relevant` uses
+  an operator `parse_relevant` does not know, such as `>=`. S [geodukt 13]
+- [ ] **verne: two layers whose names clean to the same file name overwrite each other,** for
+  example `道路` and `建物`, and both datasets load the second layer. Add the layer id. S
+  [geodukt 2]
+
+### 2. Security
+
+- [ ] **ptolemy: `fork_from_branch` copies a private dataset.** `create_branch` in `routes.rs:274`
+  takes any branch id without a read check. Refuse a source in another dataset. S [ptolemy 3]
+- [ ] **self-host: Postgres is published on every interface with the password `ptolemy`.** Bind
+  `127.0.0.1:5432` in `docker-compose.platform.yml`. S [deploy 2]
+- [ ] **fenestra: `SLD=<url>` fetches any address,** with no timeout or size cap, and `WIDTH` and
+  `HEIGHT` have no limit. The self-host stack needs no token for it. Drop the parameter, keep
+  `SLD_BODY`, cap the size at 4096. S [services 10]
+- [ ] **geoplumb, projicio: a public export can open any file the server can read.**
+  `?crs=+proj=... +nadgrids=/path` reaches `directory.join(name)` in
+  `horizontal_shift_grid/mod.rs`. The content is not returned. Refuse separators and `..` in a
+  grid name. S [projicio 6]
+- [ ] **geoplumb: one anonymous request can exhaust memory** on a fine NetCDF or Zarr layer.
+  `read_window` in `stored_grid.rs:360` allocates by zoom, 8.6 GB a chunk at 0.01 degree cells. The
+  shipped layer file has no such layer. M [geoplumb 1]
+- [ ] **geogit: a cloned repo can delete a file outside it.** `.geogit/workingcopy.json` is
+  committed and may hold an absolute path that `ggt switch` removes. Move it under `.git/`. S
+  [geodukt 4]
+- [ ] **tiletopia: one request can hold a worker thread for minutes.** Kriging with 500 samples
+  over a million cells (`geostatistics.rs`), and a static map line far off the canvas
+  (`static_map.rs:524`). Cap both and run them in `spawn_blocking`. S [tiletopia 9, 10]
+- [ ] **geolang: text in a layer can run viewer commands.** `markers.py:19` accepts a
+  `__VIEWER_CMD__` payload from any tool result, so a site name can carry one, `sql_query`
+  included. Accept markers only from the tools that write them. Read once. M [geolang 28]
+- [ ] **merge the green pull requests that fix advisories:** sibyl #2 (rustls, used for model
+  calls), viewtopia #24 (vite dev server), tiletopia #20 (maplibre-gl in the developer GUI). Then
+  turn on Dependabot alerts, which are off in all 27 repos queried, remove `continue-on-error`
+  from the advisory step, and add a deny job to sibyl. Read once. S [deploy 13]
+
+### 3. Wrong answers with no error
+
+- [ ] **geolang: area and distance measured in EPSG:3857.** `get_admin_boundary.py:80` gives
+  Greater London about 4,050 km² instead of 1,572. `assess_environmental_risk.py:247` is 1.6
+  times too long there and its green share is not clipped. Use one geodesic helper. S
+  [geolang 5, 6]
+- [ ] **geolang: `score_sites` population is always 50.** It reads a WorldPop field that does not
+  exist, and a failed Overpass call gives a site 100 on competition. M [geolang 4]
+- [ ] **geolang: `query_zonal_population` adds nested isochrones together** and does not reproject
+  the zones to the raster's CRS. `service_gap` counts a 1 km cell four times and reports gaps past
+  the 15 km it loads. S [geolang 3, 8]
+- [ ] **geolang: tools return part of the data as all of it.** `download_osm_data` keeps one
+  geometry type and counts two-way streets twice. `ptolemy_query` stops at 1,000 features.
+  `aggregate_by_region` merges regions with one name and turns `average` into a sum. `voronoi`
+  gives an outside point the whole boundary. S each [geolang 7, 9, 10, 11]
+- [ ] **itinera: `/route` draws straight lines between intersections,** and turn directions come
+  from those lines. `Edge.geometry` is stored and unused in `route.rs:70`. S [services 1]
+- [ ] **itinera: roundabouts and `oneway=-1` are imported as two-way** (`tags.rs:19`). Merge the
+  two copies of the graph builder first. Both also give wrong node ids when an extract lacks
+  nodes. S [services 2, 3, 37]
+- [ ] **itinera: delivery order assumes a return to the depot** when `return_to_depot` is false,
+  which the viewer always sends (`vrp.rs:183`). S [services 4]
+- [ ] **geokode: North and South Korea rank the same,** because directionals are removed from
+  place names. `8001 Zürich`, `IL 62701` and `Omaha, NE` after a comma return nothing. The index
+  format version goes up. M [services 5, 6]
+- [ ] **fenestra: every layer stops at 10,000 features,** since ptolemy clamps the 100,000 it asks
+  for. A polygon with no vertex in the view disappears, and WMS 1.3.0 in EPSG:4326 is read
+  longitude first. Send the bbox to ptolemy. M [services 7, 8, 9]
+- [ ] **verne: ArcGIS lines get an extra segment back to their start.** `geometry.rs:80` writes
+  paths with the ring writer. Line layers already loaded need a new extract. S [geodukt 1]
+- [ ] **geodukt: `dissolve` drops every MultiPolygon,** which is all `buffer` writes. A NULL
+  GeoPackage geometry becomes a point at 0,0. `spatial_join` checks no CRS, and `contains` and
+  `within` match only a polygon and a point. M [geodukt 9, 10, 11]
+- [ ] **geogit: multipart shapefile polygons import with the other parts as holes**
+  (`main.rs:1334`). S [geodukt 8]
+- [ ] **topoi: three wrong geometry functions.** The hull of a bbox polygon is a triangle
+  (`algorithms.rs:24`), `simplify` collapses an out-and-back line (`:142`), and the centroid of a
+  10 m building in degrees is metres off (`centroid.rs:133`). Then bump geodukt and tiletopia and
+  rebuild the viewer's wasm, which is from 2026-08-05. S [projicio 1, 2, 3, 13]
+- [ ] **nubis: `pmf` classifies anything under 2.9 m as ground** with default settings
+  (`filter.rs:131`). S [projicio 4]
+- [ ] **viewtopia: raster slope, hillshade and aspect use the wrong cell size** above 1024 px, in
+  geographic CRSs other than EPSG:4326, and north to south away from the equator
+  (`loader.ts:113`, `terrano.ts:30`). M [viewtopia 8]
+- [ ] **CSV import splits on commas inside quotes,** in viewtopia `importGeoJson.ts:58` and
+  ptolemy `formats.rs:402`. Blank coordinates land at 0,0 in the viewer. S each [viewtopia 7,
+  ptolemy 21]
+- [ ] **tiletopia: solar irradiance is mirrored south of the equator** (`analysis.rs:720`). S
+  [tiletopia 7]
+- [ ] **tiletopia: a file with both geographic and projected geokeys is read as geographic**
+  (`parse_geo_key_directory`). `geo_keys_epsg` in `imagery.rs` is right, use it for both. S
+  [tiletopia 2]
+- [ ] **geoplumb: the disk cache confuses two COGs with one layout.** `CogSrc::identity` has no
+  path or mtime, so one layer can serve the other's pixels, and a file rewritten in place stays
+  old. S [geoplumb 2]
+- [ ] **terravista: navigation reports ARRIVED past the middle of the last segment** with 0 m left
+  (`route.rs:153`). The Android libraries need a rebuild after the fix. M [deploy 3]
+
+### 4. Features that do not work
+
+- [ ] **geolang: `find_nearest` fails on every call.** The pinned geopandas `sjoin_nearest` has no
+  `k`. The nightly sweep passes it because it looks only for ❌, which 37 tool modules never
+  write. Make tools raise and mark the failure in one place. S [geolang 1]
+- [ ] **geolang, viewtopia: heatmaps and tables never appear.** `uiSpec.ts:50` returns for any
+  type but `map`, and `server.py:612` forwards only the first spec of a run. M [geolang 2]
+- [ ] **tiletopia: exports invent their content.** `3dtiles_zip`, the viewer's preselected format,
+  is an empty tileset. `terrain_bundle` makes sine wave hills when there is no DEM, and writes a
+  projected DEM's metres as degrees. `glb` and `geojson` are placeholders, and
+  `ExportEngine::new` seeds two demo jobs. Zip the asset's tiles and the `write_dem_bundle` tree.
+  M [tiletopia 4, 5]
+- [ ] **self-host: files over 1 MB fail at nginx** on `/agent/`, `/api/`, `/agora/` and
+  `/api/indoor/`. The layer is drawn and the agent never gets it. Set `client_max_body_size`. S
+  [deploy 1, ptolemy 6]
+- [ ] **sibyl, unconfirmed: Stop during a tool call may leave a session that cannot be used.** The
+  stored call has no result (`run.rs:350`). Check whether Bedrock refuses that history. S
+  [geolang 12]
+
+### 5. Release and CI
+
+- [ ] **Tag a release.** Commits since the last tag: viewtopia 280, geoplumb 227, tiletopia 63. The
+  published self-host bundle is v0.2.0 from 2026-09-17 and pins September images. Add a job that
+  starts the release overlay. M [deploy 14]
+- [ ] **Clear the Renovate queue.** 93 pull requests are open because nothing merges them, and
+  twelve repos are at the limit of five. About 72 have no failing check. Merge those, then turn on
+  automerge for grouped minor updates with CI as a required check. M [deploy 12]
+
+### 6. Medium, by repo
+
+- [ ] **viewtopia, live maps:** a refused edit stays pending and stops undo, an oversized frame
+  loops the connection, and the socket reuses an expired token. [viewtopia 17, 18]
+- [ ] **viewtopia, editing:** the Dataset Editor reports a conflict with the user's earlier edit,
+  branch features stop at 500 with no notice, parcel split and merge drop attributes, and a project
+  map over 5 MB is never saved. [viewtopia 11, 13, 19, 20]
+- [ ] **viewtopia, import:** features outside the lon/lat range are dropped and counted as
+  imported, dated polygons on Cesium keep one point, and same-named layers share one SQL table.
+  [viewtopia 14, 15, 16]
+- [ ] **viewtopia, agent actions:** `sql_query` results and errors reach nothing, `data.import_url`
+  fails with a `layer_name`, `camera.fly_to` ignores heading and pitch, and `scenario.compare`
+  gives today's coverage for a past date. [viewtopia 21 to 24]
+- [ ] **viewtopia, numbers:** the UTM readout prints degrees, polygon geofences never match, tables
+  count each part of a multipart feature, the statistics grid counts vertices, toolbox buffers are
+  over 20% off on a layer spanning 20 degrees of latitude, and float32 nodata such as 1e20 is read
+  as data. [viewtopia 25 to 30]
+- [ ] **ptolemy, reads:** the dataset tile route draws every branch at once, OGC items have no
+  order, next link or real count, `features/at` on a fork can return nothing, a commit can be hidden
+  by its parent, and vertical listings filter after the limit. [ptolemy 7 to 10, 15]
+- [ ] **ptolemy, numbers:** evacuation, tower and comps circles are 28% too narrow at Toronto,
+  survey volume is metres times a point count, nearest neighbours and linear measures use degrees,
+  and anomaly detection leaves out the mean. [ptolemy 16 to 20]
+- [ ] **ptolemy, permissions:** ArcGIS attachment writes skip branch permissions, and reusing a
+  public feature's id in a private dataset makes the public URL answer 404. [ptolemy 11, 12]
+- [ ] **ptolemy, no effect:** external datasets analyse as empty, QGIS locks and conflict routes do
+  nothing, the replication feed is never written, schema migrations are only logged, and
+  `ST_ContourLines` does not exist. Delete what nobody uses. [ptolemy 14, 23, 24, 25, 29]
+- [ ] **ptolemy, other:** upstream traces also return downstream, GeoJSON import ignores `crs`,
+  auto-merge drops the other side's edits, metrics memory grows with every distinct path, and
+  `ptolemy restore` probably cannot load a default backup. [ptolemy 13, 22, 26, 27, 28]
+- [ ] **agora:** loading one busy room holds the lock for all rooms, a socket keeps its role after
+  the member is removed, and documents and attachments have no quota. [ptolemy 31, 32, 33]
+- [ ] **tiletopia, analysis:** live slope tiles at 60°N read 16 degrees for 30, one staged DEM cell
+  turns its neighbours to sea level, and numeric cron weekdays are one day early.
+  [tiletopia 8, 12, 22]
+- [ ] **tiletopia, ingest:** a UTM `.prj` is read as WGS84 whatever its datum, a cloud with no CRS
+  is placed near the Earth's centre with only a log line, CityGML holes are filled, and point clouds
+  have no memory budget. [tiletopia 3, 15, 21, 27]
+- [ ] **tiletopia, server:** section, drawing and DXF answer 500 on an IFC over the mesh budget, a
+  stalled SRTM download holds a build slot, `base_asset_id` has no size cap, and an Overpass timeout
+  is cached as no buildings. [tiletopia 13, 17, 20, 23]
+- [ ] **tiletopia, other:** exports ignore `crs` and `bounds`, "Organization" sharing reaches every
+  account, `/metrics` has no counters, and the model registry and entity links do nothing. An
+  abandoned IFC edit or upload may leave partial state. [tiletopia 16, 24, 25, 26, 28, 29]
+- [ ] **tiletopia `deploy/terraform`:** it sets no JWT secret and has no persistent storage. Delete
+  it, `infrastructure` is what deploys. That also closes the Host header entry below.
+  [tiletopia 30]
+- [ ] **geoplumb, cache:** it keeps old PostGIS, Zarr and WMS data across restarts and results from
+  before an upgrade, and a region watch over STAC never gets a new scene. [geoplumb 3, 5, 6]
+- [ ] **geoplumb, values:** zonal statistics count cells outside an integer raster as 0, reprojection
+  leaves holes at a pole and the antimeridian, float32 fill values stay as data, and features outside
+  a stale GeoPackage extent are missed. [geoplumb 7, 8, 10, 13]
+- [ ] **geoplumb, limits:** a GeoTIFF without overviews is read whole, the HTTP client has no
+  timeout, and a COG that grows is cropped. [geoplumb 4, 9, 12]
+- [ ] **geotiff-reader:** any later page is used as an overview, and a JPEG block is decoded at the
+  size its header gives. [geoplumb 11, 14]
+- [ ] **geolang, results:** "drive" gives a walking isochrone, `trade_area` mixes census and raster
+  population, rivers and lakes answer 404, missing elevation is drawn as 0 m, small overlaps round to
+  zero, and `spatial_join` counts rows. [geolang 13 to 16, 18 to 22, 27]
+- [ ] **geolang, files:** an upload with no CRS is taken as EPSG:4326, a second zip with the same
+  inner name is never read, `export_to_gpkg` leaves the old layer first, an address CSV is refused,
+  and a projected GeoJSON upload probably fails. [geolang 23 to 26, 31]
+- [ ] **geolang, service:** layer reads block the event loop, QGIS extent and CRS parameters may open
+  another caller's file, `asset_readings` cannot reach agora on AWS, and neither deployment has a
+  population raster. [geolang 17, 29, 30, 32]
+- [ ] **sibyl:** stopped model calls are charged for input only, a plan over 20,000 characters is cut
+  and lost, and a reply that stops early is shown as finished. [geolang 34, 35, 36]
+- [ ] **geodukt:** `incremental` skips a changed manifest, a projected layer is written to GeoJSON with
+  no CRS, an expression it cannot parse is written as text, `$area` is in square degrees, buffers are
+  off far from the centre, and `spatial_join` fails after a step that ran on geoplumb.
+  [geodukt 22 to 28]
+- [ ] **geogit:** re-import blanks missing rows, a changed primary key duplicates the feature, `diff`
+  hides a bad ref, an export keeps deleted rows, and some names and column types fail.
+  [geodukt 17 to 21]
+- [ ] **verne:** an ArcGIS error body is saved as an attachment, a truncated read becomes deletes, and
+  requests stop at 30 seconds with no retry. [geodukt 14, 15, 16]
+- [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, the
+  capture time is the upload time, and five failed pushes abandon the queue. [geodukt 29 to 32]
+- [ ] **itinera:** private roads are routed, car one-way rules apply on foot, snapping uses degrees,
+  two points on one node lose a matrix row, one bad trace point breaks `/match`, and a hierarchy is
+  not checked against the profile. [services 11 to 17]
+- [ ] **geokode:** a reverse lookup returns an address at any distance before a nearby town.
+  [services 18]
+- [ ] **fenestra:** holes are filled, opacity is ignored, SLD scale and rule order are wrong, bad
+  styles and bboxes answer 200, capabilities list a CRS that is refused, and one 3D feature may fail a
+  whole layer. [services 19 to 23]
+- [ ] **jung, interiora:** expressions compare text with colours, class breaks may take the next
+  class, and changing floors costs nothing. Delete jung's `sld.rs`, which has no caller.
+  [services 24, 25, 26, 40]
+- [ ] **fluvius, panoptes, not deployed:** closing a window clears all state, one future timestamp
+  drops later events, failures exit 0, Kafka offsets are committed early, and panoptes skips two image
+  edges and writes an empty file when ONNX fails. [services 27 to 34]
+- [ ] **nubis:** writing a lon/lat LAS rounds to 111 m and drops the CRS. The Moran's I z-score is
+  wrong and has no caller. [projicio 7, 12]
+- [ ] **topoi:** the GeoJSON reader drops bad geometry and bad holes silently. [projicio 11]
+- [ ] **infrastructure, before the preview resumes:** CloudFront keeps tilesets for at least a day and
+  drops `?v=`, agora has no `PTOLEMY_URL`, and each deploy runs two tiletopia and two sibyl tasks on
+  one SQLite file. [deploy 8, 9, 10]
+- [ ] **self-host:** ten wrong passwords lock an account for everyone, since every login has nginx's
+  address. [deploy 11]
+- [ ] **delete two viewtopia stacks that cannot start:** `Dockerfile.allinone` and
+  `docker-compose.verticals.yml`, with their deploy files. [deploy 15, 16]
+- [ ] **terravista:** a basemap switch saves tiles under the wrong source, a twist turns the map
+  backwards, the map is blank past the source's last zoom, bad tiles are kept for good, and CI does
+  not check the committed Android libraries. [deploy 4 to 7, 17]
+- [ ] **all repos:** pin GitHub actions to commits and give `cross` a revision. [deploy 18]
+- [ ] **DESIGN.md is out of date** at sections 2.7 (verne no longer uses GDAL) and 2.10 (projicio), at
+  lines 42 and 46 (test counts), 634, 691 and 1181 (93 eval tasks, not 82) and 1230 (PROJ 9.9.0).
+
+The low findings are only in the reports.
+
+### 7. Owner calls, 2026-12-17
+
+- [ ] **geolang: offer `compare_layers` and `ptolemy_query` in viewer chats again.** Remove their
+  `TOOL_SUPERSEDED_BY` lines and change `test_a_hidden_tool_is_named_with_the_actions_that_replace_it`,
+  which asserts both are hidden. `viewer_state.py` says a model given a tool and a viewer action
+  takes the tool, so each description has to say when to use it: `compare_layers` for two layers,
+  `scenario.compare` for two branches, `ptolemy_query` for a file another tool reads,
+  `dataset.draw_branch` to draw. Fix the 1,000 feature cap in `ptolemy_query` first, then score
+  the viewer evals. `calculate_isochrones` stays hidden. S [geolang 33]
 
 ## Follow-ups from the cargo-deny advisory fixes
 
@@ -42,7 +328,6 @@
 
 ## Open bugs from the 2026-11 audit
 
-- [ ] move the NodeODM wait out of the job queue loop.
 - [ ] hosted stack, before Ion uploads go live: `complete_multipart_upload` joins
   parts before it answers, and on EFS a large upload may outlast the CloudFront
   origin and ALB timeouts. Set `origin_read_timeout` and `idle_timeout`, or answer
@@ -51,46 +336,28 @@
   and `Origin`, so Ion upload signatures covering `Host` fail through that origin.
   `ion_base_url` also has no value on a first apply when it is the CloudFront
   domain. From reading the config, not tested.
-- [ ] terrano: apply COG masks in `CogReader`, masked files are refused at `open`.
-  Honour nonzero tiepoint raster coordinates (I, J).
-- [ ] tiletopia Ion zips: a retile reads the absolute input path from the latest
-  job, so it fails after the data directory moves. Keys with subdirectories answer
-  403 at PUT, several models in one upload are refused where Ion merges them, and
-  the 100 to 1 unpack limit refuses mostly-nodata rasters that compress further.
+- [ ] tiletopia Ion zips: keys with subdirectories answer 403 at PUT, several models
+  in one upload are refused where Ion merges them, and the 100 to 1 unpack limit
+  refuses mostly-nodata rasters that compress further.
 - [ ] tiletopia Dockerfile builds Grok with `-DGRK_BUILD_MERCURY=OFF`, since its `grok`
   stage has no cargo, while the CI `jp2` job builds the mercury codec. CI tests a
   different Grok build from the one the image ships.
 - [ ] tiletopia jp2: `read_layout` takes GML only from `header.asocs`, so a GML
   document in a plain XML box is refused as having no georeferencing. Check against
   real GDAL and Kakadu files.
-- [ ] exports in tiletopia: the terrain export splits the DEM's own extent into tiles
-  labelled `tms` that are not global TMS addresses, with rows counted from the north,
-  and writes voids as the tile minimum. Zipping the tree `write_dem_bundle` builds
-  would fix both. `glb` and `geojson` exports write placeholder output that ignores the
-  asset, `ExportEngine::new` seeds two demo jobs, and only `3dtiles_zip` checks the
-  asset's owner.
-- [ ] platform-auth `check_signing_secret` has no caller. The consumers accept a
-  whitespace secret today: tiletopia, ptolemy and agora (own `is_empty` and length
-  checks), geodukt and sibyl (no check), and fenestra, geokode and itinera on the set
-  branch only, where unset means auth off.
+- [ ] platform-auth `check_signing_secret` has no caller, and each service checks its
+  secret differently. collecta, geodukt, sibyl, fenestra, geokode and itinera accept a
+  secret under 32 bytes. geodukt, fenestra, geokode and itinera start with auth off
+  when it is unset. A blank secret lets nobody in, since `decode_token` refuses it. The
+  table per service is in the audit report `ptolemy-agora.md`.
 - [ ] twin rows from the element store insert and delete only. An element whose name,
   storey or position changed keeps its old row.
-- [ ] storey `baseHeight` takes IFC Elevation relative to model z 0 and ignores the
-  building's own placement and `ElevationOfRefHeight`.
 - [ ] natural earth through `run_workflow`, from reading the code and not yet run:
   geodukt `--caller-root` refuses those paths, neither deployment mounts natural
   earth on geodukt, and the failure is reported as missing credentials.
 
 ## Follow-ups from the 2026-12-03 documentation audit
 
-- [ ] **Projicio registry CI uses the wrong PROJ archive.** The `registry`
-  job in `projicio/.github/workflows/ci.yml` pins 9.8.1, while
-  `tools/gen-epsg-registry/src/main.rs` and `epsg.provenance.json` require
-  9.9.0. A version bump alone also fails: the 9.9.0 archive reads its
-  SQL checksum from `data/sql/proj.db.sql.expected.md5`, and the workflow
-  extracts it from a `set(...)` statement that 9.9.0 removed. Verified
-  locally that using the 9.9.0 release archive and its checksum file builds
-  `proj.db` and regenerates the committed registry and provenance byte for byte.
 - [ ] **Ptolemy standalone Compose doubles the executable.** In
   `ptolemy/docker-compose.yml` and `ptolemy/docker-compose.neon.yml`,
   the service's `command` starts with
@@ -113,8 +380,9 @@
   the GeoTIFF example against the first image that carries the imagery API.
 - [ ] **GeoPlumb's Dockerfile still describes Projicio as using proj4rs.**
   The comment above the runtime package installation predates the native
-  Projicio registry and the retirement of the GeoLang fork. The image's
-  runtime behavior is unaffected by the comment.
+  Projicio registry and the retirement of the GeoLang fork. The image has no
+  proj-data either, so `search_proj_directories` finds no grid in the container
+  and one layer file can give different positions there and on a host with grids.
 
 ## Demo hardening
 
@@ -154,7 +422,6 @@ any repo).
   - the extension list in `database_secret_refresh.tf` copies ptolemy
     migration 015 and has to follow it by hand.
   - the Lambda's master-credential path (`role_name = ""`) has no caller.
-  - geolang's QGIS input check has only run without QGIS bindings.
 - [ ] not done after the F17 and F18 push:
   - the load test and the golden path have not run locally against the
     stack with the geodukt caller roots and ptolemy's external pool
@@ -164,8 +431,8 @@ any repo).
     preview, neither sets `PTOLEMY_EXTERNAL_DATABASE_URL`. Turning them
     on needs a SELECT-only role, and on Aurora a `GRANT CONNECT` since
     PUBLIC connect on the `ptolemy` database is revoked.
-  - the image does not pin pyogrio, so the `GeoJSON:` and `GPKG:` path
-    prefixes are tested on the GDAL that CI installs, not the image's.
+  - the image does not pin pyogrio, and the `GPKG:` path prefix is tested on
+    the GDAL that CI installs, not the image's. The nightly covers `GeoJSON:`.
 - [ ] later: sibyl message retention.
 
 ## Geokode planet index
@@ -174,8 +441,6 @@ any repo).
   20 minute build on a box with 40 GB RAM and 110 GB disk (a spot
   `r6i.2xlarge`, the scripts are in `/home/aaron/geokode-data/`), then a
   new `geokode_index_version` and an apply.
-- [ ] the shared trusted role's S3 policy grants write on every
-  `geolang-prod-*` bucket, so any trusted service can overwrite the index.
 
 ## Doc sweep 2026-09-23, code defects found
 
@@ -206,8 +471,9 @@ Decisions:
 - [ ] the demo wake function URL is public and CORS stops only browsers, so a
   script posting every thirty minutes keeps the preview up at about 5.50 USD
   a day. The landing prompt names Toronto parcels that are not loaded on the
-  preview, and the viewer has no field for a pre-filled prompt, so the page
-  copies it to the clipboard.
+  preview, and the page copies it to the clipboard. `queuePrompt` in
+  `src/store/chat.ts` fills the prompt already, only a URL parameter that
+  calls it is missing.
 - [ ] a deal is invisible to agora live-link guests, who have no project.
   Covering them means a `deals` namespace in agora synced through
   `documentBridge`, about the size of the feature again.
@@ -239,10 +505,9 @@ only when a user asks for it. Items already listed above are not repeated.
 - [ ] viewtopia: recording map operations into a notebook, a Hata propagation
   model for telecom coverage (it is a radius or radio-horizon footprint plus a
   terrain viewshed), and a FEMA flood zone overlay in real estate.
-- [ ] geolang: `geopandas_api` running arbitrary GeoPandas (it takes
-  `read_file`, `sjoin`, `proximity_analysis` and `filter`), and `pyqgis_api`
-  running arbitrary PyQGIS (it loads a layer or runs a `native:` or `qgis:`
-  algorithm with `uri` and `layer_name` only).
+- [ ] geolang: `geopandas_api` running arbitrary GeoPandas, and `pyqgis_api`
+  running arbitrary PyQGIS. `pyqgis_api` passes an algorithm only `uri` and
+  `layer_name`, so one that needs an `INPUT` cannot run.
 - [ ] ptolemy: k-means for `similarity/cluster` (it is `ntile` over cosine
   distance to the mean embedding), TopoGeometry support, edge and face
   adjacency queries, and a Helm chart that runs an in-cluster postgres.
@@ -263,12 +528,8 @@ only when a user asks for it. Items already listed above are not repeated.
   property, a real map projection in the Vello renderer (a linear bbox
   mapping), DEM processing, and polygon fill opacity (only the stroke takes
   `line-opacity`).
-- [ ] terrano: GRIB2 beyond simple packing, and NetCDF-4 (classic and 64-bit
-  offset files only).
 - [ ] nubis: fitting the exponential and gaussian variogram models (only
   `fit_spherical` exists).
-- [ ] projicio: projections exact to the published formulas. Transverse
-  Mercator is a series, 0.8 mm off at a UTM zone edge at 60°N.
 - [ ] panoptes: "pure Rust" (ONNX needs a system ONNX Runtime), and a CLI path
   to the ONNX detection engine (the library has it, no command reaches it).
 - [ ] collecta: glob patterns in the pattern constraint. It takes one leading
@@ -331,8 +592,8 @@ Wire one only when a user asks for the feature.
 - [ ] geogit feature-level three-way merge: auto-resolves non-overlapping
   deltas, merges column edits on the same feature, returns typed conflicts
   (both modified, modify versus delete) with a side-picking strategy.
-  `crates/geogit-core/src/merge.rs` at d856b5d. `ggt merge` merges the
-  GeoPackage bytes through git instead.
+  `crates/geogit-core/src/merge.rs` at d856b5d. `ggt merge` merges one
+  MessagePack blob per feature through git instead.
 - [ ] ptolemy OTLP trace export. `crates/ptolemy-api/src/telemetry.rs`
   (`init_telemetry`, `TelemetryConfig`, `OtlpProtocol`) built a fmt layer and
   logged that the exporter crate was missing, the CLI never called it. At the
@@ -449,10 +710,12 @@ against a stack pulled from those images alone. Pins live in
 
 Ordered 2026-08-30, hosting excluded.
 
+Groups 1 and 2 of **Audit 2026-12-17** come before this list: lost user data and security.
+
 0. **Weak eval tasks, per-task transcript work.** The standing baseline is
    `cloud:openai.gpt-oss-120b` on the preview, 0.92 over 76 tasks
    (20260922T192650), and weakness is read off that profile. `evals/viewer/tasks`
-   has 82 tasks, and the re-score is pending under **Doc sweep**. The 0.82
+   has 93 tasks, and the re-score is pending under **Doc sweep**. The 0.82
    `local:Qwen3.5-35B-A3B` baseline (20260901T004124) and the Qwen3.8 sweep
    (0.87, 20260902T000529) are comparisons only. Hercules was shut down on
    2026-09-24 and answers ssh again since 2026-11-03. Whether its resident eval
@@ -603,10 +866,10 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       than on engineering. Full verne write-up under **Plans**.
 
 - [ ] **geogit has no feature-aware merge.** `cmd_merge` calls `repo.merge`,
-      which merges the GeoPackage bytes through plain `git merge`, so two edits
-      to one feature become a binary conflict on a MessagePack blob and
-      `geogit resolve` can only pick ours, theirs, ancestor, delete or the
-      working copy. The stored encoding is Kart v3 since geogit cd5b44f,
+      which merges one MessagePack blob per feature through plain `git merge`, so
+      two edits to one feature become a binary conflict. `ggt resolve` takes one
+      side whole, or an edited feature through `--with-file`. The audit entries on
+      lost edits come before this. The stored encoding is Kart v3 since geogit cd5b44f,
       proven against two blobs from Kart's own test repos, and a custom CRS
       gets Kart's hashed srs id in the working copy. Left on that side: the
       GeoPackage importer names the CRS file after the source table's local
@@ -673,8 +936,8 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 
 - [ ] **fenestra service gaps.** WMS answers GetMap and GetCapabilities with no
       GetFeatureInfo. WCS 2.0.1 serves one float64 band with no reprojection or
-      scaling. Its OGC API Features has no CQL2 or datetime filter, which
-      ptolemy's OGC API does have.
+      scaling. Its OGC API Features has no CQL2 or datetime filter, and neither
+      does ptolemy's.
 
 - [ ] **client packages.** No repo publishes a Python package or an npm
       package for the platform APIs. `topoi-wasm`, terrano's WASM build and
@@ -687,21 +950,18 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 
 - [ ] **panoptes models beyond buildings.** Roads, landcover, vegetation and
       change detection have no published weights and read as `planned` in the
-      panoptes README catalog. Change detection runs as pixel differencing
+      catalogue in `panoptes/docs/reference.md`. Change detection runs as pixel differencing
       only.
 
-- [ ] **ptolemy multi-tenancy.** The ptolemy README lists it as not built.
+- [ ] **ptolemy multi-tenancy.** `ptolemy/docs/reference.md` lists it as not built.
       Per-project roles, dataset visibility and dataset-admin delegation exist.
-      Read the README's meaning of multi-tenancy before scoping this.
+      Read that page's meaning of multi-tenancy before scoping this.
 
 - [ ] **geogit metadata validation.** ISO 19115 and FGDC XML is stored as
       given, with no schema check and no search over it.
 
 - [ ] **nubis LAZ and LAS output.** nubis has no LAZ code, so it reads
       uncompressed LAS only. It writes LAS 1.2 point format 0 only.
-
-- [ ] **jung SLD filters.** SLD import reads no filters, and it matches only
-      the literal `<se:Rule` element name.
 
 - [ ] **geoplumb CUDA output copy, waiting on ort.** ort 2.0.0-rc.15 deadlocks
       when a borrowed device tensor (`TensorRefMut::from_raw`) goes to
@@ -727,26 +987,22 @@ Deliberate scope calls, each a product decision rather than a defect to fix.
       (authenticated tiles cannot keep the shared long-TTL cache). The remaining
       post-MVP question is hosting tiles on a separate host (`tiles.<domain>`)
       so authenticated API paths and public tiles do not share a prefix, if
-      private-asset tile gating ever ships. Settled at the 2026-08-31 sitting:
-      asset metadata and annotation reads are not private, any valid token may
-      read them, so the open part here is only the future private-asset tile
-      question.
+      private-asset tile gating ever ships. Asset metadata, annotations and jobs
+      answer 404 to anyone but the owner or an admin (`viewable_asset`), which
+      differs from the 2026-08-31 decision that any valid token may read them.
 
 - [ ] ptolemy merge is **attribute-level** for disjoint property edits.
       Same-key and both-sides-moved-geometry still conflict.
 
-- [ ] ptolemy external-source pushdown non-goals (documented in README): near-global
+- [ ] ptolemy external-source pushdown non-goals (documented in `ptolemy/docs/reference.md`): near-global
       windows fall back to unfiltered scans; `or`/`not` CQL2 spatial ops are never pushed.
       Revisit only if a real workload hits them.
 
 - [ ] `ci/no-raw-writes.sh` cannot see a mutating Postgres function called through
-      `SELECT`. `topology.rs` does exactly that (`SELECT topology.CreateTopology`,
-      `AddFace`, `TopoGeom_addElement`), so those three routes are guarded only by
+      `SELECT`. `topology.rs` does exactly that (`SELECT topology.CreateTopology`
+      and `AddFace`), so those two routes are guarded only by
       being instance-admin-only in `auth.rs`. If topology is ever bound to a
       dataset, they need the ladder and the check needs to learn about them.
-      The check documents in its own header that it cannot see a mutating
-      function called through `SELECT`, though it names only two of the three
-      sites and misses the `ST_Simplify(TopoGeom_addElement(...))` call.
 
 - [ ] `unguarded_pool()` exists because the CLI and the test fixtures are separate
       crates and could not use a crate-private accessor. Nothing in
@@ -843,13 +1099,11 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
 
 - [ ] After That Open Platform launches on 2026-11-23: read its docs and platform and
   write a feature comparison against what the viewer and tiletopia do.
-- [ ] Size the IFC ingest budget from a measurement. `JOB_BUDGET_BYTES` in
-  tiletopia is a third of a 1 GiB task, 357,913,941 bytes at the assumed 100
-  bytes a vertex. Both large proof models pass that estimate partway through the
-  read, `balconies-a2` at element #2378552 and `restage-demonstrator` at
-  #2076200, and fail ingest. With `TASK_MEMORY_BYTES` raised to 48 GiB the server
-  peaks at 2.44 GB and 1.71 GB resident, so neither fits a 1 GiB task. A program that
-  runs `read_elements` and `tile_meshes` alone on tiletopia 6bea7f7 measured this:
+- [ ] Measure the IFC ingest peak at a 1 GiB task. `ifc_split::group_count` now splits
+  an IFC over about 107 MB, ten bytes of task memory a source byte, and meshes past
+  `JOB_BUDGET_BYTES` are written in batches. `tiletopia/docs/reference.md` still says
+  the job fails past the budget. The factor comes from these two models, read and tiled
+  whole on tiletopia 6bea7f7:
 
   | | balconies-a2 | restage-demonstrator |
   | - | - | - |
@@ -860,12 +1114,7 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
   | peak bytes a vertex | 135 | 410 |
   | peak over IFC size | 9.2 | 9.7 |
 
-  A vertex charge cannot size the budget: `restage-demonstrator` holds more during the
-  read with a quarter of the vertices, so most of the read peak is ifc-lite's decoding,
-  not the meshes `bytes_held_by_mesh` charges. The peak over the IFC size is close on
-  both, so charge about ten bytes a source byte before the read starts, which refuses
-  an IFC over about 36 MB at today's `JOB_BUDGET_BYTES`. Two models are too few to fix
-  the factor, measure the proof models in `models.tsv` first.
+  Two models are too few to fix the factor, measure the proof models in `models.tsv`.
 - CesiumJS is the BIM viewer. Property editing and measurement snapping are in it.
   Both sides ran on hercules (RTX
   2080 Ti, headless Chromium on ANGLE OpenGL ES, 1280 by 800, the camera at 2.2
@@ -939,35 +1188,11 @@ which needs `CESIUM_ION_TOKEN`.
 - [ ] **Coarse DEM for global terrain levels 0 to 6.** The route samples
   `TILETOPIA_GLOBAL_TERRAIN_COARSE_URL` there. The worldwide file is not built.
   No vertex normals and no water mask. Roadmap 2.2.
-- [ ] **Global buildings.** The comparison table's Global buildings row is none.
-  Cesium OSM Buildings is the Ion side. The `gui/` globe extrudes OpenStreetMap
-  footprints in the browser and does not use the server. In progress
-  2026-11-13 in tiletopia's uncommitted `osm_buildings.rs`, plan by owner call:
-  - One global implicit quadtree tileset, region root over the globe, heights
-    -500 to 6000 m. Leaf level 15 holds the only content, about 1.2 by 0.6 km.
-    Subtrees of 4 levels, binary `.subtree`, the same bytes for every subtree
-    at one root level.
-  - Each leaf GLB is one Overpass query to `TILETOPIA_OSM_BUILDINGS_OVERPASS_URL`,
-    at most 2 at once, cached on disk under `TILETOPIA_OSM_BUILDINGS_CACHE_DIR`.
-    The disk cache moves out of `global_terrain.rs` into a shared module.
-  - Each building's base is the lowest ground height under its corners, sampled
-    from the global terrain DEM and geoid. Without global terrain, the base is
-    ellipsoid height 0 and the tileset `extras` says so.
-  - Per-building feature ids and a property table with `cesium#color`, so
-    `createOsmBuildingsAsync`'s default style colours them.
-  - `TILETOPIA_OSM_BUILDINGS_ION_ASSET_ID` resolves an Ion id to the tileset,
-    anonymous like global terrain. Reserved ion ids become a table, so two ids
-    are skipped by new assets.
-  - Proof, done 2026-11-13: a headed CesiumJS page over Bern drew 706 buildings
-    in 26 tiles through `createOsmBuildingsAsync` and ion id 96188 on global
-    terrain, bases within 1.4 m of the lowest sampled corner. CI's full test
-    command passed, 1423 tests. Scripts in
-    `/home/aaron/tmp/geolang-fix/osm-buildings-proof/`.
-  - Open: two tiles answered 503 because overpass-api.de answered 502, and
-    CesiumJS never refetches a failed tile.
+- [ ] **Global buildings, failed tiles.** A tile answers 503 when overpass-api.de fails
+  twice, and CesiumJS never refetches a failed tile.
 - [ ] **Gaussian splats still short of Ion.** No CesiumJS run has drawn a tiled
-  splat. `POST /api/v1/assets/{id}/tile` on a splat drops the upload's longitude
-  and latitude, and the job fails naming them. `tiletopia tile` reads a splat
+  splat. `tiletopia/docs/reference.md` says a splat re-tile loses its placement, and
+  `submit_retile_job` copies it from the latest job. `tiletopia tile` reads a splat
   PLY as a point cloud and writes the centres as black points. Roadmap 2.6,
   and the README rows Splat re-tile and Splat CLI.
 - [ ] **Catalog add.** `POST /api/v1/catalog/{id}/add` queues a job whose input
@@ -1046,13 +1271,8 @@ their reaction order the rest.
       the panels already read. One region first, Ontario or one US state:
       parcel schemas differ per jurisdiction and one working region is a
       sellable product.
-- [ ] **Trade area analysis as one chat step.** Drive-time area around a
-      candidate, then population, income, competitors and anchors inside
-      it, composed from the isochrone, population grid and OSM tools into
-      one tool with one result table. Chaining is where the model slips
-      (see the weak eval tasks under **Do next**).
-- [ ] **Eval tasks written for site selection prompts,** so model quality
-      is measured on this workflow and not only the general suite.
+- [ ] **Run the site selection evals against a live model.** The prompts are in
+      `geolang/tests/test_nl_evals.py` and have no score yet.
 
 Marketing, mostly distribution of the demo. The pitch: ask for sites in
 plain English, get a shared map and a report, self-host free or pay a flat
@@ -1177,10 +1397,10 @@ Foot traffic, if it is ever wanted, in this order:
 
 agora's README and DESIGN.md 2.0 describe what is built. Open:
 
-- [ ] **A third webhook sender now exists** (`agora-server/src/webhooks.rs`
-      beside `ptolemy-api/src/delivery.rs` and tiletopia `webhooks.rs`),
-      because agora cannot depend on either binary crate. Extract ptolemy's
-      into a shared crate if a second agora event ever needs delivery.
+- [ ] **Three webhook queues and retry loops** (`agora-server/src/webhooks.rs`,
+      `ptolemy-api/src/delivery.rs`, tiletopia `webhooks.rs`). The URL check,
+      address pinning and signature are shared in `platform-webhook`. Move the
+      queue there too if a second agora event ever needs delivery.
 - [ ] **Nothing caps watches per document.** `MAX_WATCH_RUNS_PER_TICK` bounds
       the work and the oldest-first order keeps it fair, so a document with
       thousands of watches slows every other document's ticks. Same posture
@@ -1200,49 +1420,14 @@ Metal/Vulkan is unstarted.
 
 ### geoplumb against GDAL
 
-Open items of section 8 in `geoplumb/docs/gdal-gap-plan.md`. Tracks run as
-code-only agents under `/home/aaron/tmp/geolang-fix/AGENT_RULES.md` in
-worktrees under `/home/aaron/src/GeoLang/.worktrees/`, then gate, proof script
-in `/home/aaron/tmp/geolang-fix/gdal-gaps/proofs/` and a row in
-`/home/aaron/tmp/geolang-fix/proof-ledger.tsv`.
-
-Section 8 is done. One follow-up of 8.10, a CRS with no EPSG code end to
-end, gated on hercules through `gdal-gaps/hercules-gate.sh` and pushed:
+The open work is section 10 of `geoplumb/docs/gdal-gap-plan.md`. Section 8 is done but
+for this follow-up of 8.10:
 
 - [ ] copc-reader drops the WKT CRS record upstream. geoplumb takes
   copc-core, copc-reader and copc-writer from the GeoLang/copc-rust fork,
   branch `wkt-crs` (d315727), until roteiro-gis/copc-rust#57 is released.
   Then move geoplumb back to crates.io, bump geodukt and panoptes, and
   delete the fork.
-
-### projicio as a PROJ replacement
-
-Done: projicio has 100% parity with PROJ 9.9.0 (EPSG v13.102) over everything current in
-proj.db's EPSG data, as DESIGN.md §2.10 defines parity. The backlog has no further waves.
-Each issue is taken up when a caller needs it, in a worktree and through the gate below.
-
-Port source `/home/aaron/tmp/proj-read/PROJ-9.9.0`, a shallow clone of the tag, identical in
-`src` and `test/gie` to the release tarball. Fedora 45 has only proj-9.8.1, so the reference
-is a source build on hercules in `~/geolang-build/proj-9.9.0`
-(`scratch/build-proj-990-hercules.sh`), copied to `/home/aaron/tmp/proj-9.9.0` on the local
-box and run there through `scratch-scripts/proj990.sh <tool> <args>`. Its `libproj.so.25` has
-the soname of Fedora's, so GDAL 3.12.4 loads it through `LD_LIBRARY_PATH`.
-
-Baseline (`scratch/projicio-gate-990-hercules.sh`, logs `scratch/gate-registry-authorities-h/`): agreement
-10410 of 10410 with grids and 10414 of 10414 without. test/gie 6847 of 6856, GIGS 1203 of
-1866, every case PROJ passes. The gie runner reads `use_proj4_init_rules` per file as gie
-does, so the nine GIGS `.failing` files without it fail every case, as in PROJ. Every proof
-passes. `gie_passing.txt` is regenerated with `gie_report --manifest` at each gate. Failing
-cases per file: `scratch-scripts/gie-failing-cases.sh`.
-
-The backlog is open as GitHub issues, GeoLang/projicio#16 to #46.
-
-#41 (operations PROJ refuses that could run) and #42 (a parsed "Inverse of" Helmert runs
-forward) keep PROJ 9.9.0's behaviour for now. Either may change later to give the right
-answer where PROJ does not.
-
-Out unless the owner asks: tinshift_gpkg_network.gie 4 (needs network grid fetching), and 5
-epsg_grid.gie cases whose `require_grid` is not in the system proj-data.
 
 ### verne, the next adapter
 
@@ -1254,8 +1439,8 @@ credentials) should not land on every geodukt user. It emits GeoPackage/Parquet
 plus a semantics sidecar; geodukt and ptolemy consume that through the source
 interface they already have.
 
-Rust (owner decision 2026-07-29). GDAL stays behind one crate or adapter trait,
-feature-gated. Ship the service as a container with GDAL from the distro.
+Rust (owner decision 2026-07-29). verne has read geodatabases through geoplumb, with no
+GDAL, since 2026-12-12. Only the test fixtures are written with GDAL.
 
 - [ ] **verne: the rest of the hosted Esri story.**
       - the version tree. verne reads one named version per extraction and
@@ -1279,8 +1464,8 @@ feature-gated. Ship the service as a container with GDAL from the distro.
       fixtures verne builds itself. A utilities, parcels or emergency-services
       file would hit them. Public sources with attachments are hard to find, so
       this may need a customer file.
-- [ ] **what the Esri report cannot land, by category** (from the GDAL feasibility
-      pass and v0.2's own verdicts):
+- [ ] **what the Esri report cannot land, by category.** The losses stand. Each GDAL
+      limit below predates geoplumb's reader, so check that reader before quoting one:
       - domains lose their field binding (ptolemy binds a domain to a field only
         through a subtype), their description, non-default split/merge policies and
         bound inclusivity.

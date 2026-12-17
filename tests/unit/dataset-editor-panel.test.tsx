@@ -23,7 +23,7 @@ vi.mock('../../src/offline/sync', () => ({
 
 import { act } from '@testing-library/react';
 import { DatasetEditorPanel } from '../../src/components/tools/DatasetEditorPanel';
-import { rowsToTypedProperties } from '../../src/components/tools/PropertyRows';
+import { rowsFromProperties, rowsToTypedProperties } from '../../src/components/tools/PropertyRows';
 import { useDrawStore } from '../../src/store/draw';
 
 window.matchMedia = vi.fn().mockReturnValue({
@@ -312,21 +312,35 @@ describe('the dataset editor edits a ptolemy branch', () => {
 
 describe('attributes keep the type they had', () => {
   it('reads an edited number back as a number and a new key as a string', () => {
-    const typed = rowsToTypedProperties(
-      [
-        { key: 'acres', value: '13' },
-        { key: 'zoning', value: 'R1' },
-        { key: 'surveyed', value: 'false' },
-        { key: 'note', value: '7' },
-      ],
-      { acres: 12.5, zoning: 'R2', surveyed: true },
-    );
+    const typed = rowsToTypedProperties([
+      { key: 'acres', value: '13', original: 12.5 },
+      { key: 'zoning', value: 'R1', original: 'R2' },
+      { key: 'surveyed', value: 'false', original: true },
+      { key: 'note', value: '7' },
+    ]);
     expect(typed).toEqual({ acres: 13, zoning: 'R1', surveyed: false, note: '7' });
   });
 
   it('keeps text a number field can no longer hold as text', () => {
-    expect(rowsToTypedProperties([{ key: 'acres', value: 'unknown' }], { acres: 12.5 })).toEqual({
-      acres: 'unknown',
+    expect(
+      rowsToTypedProperties([{ key: 'acres', value: 'unknown', original: 12.5 }]),
+    ).toEqual({ acres: 'unknown' });
+  });
+
+  it('leaves null and object attributes as they were when another row is edited', () => {
+    const properties = { name: 'lot 4', owner: null, address: { street: 'King', number: 5 }, tags: ['a', 'b'] };
+    const rows = rowsFromProperties(properties).map((row) =>
+      row.key === 'name' ? { ...row, value: 'lot 5' } : row,
+    );
+
+    expect(rowsToTypedProperties(rows)).toEqual({ ...properties, name: 'lot 5' });
+  });
+
+  it('reads an edited object back as an object', () => {
+    const rows = rowsFromProperties({ address: { street: 'King' } });
+
+    expect(rowsToTypedProperties([{ ...rows[0], value: '{"street":"Queen"}' }])).toEqual({
+      address: { street: 'Queen' },
     });
   });
 });

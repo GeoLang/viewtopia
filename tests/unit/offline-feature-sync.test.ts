@@ -11,8 +11,10 @@ vi.mock('../../src/offline/db', () => ({
   hasIndexedDb: () => true,
   pendingOps: {
     getAll: async () => [...db.ops.values()],
-    add: async (op: { id: string }) => {
-      db.ops.set(op.id, op as never);
+    change: async (id: string, change: (queued: unknown) => unknown) => {
+      const next = change(db.ops.get(id));
+      if (next) db.ops.set(id, next as never);
+      else db.ops.delete(id);
     },
     remove: async (id: string) => {
       db.ops.delete(id);
@@ -33,15 +35,12 @@ vi.mock('../../src/offline/network', () => ({
   isOnline: () => true,
 }));
 
-vi.mock('../../src/features/auth/store', () => ({
-  getAuthToken: () => 'test-token',
-  endRefusedSession: () => {},
-}));
-
 const shownNotifications = vi.hoisted(() => vi.fn());
 vi.mock('@mantine/notifications', () => ({ notifications: { show: shownNotifications } }));
 
+import { useAuthStore } from '../../src/features/auth/store';
 import {
+  initSync,
   queueFeatureUpdate,
   applyConflictResolutions,
   syncNow,
@@ -52,8 +51,9 @@ import {
 const BRANCH_ID = '11111111-1111-1111-1111-111111111111';
 const FEATURE_ID = '22222222-2222-2222-2222-222222222222';
 const SECOND_FEATURE_ID = '33333333-3333-3333-3333-333333333333';
-const OP_ID = `feature-update-${FEATURE_ID}`;
-const SECOND_OP_ID = `feature-update-${SECOND_FEATURE_ID}`;
+const OTHER_BRANCH_ID = '44444444-4444-4444-4444-444444444444';
+const OP_ID = `feature-update-${BRANCH_ID}-${FEATURE_ID}`;
+const SECOND_OP_ID = `feature-update-${BRANCH_ID}-${SECOND_FEATURE_ID}`;
 const POINT: GeoJSON.Geometry = { type: 'Point', coordinates: [1, 2] };
 // what geojsonToWkbHex writes for POINT
 const POINT_HEX = '0101000000000000000000f03f0000000000000040';
@@ -135,6 +135,7 @@ beforeEach(async () => {
   await discardPending();
   vi.unstubAllGlobals();
   shownNotifications.mockClear();
+  useAuthStore.setState({ token: 'test-token' });
 });
 
 describe('a queued edit commits to its ptolemy branch', () => {
@@ -237,6 +238,73 @@ describe('a queued edit commits to its ptolemy branch', () => {
     expect(operation).not.toHaveProperty('geometry_wkb_hex');
   });
 
+  it('sends the edits one feature has on two branches to their own branch', async () => {
+    const { calls } = serveBranch(null);
+
+    await queueFeatureUpdate(BRANCH_ID, { id: FEATURE_ID, properties: { name: 'main' } }, null);
+    await queueFeatureUpdate(OTHER_BRANCH_ID, { id: FEATURE_ID, properties: { name: 'draft' } }, null);
+    await syncNow();
+
+    expect(commits(calls).map((call) => [call.url, call.body])).toEqual([
+      [
+        `/api/v1/branches/${BRANCH_ID}/commit`,
+        expect.objectContaining({ operations: [expect.objectContaining({ properties: { name: 'main' } })] }),
+      ],
+      [
+        `/api/v1/branches/${OTHER_BRANCH_ID}/commit`,
+        expect.objectContaining({ operations: [expect.objectContaining({ properties: { name: 'draft' } })] }),
+      ],
+    ]);
+    expect(db.ops.size).toBe(0);
+  });
+
+  it('keeps an edit made while the commit was on its way, and sends it next', async () => {
+    let head: Record<string, unknown> = { name: 'synced', kind: 'hut' };
+    const committed: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== 'POST') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ feature_id: FEATURE_ID, geometry_wkb_hex: POINT_HEX, properties: head }),
+          } as Response;
+        }
+        const { operations } = JSON.parse(init.body as string);
+        if (committed.length === 0) {
+          await queueFeatureUpdate(
+            BRANCH_ID,
+            { id: FEATURE_ID, properties: { name: 'second', kind: 'hut' }, geometry: POINT },
+            opened({ name: 'first', kind: 'hut' }),
+          );
+        }
+        committed.push(operations[0].properties);
+        head = operations[0].properties;
+        return { ok: true, status: 200, statusText: 'OK' } as Response;
+      }),
+    );
+
+    await queueFeatureUpdate(
+      BRANCH_ID,
+      { id: FEATURE_ID, properties: { name: 'first', kind: 'hut' }, geometry: POINT },
+      opened({ name: 'synced', kind: 'hut' }),
+    );
+    // another member changed a different attribute before the first commit
+    head = { name: 'synced', kind: 'shed' };
+    await syncNow();
+    expect(db.ops.size).toBe(1);
+
+    await syncNow();
+
+    expect(committed).toEqual([
+      { name: 'first', kind: 'shed' },
+      { name: 'second', kind: 'shed' },
+    ]);
+    expect(getSyncState().conflicts).toEqual([]);
+    expect(db.ops.size).toBe(0);
+  });
+
   it('discards an op queued before branch ids, which can never be sent', async () => {
     db.ops.set(OP_ID, {
       id: OP_ID,
@@ -295,7 +363,7 @@ describe('a refused commit is shown once and never retried', () => {
   });
 
   it('names the missing access itself when the server sent no reason', async () => {
-    refuseCommits(401, '');
+    refuseCommits(403, '');
 
     await queueEdit();
     await syncNow();
@@ -307,6 +375,30 @@ describe('a refused commit is shown once and never retried', () => {
     });
     expect(db.ops.size).toBe(0);
     expect(getSyncState().lastError).toBe('you do not have write access to this branch');
+  });
+
+  it('keeps every edit on a 401 and sends them after the next sign in', async () => {
+    vi.useFakeTimers();
+    try {
+      initSync();
+      refuseCommits(401, '');
+      await queueTwoEdits();
+      await syncNow();
+
+      expect(db.ops.size).toBe(2);
+      expect(db.ops.get(OP_ID)!.attempts).toBe(0);
+      expect(getSyncState().lastError).toBe('Sign in to send the edits waiting here.');
+      expect(shownNotifications).not.toHaveBeenCalled();
+
+      const { calls } = serveBranch(null);
+      useAuthStore.setState({ token: 'next-token' });
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(commits(calls)).toHaveLength(2);
+      expect(db.ops.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps a 503 queued and stops the sync there', async () => {
@@ -374,7 +466,7 @@ describe('a both-sides edit of one property surfaces as a conflict', () => {
     await syncNow();
 
     await applyConflictResolutions([
-      { featureId: FEATURE_ID, properties: { name: 'theirs' }, geometry: POINT },
+      { operationId: OP_ID, properties: { name: 'theirs' }, geometry: POINT },
     ]);
 
     expect(commits(calls)).toHaveLength(1);
@@ -394,7 +486,7 @@ describe('a both-sides edit of one property surfaces as a conflict', () => {
     await syncNow();
 
     await applyConflictResolutions([
-      { featureId: FEATURE_ID, properties: { name: 'mine' }, geometry: POINT },
+      { operationId: OP_ID, properties: { name: 'mine' }, geometry: POINT },
     ]);
 
     expect(commits(calls)[0].body).toMatchObject({

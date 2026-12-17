@@ -125,6 +125,8 @@ export interface AgentRasterLayer {
   visible: boolean;
 }
 
+export type ImageOverlayEntry = Omit<AgentRasterLayer, 'url'>;
+
 /** A point the agent dropped via add_marker. Accumulates until clear_entities. */
 export interface AgentMarker {
   id: string;
@@ -137,6 +139,7 @@ export interface AgentMarker {
 interface AgentLayerState {
   layers: AgentLayer[];
   rasterLayers: AgentRasterLayer[];
+  missingOverlays: ImageOverlayEntry[];
   editingRasterId: string | null;
   markers: AgentMarker[];
   /** Bumped each time a new spec lands, so renderers know to reframe. */
@@ -248,6 +251,7 @@ function sanitizeMarkers(markers: AgentMarker[]): AgentMarker[] {
 export const useAgentLayerStore = create<AgentLayerState>((set) => ({
   layers: [],
   rasterLayers: [],
+  missingOverlays: [],
   editingRasterId: null,
   markers: [],
   generation: 0,
@@ -353,5 +357,13 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
     }),
   setMarkers: (markers) => set({ markers: sanitizeMarkers(markers) }),
   clearMarkers: () => set({ markers: [] }),
-  clear: () => set({ layers: [], rasterLayers: [], editingRasterId: null, markers: [], frame: null }),
+  clear: () =>
+    set({
+      layers: [],
+      rasterLayers: [],
+      missingOverlays: [],
+      editingRasterId: null,
+      markers: [],
+      frame: null,
+    }),
 }));

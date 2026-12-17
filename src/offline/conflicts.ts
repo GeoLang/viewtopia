@@ -38,9 +38,13 @@ export interface MergeConflict {
   conflictingProperties: string[];
 }
 
+export interface QueuedConflict extends MergeConflict {
+  operationId: string;
+}
+
 /** One feature's resolved state, ready to send to the server. */
 export interface ConflictResolution {
-  featureId: string;
+  operationId: string;
   properties: Record<string, unknown>;
   geometry?: GeoJSON.Geometry;
 }
@@ -199,27 +203,27 @@ export function batchMerge(
  * Apply a conflict strategy to resolve all conflicts at once.
  */
 export function resolveAllConflicts(
-  conflicts: MergeConflict[],
+  conflicts: QueuedConflict[],
   strategy: ConflictStrategy,
 ): ConflictResolution[] {
   return conflicts.map((c) => {
     switch (strategy) {
       case 'ours':
         return {
-          featureId: c.featureId,
+          operationId: c.operationId,
           properties: c.ours?.properties || {},
           geometry: c.ours?.geometry,
         };
       case 'theirs':
         return {
-          featureId: c.featureId,
+          operationId: c.operationId,
           properties: c.theirs?.properties || {},
           geometry: c.theirs?.geometry,
         };
       case 'manual':
         // For manual, default to ours but caller should present UI
         return {
-          featureId: c.featureId,
+          operationId: c.operationId,
           properties: c.ours?.properties || {},
           geometry: c.ours?.geometry,
         };

@@ -88,6 +88,33 @@ function applyFromDocument(apply: () => void): void {
   }
 }
 
+function layerIdsOnScreen(): Set<string> {
+  const agent = useAgentLayerStore.getState();
+  return new Set(
+    [
+      ...useAppStore.getState().layers,
+      ...agent.layers,
+      ...agent.rasterLayers,
+      ...useOgcLayerStore.getState().layers.filter((layer) => serviceSourceOf(layer) !== null),
+      ...useTiles3dLayerStore.getState().layers,
+    ].map((layer) => layer.id),
+  );
+}
+
+function isUnshared(layerId: string): boolean {
+  return useLiveStore.getState().unsharedLayerIds.has(layerId);
+}
+
+function forgetSharedAndRemovedLayers(): void {
+  const { document, unsharedLayerIds } = useLiveStore.getState();
+  if (unsharedLayerIds.size === 0) return;
+  const onScreen = layerIdsOnScreen();
+  const kept = [...unsharedLayerIds].filter((id) => onScreen.has(id) && !document.layers[id]);
+  if (kept.length < unsharedLayerIds.size) {
+    useLiveStore.setState({ unsharedLayerIds: new Set(kept) });
+  }
+}
+
 function sameJson(left: unknown, right: unknown): boolean {
   return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 }
@@ -166,8 +193,9 @@ function sameLayerEntry(left: LiveLayerEntry, right: LiveLayerEntry): boolean {
   );
 }
 
-function syncLayersToDocument(layers: LayerItem[]): void {
+function syncLayersToDocument(listedLayers: LayerItem[]): void {
   const entries = useLiveStore.getState().document.layers;
+  const layers = listedLayers.filter((layer) => !isUnshared(layer.id));
   const listed = new Set(layers.map((layer) => layer.id));
   const operations: LiveOperation[] = [];
   for (const id of Object.keys(entries)) {
@@ -310,6 +338,7 @@ function syncAgentLayerSourcesToDocument(layers: AgentLayer[]): void {
 
   let previousOrder = lastOrder(entries);
   for (const layer of layers) {
+    if (isUnshared(layer.id)) continue;
     const known = documentSources.get(layer.id);
     const attachment = layerAttachments.get(layer.id);
     if (known?.kind === 'url' && !attachment) continue;
@@ -408,6 +437,7 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
 
   let previousOrder = lastOrder(entries);
   for (const overlay of overlays) {
+    if (isUnshared(overlay.id)) continue;
     const bitmap = overlayBitmaps.get(overlay.id);
     if (bitmap === undefined) {
       void publishOverlayBitmap(overlay);
@@ -476,6 +506,7 @@ function syncOgcLayersToDocument(layers: OGCLayer[]): void {
 
   let previousOrder = lastOrder(entries);
   for (const layer of layers) {
+    if (isUnshared(layer.id)) continue;
     const source = serviceSourceOf(layer);
     if (!source) {
       // a dropped archive is listed before it says it is one, so it can already
@@ -532,6 +563,7 @@ function syncTiles3dLayersToDocument(layers: Tiles3dLayer[]): void {
 
   let previousOrder = lastOrder(entries);
   for (const layer of layers) {
+    if (isUnshared(layer.id)) continue;
     const source: LiveLayerTiles3dSource = { kind: 'tiles3d', url: layer.url };
     const current = entries[layer.id];
     const order = current?.order ?? generateIndexBetween(previousOrder, null);
@@ -865,6 +897,18 @@ function publishLocalState(local: LocalState): void {
   syncBookmarksToDocument(local.bookmarks);
 }
 
+export function shareLayer(layerId: string): void {
+  const { unsharedLayerIds } = useLiveStore.getState();
+  useLiveStore.setState({
+    unsharedLayerIds: new Set([...unsharedLayerIds].filter((id) => id !== layerId)),
+  });
+  const agent = useAgentLayerStore.getState();
+  syncAgentLayerSourcesToDocument(agent.layers);
+  syncOverlaysToDocument(agent.rasterLayers);
+  syncOgcLayersToDocument(useOgcLayerStore.getState().layers);
+  syncTiles3dLayersToDocument(useTiles3dLayerStore.getState().layers);
+}
+
 /**
  * Hold what this browser has on screen so the first snapshot of a document we
  * just created starts from it instead of wiping it.
@@ -886,6 +930,7 @@ export function captureStateForNewDocument(): void {
 export function startDocumentBridge(): () => void {
   const outbound = (sync: () => void) => {
     if (applyingFromDocument || !isLiveDocumentActive()) return;
+    forgetSharedAndRemovedLayers();
     sync();
   };
 
@@ -939,9 +984,13 @@ export function startDocumentBridge(): () => void {
     if (previous.documentId === null) holdLocalBookmarks();
     // joining resets the document to an empty one, and local state stays put
     // until the server says what the document holds
-    if (state.documentId !== previous.documentId) return;
+    if (state.documentId !== previous.documentId) {
+      if (!stateForNewDocument) useLiveStore.setState({ unsharedLayerIds: layerIdsOnScreen() });
+      return;
+    }
     if (state.document === previous.document) return;
     applyDocument(state.document);
+    forgetSharedAndRemovedLayers();
     if (stateForNewDocument) {
       const local = stateForNewDocument;
       stateForNewDocument = null;

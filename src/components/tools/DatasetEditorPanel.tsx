@@ -181,7 +181,7 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
   function edit(next: PropertyRow[]) {
     setRows(next);
     if (!branchId || !selected) return;
-    const properties = rowsToTypedProperties(next, selected.properties);
+    const properties = rowsToTypedProperties(next);
     setFeatures(features.map((f) => (f.id === selected.id ? { ...f, properties } : f)));
     void queueFeatureUpdate(
       branchId,

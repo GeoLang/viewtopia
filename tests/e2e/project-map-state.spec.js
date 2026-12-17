@@ -4,8 +4,8 @@ import { mintToken } from '../../scripts/platform-token.mjs';
 
 /**
  * The map belongs to the project, not to the browser: one session moves the
- * camera and a second session, on a browser that has never seen the project,
- * opens it and lands on the same view.
+ * camera and changes the basemap, and a second session, on a browser that has
+ * never seen the project, opens it and lands on the same view.
  *
  *   docker compose -f docker-compose.platform.yml --env-file .env.platform up -d
  *   npx playwright test -c playwright.platform.config.js tests/e2e/project-map-state.spec.js
@@ -73,7 +73,7 @@ function mapCentre(page) {
 }
 
 test.describe('a project map is the same map for every member', () => {
-  test('a camera move in one session is what the next session opens on', async ({
+  test('the view saved with a change in one session is what the next session opens on', async ({
     page,
     browser,
   }) => {
@@ -110,6 +110,13 @@ test.describe('a project map is the same map for every member', () => {
     await page.evaluate((view) => {
       window.__viewtopiaMap.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom });
     }, VENICE);
+    // a camera move alone is not saved
+    await page.evaluate(() =>
+      window.__viewtopiaRunAction(
+        { name: 'basemap.set', args: { basemap: 'satellite' } },
+        { announce: false },
+      ),
+    );
 
     // the save is debounced, so the snapshot arrives a few seconds later
     await expect

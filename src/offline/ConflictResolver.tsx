@@ -18,11 +18,11 @@ import {
   Divider,
 } from '@mantine/core';
 import { IconGitMerge, IconCheck } from '@tabler/icons-react';
-import type { MergeConflict, ConflictResolution, ConflictStrategy } from './conflicts';
+import type { QueuedConflict, ConflictResolution, ConflictStrategy } from './conflicts';
 import { resolveAllConflicts, resolveConflictManually } from './conflicts';
 
 interface ConflictResolverProps {
-  conflicts: MergeConflict[];
+  conflicts: QueuedConflict[];
   onResolved: (results: ConflictResolution[]) => void;
   onCancel: () => void;
 }
@@ -32,13 +32,13 @@ export function ConflictResolver({ conflicts, onResolved, onCancel }: ConflictRe
   const [resolutions, setResolutions] = useState<Map<string, Record<string, 'ours' | 'theirs'>>>(new Map());
 
   const current = conflicts[currentIndex];
-  const currentResolution = resolutions.get(current.featureId) || {};
+  const currentResolution = resolutions.get(current.operationId) || {};
 
   function setPropertyResolution(prop: string, choice: 'ours' | 'theirs') {
     const updated = new Map(resolutions);
-    const featureRes = { ...(updated.get(current.featureId) || {}) };
+    const featureRes = { ...(updated.get(current.operationId) || {}) };
     featureRes[prop] = choice;
-    updated.set(current.featureId, featureRes);
+    updated.set(current.operationId, featureRes);
     setResolutions(updated);
   }
 
@@ -48,13 +48,13 @@ export function ConflictResolver({ conflicts, onResolved, onCancel }: ConflictRe
 
   function handleFinish() {
     const results = conflicts.map((c) => {
-      const res = resolutions.get(c.featureId) || {};
+      const res = resolutions.get(c.operationId) || {};
       // Default unresolved to 'ours'
       for (const prop of c.conflictingProperties) {
         if (!res[prop]) res[prop] = 'ours';
       }
       return {
-        featureId: c.featureId,
+        operationId: c.operationId,
         ...resolveConflictManually(c, res),
       };
     });
@@ -62,7 +62,7 @@ export function ConflictResolver({ conflicts, onResolved, onCancel }: ConflictRe
   }
 
   const allResolved = conflicts.every((c) => {
-    const res = resolutions.get(c.featureId);
+    const res = resolutions.get(c.operationId);
     return res && c.conflictingProperties.every((p) => res[p]);
   });
 

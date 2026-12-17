@@ -24,8 +24,10 @@ vi.mock('../../src/offline/db', () => ({
   hasIndexedDb: () => true,
   pendingOps: {
     getAll: async () => [...db.ops.values()],
-    add: async (op: { id: string }) => {
-      db.ops.set(op.id, op as never);
+    change: async (id: string, change: (queued: unknown) => unknown) => {
+      const next = change(db.ops.get(id));
+      if (next) db.ops.set(id, next as never);
+      else db.ops.delete(id);
     },
     remove: async (id: string) => {
       db.ops.delete(id);

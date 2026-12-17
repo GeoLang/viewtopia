@@ -42,7 +42,7 @@ import {
   revokeInvite,
   updateMemberRole,
 } from './sharing';
-import type { Member, Role, ShareInvite } from './types';
+import { canEdit, type Member, type Role, type ShareInvite } from './types';
 import { useWorkspacesStore } from './workspacesStore';
 
 type MetadataModal = 'create-project' | 'create-workspace' | 'edit-project' | 'edit-workspace' | null;
@@ -57,10 +57,6 @@ const MEMBER_ROLE_OPTIONS = [
   { value: 'editor', label: 'Editor' },
   { value: 'owner', label: 'Owner' },
 ];
-
-function canEdit(role: Role | undefined): boolean {
-  return role === 'owner' || role === 'editor';
-}
 
 export function ProjectSwitcher() {
   const signedIn = useAuthStore((state) => state.loggedIn);
