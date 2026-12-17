@@ -25,61 +25,20 @@ trigger and fix for each finding and a list of what was not read, are in
 `/home/aaron/tmp/geolang-fix/audit-2026-12-17/`. The names in brackets are the report and its
 finding number.
 
-Groups 1 to 5 were each read a second time in the code, except where an entry says
+Groups 2 to 5 were each read a second time in the code, except where an entry says
 unconfirmed. Group 6 was read once, so check an entry before working it. tiletopia and
 viewtopia entries were compared with `origin/master` on 2026-12-17. Size: S is small, M is
 medium, L is large.
 
-### 1. Lost or overwritten user data
-
-- [ ] **geogit: uncommitted edits are lost.** `switch`, `merge`, `pull` and `restore` delete the
-  working copy first (`main.rs:822`). Refuse when there are tracked changes. M [geodukt 3]
-- [ ] **geogit: a commit during a conflicted merge, or a bare `ggt resolve`, drops the other
-  side's edits.** `ggt merge --continue` also needs a branch argument it should not. M [geodukt 5]
-- [ ] **geogit: two edits that never reach the right place.** With a spatial filter a new feature
-  can take a hidden feature's key and replace it, and edits to a dataset named `county/parcels`
-  are skipped without a message (`main.rs:918`). M [geodukt 6, 7]
-- [ ] **tiletopia: deleting an asset that has an annotation fails halfway.** `delete_asset`
-  (`db.rs`) has no transaction and leaves annotations, whose foreign key refuses the last
-  statement after the jobs are gone. S [tiletopia 6]
-- [ ] **tiletopia: any editor can schedule `prune_finished_jobs`,** which deletes every user's
-  job rows. They are the only record of an asset's placement, so re-tiling then fails. Make it
-  admin-only and keep the newest job of each asset. S [tiletopia 11]
-- [ ] **tiletopia: a mesh with over 256 materials loses geometry.** `mesh_tiler.rs:500` casts the
-  group index to `u8`, so later tiles overwrite earlier ones. S [tiletopia 1]
-- [ ] **collecta: answers to a renamed question are dropped with a 201** when a device submits an
-  older form version. The instance's `version` is never read (`instance.rs:95`). M [geodukt 12]
-- [ ] **collecta: a hidden required question gets a 400 on every retry** when its `relevant` uses
-  an operator `parse_relevant` does not know, such as `>=`. S [geodukt 13]
-- [ ] **verne: two layers whose names clean to the same file name overwrite each other,** for
-  example `道路` and `建物`, and both datasets load the second layer. Add the layer id. S
-  [geodukt 2]
-
 ### 2. Security
 
-- [ ] **fenestra: `SLD=<url>` fetches any address,** with no timeout or size cap, and `WIDTH` and
-  `HEIGHT` have no limit. The self-host stack needs no token for it. Drop the parameter, keep
-  `SLD_BODY`, cap the size at 4096. S [services 10]
-- [ ] **geoplumb, projicio: a public export can open any file the server can read.**
-  `?crs=+proj=... +nadgrids=/path` reaches `directory.join(name)` in
-  `horizontal_shift_grid/mod.rs`. The content is not returned. Refuse separators and `..` in a
-  grid name. S [projicio 6]
-- [ ] **geoplumb: one anonymous request can exhaust memory** on a fine NetCDF or Zarr layer.
-  `read_window` in `stored_grid.rs:360` allocates by zoom, 8.6 GB a chunk at 0.01 degree cells. The
-  shipped layer file has no such layer. M [geoplumb 1]
-- [ ] **geogit: a cloned repo can delete a file outside it.** `.geogit/workingcopy.json` is
-  committed and may hold an absolute path that `ggt switch` removes. Move it under `.git/`. S
-  [geodukt 4]
-- [ ] **tiletopia: one request can hold a worker thread for minutes.** Kriging with 500 samples
-  over a million cells (`geostatistics.rs`), and a static map line far off the canvas
-  (`static_map.rs:524`). Cap both and run them in `spawn_blocking`. S [tiletopia 9, 10]
-- [ ] **geolang: text in a layer can run viewer commands.** `markers.py:19` accepts a
-  `__VIEWER_CMD__` payload from any tool result, so a site name can carry one, `sql_query`
-  included. Accept markers only from the tools that write them. Read once. M [geolang 28]
-- [ ] **merge the green pull requests that fix advisories:** sibyl #2 (rustls, used for model
-  calls), viewtopia #24 (vite dev server), tiletopia #20 (maplibre-gl in the developer GUI). Then
-  turn on Dependabot alerts, which are off in all 27 repos queried, remove `continue-on-error`
-  from the advisory step, and add a deny job to sibyl. Read once. S [deploy 13]
+- [ ] **geoplumb: a public export can open any file the server can read.**
+  `?crs=+proj=... +nadgrids=/path` opens that path. The content is not returned. projicio
+  b743e92 refuses a directory in a grid name, and geoplumb uses the published projicio-core
+  0.6.2, which does not. Publish 0.6.3, then move geoplumb to it. S [projicio 6]
+- [ ] **update the crates with advisories.** `cargo deny check advisories` fails in 17 Rust repos,
+  all of them on serde_json. sibyl #2 updates rustls, used for model calls. Then remove
+  `continue-on-error` from the advisory step and add a deny job to sibyl. S [deploy 13]
 
 ### 3. Wrong answers with no error
 
@@ -114,8 +73,6 @@ medium, L is large.
 - [ ] **geodukt: `dissolve` drops every MultiPolygon,** which is all `buffer` writes. A NULL
   GeoPackage geometry becomes a point at 0,0. `spatial_join` checks no CRS, and `contains` and
   `within` match only a polygon and a point. M [geodukt 9, 10, 11]
-- [ ] **geogit: multipart shapefile polygons import with the other parts as holes**
-  (`main.rs:1334`). S [geodukt 8]
 - [ ] **topoi: three wrong geometry functions.** The hull of a bbox polygon is a triangle
   (`algorithms.rs:24`), `simplify` collapses an out-and-back line (`:142`), and the centroid of a
   10 m building in degrees is metres off (`centroid.rs:133`). Then bump geodukt and tiletopia and
@@ -239,9 +196,6 @@ medium, L is large.
   no CRS, an expression it cannot parse is written as text, `$area` is in square degrees, buffers are
   off far from the centre, and `spatial_join` fails after a step that ran on geoplumb.
   [geodukt 22 to 28]
-- [ ] **geogit:** re-import blanks missing rows, a changed primary key duplicates the feature, `diff`
-  hides a bad ref, an export keeps deleted rows, and some names and column types fail.
-  [geodukt 17 to 21]
 - [ ] **verne:** an ArcGIS error body is saved as an attachment, a truncated read becomes deletes, and
   requests stop at 30 seconds with no retry. [geodukt 14, 15, 16]
 - [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, the
@@ -695,7 +649,7 @@ against a stack pulled from those images alone. Pins live in
 
 Ordered 2026-08-30, hosting excluded.
 
-Groups 1 and 2 of **Audit 2026-12-17** come before this list: lost user data and security.
+Group 2 of **Audit 2026-12-17**, security, comes before this list.
 
 0. **Weak eval tasks, per-task transcript work.** The standing baseline is
    `cloud:openai.gpt-oss-120b` on the preview, 0.92 over 76 tasks
@@ -853,8 +807,7 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 - [ ] **geogit has no feature-aware merge.** `cmd_merge` calls `repo.merge`,
       which merges one MessagePack blob per feature through plain `git merge`, so
       two edits to one feature become a binary conflict. `ggt resolve` takes one
-      side whole, or an edited feature through `--with-file`. The audit entries on
-      lost edits come before this. The stored encoding is Kart v3 since geogit cd5b44f,
+      side whole, or an edited feature through `--with-file`. The stored encoding is Kart v3 since geogit cd5b44f,
       proven against two blobs from Kart's own test repos, and a custom CRS
       gets Kart's hashed srs id in the working copy. Left on that side: the
       GeoPackage importer names the CRS file after the source table's local
