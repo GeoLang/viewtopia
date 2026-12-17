@@ -25,20 +25,10 @@ trigger and fix for each finding and a list of what was not read, are in
 `/home/aaron/tmp/geolang-fix/audit-2026-12-17/`. The names in brackets are the report and its
 finding number.
 
-Groups 2 to 5 were each read a second time in the code, except where an entry says
+Groups 3 to 5 were each read a second time in the code, except where an entry says
 unconfirmed. Group 6 was read once, so check an entry before working it. tiletopia and
 viewtopia entries were compared with `origin/master` on 2026-12-17. Size: S is small, M is
 medium, L is large.
-
-### 2. Security
-
-- [ ] **geoplumb: a public export can open any file the server can read.**
-  `?crs=+proj=... +nadgrids=/path` opens that path. The content is not returned. projicio
-  b743e92 refuses a directory in a grid name, and geoplumb uses the published projicio-core
-  0.6.2, which does not. Publish 0.6.3, then move geoplumb to it. S [projicio 6]
-- [ ] **update the crates with advisories.** `cargo deny check advisories` fails in 17 Rust repos,
-  all of them on serde_json. sibyl #2 updates rustls, used for model calls. Then remove
-  `continue-on-error` from the advisory step and add a deny job to sibyl. S [deploy 13]
 
 ### 3. Wrong answers with no error
 
@@ -648,8 +638,6 @@ against a stack pulled from those images alone. Pins live in
 ## Do next
 
 Ordered 2026-08-30, hosting excluded.
-
-Group 2 of **Audit 2026-12-17**, security, comes before this list.
 
 0. **Weak eval tasks, per-task transcript work.** The standing baseline is
    `cloud:openai.gpt-oss-120b` on the preview, 0.92 over 76 tasks
