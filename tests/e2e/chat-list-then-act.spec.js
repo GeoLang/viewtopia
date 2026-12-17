@@ -98,9 +98,12 @@ async function routePtolemy(page) {
       if (path === '/workspaces') return json(route, []);
       if (path === '/projects') return json(route, PROJECTS);
       if (/^\/projects\/[^/]+\/state\//.test(path)) {
-        if (request.method() === 'PUT') return route.fulfill({ status: 204 });
-        // nobody has written this project a map, which is not a failure
-        return json(route, { value: null, updated_at: '2026-08-01T00:00:00Z', updated_by: 'ada' });
+        if (request.method() !== 'PUT') return route.fulfill({ status: 404 });
+        return json(route, {
+          value: request.postDataJSON(),
+          updated_at: '2026-08-01T00:00:00Z',
+          updated_by: 'ada',
+        });
       }
       if (path === '/datasets') return json(route, DATASETS);
       const branches = /^\/datasets\/([^/]+)\/branches$/.exec(path);
@@ -152,6 +155,8 @@ async function routeAgent(page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  // ptolemy answers 404 for a state key nobody has written, and chromium logs it as an error
+  allowConsoleError(page, /Failed to load resource.*\/state\//);
   await routePtolemy(page);
   await routeAgora(page);
   await routeAgent(page);
