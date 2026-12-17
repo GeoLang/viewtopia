@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-17: **Heatmaps, terrain profiles and tables from the agent are shown.** The agent made them and nothing
+  appeared. They are drawn under the reply in the chat, and stay there after a reload. Click an image to open it at
+  full size. This needs the geolang of the same date.
+- 2026-12-17: **The Asset Export panel shows why an export failed.** The reason was cut off in a badge, or only the
+  HTTP status was shown.
 - 2026-12-17: **A live map reconnects after its token expired.** Every reconnect used the token the map was opened
   with, so after 24 hours, or 12 for a share link guest, it retried forever and edits were lost with the tab. A
   member reconnects once signed in again, and a guest gets a new session from the link. agora now closes sockets

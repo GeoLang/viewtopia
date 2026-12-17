@@ -25,30 +25,13 @@ trigger and fix for each finding and a list of what was not read, are in
 `/home/aaron/tmp/geolang-fix/audit-2026-12-17/`. The names in brackets are the report and its
 finding number.
 
-Groups 3 to 5 were each read a second time in the code, except where an entry says
+Groups 4 and 5 were each read a second time in the code, except where an entry says
 unconfirmed. Group 6 was read once, so check an entry before working it. tiletopia and
 viewtopia entries were compared with `origin/master` on 2026-12-17. Size: S is small, M is
 medium, L is large.
 
-### 3. Wrong answers with no error
-
-- [ ] **geokode: a common street name with a city can return nothing or the wrong town.** The search
-  reads 2,000 records of a name (`EXACT_CANDIDATES` in `geocode.rs`) and applies the area after the
-  comma to those only. On the planet index `Bahnhofstrasse, Zürich` has no street in Zurich city in
-  its first 50 answers. Apply the area while reading the records. No index rebuild needed. S
-- [ ] **itinera: the contraction hierarchy can return a longer route or none.** `ch_level` is a `u16`,
-  so it wraps on a graph over 65,536 nodes, and `needs_shortcut` ignores a turn ban on the other
-  path. M
-
 ### 4. Features that do not work
 
-- [ ] **geolang, viewtopia: heatmaps and tables never appear.** `uiSpec.ts:50` returns for any
-  type but `map`, and `server.py:612` forwards only the first spec of a run. M [geolang 2]
-- [ ] **tiletopia: exports invent their content.** `3dtiles_zip`, the viewer's preselected format,
-  is an empty tileset. `terrain_bundle` makes sine wave hills when there is no DEM, and writes a
-  projected DEM's metres as degrees. `glb` and `geojson` are placeholders, and
-  `ExportEngine::new` seeds two demo jobs. Zip the asset's tiles and the `write_dem_bundle` tree.
-  M [tiletopia 4, 5]
 - [ ] **sibyl, unconfirmed: Stop during a tool call may leave a session that cannot be used.** The
   stored call has no result (`run.rs:350`). Check whether Bedrock refuses that history. S
   [geolang 12]
@@ -106,7 +89,8 @@ medium, L is large.
 - [ ] **tiletopia, server:** section, drawing and DXF answer 500 on an IFC over the mesh budget, a
   stalled SRTM download holds a build slot, `base_asset_id` has no size cap, and an Overpass timeout
   is cached as no buildings. [tiletopia 13, 17, 20, 23]
-- [ ] **tiletopia, other:** exports ignore `crs` and `bounds`, `/metrics` has no counters, and the
+- [ ] **tiletopia, other:** exports ignore `crs` and `bounds`, the `png` export has south at the top,
+  the `citygml` export stops at 2,000 points with no notice, `/metrics` has no counters, and the
   model registry and entity links do nothing. An abandoned IFC edit or upload may leave partial
   state. [tiletopia 16, 25, 26, 28, 29]
 - [ ] **tiletopia `deploy/terraform`:** it sets no JWT secret and has no persistent storage. Delete
@@ -141,11 +125,13 @@ medium, L is large.
   no retry. [geodukt 14, 16]
 - [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, and
   the capture time is the upload time. [geodukt 29 to 31]
-- [ ] **itinera:** private roads are routed, car one-way rules apply on foot, snapping uses degrees,
+- [ ] **itinera:** a `no_u_turn` on one way also bans driving straight on along it, private roads are
+  routed, car one-way rules apply on foot, snapping uses degrees,
   two points on one node lose a matrix row, one bad trace point breaks `/match`, a hierarchy is
   not checked against the profile, and a road with a missing shape node is too short. [services 11 to 17]
-- [ ] **geokode:** a reverse lookup returns an address at any distance before a nearby town.
-  [services 18]
+- [ ] **geokode:** a reverse lookup returns an address at any distance before a nearby town
+  [services 18], and `Main Street, Ottawa` lists nine streets in two US counties before the one in
+  Ottawa, Ontario.
 - [ ] **fenestra:** holes are filled, opacity is ignored, SLD scale and rule order are wrong, bad
   styles and bboxes answer 200, capabilities list a CRS that is refused, and one 3D feature may fail a
   whole layer. [services 19 to 23]

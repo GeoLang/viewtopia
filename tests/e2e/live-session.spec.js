@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from './console-guard';
+import { allowConsoleError, test, expect } from './console-guard';
 import { MENU_ITEM, PANEL } from './panel-helpers.js';
-import { mintToken } from '../../scripts/platform-token.mjs';
+import { mintToken, signClaims } from '../../scripts/platform-token.mjs';
 
 /**
  * Live multiplayer E2E against the live platform stack (docker-compose.platform.yml).
@@ -80,6 +80,27 @@ function waitForOperation(peer, matches, description) {
     })
     .toBeTruthy();
 }
+
+function nextLiveSocketClose(page) {
+  return new Promise((resolve) => {
+    page.on('websocket', (socket) => {
+      if (socket.url().includes('/agora/ws')) socket.on('close', resolve);
+    });
+  });
+}
+
+async function annotate(page, label) {
+  const labelInput = page.getByPlaceholder('Annotation label…');
+  if (!(await labelInput.isVisible())) {
+    await page.getByRole('button', { name: 'Actions' }).click();
+    await page.locator(MENU_ITEM).filter({ hasText: 'Annotate' }).first().click();
+  }
+  await labelInput.fill(label);
+  await page.getByRole('button', { name: 'Add at center' }).click();
+}
+
+const annotationLabelled = (label) => (operation) =>
+  operation.key.startsWith('annotations/') && operation.value?.label === label;
 
 test.describe('Live multiplayer — live platform stack', () => {
   let peer = null;
@@ -181,6 +202,88 @@ test.describe('Live multiplayer — live platform stack', () => {
 
     await expect(page.getByTestId('annotate-count')).toHaveText('2');
     await expect(annotatePanel.getByText(PEER_ANNOTATION)).toBeVisible();
+  });
+
+  test('a member and a guest keep their edits when their tokens expire', async ({ page, browser }) => {
+    // agora checks an open socket every 60 seconds and accepts a token for 60 seconds past its exp
+    const ACCESS_END_TIMEOUT_MS = 150_000;
+    test.setTimeout(ACCESS_END_TIMEOUT_MS + 90_000);
+    allowConsoleError(page, /the server responded with a status of 401/);
+
+    const lastingToken = mintToken({ role: 'editor', sub: BROWSER_USER });
+    expect(lastingToken, 'PLATFORM_JWT_SECRET is not set, so no live session can be opened').toBeTruthy();
+    const expiringToken = mintToken({ role: 'editor', sub: BROWSER_USER, ttlSec: 25 });
+
+    const documentName = `expiry-e2e-${Date.now()}`;
+    const memberSocketClosed = nextLiveSocketClose(page);
+    await page.addInitScript((seed) => {
+      localStorage.setItem('viewtopia-tour-done', '1');
+      localStorage.setItem('viewtopia_auth', JSON.stringify(seed));
+    }, { user: { name: BROWSER_USER }, token: expiringToken });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Live', exact: true }).click();
+    await page.getByPlaceholder('New live map name…').fill(documentName);
+    await page.getByTestId('start-live-session').click();
+    await expect(page.getByTestId('live-document-name')).toHaveText(documentName);
+
+    const origin = new URL(page.url()).origin;
+    const authorization = { Authorization: `Bearer ${lastingToken}` };
+    const documents = await fetch(`${origin}/agora/documents`, { headers: authorization }).then(
+      (response) => response.json(),
+    );
+    const documentId = documents.find((entry) => entry.name === documentName)?.id;
+    const link = await fetch(`${origin}/agora/documents/${documentId}/links`, {
+      method: 'POST',
+      headers: { ...authorization, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'edit' }),
+    }).then((response) => response.json());
+
+    const guestContext = await browser.newContext();
+    const guest = await guestContext.newPage();
+    const guestSocketClosed = nextLiveSocketClose(guest);
+    // a guest session lasts 12 hours, so the first one is signed again with an exp that has passed
+    await guest.route('**/agora/links/*', async (route) => {
+      const response = await route.fetch();
+      const resolved = await response.json();
+      const claims = JSON.parse(Buffer.from(resolved.sessionToken.split('.')[1], 'base64url').toString());
+      const exp = Math.floor(Date.now() / 1000) - 30;
+      await route.fulfill({ response, json: { ...resolved, sessionToken: signClaims({ ...claims, exp }) } });
+    }, { times: 1 });
+    await guest.addInitScript(() => localStorage.setItem('viewtopia-tour-done', '1'));
+    await guest.goto(`${origin}/?live=${encodeURIComponent(link.token)}`);
+    await expect(guest.getByTestId('live-document-name')).toHaveText(documentName);
+
+    const resolved = await fetch(`${origin}/agora/links/${encodeURIComponent(link.token)}`).then(
+      (response) => response.json(),
+    );
+    peer = openPeer(origin, resolved.doc, resolved.sessionToken);
+    await peer.opened;
+
+    await guestSocketClosed;
+    await annotate(guest, 'guest, after the token expired');
+    await waitForOperation(
+      peer,
+      annotationLabelled('guest, after the token expired'),
+      'the guest did not reconnect with a new session',
+    );
+
+    await memberSocketClosed;
+    await annotate(page, 'member, signed out');
+    await page.route('**/api/v1/auth/login', (route) =>
+      route.fulfill({ json: { token: lastingToken, user: { name: BROWSER_USER } } }),
+    );
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    const loginForm = page.getByRole('dialog', { name: 'Login' });
+    await loginForm.getByLabel('Email or username').fill(BROWSER_USER);
+    await loginForm.getByLabel('Password').fill('not checked here');
+    await loginForm.getByRole('button', { name: 'Login', exact: true }).click();
+    await waitForOperation(
+      peer,
+      annotationLabelled('member, signed out'),
+      'the edit made while signed out never reached the peer',
+    );
+
+    await guestContext.close();
   });
 
   test('a mention reaches the member through the notifications bell', async ({

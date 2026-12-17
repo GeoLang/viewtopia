@@ -176,12 +176,13 @@ describe('plan event', () => {
 
   it('lands on the streaming assistant message', () => {
     seedSession();
-    const { setLastContent, setLastError, setLastMapSpec, addLastViewerCmd, setLastPlan } =
+    const { setLastContent, setLastError, setLastMapSpec, addLastFigure, addLastViewerCmd, setLastPlan } =
       useChatStore.getState();
     const sub: AgentSubscriber = buildAgUiSubscriber({
       setLastContent,
       setLastError,
       setLastMapSpec,
+      addLastFigure,
       addLastViewerCmd,
       setLastPlan,
     });

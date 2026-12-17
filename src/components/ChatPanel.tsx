@@ -16,6 +16,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { interceptConfirmReply } from '../actions/dispatch';
 import { PlanPanel } from '../features/workflow/PlanPanel';
 import { renderUISpec } from '../viewer/uiSpec';
+import { ReplyFigureView } from './ReplyFigureView';
 import { executeViewerCommand } from '../viewer/commands';
 import { useChatStore, type Message } from '../store/chat';
 import { useSSE } from '../hooks/useSSE';
@@ -284,6 +285,9 @@ export function ChatPanel() {
                   ⚠ {msg.error}
                 </Text>
               )}
+              {msg.figures?.map((figure) => (
+                <ReplyFigureView key={JSON.stringify(figure)} figure={figure} />
+              ))}
               {msg.plan && <PlanPanel messageId={msg.id} plan={msg.plan} />}
             </div>
             );

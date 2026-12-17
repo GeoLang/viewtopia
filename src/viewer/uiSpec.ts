@@ -33,6 +33,11 @@ export interface UiSpecLayer {
   shade_by?: string;
 }
 
+/** An image or a table a run made, drawn under the reply in the chat. */
+export type ReplyFigure =
+  | { type: 'image'; path: string; title: string }
+  | { type: 'table'; title: string; columns: string[]; rows: string[][] };
+
 export interface UiSpec {
   type?: string;
   ui_type?: string;

@@ -106,7 +106,10 @@ describe('TiletopiaElementService over a server that is not Ion', () => {
     const element = await service.getElement(GLOBAL_ID);
 
     expect(server.requests[0].path).toBe(`/v1/assets/${ASSET}/elements/${GLOBAL_ID}`);
-    expect(element).toMatchObject({ id: GLOBAL_ID, label: 'Wall 1', parentId: 'parent', properties });
+    expect(element).toMatchObject({ id: GLOBAL_ID, label: 'Wall 1', parentId: 'parent' });
+    expect(element.properties).toEqual({
+      'Pset_WallCommon.FireRating': { displayValue: 'REI60', value: 'REI60' },
+    });
   });
 
   it('aggregates property keys', async () => {

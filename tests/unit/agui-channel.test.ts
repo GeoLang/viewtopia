@@ -22,6 +22,7 @@ describe('AG-UI subscriber mapping', () => {
   let setLastContent: ReturnType<typeof vi.fn>;
   let setLastError: ReturnType<typeof vi.fn>;
   let setLastMapSpec: ReturnType<typeof vi.fn>;
+  let addLastFigure: ReturnType<typeof vi.fn>;
   let addLastViewerCmd: ReturnType<typeof vi.fn>;
   let setLastPlan: ReturnType<typeof vi.fn>;
   let setLastPlanReport: ReturnType<typeof vi.fn>;
@@ -32,6 +33,7 @@ describe('AG-UI subscriber mapping', () => {
     setLastContent = vi.fn();
     setLastError = vi.fn();
     setLastMapSpec = vi.fn();
+    addLastFigure = vi.fn();
     addLastViewerCmd = vi.fn();
     setLastPlan = vi.fn();
     setLastPlanReport = vi.fn();
@@ -39,6 +41,7 @@ describe('AG-UI subscriber mapping', () => {
       setLastContent,
       setLastError,
       setLastMapSpec,
+      addLastFigure,
       addLastViewerCmd,
       setLastPlan,
       setLastPlanReport,
@@ -138,6 +141,17 @@ describe('AG-UI subscriber mapping', () => {
     } as unknown as P<'onCustomEvent'>);
     expect(setLastMapSpec).toHaveBeenCalledWith(spec);
     expect(renderUISpec).toHaveBeenCalledWith(spec);
+  });
+
+  it('keeps a table for the reply and leaves the map alone', () => {
+    const table = { type: 'table', title: 'Depots', columns: ['Name'], rows: [['North']] };
+    sub.onCustomEvent!({
+      ...ctx,
+      event: { type: 'CUSTOM', name: 'ui_spec', value: table },
+    } as unknown as P<'onCustomEvent'>);
+    expect(addLastFigure).toHaveBeenCalledWith(table);
+    expect(setLastMapSpec).not.toHaveBeenCalled();
+    expect(renderUISpec).not.toHaveBeenCalled();
   });
 
   it('keeps a plan custom event on the message and runs nothing', () => {

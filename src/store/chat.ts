@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { deleteBackendSession, renameBackendSession } from '../lib/agentSessions';
 import type { WorkflowPlan, WorkflowRunReport } from '../features/workflow/plan';
-import type { UiSpec } from '../viewer/uiSpec';
+import type { ReplyFigure, UiSpec } from '../viewer/uiSpec';
 import type { ViewerCommand } from '../viewer/commands';
 import { randomUuid } from '../lib/randomUuid';
 
@@ -13,6 +13,7 @@ export interface Message {
   timestamp: number;
   /** Map spec this reply rendered, kept so the reply can be replayed later. */
   mapSpec?: UiSpec;
+  figures?: ReplyFigure[];
   /** Viewer commands this reply ran (fly_to etc.), in order, for replay. */
   viewerCmds?: ViewerCommand[];
   /** Workflow plan this reply proposed, awaiting approval. */
@@ -67,6 +68,7 @@ interface ChatState {
   setLastContent: (content: string) => void;
   setLastError: (error: string) => void;
   setLastMapSpec: (mapSpec: UiSpec) => void;
+  addLastFigure: (figure: ReplyFigure) => void;
   addLastViewerCmd: (cmd: ViewerCommand) => void;
   setLastPlan: (plan: WorkflowPlan) => void;
   setPlanRun: (messageId: string, planRun: string, planReport?: WorkflowRunReport) => void;
@@ -221,6 +223,19 @@ export const useChatStore = create<ChatState>()(
             const last = msgs[msgs.length - 1];
             if (last && last.role === 'assistant') {
               msgs[msgs.length - 1] = { ...last, mapSpec };
+            }
+            return { ...sess, messages: msgs, updatedAt: Date.now() };
+          }),
+        })),
+
+      addLastFigure: (figure) =>
+        set((s) => ({
+          sessions: s.sessions.map((sess) => {
+            if (sess.id !== s.activeSessionId) return sess;
+            const msgs = [...sess.messages];
+            const last = msgs[msgs.length - 1];
+            if (last && last.role === 'assistant') {
+              msgs[msgs.length - 1] = { ...last, figures: [...(last.figures ?? []), figure] };
             }
             return { ...sess, messages: msgs, updatedAt: Date.now() };
           }),

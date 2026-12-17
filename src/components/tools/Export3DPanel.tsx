@@ -57,14 +57,13 @@ function parseJob(raw: unknown): ExportJob | null {
   if (status === 'Processing') return { id: j.id, state: 'running', detail: 'encoding' };
   if (status === 'Ready') return { id: j.id, state: 'ready', detail: 'ready' };
   const reason = (status as Record<string, unknown> | null)?.Failed;
-  return { id: j.id, state: 'failed', detail: typeof reason === 'string' ? reason : 'failed' };
+  return { id: j.id, state: 'failed', detail: typeof reason === 'string' ? reason : 'no reason given' };
 }
 
-const STATE_COLOR: Record<JobState, string> = {
+const STATE_COLOR: Record<Exclude<JobState, 'failed'>, string> = {
   queued: 'yellow',
   running: 'yellow',
   ready: 'green',
-  failed: 'red',
 };
 
 export function Export3DPanel({ onClose }: { onClose: () => void }) {
@@ -206,7 +205,8 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
       return;
     }
     if (!res.ok) {
-      setError(`Export failed to start with HTTP ${res.status}`);
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      setError(`Export failed to start: ${body?.error ?? `HTTP ${res.status}`}`);
       return;
     }
     const job = parseJob(await res.json().catch(() => null));
@@ -302,9 +302,15 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
                   data-testid={`export3d-job-${job.id}`}
                   style={{ background: 'var(--mantine-color-dark-6)', borderRadius: 4 }}
                 >
-                  <Badge size="xs" variant="light" color={STATE_COLOR[job.state]}>
-                    {job.detail}
-                  </Badge>
+                  {job.state === 'failed' ? (
+                    <Text size="xs" c="red">
+                      Export failed: {job.detail}
+                    </Text>
+                  ) : (
+                    <Badge size="xs" variant="light" color={STATE_COLOR[job.state]}>
+                      {job.detail}
+                    </Badge>
+                  )}
                   {job.state === 'ready' && (
                     <Anchor
                       href={downloadUrl(job.id)}

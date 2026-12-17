@@ -21,7 +21,7 @@ export type ElementFilter = Record<string, unknown>;
 export interface ElementProperty {
   value: string | number | boolean;
   displayValue: string;
-  units: string | null;
+  units?: string;
 }
 
 export interface ElementRow extends ElementService.Element {
@@ -75,6 +75,10 @@ export interface ElementGroups {
   total: number;
   aggregations: ElementAggregation[];
   groups: ElementGroup[];
+}
+
+interface WireElementProperty extends Omit<ElementProperty, 'units'> {
+  units: string | null;
 }
 
 interface WireListRow {
@@ -170,6 +174,10 @@ function listRowFrom(row: WireListRow): ElementListRow {
   return { ...row, label: row.label ?? undefined };
 }
 
+function propertyFrom(property: WireElementProperty): ElementProperty {
+  return { ...property, units: property.units ?? undefined };
+}
+
 export class TiletopiaElementService extends ElementService implements ElementQueries {
   constructor(readonly assetId: string) {
     super();
@@ -190,9 +198,15 @@ export class TiletopiaElementService extends ElementService implements ElementQu
 
   async getElement(elementId: string): Promise<ElementDetail> {
     const element = await readElementJson<
-      WireListRow & { parentId: string | null; properties: Record<string, ElementProperty> }
+      WireListRow & { parentId: string | null; properties: Record<string, WireElementProperty> }
     >(this.assetId, `elements/${encodeURIComponent(elementId)}`);
-    return { ...element, label: element.label ?? undefined };
+    return {
+      ...element,
+      label: element.label ?? undefined,
+      properties: Object.fromEntries(
+        Object.entries(element.properties).map(([key, property]) => [key, propertyFrom(property)]),
+      ),
+    };
   }
 
   aggregate({
@@ -245,7 +259,7 @@ export async function updateElementProperty(
       body?.code ?? null,
     );
   }
-  return (await response.json()) as ElementProperty;
+  return propertyFrom((await response.json()) as WireElementProperty);
 }
 
 export async function searchElements(

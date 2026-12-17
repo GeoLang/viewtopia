@@ -41,16 +41,18 @@ function readFromEnvFile() {
 
 const b64url = (input) => Buffer.from(input).toString('base64url');
 
-/** HS256 JWT with the platform claims, or null when there is no secret. */
-export function mintToken({ role = 'editor', sub = 'platform-scripts', ttlSec = 3600 } = {}) {
+/** HS256 JWT with these claims, or null when there is no secret. */
+export function signClaims(claims) {
   const secret = platformSecret();
   if (!secret) return null;
-  const exp = Math.floor(Date.now() / 1000) + ttlSec;
-  const signing = `${b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${b64url(
-    JSON.stringify({ sub, exp, role }),
-  )}`;
+  const signing = `${b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${b64url(JSON.stringify(claims))}`;
   const sig = createHmac('sha256', secret).update(signing).digest('base64url');
   return `${signing}.${sig}`;
+}
+
+/** HS256 JWT with the platform claims, or null when there is no secret. */
+export function mintToken({ role = 'editor', sub = 'platform-scripts', ttlSec = 3600 } = {}) {
+  return signClaims({ sub, exp: Math.floor(Date.now() / 1000) + ttlSec, role });
 }
 
 /** `{ Authorization: 'Bearer …' }`, or `{}` when the stack has auth off. */

@@ -44,8 +44,8 @@ export function isRoom({ ifcClass }: { ifcClass: string }): boolean {
   return ifcClass === 'IfcSpace';
 }
 
-function propertyOf({ value, units }: Pick<WasmElement['properties'][number], 'value' | 'units'>): ElementProperty {
-  return { value, units, displayValue: units === null ? String(value) : `${value} ${units}` };
+function propertyOf(value: ElementProperty['value'], units: string | undefined): ElementProperty {
+  return { value, units, displayValue: units === undefined ? String(value) : `${value} ${units}` };
 }
 
 function matches(element: IfcElement, filter: ElementFilter): boolean {
@@ -85,7 +85,7 @@ export class IfcElements implements ElementQueries {
                 }
               : undefined,
             properties: Object.fromEntries(
-              element.properties.map((property) => [property.key, propertyOf(property)]),
+              element.properties.map(({ key, value, units }) => [key, propertyOf(value, units ?? undefined)]),
             ),
           },
         ];
@@ -110,7 +110,7 @@ export class IfcElements implements ElementQueries {
     return expressIds.map((expressId) => {
       const { properties } = this.withExpressId(expressId);
       const before: ElementProperty | undefined = properties[key];
-      properties[key] = propertyOf({ value, units: before?.units ?? null });
+      properties[key] = propertyOf(value, before?.units);
       return before;
     });
   }

@@ -9,7 +9,7 @@ import { authHeaders } from '../lib/apiAuth';
 import { isUnreachableStatus, unreachableMessage } from '../offline/backends';
 import { useChatStore } from '../store/chat';
 import { executeViewerCommand, type ViewerCommand } from '../viewer/commands';
-import { renderUISpec, type UiSpec } from '../viewer/uiSpec';
+import { renderUISpec, type ReplyFigure, type UiSpec } from '../viewer/uiSpec';
 import { randomUuid } from '../lib/randomUuid';
 
 /** a run whose request never got a reply, so there is no status to name */
@@ -74,6 +74,7 @@ interface AgUiHandlers {
   setLastContent: (content: string) => void;
   setLastError: (error: string) => void;
   setLastMapSpec: (spec: UiSpec) => void;
+  addLastFigure: (figure: ReplyFigure) => void;
   addLastViewerCmd: (cmd: ViewerCommand) => void;
   setLastPlan: (plan: WorkflowPlan) => void;
   setLastPlanReport: (report: WorkflowRunReport) => void;
@@ -87,12 +88,13 @@ interface AgUiHandlers {
  * text delta → append to assistant message (setLastContent, like legacy `text`);
  * custom `progress` → show only while no assistant text has arrived yet;
  * custom `viewer_cmd` → executeViewerCommand + keep it on the message for replay;
- * custom `ui_spec` → keep the spec on the message + renderUISpec; custom `plan` →
+ * custom `ui_spec` → a map is kept on the message + renderUISpec, an image or a
+ * table is drawn under the reply; custom `plan` →
  * keep it on the message, which renders the plan panel and its approve action;
  * custom `run` → the per-step outcome of a run the model started, onto that same
  * panel; run error → setLastContent (legacy `error`).
  */
-export function buildAgUiSubscriber({ setLastContent, setLastError, setLastMapSpec, addLastViewerCmd, setLastPlan, setLastPlanReport }: AgUiHandlers): AgentSubscriber {
+export function buildAgUiSubscriber({ setLastContent, setLastError, setLastMapSpec, addLastFigure, addLastViewerCmd, setLastPlan, setLastPlanReport }: AgUiHandlers): AgentSubscriber {
   let lastText = '';
   return {
     onTextMessageContentEvent({ event }) {
@@ -110,6 +112,10 @@ export function buildAgUiSubscriber({ setLastContent, setLastError, setLastMapSp
           executeViewerCommand(event.value);
           break;
         case 'ui_spec':
+          if (event.value.type !== 'map') {
+            addLastFigure(event.value);
+            break;
+          }
           // keep it on the message so clicking the reply replays it
           setLastMapSpec(event.value);
           void renderUISpec(event.value);
@@ -149,6 +155,7 @@ export function useSSE() {
     setLastContent,
     setLastError,
     setLastMapSpec,
+    addLastFigure,
     addLastViewerCmd,
     setLastPlan,
     setLastPlanReport,
@@ -209,6 +216,7 @@ export function useSSE() {
             setLastContent,
             setLastError,
             setLastMapSpec,
+            addLastFigure,
             addLastViewerCmd,
             setLastPlan,
             setLastPlanReport,
@@ -227,7 +235,7 @@ export function useSSE() {
         abortRef.current = null;
       }
     },
-    [addMessage, setLastContent, setLastMapSpec, addLastViewerCmd, setLastPlan, setLastPlanReport, setStreaming],
+    [addMessage, setLastContent, setLastMapSpec, addLastFigure, addLastViewerCmd, setLastPlan, setLastPlanReport, setStreaming],
   );
 
   const abort = useCallback(() => {
