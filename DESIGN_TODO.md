@@ -32,59 +32,23 @@ medium, L is large.
 
 ### 3. Wrong answers with no error
 
-- [ ] **geolang: area and distance measured in EPSG:3857.** `get_admin_boundary.py:80` gives
-  Greater London about 4,050 km² instead of 1,572. `assess_environmental_risk.py:247` is 1.6
-  times too long there and its green share is not clipped. Use one geodesic helper. S
-  [geolang 5, 6]
-- [ ] **geolang: `score_sites` population is always 50.** It reads a WorldPop field that does not
-  exist, and a failed Overpass call gives a site 100 on competition. M [geolang 4]
-- [ ] **geolang: `query_zonal_population` adds nested isochrones together** and does not reproject
-  the zones to the raster's CRS. `service_gap` counts a 1 km cell four times and reports gaps past
-  the 15 km it loads. S [geolang 3, 8]
-- [ ] **geolang: tools return part of the data as all of it.** `download_osm_data` keeps one
-  geometry type and counts two-way streets twice. `ptolemy_query` stops at 1,000 features.
-  `aggregate_by_region` merges regions with one name and turns `average` into a sum. `voronoi`
-  gives an outside point the whole boundary. S each [geolang 7, 9, 10, 11]
-- [ ] **itinera: `/route` draws straight lines between intersections,** and turn directions come
-  from those lines. `Edge.geometry` is stored and unused in `route.rs:70`. S [services 1]
-- [ ] **itinera: roundabouts and `oneway=-1` are imported as two-way** (`tags.rs:19`). Merge the
-  two copies of the graph builder first. Both also give wrong node ids when an extract lacks
-  nodes. S [services 2, 3, 37]
-- [ ] **itinera: delivery order assumes a return to the depot** when `return_to_depot` is false,
-  which the viewer always sends (`vrp.rs:183`). S [services 4]
 - [ ] **geokode: North and South Korea rank the same,** because directionals are removed from
-  place names. `8001 Zürich`, `IL 62701` and `Omaha, NE` after a comma return nothing. The index
-  format version goes up. M [services 5, 6]
-- [ ] **fenestra: every layer stops at 10,000 features,** since ptolemy clamps the 100,000 it asks
-  for. A polygon with no vertex in the view disappears, and WMS 1.3.0 in EPSG:4326 is read
-  longitude first. Send the bbox to ptolemy. M [services 7, 8, 9]
-- [ ] **verne: ArcGIS lines get an extra segment back to their start.** `geometry.rs:80` writes
-  paths with the ring writer. Line layers already loaded need a new extract. S [geodukt 1]
-- [ ] **geodukt: `dissolve` drops every MultiPolygon,** which is all `buffer` writes. A NULL
-  GeoPackage geometry becomes a point at 0,0. `spatial_join` checks no CRS, and `contains` and
-  `within` match only a polygon and a point. M [geodukt 9, 10, 11]
-- [ ] **topoi: three wrong geometry functions.** The hull of a bbox polygon is a triangle
-  (`algorithms.rs:24`), `simplify` collapses an out-and-back line (`:142`), and the centroid of a
-  10 m building in degrees is metres off (`centroid.rs:133`). Then bump geodukt and tiletopia and
-  rebuild the viewer's wasm, which is from 2026-08-05. S [projicio 1, 2, 3, 13]
-- [ ] **nubis: `pmf` classifies anything under 2.9 m as ground** with default settings
-  (`filter.rs:131`). S [projicio 4]
-- [ ] **viewtopia: raster slope, hillshade and aspect use the wrong cell size** above 1024 px, in
-  geographic CRSs other than EPSG:4326, and north to south away from the equator
-  (`loader.ts:113`, `terrano.ts:30`). M [viewtopia 8]
-- [ ] **CSV import splits on commas inside quotes,** in viewtopia `importGeoJson.ts:58` and
-  ptolemy `formats.rs:402`. Blank coordinates land at 0,0 in the viewer. S each [viewtopia 7,
-  ptolemy 21]
-- [ ] **tiletopia: solar irradiance is mirrored south of the equator** (`analysis.rs:720`). S
-  [tiletopia 7]
-- [ ] **tiletopia: a file with both geographic and projected geokeys is read as geographic**
-  (`parse_geo_key_directory`). `geo_keys_epsg` in `imagery.rs` is right, use it for both. S
-  [tiletopia 2]
-- [ ] **geoplumb: the disk cache confuses two COGs with one layout.** `CogSrc::identity` has no
-  path or mtime, so one layer can serve the other's pixels, and a file rewritten in place stays
-  old. S [geoplumb 2]
-- [ ] **terravista: navigation reports ARRIVED past the middle of the last segment** with 0 m left
-  (`route.rs:153`). The Android libraries need a rebuild after the fix. M [deploy 3]
+  place names. `8001 Zürich`, `IL 62701` and `Omaha, NE` after a comma return nothing. Fixed on
+  branch `wrong-answers` in `.worktrees/geokode-wrong-answers`, not pushed: the index format goes to
+  version 3, so the planet index has to be rebuilt first. Also before that rebuild, `way_outcome`
+  in `build.rs` stores Queen Street East and Queen Street West as one street. [services 5, 6]
+- [ ] **terrano: hillshade is dark on slopes that face the light.** `hillshade_with_spacing` in
+  `terrain.rs` swaps the sine and cosine of the sun altitude and subtracts a math angle from a
+  compass azimuth. The viewer's Raster panel and tiletopia's static maps use it, geoplumb does not.
+  Then rebuild the viewer's terrano wasm. S
+- [ ] **geolang: an Overpass timeout reads as no features.** Overpass can answer 200 with a `remark`
+  and no elements, which osmnx only logs. Check the response beside `PacedRequests` in
+  `external_pacing.py`. S
+- [ ] **itinera: the contraction hierarchy can return a longer route or none.** `ch_level` is a `u16`,
+  so it wraps on a graph over 65,536 nodes, and `needs_shortcut` ignores a turn ban on the other
+  path. M
+- [ ] **itinera: an old `graph.bin` loads with no error** and keeps two-way roundabouts. Raising
+  `itinera-graph-v2` to v3 makes it fail with the import command. S
 
 ### 4. Features that do not work
 
@@ -130,9 +94,10 @@ medium, L is large.
 - [ ] **viewtopia, numbers:** the UTM readout prints degrees, polygon geofences never match, tables
   count each part of a multipart feature, the statistics grid counts vertices, toolbox buffers are
   over 20% off on a layer spanning 20 degrees of latitude, and float32 nodata such as 1e20 is read
-  as data. [viewtopia 25 to 30]
+  as data. Slopes of a web mercator raster are too shallow away from the equator, and a Space-Time
+  row with a blank time gets time 0. [viewtopia 25 to 30]
 - [ ] **ptolemy, reads:** the dataset tile route draws every branch at once, OGC items have no
-  order, next link or real count, `features/at` on a fork can return nothing, a commit can be hidden
+  next link or real count, `features/at` on a fork can return nothing, a commit can be hidden
   by its parent, and vertical listings filter after the limit. [ptolemy 7 to 10, 15]
 - [ ] **ptolemy, numbers:** evacuation, tower and comps circles are 28% too narrow at Toronto,
   survey volume is metres times a point count, nearest neighbours and linear measures use degrees,
@@ -149,6 +114,7 @@ medium, L is large.
   the member is removed, and documents and attachments have no quota. [ptolemy 31, 32, 33]
 - [ ] **tiletopia, analysis:** live slope tiles at 60°N read 16 degrees for 30, one staged DEM cell
   turns its neighbours to sea level, and numeric cron weekdays are one day early.
+  Static maps shade with the mean of the x and y cell size, and solar leaves flat cells transparent.
   [tiletopia 8, 12, 22]
 - [ ] **tiletopia, ingest:** a UTM `.prj` is read as WGS84 whatever its datum, a cloud with no CRS
   is placed near the Earth's centre with only a log line, CityGML holes are filled, and point clouds
@@ -173,7 +139,8 @@ medium, L is large.
   size its header gives. [geoplumb 11, 14]
 - [ ] **geolang, results:** "drive" gives a walking isochrone, `trade_area` mixes census and raster
   population, rivers and lakes answer 404, missing elevation is drawn as 0 m, small overlaps round to
-  zero, and `spatial_join` counts rows. [geolang 13 to 16, 18 to 22, 27]
+  zero, and `spatial_join` counts rows. `score_sites` counts a stop or a cafe with two tags twice.
+  [geolang 13 to 16, 18 to 22, 27]
 - [ ] **geolang, files:** an upload with no CRS is taken as EPSG:4326, a second zip with the same
   inner name is never read, `export_to_gpkg` leaves the old layer first, an address CSV is refused,
   and a projected GeoJSON upload probably fails. [geolang 23 to 26, 31]
@@ -185,14 +152,14 @@ medium, L is large.
 - [ ] **geodukt:** `incremental` skips a changed manifest, a projected layer is written to GeoJSON with
   no CRS, an expression it cannot parse is written as text, `$area` is in square degrees, buffers are
   off far from the centre, and `spatial_join` fails after a step that ran on geoplumb.
-  [geodukt 22 to 28]
+  Feature ids are dropped, and `/validate` accepts a misspelled `join_type`. [geodukt 22 to 28]
 - [ ] **verne:** an ArcGIS error body is saved as an attachment, a truncated read becomes deletes, and
   requests stop at 30 seconds with no retry. [geodukt 14, 15, 16]
 - [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, the
   capture time is the upload time, and five failed pushes abandon the queue. [geodukt 29 to 32]
 - [ ] **itinera:** private roads are routed, car one-way rules apply on foot, snapping uses degrees,
-  two points on one node lose a matrix row, one bad trace point breaks `/match`, and a hierarchy is
-  not checked against the profile. [services 11 to 17]
+  two points on one node lose a matrix row, one bad trace point breaks `/match`, a hierarchy is
+  not checked against the profile, and a road with a missing shape node is too short. [services 11 to 17]
 - [ ] **geokode:** a reverse lookup returns an address at any distance before a nearby town.
   [services 18]
 - [ ] **fenestra:** holes are filled, opacity is ignored, SLD scale and rule order are wrong, bad
@@ -206,7 +173,8 @@ medium, L is large.
   edges and writes an empty file when ONNX fails. [services 27 to 34]
 - [ ] **nubis:** writing a lon/lat LAS rounds to 111 m and drops the CRS. The Moran's I z-score is
   wrong and has no caller. [projicio 7, 12]
-- [ ] **topoi:** the GeoJSON reader drops bad geometry and bad holes silently. [projicio 11]
+- [ ] **topoi:** the GeoJSON reader drops bad geometry and bad holes silently, and `Polygon::centroid`
+  ignores holes. [projicio 11]
 - [ ] **infrastructure, before the preview resumes:** CloudFront keeps tilesets for at least a day and
   drops `?v=`, agora has no `PTOLEMY_URL`, and each deploy runs two tiletopia and two sibyl tasks on
   one SQLite file. [deploy 8, 9, 10]
@@ -215,8 +183,9 @@ medium, L is large.
 - [ ] **delete two viewtopia stacks that cannot start:** `Dockerfile.allinone` and
   `docker-compose.verticals.yml`, with their deploy files. [deploy 15, 16]
 - [ ] **terravista:** a basemap switch saves tiles under the wrong source, a twist turns the map
-  backwards, the map is blank past the source's last zoom, bad tiles are kept for good, and CI does
-  not check the committed Android libraries. [deploy 4 to 7, 17]
+  backwards, the map is blank past the source's last zoom, bad tiles are kept for good, CI does
+  not check the committed Android libraries, and a first fix far from the start but near the end
+  reports ARRIVED. [deploy 4 to 7, 17]
 - [ ] **all repos:** pin GitHub actions to commits and give `cross` a revision. [deploy 18]
 - [ ] **DESIGN.md is out of date** at sections 2.7 (verne no longer uses GDAL) and 2.10 (projicio), at
   lines 42 and 46 (test counts), 634, 691 and 1181 (93 eval tasks, not 82) and 1230 (PROJ 9.9.0).
