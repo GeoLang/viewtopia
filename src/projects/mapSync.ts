@@ -252,6 +252,7 @@ async function mergeWithServer(entry: ProjectMap): Promise<ProjectMap> {
 
 const CONFLICT = 409;
 const FORBIDDEN = 403;
+const TOO_LARGE = 413;
 const MERGES_PER_SAVE = 3;
 
 async function replaceServerMap(entry: ProjectMap, mergesLeft: number): Promise<void> {
@@ -282,11 +283,32 @@ async function replaceServerMap(entry: ProjectMap, mergesLeft: number): Promise<
   await deleteDroppedAttachments(entry.id, entry.base?.map, entry.map);
 }
 
+function refusedSaveNoticeId(projectId: string): string {
+  return `project-map-not-saved-${projectId}`;
+}
+
+function showRefusedSave(entry: ProjectMap, failure: PtolemyRequestError): void {
+  const remedy =
+    failure.status === TOO_LARGE
+      ? 'It is too large for the server. Remove a large layer to save it.'
+      : `${failure.message}.`;
+  notifications.show({
+    id: refusedSaveNoticeId(entry.id),
+    title: `Map of project ${entry.map.name} not saved`,
+    message: `${remedy} The changes are in this browser only, and other members do not see them.`,
+    color: 'red',
+    autoClose: false,
+  });
+}
+
 async function pushMap(entry: ProjectMap): Promise<void> {
   try {
     await replaceServerMap(entry, MERGES_PER_SAVE);
+    notifications.hide(refusedSaveNoticeId(entry.id));
   } catch (failure) {
     console.warn('could not save the project map to the server', failure);
+    // a request that never reached ptolemy is sent again when the browser is online
+    if (failure instanceof PtolemyRequestError) showRefusedSave(entry, failure);
     // a member who may only view the project gets the same answer on every retry
     if (hasStatus(failure, FORBIDDEN)) await projectMaps.put({ ...entry, unpushed: false });
   }

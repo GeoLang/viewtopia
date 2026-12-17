@@ -194,6 +194,29 @@ async function commit(
   });
 }
 
+const SQUARE_METRES_PER_AREA_PROPERTY: Record<string, number> = {
+  area_sqm: 1,
+  sqft: 0.09290304,
+  area_sqft: 0.09290304,
+  acres: 4046.8564224,
+};
+
+function measuredProperties(
+  properties: Record<string, unknown>,
+  geometry: GeoJSON.Geometry,
+): Record<string, unknown> {
+  const measured = { ...properties };
+  const squareMetres = turf.area(geometry);
+  for (const [name, squareMetresPerUnit] of Object.entries(SQUARE_METRES_PER_AREA_PROPERTY)) {
+    if (name in measured) measured[name] = squareMetres / squareMetresPerUnit;
+  }
+  const centroid = geometryCentroid(geometry);
+  if (centroid && 'lng' in measured && 'lat' in measured) {
+    [measured.lng, measured.lat] = centroid;
+  }
+  return measured;
+}
+
 // Merge >= 2 parcels: union the polygons with turf, then commit the union as a
 // new feature and delete the originals in a single changeset. Returns the new APN.
 // (ptolemy's geoprocessing/merge is used for split via ST_Split but its own merge
@@ -218,10 +241,8 @@ export async function mergeParcels(
 
   const newId = randomUuid();
   const newApn = `${parcels[0].apn}-M`;
-  const acres = parcels.reduce(
-    (s, p) => s + (typeof p.properties.acres === 'number' ? p.properties.acres : 0),
-    0,
-  );
+  // where parcels differ, the first one selected wins
+  const properties = Object.assign({}, ...parcels.map((p) => p.properties).reverse());
 
   const ops: CommitOp[] = [
     {
@@ -229,11 +250,8 @@ export async function mergeParcels(
       feature_id: newId,
       geometry_wkb_hex: geojsonToWkbHex(mergedGeometry),
       properties: {
+        ...measuredProperties(properties, mergedGeometry),
         apn: newApn,
-        address: parcels[0].address,
-        owner: parcels[0].owner,
-        zoning: parcels[0].zoning,
-        acres,
         merged_from: parcels.map((p) => p.apn),
       },
     },
@@ -303,10 +321,8 @@ export async function splitParcel(
       feature_id: randomUuid(),
       geometry_wkb_hex: geojsonToWkbHex(f.geometry),
       properties: {
+        ...measuredProperties(parcel.properties, f.geometry),
         apn: newApns[i],
-        address: parcel.address,
-        owner: parcel.owner,
-        zoning: parcel.zoning,
         split_from: parcel.apn,
       },
     })),

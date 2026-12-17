@@ -32,11 +32,10 @@ medium, L is large.
 
 ### 3. Wrong answers with no error
 
-- [ ] **geokode: North and South Korea rank the same,** because directionals are removed from
-  place names. `8001 Zürich`, `IL 62701` and `Omaha, NE` after a comma return nothing. Fixed on
-  branch `wrong-answers` in `.worktrees/geokode-wrong-answers`, not pushed: the index format goes to
-  version 3, so the planet index has to be rebuilt first. Also before that rebuild, `way_outcome`
-  in `build.rs` stores Queen Street East and Queen Street West as one street. [services 5, 6]
+- [ ] **geokode: a common street name with a city can return nothing or the wrong town.** The search
+  reads 2,000 records of a name (`EXACT_CANDIDATES` in `geocode.rs`) and applies the area after the
+  comma to those only. On the planet index `Bahnhofstrasse, Zürich` has no street in Zurich city in
+  its first 50 answers. Apply the area while reading the records. No index rebuild needed. S
 - [ ] **itinera: the contraction hierarchy can return a longer route or none.** `ch_level` is a `u16`,
   so it wraps on a graph over 65,536 nodes, and `needs_shortcut` ignores a turn ban on the other
   path. M
@@ -68,8 +67,8 @@ medium, L is large.
 - [ ] **viewtopia, live maps:** a refused edit stays pending and stops undo, an oversized frame
   loops the connection, and the socket reuses an expired token. [viewtopia 17, 18]
 - [ ] **viewtopia, editing:** the Dataset Editor reports a conflict with the user's earlier edit,
-  branch features stop at 500 with no notice, parcel split and merge drop attributes, and a project
-  map over 5 MB is never saved. [viewtopia 11, 13, 19, 20]
+  branch features stop at 500 with no notice, and a styled layer is stored twice in a project map
+  (`sourceGeojson`), which counts towards its 5 MB limit. [viewtopia 11, 13, 19]
 - [ ] **viewtopia, import:** features outside the lon/lat range are dropped and counted as
   imported, dated polygons on Cesium keep one point, and same-named layers share one SQL table.
   [viewtopia 14, 15, 16]
@@ -87,8 +86,8 @@ medium, L is large.
 - [ ] **ptolemy, numbers:** evacuation, tower and comps circles are 28% too narrow at Toronto,
   survey volume is metres times a point count, nearest neighbours and linear measures use degrees,
   and anomaly detection leaves out the mean. [ptolemy 16 to 20]
-- [ ] **ptolemy, permissions:** ArcGIS attachment writes skip branch permissions, and reusing a
-  public feature's id in a private dataset makes the public URL answer 404. [ptolemy 11, 12]
+- [ ] **ptolemy, permissions:** reusing a public feature's id in a private dataset makes the public
+  URL answer 404. [ptolemy 12]
 - [ ] **ptolemy, no effect:** external datasets analyse as empty, QGIS locks and conflict routes do
   nothing, the replication feed is never written, schema migrations are only logged, and
   `ST_ContourLines` does not exist. Delete what nobody uses. [ptolemy 14, 23, 24, 25, 29]
@@ -138,8 +137,8 @@ medium, L is large.
   no CRS, an expression it cannot parse is written as text, `$area` is in square degrees, buffers are
   off far from the centre, and `spatial_join` fails after a step that ran on geoplumb.
   Feature ids are dropped, and `/validate` accepts a misspelled `join_type`. [geodukt 22 to 28]
-- [ ] **verne:** an ArcGIS error body is saved as an attachment, a truncated read becomes deletes, and
-  requests stop at 30 seconds with no retry. [geodukt 14, 15, 16]
+- [ ] **verne:** an ArcGIS error body is saved as an attachment, and requests stop at 30 seconds with
+  no retry. [geodukt 14, 16]
 - [ ] **collecta:** one bad submission stops a publish, two publishes at once make two datasets, the
   capture time is the upload time, and five failed pushes abandon the queue. [geodukt 29 to 32]
 - [ ] **itinera:** private roads are routed, car one-way rules apply on foot, snapping uses degrees,

@@ -1,3 +1,4 @@
+import { notifications, notificationsStore } from '@mantine/notifications';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
@@ -428,6 +429,33 @@ describe('a save the server refused', () => {
     await vi.runAllTimersAsync();
 
     expect(api.replaceProjectState).toHaveBeenCalledTimes(2);
+  });
+
+  it('is reported until the server takes the map', async () => {
+    notifications.clean();
+    await openServerMap(snapshot('2026-07-01T00:00:00.000Z', [canals]));
+    useAgentLayerStore.setState({ layers: [canals, layerNamed('parcels')] });
+    api.replaceProjectState.mockRejectedValueOnce(
+      new PtolemyRequestError(413, 'too large', 'PUT', '/projects/project-1/state/map'),
+    );
+
+    await saveProjectMap(PROJECT, 'Venice');
+    const [notice] = notificationsStore.getState().notifications;
+    expect(notice.title).toBe('Map of project Venice not saved');
+    expect(notice.message).toContain('too large for the server');
+
+    await pushUnsavedMaps();
+    expect(notificationsStore.getState().notifications).toEqual([]);
+  });
+
+  it('is not reported when the request never reached the server', async () => {
+    notifications.clean();
+    await openServerMap(snapshot('2026-07-01T00:00:00.000Z', [canals]));
+    api.replaceProjectState.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await saveProjectMap(PROJECT, 'Venice');
+
+    expect(notificationsStore.getState().notifications).toEqual([]);
   });
 
   it('stops retrying once the server takes it', async () => {

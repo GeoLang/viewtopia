@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-17: **Split and merged parcels keep their attributes.** The new parcels had only the APN, address, owner
+  and zoning. They have every attribute now, and their area and centre are measured from the new shape. Where
+  merged parcels differ, the first one selected wins. Values such as the assessed value are copied, not divided.
+- 2026-12-17: **A project map the server refuses is reported.** A map over 5 MB stayed in one browser and nobody
+  was told. A notice gives the reason and stays until the map is saved.
 - 2026-12-17: **The self-host stack takes files over 1 MB.** nginx answered 413 on the agent, ptolemy, agora and indoor
   map routes, so a larger layer was drawn and the agent never got it, and a large project map was not saved. The
   limits are now 256 MB for the agent and each service's own limit for the rest: 64, 16 and 2 MB.
