@@ -190,6 +190,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-16: the IFC page no longer says geometry was lost for elements drawn only with lines, points or text,
+  such as dimensions and room outlines. Models saved in a browser are read again from their IFC.
 - 2026-12-15: the station marker of an IFC alignment is at the height of the vertical profile, where it was
   at height zero, and follows transition curves. An alignment tiletopia cannot read is listed with the reason.
 - 2026-12-15: a BIM floor plan is cut 1.2 m above the base of its storey, where it was cut at the base of

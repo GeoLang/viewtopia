@@ -4,7 +4,7 @@ import type { PropertyEdit, ReadAnswer } from './worker';
 
 const DATABASE_NAME = 'viewtopia-ifc-page';
 const DATABASE_VERSION = 1;
-export const READ_ANSWER_VERSION = 2;
+export const READ_ANSWER_VERSION = 3;
 
 export interface SavedModel {
   key: string;
