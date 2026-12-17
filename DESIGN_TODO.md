@@ -32,17 +32,6 @@ medium, L is large.
 
 ### 1. Lost or overwritten user data
 
-- [ ] **ptolemy: a merge can overwrite a commit that lands while it runs.** `commit_merge` never
-  compares the head with the one the operations came from. Merge, conflict resolve, sync push,
-  QGIS push, ArcGIS `applyEdits` and repair all call it. Pass the expected head. M [ptolemy 4]
-- [ ] **ptolemy: compacting a branch deletes features from its forks.** The delete at
-  `postgres.rs:3407` ranks versions by branch and ignores fork points. M [ptolemy 2]
-- [ ] **ptolemy: merging a feature inserted and then edited on the source answers 500.** `diff`
-  reports it as an `Update`, and the commit finds no earlier version on the target. Report an
-  `Insert` when the feature was absent at `from`. M [ptolemy 1]
-- [ ] **ptolemy CLI: multi-part geometries are written as `POINT(0 0)`** on GeoJSON import and on
-  export, with success reported (`main.rs:713`, `:854`). Use `ptolemy_core::geoconvert`. M
-  [ptolemy 5]
 - [ ] **geogit: uncommitted edits are lost.** `switch`, `merge`, `pull` and `restore` delete the
   working copy first (`main.rs:822`). Refuse when there are tracked changes. M [geodukt 3]
 - [ ] **geogit: a commit during a conflicted merge, or a bare `ggt resolve`, drops the other
@@ -68,10 +57,6 @@ medium, L is large.
 
 ### 2. Security
 
-- [ ] **ptolemy: `fork_from_branch` copies a private dataset.** `create_branch` in `routes.rs:274`
-  takes any branch id without a read check. Refuse a source in another dataset. S [ptolemy 3]
-- [ ] **self-host: Postgres is published on every interface with the password `ptolemy`.** Bind
-  `127.0.0.1:5432` in `docker-compose.platform.yml`. S [deploy 2]
 - [ ] **fenestra: `SLD=<url>` fetches any address,** with no timeout or size cap, and `WIDTH` and
   `HEIGHT` have no limit. The self-host stack needs no token for it. Drop the parameter, keep
   `SLD_BODY`, cap the size at 4096. S [services 10]

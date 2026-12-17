@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-17: **The self-host stack publishes Postgres on localhost only.** It was open on every interface with the
+  default password `ptolemy`. Connecting from another machine now needs an SSH tunnel.
 - 2026-12-17: **Shared project maps keep every member's changes.** A save includes the version it replaces, and a map
   another member saved first is merged with this one, per layer, marker, overlay and model. When both changed the same
   one, this browser's version is saved. Moving the camera alone no longer saves the map, and members who may only view

@@ -516,7 +516,7 @@ bash scripts/platform-up.sh       # from the viewtopia/ checkout
 
 | Service | Host port | Notes |
 |---------|-----------|-------|
-| PostGIS | 5432 | PostgreSQL + PostGIS |
+| PostGIS | 5432, localhost only | PostgreSQL + PostGIS |
 | Ptolemy | 3000 | Versioned feature store |
 | Geokode | 3001 | Geocoder, serves the index that the one-shot `geokode-index` builds from `data/region.osm.pbf` |
 | Itinera | 3002 | Router and isochrones, builds `data/graph.bin` from `data/region.osm.pbf` |
