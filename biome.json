@@ -9,6 +9,7 @@
 			"*.js",
 			"*.mjs",
 			"!src/ifcPage/wasm",
+			"!src/scanPage/wasm",
 			"!src/raster/wasm",
 			"!src/toolbox/wasm",
 			"!src/overlay/wasm"

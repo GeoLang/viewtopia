@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-react/
 dist-ifc/
+dist-scan/
 test-results/
 playwright-report/
 loadtest/out/

@@ -1,0 +1,14 @@
+# tiletopia scan wasm (vendored)
+
+Built artifact of GeoLang/tiletopia `crates/tiletopia-scan-wasm`, committed so the
+page builds without a Rust toolchain.
+
+Regenerate after changing tiletopia, with clang and wasm-pack installed:
+
+```sh
+cd ../tiletopia
+scripts/build-wasm.sh
+cp crates/tiletopia-scan-wasm/pkg/tiletopia_scan_wasm.js crates/tiletopia-scan-wasm/pkg/tiletopia_scan_wasm.d.ts \
+   crates/tiletopia-scan-wasm/pkg/tiletopia_scan_wasm_bg.wasm crates/tiletopia-scan-wasm/pkg/tiletopia_scan_wasm_bg.wasm.d.ts \
+   ../viewtopia/src/scanPage/wasm/
+```

@@ -51,6 +51,11 @@ EOF
 Its wasm comes from tiletopia's `scripts/build-wasm.sh`. Raise `READ_ANSWER_VERSION` in `savedModels.ts` when
 `ReadAnswer` changes, so models saved in a browser are read again from their IFC.
 
+## Scan page
+
+`pnpm dev:scan` serves the browser-only lidar scan page in `src/scanPage/`, and `pnpm build:scan` builds it into
+`dist-scan`. Its wasm is tiletopia's `tiletopia-scan-wasm` crate, built by the same `scripts/build-wasm.sh`.
+
 ## Documentation
 
 - [Features and status](docs/FEATURES.md)

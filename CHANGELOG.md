@@ -6,6 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-16: **Scan page.** `pnpm dev:scan` and `pnpm build:scan` serve and build a page where a visitor drops LAS
+  or LAZ files and the browser reads, tiles and draws them on a map with no server. Points are coloured by their own
+  colour, height, class or intensity. A click reads a point's height, coordinates, class and intensity from the file,
+  and two clicks measure a distance or cut a slice, which is drawn from the side with every point in its width and can be
+  read and measured too. A scan with no coordinate system opens on an empty background, and a click on
+  the map lists the coordinate systems that put it near there. The scan downloads as 3D Tiles at its true height.
+  Above 100 million points, or 20 million on a phone, every second or third point is kept and a note says so. The
+  reader is tiletopia's `tiletopia-scan-wasm` crate, vendored in `src/scanPage/wasm/`. GitHub Pages serves the page
+  at `/viewtopia/scan/`.
 - 2026-12-16: **IFC page rooms and exact openings.** A room is drawn when it is selected, found, missing a
   property or failing an IDS rule, and is hidden the rest of the time. Issues list the rooms they show, so other
   BCF tools show the same ones. A stepped window opening keeps its step, recesses stay in the wall, and an
