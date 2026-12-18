@@ -86,6 +86,8 @@ test.describe('Golden path — live platform stack', () => {
       }
       const form = new FormData();
       form.append('name', `golden-path-${Date.now()}.ply`);
+      // tiletopia jobs fail for point clouds with no crs in the file or the upload
+      form.append('crs', 'EPSG:4326');
       form.append('file', new Blob([lines.join('\n')], { type: 'application/octet-stream' }), 'cloud.ply');
       const res = await fetch('/tiles/v1/assets', { method: 'POST', headers: auth, body: form });
       return { status: res.status, json: await res.json() };
