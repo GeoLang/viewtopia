@@ -723,8 +723,6 @@ first.
 write checks the schema, domains, subtypes and geometry type, and `/api/v1/checks` runs edits
 through the checks without writing them.
 
-- [ ] Stage 3, the `ptolemy-arcade` crate, with calculation and constraint rules over one
-  feature.
 - [ ] Stage 4, Arcade FeatureSet functions, which read other features and other datasets.
 - [ ] Stage 5, validation rules and the error store.
 
