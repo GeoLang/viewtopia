@@ -723,9 +723,6 @@ first.
 write checks the schema, domains, subtypes and geometry type, and `/api/v1/checks` runs edits
 through the checks without writing them.
 
-- [ ] Stage 1 tests. The plan's stage 1 "Tests" list is unticked, and nobody has checked which
-  boxes the stage 1 tests cover. `resolve_and_merge`, `create_incident` and the CLI writes
-  have no test.
 - [ ] Stage 2, topology rules refused on commit and merge.
 - [ ] Stage 3, the `ptolemy-arcade` crate, with calculation and constraint rules over one
   feature.
