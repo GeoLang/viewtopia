@@ -89,6 +89,21 @@ The low findings are only in the reports.
   `UnknownFormat { magic: "itinera-graph-v3", rebuild_command: "itinera import" }` where
   the `Display` text says to rebuild it.
 
+## projicio follow-ups
+
+- [ ] The build without the `registry` feature probably still embeds `esri_names.tsv`
+  (1.3 MB).
+- [ ] Saved transforms repeat each CRS in every operation, 81 KB for EPSG:4326 to
+  EPSG:32618.
+- [ ] A BoundCRS with a geographic base and a geocentric hub ignores its transformation.
+- [ ] `StepParameter` records parameter reads through `Arc<AtomicBool>`. Step setup could
+  return the set of keys it read instead.
+- [ ] Approximation grid lookup speed has not been measured against `convert`.
+- [ ] `candidate_operations_batch` parses `@` epochs itself.
+- [ ] `tools/proj-bench` repeats the timing loop of `projicio_run`.
+- [ ] At the next PROJ update, pull the items in GeoLang/projicio#52.
+- [ ] The licence choice is on hold.
+
 ## Open bugs from the 2026-11 audit
 
 - [ ] hosted stack, before Ion uploads go live: `complete_multipart_upload` joins
@@ -415,10 +430,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       `updated_at`), and live refresh of the published layer for other viewers
       (dataset layers are pull-based).
 
-- [ ] **ptolemy commit-time topology rules** (owner call 2026-08-24): build a
-      real rule engine only when an Esri migration customer needs rule
-      validation at commit time. PostGIS Topology proper stays either way.
-
 - [ ] **tiletopia API keys on write routes** (owner call 2026-08-24): keys stay
       read-only until a machine writer exists. Feeding keys into
       `require_editor` changes that middleware's contract.
@@ -593,6 +604,23 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       clone, bind the input and a cudarc output buffer by device pointer and
       drop the copy. Check ort's issues before filing it.
 
+- [ ] **public transit routing.** itinera routes road networks only, and no repo reads GTFS.
+
+- [ ] **SAR imagery.** The "After OTB lite" milestone in `geoplumb/docs/otb-lite-plan.md`:
+      a Sentinel-1 reader, `SARCalibration` with thermal noise removal, `Despeckle` with
+      `lee`, `frost`, `gammamap` and `kuan`, orthorectification through a SAR sensor model,
+      then SLC deburst. No request behind it.
+
+- [ ] **survey and GNSS.** No repo reads RINEX, computes precise positions, adjusts a
+      survey network by least squares or does coordinate geometry (COGO). No request
+      behind it.
+
+- [ ] **geographically weighted regression.** nubis computes Moran's I, and ptolemy and
+      geoplumb cluster, but no repo has GWR. No request behind it.
+
+- [ ] **a WorldView or QuickBird sensor product.** The one open part of
+      `geoplumb/docs/sensor-products-plan.md`. No free product was found.
+
 ## Open decisions that are not bugs
 
 Deliberate scope calls, each a product decision rather than a defect to fix.
@@ -688,6 +716,46 @@ because no PostGIS build ships `ST_ContourLines`, so that route answers 501
 first.
 
 ## Plans — too big to hand an agent cold
+
+### Ptolemy data rules
+
+`ptolemy/docs/data-rules-plan.md`, in five stages. Stage 1 is in ptolemy 2a04fef: every
+write checks the schema, domains, subtypes and geometry type, and `/api/v1/checks` runs edits
+through the checks without writing them.
+
+- [ ] Stage 1 tests. The plan's stage 1 "Tests" list is unticked, and nobody has checked which
+  boxes the stage 1 tests cover. `resolve_and_merge`, `create_incident` and the CLI writes
+  have no test.
+- [ ] Stage 2, topology rules refused on commit and merge.
+- [ ] Stage 3, the `ptolemy-arcade` crate, with calculation and constraint rules over one
+  feature.
+- [ ] Stage 4, Arcade FeatureSet functions, which read other features and other datasets.
+- [ ] Stage 5, validation rules and the error store.
+
+### Verne, ArcGIS rules into Ptolemy
+
+`verne/docs/rules-transfer-plan.md`. Verne carries attribute rules and geodatabase topology
+rules out of file geodatabases and feature services into Ptolemy. It starts once Ptolemy runs
+those rules on commits (stages 2 to 4 above). None of its parts is built.
+
+### topoi sketch tools
+
+`topoi/docs/sketch-tools-plan.md`. Reshape, orthogonalize, extend and trim, and snapping go
+in `topoi-core`, are bound in `topoi-wasm`, and replace the disabled tools in ViewTopia's
+Advanced Sketching plugin (`UNIMPLEMENTED` in `src/plugins/sketching/index.tsx`). It does not
+depend on Ptolemy. None of its parts is built.
+
+### TerraVista iOS SDK
+
+`terravista/docs/ios-plan.md`. A UIKit `MapView` drawing the `terravista-ffi` output with
+Core Graphics, a SwiftUI wrapper, the Kotlin API names, and a Swift package whose binary
+target is an XCFramework zip on each GitHub release. GitHub's macOS runners build and test
+it. Local runs need the Apple silicon MacBook. None of its parts is built.
+
+### geoplumb across machines
+
+`geoplumb/docs/distributed-plan.md`: sharded batch jobs, replicas sharing a chunk store,
+then chunks routed to an owner. None of its phases is built.
 
 ### geodukt as a manifest front end over geoplumb
 
@@ -1140,3 +1208,45 @@ GDAL, since 2026-12-12. Only the test fixtures are written with GDAL.
       linking. "With permission" must be a mechanism, not a promise: explicit
       operator credentials and a log of what was extracted, nothing that sniffs
       or crawls.
+
+- [ ] Read ArcGIS Pro's mobile geodatabase (`.geodatabase`) as a source. Parked
+      on 2026-09-16: GDAL 3.11.5 opens the file and hands back no geometry, so
+      there is nothing to give a verdict on short of decoding Esri's blobs
+      ourselves.
+
+      What happens. `ogrinfo` opens the file with the SQLite driver and lists
+      the feature tables with their attributes and feature counts, but every
+      layer reports `Geometry: None`, the `Shape` column comes through as
+      `Binary`, and the layer SRS is `(unknown)`. The geometry is an Esri
+      ST_Geometry blob registered in Esri's own `st_geometry_columns` table,
+      not in `geometry_columns`, and the open prints `no such module: VSRS` and
+      `no such module: VTSpindex` for the Esri SQLite extensions the file
+      expects. `ogr2ogr -f GPKG` writes the attributes and drops the geometry.
+
+      Drivers tried, against `LA_Trails.geodatabase` (ArcGIS Online item
+      `cb1b20748a9f4d128dad8a87244e3e37`) and `ContingentValuesBirdNests.geodatabase`
+      (item `e12b54ea799f4606a2712157cf9f6e41`), both downloaded from
+      `https://www.arcgis.com/sharing/rest/content/items/<id>/data`:
+      - SQLite, the driver GDAL picks by itself. Opens, attributes only.
+      - OpenFileGDB, forced with `-if OpenFileGDB`: `ERROR 4: not recognized as
+        being in a supported file format`.
+      - FileGDB, Esri's own SDK driver, is not built into this GDAL and is
+        ruled out anyway.
+
+      GDAL 3.11.5 docs. `doc/source/drivers/vector/openfilegdb.rst`: "The
+      OpenFileGDB driver provides read, write and update access to vector
+      layers of File Geodatabases (.gdb directories) created by ArcGIS 10 and
+      above", and "The dataset name must be the directory/folder name, and it
+      must end with the .gdb extension."
+      `doc/source/drivers/vector/sqlite.rst`: "The driver looks for a
+      geometry_columns table laid out as defined loosely according to OGC
+      Simple Features standards", and "If geometry_columns is not found, each
+      table is treated as a layer. Layers with a WKT_GEOMETRY field will be
+      treated as spatial tables, and the WKT_GEOMETRY column will be read as
+      Well Known Text geometry." Neither page names `.geodatabase`,
+      ST_Geometry or the mobile geodatabase.
+
+      Two ways out, neither one takeable now: load Esri's closed ST_Geometry
+      SQLite extension through `OGR_SQLITE_LOAD_EXTENSIONS`, which cannot be
+      shipped with verne, or decode the ST_Geometry blob, which Esri does not
+      document. Recheck when GDAL grows a driver that names the format.
