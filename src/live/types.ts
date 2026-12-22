@@ -92,6 +92,8 @@ export interface LiveLayerEntry {
   opacity: number;
   order: string;
   attribution?: string;
+  /** the ptolemy dataset behind the layer, so each member can check their access to it */
+  datasetId?: string;
   styleOverrides?: LiveLayerStyleOverrides;
   source?: LiveLayerSource;
 }

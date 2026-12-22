@@ -7,7 +7,7 @@ import {
   MAX_BRANCH_FEATURES,
   branchFeatureCollection,
   branchLayerId,
-  fetchBranchAttribution,
+  fetchBranchDataset,
   fetchBranchFeatureCount,
   fetchBranchFeatures,
   fetchBranchFeaturesAt,
@@ -42,12 +42,12 @@ export async function drawBranchLayer(
   at: string | null,
   style: LayerOptions = BRANCH_STYLE,
 ): Promise<DrawnBranch> {
-  const attribution = await fetchBranchAttribution(branchId);
+  const source = await fetchBranchDataset(branchId);
   const { features, isTruncated } = at
     ? await fetchBranchFeaturesAt(branchId, at)
     : await fetchBranchFeatures(branchId);
   const collection = branchFeatureCollection(features);
-  addGeoJsonLayer(branchLayerId(branchId), collection, { ...style, attribution });
+  addGeoJsonLayer(branchLayerId(branchId), collection, { ...style, ...source });
   return { featureCount: collection.features.length, isTruncated };
 }
 
@@ -55,8 +55,8 @@ export const BRANCH_TILES_NOTE =
   `They appear from zoom ${BRANCH_LAYER_MINIMUM_ZOOM}, in the MapLibre renderer only.`;
 
 export async function drawBranchTiles(name: string, branchId: string): Promise<void> {
-  const attribution = await fetchBranchAttribution(branchId);
-  useOgcLayerStore.getState().addBranchLayer(name, branchId, attribution);
+  const source = await fetchBranchDataset(branchId);
+  useOgcLayerStore.getState().addBranchLayer(name, branchId, source);
 }
 
 export interface DrawnDataset extends DrawnBranch {

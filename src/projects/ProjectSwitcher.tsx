@@ -28,6 +28,7 @@ import {
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
 import { useAuthStore } from '../features/auth/store';
+import { ProjectMapDataWarning } from '../features/datasetAccess/PrivateDataWarning';
 import { useEntryPointStore } from '../onboarding/entryPoints';
 import { getCapabilities, type InvitationEmailDelivery } from './api';
 import { ProjectDatasetsModal } from './ProjectDatasetsModal';
@@ -475,6 +476,7 @@ export function ProjectSwitcher() {
             Add a member by authenticated user ID, or create an invite link.
             {emailConfigured ? ' The link can also be emailed.' : ' No email is sent.'}
           </Text>
+          {activeProject && <ProjectMapDataWarning projectId={activeProject.id} />}
           <Group align="end">
             <TextInput
               label="User ID"

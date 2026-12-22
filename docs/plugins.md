@@ -127,6 +127,7 @@ ctx.map.addGeoJsonLayer('my-layer', geojson, {
   zIndex: 10,
   fit: true,          // whether adding it moves the camera, true by default
   attribution: '© Data owner', // credit line on the map while the layer is visible
+  datasetId: 'dataset-uuid', // ptolemy dataset the features were copied from, for the sharing warning
 })
 ```
 

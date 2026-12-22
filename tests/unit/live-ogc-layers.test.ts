@@ -97,7 +97,7 @@ describe('live OGC layers', () => {
 
   it('gives a guest everything a ptolemy branch layer needs to draw', () => {
     goLive();
-    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', 'Twin Licence');
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', { datasetId: 'd-1', attribution: 'Twin Licence' });
     const [published] = useOgcLayerStore.getState().layers;
     const entry = entryFor(published.id);
     if (!entry) throw new Error('the branch layer was not published');

@@ -50,7 +50,7 @@ beforeEach(() => {
 describe('dataset credits on the map', () => {
   it('writes hostile text as text, once for two layers of one dataset', () => {
     useAgentLayerStore.setState({ layers: [layer({ attribution: HOSTILE })] });
-    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', HOSTILE);
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', { datasetId: 'd-1', attribution: HOSTILE });
 
     const credits = renderCredits(true);
 
@@ -65,7 +65,7 @@ describe('dataset credits on the map', () => {
   });
 
   it('credits branch tiles only where they are drawn', () => {
-    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', 'Toronto');
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', { datasetId: 'd-1', attribution: 'Toronto' });
     expect(renderCredits(false)).toBeNull();
     expect(renderCredits(true)).toHaveTextContent('Toronto');
   });

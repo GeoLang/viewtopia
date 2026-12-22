@@ -595,8 +595,12 @@ A private dataset draws as a WMS, WMTS or WFS layer for a signed-in user who may
 read it, when the layer's address is `/ogc/` on the viewer's origin. The viewer
 sends its token to no other OGC address, the published `:3003` port included.
 A branch layer of a private dataset draws on MapLibre for the same users. Anyone
-else, a guest of a shared map included, gets the layer's name in the list and
-nothing on the map.
+else, a guest of a shared map included, gets the layer's name in the list with
+"You do not have access to this dataset, or it was deleted."
+
+The dialogs that share a live map or a project name the layers of private
+datasets: those that are empty for people without access, and those whose
+features are copied into the map, which everyone it is shared with can read.
 
 TileTopia's WMTS and TMS documents, Ion answers and Ion upload location carry
 absolute URLs too, so set `TILETOPIA_ION_BASE_URL=<origin>` in `.env.platform`,

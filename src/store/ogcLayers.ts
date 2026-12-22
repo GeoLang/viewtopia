@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useAgentLayerStore, toFeatureCollection } from './agentLayers';
 import { addRemotePmtiles, type PmtilesInfo } from '../features/pmtiles/source';
-import { branchLayerId } from '../lib/branchFeatures';
+import { branchLayerId, type BranchDataset } from '../lib/branchFeatures';
 import { absolute, fetchWithPlatformToken } from '../lib/platformToken';
 import { randomUuid } from '../lib/randomUuid';
 
@@ -43,6 +43,8 @@ export interface OGCLayer {
    */
   tileset?: TilesetSource;
   attribution?: string;
+  /** The ptolemy dataset a branch layer draws. */
+  datasetId?: string;
   /** Unset counts as visible. */
   visible?: boolean;
   /** Unset counts as fully opaque. */
@@ -55,7 +57,7 @@ interface OGCLayerState {
   /** Add an XYZ layer, or return the one already drawing the same tile URL. */
   addXyzLayer: (name: string, url: string) => OGCLayer;
   /** Draw a ptolemy branch from its vector tiles, for one with too many features to fetch. */
-  addBranchLayer: (name: string, branchId: string, attribution: string | undefined) => void;
+  addBranchLayer: (name: string, branchId: string, source: BranchDataset) => void;
   /** Put a layer in under its own id; a known id replaces that layer. */
   putLayer: (layer: OGCLayer) => void;
   removeLayer: (id: string) => void;
@@ -208,12 +210,13 @@ export const useOgcLayerStore = create<OGCLayerState>((set, get) => ({
     const existing = get().layers.find((l) => rasterTileTemplate(l) === template);
     return existing ?? get().addLayer(name, url, 'xyz');
   },
-  addBranchLayer: (name, branchId, attribution) =>
+  addBranchLayer: (name, branchId, { datasetId, attribution }) =>
     get().putLayer({
       id: branchLayerId(branchId),
       name,
       type: 'branch',
       url: `/api/v1/branches/${branchId}/tiles/{z}/{x}/{y}`,
+      datasetId,
       ...(attribution ? { attribution } : {}),
     }),
   putLayer: (layer) =>

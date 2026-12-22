@@ -15,6 +15,7 @@ import {
 } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import { useAuthStore } from '../features/auth/store';
+import { LiveMapDataWarning } from '../features/datasetAccess/PrivateDataWarning';
 import { cameraHashFragment } from '../hooks/useShareLinkHash';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
@@ -251,6 +252,7 @@ export function LiveShareDialog({
   return (
     <Modal opened={opened} onClose={onClose} title="Share this live map" size="md">
       <Stack gap="sm">
+        <LiveMapDataWarning />
         <SegmentedControl
           size="xs"
           value={role}

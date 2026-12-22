@@ -15,7 +15,7 @@ import {
   branchFeatureCollection,
   branchLayerId,
   fetchBranches,
-  fetchBranchAttribution,
+  fetchBranchDataset,
   fetchBranchFeature,
   fetchBranchFeatures,
   fetchDatasets,
@@ -318,8 +318,8 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
       return;
     }
     try {
-      const attribution = await fetchBranchAttribution(branchId);
-      addGeoJsonLayer(branchLayerId(branchId), collection, { ...LAYER_STYLE, attribution });
+      const source = await fetchBranchDataset(branchId);
+      addGeoJsonLayer(branchLayerId(branchId), collection, { ...LAYER_STYLE, ...source });
     } catch (err) {
       setError(message(err));
     }

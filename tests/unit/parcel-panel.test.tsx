@@ -29,7 +29,7 @@ import { ParcelPanel } from '../../src/components/tools/ParcelPanel';
 
 vi.mock('../../src/lib/branchFeatures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/branchFeatures')>()),
-  fetchBranchAttribution: vi.fn(async () => 'Toronto licence'),
+  fetchBranchDataset: vi.fn(async () => ({ datasetId: 'd-1', attribution: 'Toronto licence' })),
 }));
 
 const BRANCH_ID = '11111111-1111-1111-1111-111111111111';

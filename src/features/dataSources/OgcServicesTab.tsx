@@ -13,6 +13,7 @@ import { useState } from 'react';
 import type { OGCLayer } from '../../store/ogcLayers';
 import { LayerLoadError } from '../../components/layers/LayerLoadError';
 import { ShareLayerButton } from '../../components/layers/ShareLayerButton';
+import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../datasetAccess/unreadableLayers';
 import {
   addOgcService,
   SERVICE_TYPE_LABELS,
@@ -32,6 +33,7 @@ export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
   const [type, setType] = useState<AddableServiceType>('wms');
   const [status, setStatus] = useState<{ text: string; failed: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
+  const unreadableLayerIds = useUnreadableLayerIds();
 
   const handleAdd = async () => {
     const added = name.trim();
@@ -127,6 +129,11 @@ export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
                 <Text size="xs" c="dimmed" lineClamp={1}>
                   {layer.url}
                 </Text>
+                {unreadableLayerIds.includes(layer.id) && (
+                  <Text size="xs" c="red" data-testid="layer-no-access">
+                    {NO_DATASET_ACCESS}
+                  </Text>
+                )}
               </Stack>
               <Group gap={4}>
                 <LayerLoadError layerId={layer.id} layerName={layer.name} />

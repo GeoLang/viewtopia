@@ -90,6 +90,8 @@ export interface LayerOptions {
   /** Whether adding the layer moves the camera to fit it. True by default. */
   fit?: boolean;
   attribution?: string;
+  /** The ptolemy dataset the features were copied from. */
+  datasetId?: string;
 }
 
 // ─── Plugin Definition ──────────────────────────────────────────────

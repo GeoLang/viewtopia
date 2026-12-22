@@ -97,7 +97,7 @@ export async function discoverBranch(
   );
   const branch = branches.find((b) => b.name === branchName) ?? branches[0];
   if (!branch) return null;
-  return { id: branch.id, attribution: await fetchDatasetAttribution(ds.id) };
+  return { id: branch.id, datasetId: ds.id, attribution: await fetchDatasetAttribution(ds.id) };
 }
 
 export interface ParcelSource {

@@ -31,6 +31,7 @@ import {
   type AgentRasterLayer,
 } from '../../store/agentLayers';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
+import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
@@ -433,6 +434,7 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
   const removeRasterLayer = useAgentLayerStore((s) => s.removeRasterLayer);
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
   const removeTiles3dLayer = useTiles3dLayerStore((s) => s.removeLayer);
+  const unreadableLayerIds = useUnreadableLayerIds();
   // one row per layer: a plugin or live-document layer sits in both this list
   // and the store the renderers draw from, and only that store's row reaches
   // the map
@@ -493,6 +495,11 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
                   </Badge>
                 </Group>
               </Group>
+              {unreadableLayerIds.includes(layer.id) && (
+                <Text size="xs" c="red" data-testid="layer-no-access">
+                  {NO_DATASET_ACCESS}
+                </Text>
+              )}
 
               {expandedId === layer.id && (
                 <Stack gap="xs" mt="xs">

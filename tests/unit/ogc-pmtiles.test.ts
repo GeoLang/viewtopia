@@ -73,7 +73,10 @@ describe('PMTiles OGC layers on MapLibre', () => {
   });
 
   it('draws a ptolemy branch from zoom 13, where its tiles are small enough', () => {
-    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', '<img src=x onerror=alert(1)>');
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', {
+      datasetId: 'd-1',
+      attribution: '<img src=x onerror=alert(1)>',
+    });
     const map = fakeMap();
     map.addLayer({ id: 'basemap' });
     map.addLayer({ id: 'agent-layer-trade-areas-fill' });

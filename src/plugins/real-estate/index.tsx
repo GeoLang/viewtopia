@@ -17,7 +17,7 @@ import {
   discoverParcelSource,
   type ParcelRecord,
 } from '../../lib/realEstate';
-import { fetchBranchAttribution, type CreditedBranch } from '../../lib/branchFeatures';
+import { fetchBranchDataset, type CreditedBranch } from '../../lib/branchFeatures';
 import { SiteWeightsPanel } from './SiteWeightsPanel';
 
 const PARCEL_LAYER = 'real-estate-parcel';
@@ -26,7 +26,7 @@ const SELECTION_LAYER = 'real-estate-selection';
 const SPLIT_LINE_LAYER = 'real-estate-split-line';
 
 async function creditedBranch(branchId: string): Promise<CreditedBranch> {
-  return { id: branchId, attribution: await fetchBranchAttribution(branchId) };
+  return { id: branchId, ...(await fetchBranchDataset(branchId)) };
 }
 
 function RealEstatePanel({ ctx }: { ctx: PluginContext }) {

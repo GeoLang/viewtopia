@@ -468,6 +468,10 @@ to its dataset, so `/rasters/{id}`, `/pointclouds/{id}`, `/stac/collections/{id}
 `GET /attachments/{id}` all 404 on private data, and `/stac/search` filters by visible
 datasets. Pointcloud query/profile are classified as reads so anonymous callers reach public
 data, with the visibility middleware as their only gate. Terrain reads are anonymous.
+MapLibre draws a 404 tile as an empty one and raises no error, so ViewTopia compares the
+`datasetId` of each branch layer with one `GET /datasets` to find the layers the user cannot read
+(`features/datasetAccess/`). The live map and project sharing dialogs use the same listing to name
+the layers of private datasets.
 
 **Write ladder (write side).** Every mutating route is gated on `ensure_branch_writable` /
 `ensure_dataset_writable`: a write-permission ladder with creator auto-grant, dataset-admin
