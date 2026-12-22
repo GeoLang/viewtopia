@@ -33,6 +33,7 @@ export interface TowerSite {
   beamwidth: number; // degrees
   coverageRadius: number; // meters
   status: 'active' | 'planned' | 'maintenance';
+  attribution: string | undefined;
 }
 
 interface CoveragePanelProps {
@@ -56,13 +57,13 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
     setLoading(true);
     setError(null);
     try {
-      const branchId = await discoverBranch(TOWERS_DATASET);
-      if (!branchId) {
+      const branch = await discoverBranch(TOWERS_DATASET);
+      if (!branch) {
         setError(missingDatasetMessage(TOWERS_DATASET, 'telecom'));
         setTowers([]);
         return;
       }
-      const rows = await listTowers(branchId);
+      const rows = await listTowers(branch.id);
       setTowers(
         rows.map((t) => {
           const p = t.properties;
@@ -81,6 +82,7 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
             beamwidth: num('beamwidth'),
             coverageRadius: num('coverage_radius_m'),
             status: (status as TowerSite['status']),
+            attribution: branch.attribution,
           };
         }),
       );

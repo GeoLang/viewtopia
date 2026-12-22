@@ -17,6 +17,9 @@ function stubPtolemy(datasetNames: string[]) {
       if (path === '/datasets') {
         return new Response(JSON.stringify(datasets));
       }
+      if (path.endsWith('/metadata')) {
+        return new Response(JSON.stringify({ attribution: `credit for ${path.split('/')[2]}` }));
+      }
       const datasetId = path.replace('/datasets/', '').replace('/branches', '');
       return new Response(
         JSON.stringify([{ id: branchesByDataset[datasetId], name: 'main' }]),
@@ -31,7 +34,7 @@ describe('parcels dataset discovery', () => {
   it('prefers the real parcels dataset and pairs it with sales, never demo_sales', async () => {
     stubPtolemy(['demo_sales', 'demo_parcels', 'parcels']);
     await expect(discoverParcelSource()).resolves.toEqual({
-      parcelsBranch: REAL_PARCELS_BRANCH,
+      parcelsBranch: { id: REAL_PARCELS_BRANCH, attribution: 'credit for dataset-parcels' },
       salesDataset: 'sales',
     });
   });
@@ -39,7 +42,7 @@ describe('parcels dataset discovery', () => {
   it('falls back to demo_parcels with demo_sales when no real parcels are loaded', async () => {
     stubPtolemy(['demo_sales', 'demo_parcels']);
     await expect(discoverParcelSource()).resolves.toEqual({
-      parcelsBranch: DEMO_PARCELS_BRANCH,
+      parcelsBranch: { id: DEMO_PARCELS_BRANCH, attribution: 'credit for dataset-demo_parcels' },
       salesDataset: 'demo_sales',
     });
   });

@@ -49,6 +49,7 @@ vi.mock('../../src/viewer/registry', () => ({
 
 import { FlythroughPanel } from '../../src/components/tools/FlythroughPanel';
 import { getActiveCesiumViewer } from '../../src/viewer/registry';
+import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useFlythroughStore } from '../../src/store/flythrough';
 
@@ -95,18 +96,36 @@ class FakeMediaRecorder {
   }
 }
 
-function recordingCanvas() {
-  const canvas = document.createElement('canvas');
-  (canvas as unknown as { captureStream: unknown }).captureStream = vi.fn(() => ({
-    getTracks: () => [{ stop: vi.fn() }],
-  }));
-  return canvas;
+const captureStream = vi.fn(function (this: HTMLCanvasElement, _framesPerSecond: number) {
+  return { getTracks: () => [{ stop: vi.fn() }] };
+});
+
+const videoText: string[] = [];
+const videoContext = {
+  save: vi.fn(),
+  restore: vi.fn(),
+  drawImage: vi.fn(),
+  fillRect: vi.fn(),
+  measureText: (text: string) => ({ width: text.length }),
+  fillText: (text: string) => videoText.push(text),
+};
+
+function fakePostRender() {
+  const listeners = new Set<() => void>();
+  return {
+    addEventListener: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    listeners,
+  };
 }
 
 function fakeViewer() {
   return {
     scene: {
-      canvas: recordingCanvas(),
+      canvas: document.createElement('canvas'),
+      postRender: fakePostRender(),
       globe: { getHeight: vi.fn(() => GROUND_HEIGHT) },
       requestRenderMode: false,
       screenSpaceCameraController: { enableInputs: true },
@@ -166,6 +185,10 @@ beforeEach(() => {
   splineBuilds.length = 0;
   frames.length = 0;
   downloads.length = 0;
+  videoText.length = 0;
+  useAgentLayerStore.setState({ layers: [] });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(videoContext as never);
+  (HTMLCanvasElement.prototype as unknown as { captureStream: unknown }).captureStream = captureStream;
   FakeMediaRecorder.instances.length = 0;
   mockViewer(null);
   useAppStore.setState({ renderer: 'cesium' });
@@ -316,12 +339,12 @@ describe('FlythroughPanel recording', () => {
   });
 
   it('records the flight and downloads it when the path runs out', async () => {
-    const viewer = twoWaypoints();
+    twoWaypoints();
 
     armRecording();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
 
-    expect(viewer.scene.canvas.captureStream).toHaveBeenCalledWith(30);
+    expect(captureStream).toHaveBeenCalledWith(30);
     expect(FakeMediaRecorder.instances).toHaveLength(1);
     expect(FakeMediaRecorder.instances[0].options.mimeType).toBe('video/mp4;codecs=avc1.42E01E');
     expect(FakeMediaRecorder.instances[0].state).toBe('recording');
@@ -333,6 +356,37 @@ describe('FlythroughPanel recording', () => {
     expect(FakeMediaRecorder.instances[0].state).toBe('inactive');
     expect(downloads).toEqual([expect.stringMatching(/^flythrough-\d+\.mp4$/)]);
     expect(screen.queryByTestId('flythrough-recording')).toBeNull();
+  });
+
+  it('writes the credits of the visible datasets into every recorded frame', async () => {
+    const viewer = twoWaypoints();
+    viewer.scene.canvas.width = 800;
+    const drawFrame = () => {
+      videoText.length = 0;
+      for (const listener of viewer.scene.postRender.listeners) listener();
+    };
+    const parcels = {
+      id: 'parcels',
+      name: 'Parcels',
+      attribution: 'Toronto licence',
+      geojson: { type: 'FeatureCollection' as const, features: [] },
+    };
+
+    armRecording();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+
+    expect(captureStream.mock.contexts[0]).not.toBe(viewer.scene.canvas);
+    drawFrame();
+    expect(videoContext.drawImage).toHaveBeenLastCalledWith(viewer.scene.canvas, 0, 0);
+    expect(videoText).toEqual([]);
+
+    useAgentLayerStore.setState({ layers: [parcels] });
+    drawFrame();
+    expect(videoText).toEqual(['Toronto licence']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await flushDownload();
+    expect(viewer.scene.postRender.listeners.size).toBe(0);
   });
 
   it('downloads what it has when the flight is stopped early', async () => {

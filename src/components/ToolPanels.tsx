@@ -13,7 +13,6 @@ import { DatasetEditorPanel } from './tools/DatasetEditorPanel';
 import { ScenarioPanel } from './tools/ScenarioPanel';
 import { StyleEditorPanel } from './tools/StyleEditorPanel';
 import { ListingsPanel } from '../features/listings/ListingsPanel';
-import { PortalPanel } from '../features/portal/PortalPanel';
 import { StacBrowserPanel } from '../features/stac/StacBrowserPanel';
 import { useStacStore } from '../features/stac/store';
 import { DashboardPanel } from '../features/dashboards/DashboardPanel';
@@ -141,8 +140,6 @@ export function ToolPanels() {
       return <StyleEditorPanel onClose={close} />;
     case 'listings':
       return <ListingsPanel onClose={close} />;
-    case 'portal':
-      return <PortalPanel onClose={close} />;
     case 'stacBrowser':
       return <StacBrowserPanel onClose={close} />;
     case 'dashboards':

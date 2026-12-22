@@ -9,8 +9,15 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: **Splitting a parcel needs a line drawn on the map.** Without one the parcel was cut in half across its
   bounding box. Confirm stays off until the line is drawn.
 
+### Removed
+
+- 2026-12-22: **The Data > Catalog panel.** Its items were titles and tags with nothing behind them, and opening one did
+  nothing. Data > Datasets searches the published datasets. nginx no longer proxies `/api/v1/portal/`.
+
 ### Fixed
 
+- 2026-12-22: **A flythrough video has the attribution of the datasets on the map**, and so does every layer a plugin
+  draws from a ptolemy dataset: comparable sales, fields, surveys, towers, incidents and published field data.
 - 2026-12-22: **Private datasets draw as OGC layers.** WMS, WMTS, WFS and OGC API requests to the platform's `/ogc/`
   carry the signed-in user's token, on the globe and on MapLibre. Signing in or out redraws the layers. A service at
   any other address gets no token.

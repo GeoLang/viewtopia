@@ -75,7 +75,7 @@ expands at run time:
   `/tiles/v1/terrain/*`. The Terraform passes `validate` but has not been applied to live
   infrastructure, so the remaining risk is the untested live path.
 - **nginx splits tiletopia.** `/tiles/` rewrites to tiletopia `/api/`. `/api/v1/auth/`,
-  `/api/v1/portal/`, `/api/v1/realtime/`, `/api/v1/assets` and `/api/v1/terrain/` are special
+  `/api/v1/realtime/`, `/api/v1/assets` and `/api/v1/terrain/` are special
   locations to tiletopia. Everything else under `/api/` is ptolemy. Asset and export calls from
   the viewer must use `/tiles/v1`.
 
@@ -903,8 +903,7 @@ space-time, notebooks, the industry verticals wired via plugins to ptolemy `/api
 Every registry panel is always shown, and there are no dead buttons in the default UI.
 
 - Signed-out and keyless states replace failed requests. Terrain/Flood/Solar and Viewshed
-  read the session before POSTing, disabling Run behind a sign-in hint. The catalog panel
-  renders a signed-out state rather than firing an anonymous 401. The basemap-catalog panel
+  read the session before POSTing, disabling Run behind a sign-in hint. The basemap-catalog panel
   previews and selects Jawg tiles only once its access-token setting is filled in, and
   street-view needs a Google Maps API key for the embed. Neither keyed host is contacted
   before its key is set.

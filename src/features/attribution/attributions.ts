@@ -9,7 +9,7 @@ interface CreditedLayer {
 
 export function visibleAttributions(layers: CreditedLayer[]): string[] {
   const shown = layers.flatMap(({ attribution, visible }) =>
-    attribution && visible !== false ? [attribution] : [],
+    attribution && visible !== false ? attribution.split('\n') : [],
   );
   return [...new Set(shown)];
 }
@@ -77,17 +77,26 @@ export function drawAttributions(
   context.restore();
 }
 
+export function drawMapWithAttributions(
+  map: HTMLCanvasElement,
+  image: HTMLCanvasElement,
+  attributions: string[],
+): void {
+  const { width, height } = map;
+  // canvases reallocate their pixels when a size is set, even to the same value
+  if (image.width !== width) image.width = width;
+  if (image.height !== height) image.height = height;
+  const context = image.getContext('2d');
+  if (!context) throw new Error('Export failed, the browser gave no 2D context');
+  context.drawImage(map, 0, 0);
+  const outputPixelsPerCssPixel = width / (map.clientWidth || width);
+  drawAttributions(context, attributions, { width, height, outputPixelsPerCssPixel });
+}
+
 export function mapImageWithAttributions(map: HTMLCanvasElement): HTMLCanvasElement {
   const attributions = viewerAttributions();
   if (attributions.length === 0) return map;
   const image = document.createElement('canvas');
-  image.width = map.width;
-  image.height = map.height;
-  const context = image.getContext('2d');
-  if (!context) throw new Error('Export failed, the browser gave no 2D context');
-  context.drawImage(map, 0, 0);
-  const { width, height } = map;
-  const outputPixelsPerCssPixel = width / (map.clientWidth || width);
-  drawAttributions(context, attributions, { width, height, outputPixelsPerCssPixel });
+  drawMapWithAttributions(map, image, attributions);
   return image;
 }

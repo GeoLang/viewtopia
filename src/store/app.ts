@@ -99,7 +99,6 @@ export type ToolPanel =
   | 'scenario'
   | 'styleEditor'
   | 'listings'
-  | 'portal'
   | 'stacBrowser'
   | 'dashboards'
   | 'printLayout'

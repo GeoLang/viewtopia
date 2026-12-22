@@ -6,7 +6,7 @@ import { PluginPanel } from '../../src/plugins/PluginHost';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { listTowers, optimizeDelivery } from '../../src/lib/verticals';
-import { searchParcels, splitParcel } from '../../src/lib/realEstate';
+import { searchComps, searchParcels, splitParcel } from '../../src/lib/realEstate';
 
 /**
  * The vertical plugins are only useful if their panel callbacks put real
@@ -29,22 +29,21 @@ window.ResizeObserver = class {
 
 vi.mock('../../src/lib/verticals', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/verticals')>()),
-  discoverBranch: vi.fn(async () => 'towers-branch'),
+  discoverBranch: vi.fn(async () => ({ id: 'towers-branch', attribution: 'Towers licence' })),
   listTowers: vi.fn(),
   optimizeDelivery: vi.fn(),
 }));
 
 vi.mock('../../src/lib/realEstate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/realEstate')>()),
-  discoverBranch: vi.fn(async () => 'parcels-branch'),
-  discoverParcelSource: vi.fn(async () => ({ parcelsBranch: 'parcels-branch', salesDataset: 'sales' })),
+  discoverBranch: vi.fn(async () => ({ id: 'sales-branch', attribution: 'Sales licence' })),
+  discoverParcelSource: vi.fn(async () => ({
+    parcelsBranch: { id: 'parcels-branch', attribution: 'Toronto licence' },
+    salesDataset: 'sales',
+  })),
   searchParcels: vi.fn(),
+  searchComps: vi.fn(),
   splitParcel: vi.fn(async () => ({ newApns: ['12-1', '12-2'] })),
-}));
-
-vi.mock('../../src/lib/branchFeatures', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../src/lib/branchFeatures')>()),
-  fetchBranchAttribution: vi.fn(async () => 'Toronto licence'),
 }));
 
 const renderPlugin = (id: string) =>
@@ -110,6 +109,7 @@ describe('vertical plugin map callbacks', () => {
 
     const coverage = layer('telecom-coverage-simulated');
     expect(coverage).toBeDefined();
+    expect(coverage!.attribution).toBe('Towers licence');
     const omni = coverage!.geojson.features[0];
     expect(omni.geometry.type).toBe('Polygon');
     // 4/3-earth radio horizon for a 30 m antenna
@@ -207,6 +207,36 @@ describe('vertical plugin map callbacks', () => {
     expect(geocode).toHaveBeenCalledTimes(2);
     localStorage.removeItem('viewtopia-plugin-settings:logistics');
     vi.unstubAllGlobals();
+  });
+
+  it('real estate credits the sales dataset on the comps it draws', async () => {
+    vi.mocked(searchParcels).mockResolvedValue([parcel]);
+    vi.mocked(searchComps).mockResolvedValue({
+      comps: [
+        {
+          id: 's1',
+          address: '3 Main St',
+          salePrice: 500_000,
+          saleDate: '2026-11-01',
+          sqft: 1000,
+          pricePerSqft: 500,
+          distanceM: 100,
+          properties: { lat: 50.001, lng: 10.001 },
+        },
+      ],
+      summary: null,
+    });
+
+    renderPlugin('real-estate');
+    await act(async () => {});
+    fireEvent.change(screen.getByPlaceholderText('123 Main St'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
+    await waitFor(() => expect(layer('real-estate-parcel')).toBeDefined());
+    fireEvent.click(screen.getByRole('tab', { name: /comps/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find Comps' }));
+
+    await waitFor(() => expect(layer('real-estate-comps')).toBeDefined());
+    expect(layer('real-estate-comps')!.attribution).toBe('Sales licence');
   });
 
   it('real estate highlights the found parcel and splits it along the drawn line', async () => {

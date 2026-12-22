@@ -72,6 +72,10 @@ function serve(publishReply: Response) {
         ],
       });
     }
+    if (url === `/api/v1/branches/${BRANCH_ID}`) return jsonResponse(200, { dataset_id: DATASET_ID });
+    if (url === `/api/v1/datasets/${DATASET_ID}/metadata`) {
+      return jsonResponse(200, { attribution: 'Field crew' });
+    }
     throw new Error(`unexpected fetch ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -123,6 +127,7 @@ describe('the Field Data panel publishes a form to ptolemy', () => {
     fireEvent.click(await pickTheForm());
 
     await waitFor(() => expect(publishedLayer()).toBeDefined());
+    expect(publishedLayer()?.attribution).toBe('Field crew');
     expect(fetchMock).toHaveBeenCalledWith(PUBLISH_PATH, expect.objectContaining({ method: 'POST' }));
     expect(publishedLayer()?.geojson.features).toEqual([
       {

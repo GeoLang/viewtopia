@@ -32,6 +32,7 @@ interface Survey {
   pointCount: number;
   meanElevation: number | null;
   geometry: GeoJSON.Geometry | null;
+  attribution: string | undefined;
 }
 
 /** What the map side needs to draw a survey. */
@@ -39,6 +40,7 @@ export interface SurveySelection {
   id: string;
   name: string;
   geometry: GeoJSON.Geometry | null;
+  attribution: string | undefined;
 }
 
 interface ProgressMilestone {
@@ -78,11 +80,11 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
         setMilestones([]);
         return;
       }
-      setBranchId(branch);
+      setBranchId(branch.id);
       const [surveyRows, milestoneRows, { geometry, isTruncated }] = await Promise.all([
-        listSurveys(branch),
-        listMilestones(branch),
-        fetchBranchGeometry(branch),
+        listSurveys(branch.id),
+        listMilestones(branch.id),
+        fetchBranchGeometry(branch.id),
       ]);
       if (isTruncated) setError(`${BRANCH_TRUNCATED_NOTE} Surveys among the rest have no shape here.`);
       setSurveys(
@@ -93,6 +95,7 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
           pointCount: s.point_count ?? 0,
           meanElevation: s.mean_elevation,
           geometry: geometry.get(s.id) ?? null,
+          attribution: branch.attribution,
         })),
       );
       setMilestones(

@@ -26,7 +26,14 @@ function AgriculturePanel({ ctx }: { ctx: PluginContext }) {
     ctx.map.addGeoJsonLayer(
       HIGHLIGHT_LAYER,
       { type: 'Feature', geometry: field.geometry, properties: { field: field.name } },
-      { color: '#40c057', opacity: 0.4, lineWidth: 2, filled: true, stroked: true },
+      {
+        color: '#40c057',
+        opacity: 0.4,
+        lineWidth: 2,
+        filled: true,
+        stroked: true,
+        attribution: field.attribution,
+      },
     );
     const centre = geometryCentroid(field.geometry);
     if (centre) ctx.map.flyTo(centre[0], centre[1], 15);
@@ -62,7 +69,14 @@ function AgriculturePanel({ ctx }: { ctx: PluginContext }) {
       ctx.map.addGeoJsonLayer(
         id,
         { type: 'FeatureCollection', features },
-        { color: colour, opacity: 0.6, lineWidth: 1, filled: true, stroked: true },
+        {
+          color: colour,
+          opacity: 0.6,
+          lineWidth: 1,
+          filled: true,
+          stroked: true,
+          attribution: scored[0].attribution,
+        },
       );
       ndviLayers.current.push(id);
     }

@@ -30,13 +30,8 @@ import {
   type PublishResult,
   type SubmissionInfo,
 } from '../../lib/collecta';
-import {
-  BRANCH_TRUNCATED_NOTE,
-  branchFeatureCollection,
-  branchLayerId,
-  fetchBranchFeatures,
-} from '../../lib/branchFeatures';
-import { addGeoJsonLayer } from '../../lib/mapLayers';
+import { BRANCH_TRUNCATED_NOTE } from '../../lib/branchFeatures';
+import { drawBranchLayer } from '../../features/scenario/branchLayer';
 
 const SUBMISSIONS_LAYER = 'collecta-submissions';
 const LAYER_COLOR = '#0ca678';
@@ -140,13 +135,8 @@ export function CollectaPanel({ onClose }: { onClose: () => void }) {
     try {
       const result = await publishForm(formId);
       setPublished(result);
-      const { features, isTruncated } = await fetchBranchFeatures(result.branchId);
+      const { isTruncated } = await drawBranchLayer(result.branchId, null, PUBLISHED_LAYER_STYLE);
       const note = isTruncated ? `. ${BRANCH_TRUNCATED_NOTE}` : '';
-      addGeoJsonLayer(
-        branchLayerId(result.branchId),
-        branchFeatureCollection(features),
-        PUBLISHED_LAYER_STYLE,
-      );
       notifications.show({
         title: 'Published to Ptolemy',
         message: `Published ${plural(result.published, 'submission')}, ${result.skipped} skipped${note}`,

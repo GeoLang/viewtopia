@@ -172,8 +172,7 @@ export function removeOverlay(layer: ImageryLayer | null): void {
 }
 
 // tiletopia gates the analysis POSTs, so without a session token they can only
-// answer 401. the panels check the session first and show this instead of firing,
-// like the portal catalog's signed-out state.
+// answer 401. the panels check the session first and show this instead of firing
 export const SIGN_IN_HINT = 'Sign in to run this analysis';
 
 /** A result the panel added to MapLibre and has to take off again. */

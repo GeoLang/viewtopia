@@ -104,12 +104,20 @@ export async function fetchBranches(datasetId: string): Promise<NamedRecord[]> {
   return (await res.json()) as NamedRecord[];
 }
 
+export interface CreditedBranch {
+  id: string;
+  attribution: string | undefined;
+}
+
+export async function fetchDatasetAttribution(datasetId: string): Promise<string | undefined> {
+  const response = await requestOk(`/datasets/${datasetId}/metadata`);
+  const metadata = (await response.json()) as { attribution: string | null };
+  return metadata.attribution ?? undefined;
+}
+
 export async function fetchBranchAttribution(branchId: string): Promise<string | undefined> {
   const branch = (await (await requestOk(`/branches/${branchId}`)).json()) as { dataset_id: string };
-  const metadata = (await (await requestOk(`/datasets/${branch.dataset_id}/metadata`)).json()) as {
-    attribution: string | null;
-  };
-  return metadata.attribution ?? undefined;
+  return fetchDatasetAttribution(branch.dataset_id);
 }
 
 const BRANCH_LAYER_PREFIX = 'ptolemy-branch-';

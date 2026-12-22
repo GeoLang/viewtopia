@@ -58,6 +58,7 @@ function TelecomPanel({ ctx }: { ctx: PluginContext }) {
       color,
       opacity: 0.25,
       lineWidth: 2,
+      attribution: tower.attribution,
     });
   };
 

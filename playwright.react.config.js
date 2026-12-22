@@ -26,6 +26,7 @@ export default defineConfig({
     'chat-actions-terrain.spec.js',
     'split-pane-tabs.spec.js',
     'dictation.spec.js',
+    'flythrough-credit.spec.js',
   ],
   // cesium on swiftshader runs the heaviest tests here at 40-44s on a loaded
   // box, and the specs' own 30-60s waits only report anything under a larger

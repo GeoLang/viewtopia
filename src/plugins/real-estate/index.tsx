@@ -17,7 +17,7 @@ import {
   discoverParcelSource,
   type ParcelRecord,
 } from '../../lib/realEstate';
-import { fetchBranchAttribution } from '../../lib/branchFeatures';
+import { fetchBranchAttribution, type CreditedBranch } from '../../lib/branchFeatures';
 import { SiteWeightsPanel } from './SiteWeightsPanel';
 
 const PARCEL_LAYER = 'real-estate-parcel';
@@ -25,10 +25,13 @@ const COMPS_LAYER = 'real-estate-comps';
 const SELECTION_LAYER = 'real-estate-selection';
 const SPLIT_LINE_LAYER = 'real-estate-split-line';
 
+async function creditedBranch(branchId: string): Promise<CreditedBranch> {
+  return { id: branchId, attribution: await fetchBranchAttribution(branchId) };
+}
+
 function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
-  const [parcelsBranch, setParcelsBranch] = useState<string | null>(null);
-  const [parcelsAttribution, setParcelsAttribution] = useState<string>();
-  const [salesBranch, setSalesBranch] = useState<string | null>(null);
+  const [parcelsBranch, setParcelsBranch] = useState<CreditedBranch | null>(null);
+  const [salesBranch, setSalesBranch] = useState<CreditedBranch | null>(null);
   const [salesDataset, setSalesDataset] = useState<string | null>(null);
   const [subject, setSubject] = useState<{ lat: number; lng: number } | null>(null);
   const [selected, setSelected] = useState<ParcelRecord[]>([]);
@@ -49,15 +52,16 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     const overrideSales = ctx.settings.get<string>('salesBranchId', '');
     (async () => {
       const source = overrideParcels ? null : await discoverParcelSource();
-      const p = overrideParcels || source?.parcelsBranch || null;
+      const parcels = overrideParcels
+        ? await creditedBranch(overrideParcels)
+        : (source?.parcelsBranch ?? null);
       const sales = source?.salesDataset ?? null;
-      const s = overrideSales || (sales ? await discoverBranch(sales) : null);
-      const attribution = p ? await fetchBranchAttribution(p) : undefined;
+      const discoveredSales = sales && !overrideSales ? await discoverBranch(sales) : null;
+      const salesSource = overrideSales ? await creditedBranch(overrideSales) : discoveredSales;
       if (!active) return;
-      setParcelsAttribution(attribution);
-      setParcelsBranch(p);
+      setParcelsBranch(parcels);
       setSalesDataset(sales);
-      setSalesBranch(s);
+      setSalesBranch(salesSource);
     })().catch(() => {
       /* leave branches null; panels show a load hint */
     });
@@ -83,7 +87,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     mapRef.current.addGeoJsonLayer(
       SELECTION_LAYER,
       { type: 'FeatureCollection', features },
-      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, attribution: parcelsAttribution },
+      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, attribution: parcelsBranch?.attribution },
     );
   };
 
@@ -135,14 +139,14 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
 
   const handleMerge = async () => {
     if (!parcelsBranch || selected.length < 2) return { success: false };
-    const { newApn } = await mergeParcels(parcelsBranch, selected);
+    const { newApn } = await mergeParcels(parcelsBranch.id, selected);
     clearSelection();
     return { success: true, newApn };
   };
 
   const handleSplit = async () => {
     if (!parcelsBranch || selected.length !== 1 || !splitLine) return { success: false };
-    const { newApns } = await splitParcel(parcelsBranch, selected[0], splitLine);
+    const { newApns } = await splitParcel(parcelsBranch.id, selected[0], splitLine);
     clearSelection();
     return { success: true, newApns };
   };
@@ -155,7 +159,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     ctx.map.addGeoJsonLayer(
       PARCEL_LAYER,
       { type: 'Feature', geometry, properties: {} },
-      { color: '#f76707', opacity: 0.25, lineWidth: 2, attribution: parcelsAttribution },
+      { color: '#f76707', opacity: 0.25, lineWidth: 2, attribution: parcelsBranch?.attribution },
     );
   };
 
@@ -177,7 +181,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
           properties: {},
         })),
       },
-      { color: '#2f9e44', lineWidth: 2 },
+      { color: '#2f9e44', lineWidth: 2, attribution: salesBranch?.attribution },
     );
   };
 
@@ -196,7 +200,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
       </Tabs.List>
       <Tabs.Panel value="parcels">
         <ParcelPanel
-          branchId={parcelsBranch}
+          branchId={parcelsBranch?.id ?? null}
           onFlyTo={(lat, lng, zoom) => ctx.map.flyTo(lng, lat, zoom)}
           onHighlightParcel={highlightParcel}
           onSubjectFound={(lat, lng) => setSubject({ lat, lng })}
@@ -205,7 +209,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
       </Tabs.Panel>
       <Tabs.Panel value="comps">
         <CompsPanel
-          branchId={salesBranch}
+          branchId={salesBranch?.id ?? null}
           salesDataset={salesDataset}
           subjectLat={subject?.lat ?? null}
           subjectLng={subject?.lng ?? null}

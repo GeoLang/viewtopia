@@ -99,12 +99,9 @@ classification/RBAC.
 | **Runtime install** | More, Plugin Manager installs a plugin from a registry document, checked against a mandatory sha-256. A runtime plugin can never claim a built-in id |
 | **Hot reload** | Vite HMR during development |
 
-### Portal & Content Management
+### Dashboards
 | Feature | Description |
 |---------|-------------|
-| **Item Catalog** | Searchable inventory of maps, layers, datasets, stories, and apps |
-| **Sharing Model** | Portal items have private, organization, and public levels. Project and workspace metadata uses authenticated `/api/v1` calls |
-| **Portal API** | REST-backed item CRUD with offline localStorage fallback |
 | **Dashboard Builder** | Configurable widget-based dashboards (map, chart, indicator, gauge, list, rich text) |
 | **Dashboard Grid** | CSS grid layout with per-widget positioning |
 | **Save/Load** | A dashboard belongs to the active project and is stored under its `dashboards` state key in Ptolemy, so every member sees the same ones. Dashboards left in this browser's old `viewtopia_dashboards` key move into the first project that opens |
@@ -185,7 +182,7 @@ projicio's, in the browser.
 | **Layer Manager** | Reorder, toggle visibility, opacity, remove |
 | **GeoJSON Editor** | Edit the properties of shapes drawn in this browser |
 | **Datasets** | Search the datasets published in Ptolemy by words and by map view, with the licence, version and size of each. Selecting one draws its coverage rectangle and lists ten sample rows. One with over 50,000 features is drawn as tiles, from zoom 13 and in MapLibre only |
-| **Dataset attribution** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports. A flythrough video does not have it |
+| **Dataset attribution** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos |
 | **Dataset Editor** | Pick a Ptolemy dataset and branch, edit a feature's properties, redraw its geometry or drag single vertices, and commit to the branch |
 | **Scenario** | Draw a base branch and a scenario branch one per split-view pane, with each side's buffered coverage area and the difference between them |
 
@@ -576,7 +573,7 @@ The app only talks to nginx on 5174, same-origin. Routes:
 | Path | Service |
 |------|---------|
 | `/api/`, `/api/v1/auth/oidc/` | Ptolemy |
-| `/api/v1/auth/`, `/api/v1/portal/`, `/api/v1/realtime/` | TileTopia |
+| `/api/v1/auth/`, `/api/v1/realtime/` | TileTopia |
 | `/tiles/` (including `/tiles/v1/analysis`), `/martin/` | TileTopia |
 | `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |
 | `/api/route`, `/api/transit/`, `/api/isochrone`, `/api/network/`, `/api/delivery/` | Itinera |

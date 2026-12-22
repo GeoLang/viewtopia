@@ -47,6 +47,7 @@ function EmergencyPanel({ ctx }: { ctx: PluginContext }) {
         lineWidth: 2,
         filled: true,
         stroked: true,
+        attribution: incident.attribution,
       });
       ctx.map.addGeoJsonLayer(
         ASSEMBLY_LAYER,
@@ -58,7 +59,7 @@ function EmergencyPanel({ ctx }: { ctx: PluginContext }) {
             properties: { id: p.id, capacity: p.capacity, distance_m: p.distance_m },
           })),
         },
-        { color: '#2f9e44', lineWidth: 2 },
+        { color: '#2f9e44', lineWidth: 2, attribution: incident.attribution },
       );
       ctx.map.flyTo(lng, lat, 14);
     } catch (e) {
@@ -100,7 +101,13 @@ function EmergencyPanel({ ctx }: { ctx: PluginContext }) {
       ctx.map.addGeoJsonLayer(
         ROUTES_LAYER,
         { type: 'FeatureCollection', features },
-        { color: '#f59f00', lineWidth: 3, filled: false, stroked: true },
+        {
+          color: '#f59f00',
+          lineWidth: 3,
+          filled: false,
+          stroked: true,
+          attribution: incident.attribution,
+        },
       );
     } catch (e) {
       setRouteNote(e instanceof Error ? e.message : 'route request failed');

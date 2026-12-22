@@ -21,10 +21,12 @@ import {
   IconUsers,
   IconPlus,
 } from '@tabler/icons-react';
+import type { CreditedBranch } from '../../lib/branchFeatures';
 import {
   discoverBranch,
   listIncidents,
   createIncident,
+  type IncidentInfo,
   INCIDENTS_DATASET,
   missingDatasetMessage,
 } from '../../lib/verticals';
@@ -41,6 +43,7 @@ interface Incident {
   assignedUnits: string[];
   affectedPopulation: number;
   properties: Record<string, unknown>;
+  attribution: string | undefined;
 }
 
 /** What the map side needs to plot an incident. */
@@ -50,6 +53,7 @@ export interface IncidentSelection {
   lat: number | null;
   lng: number | null;
   properties: Record<string, unknown>;
+  attribution: string | undefined;
 }
 
 interface IncidentPanelProps {
@@ -62,7 +66,7 @@ const SEVERITY_COLORS: Record<string, string> = { low: 'blue', medium: 'yellow',
 const AUTHOR = 'viewtopia';
 
 export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }: IncidentPanelProps) {
-  const [branchId, setBranchId] = useState<string | null>(null);
+  const [incidentsBranch, setIncidentsBranch] = useState<CreditedBranch | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,17 +77,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
   const [newLng, setNewLng] = useState<number | string>('');
   const [loading, setLoading] = useState(false);
 
-  const toRow = (i: {
-    id: string;
-    incident_type: string | null;
-    severity: string | null;
-    status: string | null;
-    lat: number | null;
-    lng: number | null;
-    reported_at: string | null;
-    description: string | null;
-    properties: Record<string, unknown>;
-  }): Incident => {
+  const toRow = (i: IncidentInfo, attribution: string | undefined): Incident => {
     const units = i.properties.assigned_units;
     const pop = i.properties.affected_population;
     return {
@@ -98,6 +92,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
       assignedUnits: Array.isArray(units) ? (units as string[]) : [],
       affectedPopulation: typeof pop === 'number' ? pop : 0,
       properties: i.properties,
+      attribution,
     };
   };
 
@@ -111,9 +106,9 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
         setIncidents([]);
         return;
       }
-      setBranchId(branch);
-      const rows = await listIncidents(branch);
-      setIncidents(rows.map(toRow));
+      setIncidentsBranch(branch);
+      const rows = await listIncidents(branch.id);
+      setIncidents(rows.map((row) => toRow(row, branch.attribution)));
       setLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load incidents');
@@ -124,18 +119,19 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
 
   const handleReport = async () => {
     if (!newDesc.trim() || newLat === '' || newLng === '') return;
-    let branch = branchId;
+    let branch = incidentsBranch;
     if (!branch) {
       branch = await discoverBranch(INCIDENTS_DATASET);
       if (!branch) {
         setError(missingDatasetMessage(INCIDENTS_DATASET, 'emergency'));
         return;
       }
-      setBranchId(branch);
+      setIncidentsBranch(branch);
     }
+    const { attribution } = branch;
     try {
       const created = await createIncident({
-        branchId: branch,
+        branchId: branch.id,
         incidentType: newType ?? 'other',
         severity: newSeverity ?? 'medium',
         lat: Number(newLat),
@@ -143,7 +139,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
         description: newDesc.trim(),
         author: AUTHOR,
       });
-      setIncidents((prev) => [toRow(created), ...prev]);
+      setIncidents((prev) => [toRow(created, attribution), ...prev]);
       setNewDesc('');
       setLoaded(true);
     } catch (e) {

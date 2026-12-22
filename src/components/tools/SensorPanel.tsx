@@ -48,12 +48,12 @@ export function SensorPanel({ onFlyTo, onClose }: SensorPanelProps) {
     let cancelled = false;
     (async () => {
       try {
-        const branchId = await discoverBranch(SENSORS_DATASET);
-        if (!branchId) {
+        const branch = await discoverBranch(SENSORS_DATASET);
+        if (!branch) {
           if (!cancelled) setError(missingDatasetMessage(SENSORS_DATASET, 'environmental'));
           return;
         }
-        const rows = await listSensors(branchId);
+        const rows = await listSensors(branch.id);
         if (cancelled) return;
         setSensors(
           rows.map((s) => {

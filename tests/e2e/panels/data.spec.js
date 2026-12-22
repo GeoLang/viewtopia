@@ -1,24 +1,18 @@
-import { randomUUID } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 import { allowConsoleError, test, expect } from '../console-guard';
 import { PANEL, MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
-import { mintToken, platformAuthHeaders } from '../../../scripts/platform-token.mjs';
+import { platformAuthHeaders } from '../../../scripts/platform-token.mjs';
 
 /**
  * Functional smoke for the Data menu panels against the live platform stack.
  * Each test opens its panel through the menu, drives the primary control and
  * reads the effect back out of the live renderer or the platform backend.
  *
- * Catalog talks to tiletopia's /api/v1/portal/items, which keys items on the
- * JWT `sub` as a user id, so the token is minted with a fresh UUID per run and
- * the catalog starts empty. Vector Tiles reads real MVT off ptolemy's
- * demo_parcels branch, discovered by name at run time.
+ * Vector Tiles reads real MVT off ptolemy's demo_parcels branch, discovered by
+ * name at run time.
  *
  * Run: npx playwright test -c playwright.panels.config.js tests/e2e/panels/data.spec.js
  */
-
-/** portal items are owned by claims.sub parsed as a user uuid, so it must be one */
-const PORTAL_TOKEN = mintToken({ role: 'editor', sub: randomUUID() });
 
 /** admin: the demo datasets are seeded by another owner, so reads need a grant */
 const API_HEADERS = platformAuthHeaders({ role: 'admin', sub: 'panels-data-e2e' });
@@ -122,21 +116,10 @@ const TERRAIN_LAYER_JSON = {
   available: [],
 };
 
-async function openViewer(page, token) {
+async function openViewer(page) {
   await page.route('https://basemaps.cartocdn.com/**', (route) =>
     route.fulfill({ contentType: 'image/png', body: TILE }),
   );
-  await page.addInitScript((t) => {
-    if (t) {
-      localStorage.setItem(
-        'viewtopia_auth',
-        JSON.stringify({
-          user: { name: 'panels-data-e2e', email: 'data-e2e@viewtopia.test' },
-          token: t,
-        }),
-      );
-    }
-  }, token ?? null);
   await openApp(page);
 }
 
@@ -180,80 +163,6 @@ function rowDeleteButton(panel, text) {
 
 test.describe('Data panels', () => {
   test.describe.configure({ mode: 'parallel' });
-
-  test('portal: a new catalog item reaches the backend and the filters narrow to it', async ({
-    page,
-  }) => {
-    test.skip(!PORTAL_TOKEN, 'no PLATFORM_JWT_SECRET: the portal API can only answer 401');
-
-    const title = `panel-e2e ${randomUUID().slice(0, 8)}`;
-    const tag = `e2e-${randomUUID().slice(0, 8)}`;
-
-    await openViewer(page, PORTAL_TOKEN);
-    const panel = await openPanel(page, 'Catalog', 'Content Catalog');
-
-    // fresh uuid owner, so this run's catalog is its own
-    await expect(panel.getByTestId('portal-signin')).toHaveCount(0);
-    await expect(
-      panel.getByText('No items found. Add your first item to get started.'),
-    ).toBeVisible();
-    await expect(panel.getByText(/^0 items$/)).toBeVisible();
-
-    await panel.getByRole('button', { name: 'Add Item' }).click();
-    await panel.getByLabel('Title').fill(title);
-    await panel.getByRole('textbox', { name: 'Type', exact: true }).click();
-    await page.getByRole('option', { name: 'Datasets' }).click();
-    await panel.getByLabel('Description').fill('added by the Data panel smoke');
-    await panel.getByLabel('Tags (comma-separated)').fill(tag);
-    await panel.getByRole('button', { name: 'Add', exact: true }).click();
-
-    const card = panel.locator('[class*="mantine-Card-root"]').filter({ hasText: title });
-    await expect(card).toHaveCount(1);
-    await expect(card).toContainText('dataset');
-    await expect(card).toContainText(tag);
-    await expect(panel.getByText(/^1 item$/)).toBeVisible();
-
-    // the item came back from tiletopia, not from local state: refetching the
-    // catalog with the same session must still list it
-    const listed = await page.evaluate(async (headers) => {
-      const items = await (await fetch('/api/v1/portal/items', { headers })).json();
-      return items.map((i) => ({ id: i.id, title: i.title, type: i.type, tags: i.tags }));
-    }, { Authorization: `Bearer ${PORTAL_TOKEN}` });
-    const saved = listed.find((i) => i.title === title);
-    expect(saved).toBeTruthy();
-    expect(saved.type).toBe('dataset');
-    expect(saved.tags).toEqual([tag]);
-
-    // the filters run over the fetched items: type Maps excludes a dataset,
-    // and a search that misses the tag empties the grid
-    await panel.getByPlaceholder('All Types').click();
-    await page.getByRole('option', { name: 'Maps' }).click();
-    await expect(card).toHaveCount(0);
-    await expect(panel.getByText(/^0 items$/)).toBeVisible();
-
-    await panel.getByPlaceholder('All Types').click();
-    await page.getByRole('option', { name: 'Datasets' }).click();
-    await expect(card).toHaveCount(1);
-    await panel.getByPlaceholder('Search items').fill(tag);
-    await expect(card).toHaveCount(1);
-    await panel.getByPlaceholder('Search items').fill(`${tag}-absent`);
-    await expect(card).toHaveCount(0);
-    await panel.getByPlaceholder('Search items').fill('');
-
-    // delete is the same round trip in reverse, and it leaves the shared
-    // catalog as this run found it
-    await card.getByRole('button', { name: 'Delete item' }).click();
-    await expect(card).toHaveCount(0);
-    await expect(panel.getByText(/^0 items$/)).toBeVisible();
-    expect(
-      await page.evaluate(async (headers) => {
-        const items = await (await fetch('/api/v1/portal/items', { headers })).json();
-        return items.length;
-      }, { Authorization: `Bearer ${PORTAL_TOKEN}` }),
-    ).toBe(0);
-
-    await closePanel(page, panel);
-  });
 
   test('ogc: Add renders the OGC service as a layer on the active renderer', async ({
     page,

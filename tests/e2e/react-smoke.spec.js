@@ -118,17 +118,6 @@ test.describe('React shell smoke', () => {
     await expect(page.getByLabel('Confirm password')).toBeVisible();
   });
 
-  test('portal catalog opens from the Data menu', async ({ page }) => {
-    await openShell(page);
-    await page.getByRole('button', { name: 'Data' }).click();
-    await page.getByRole('menuitem', { name: 'Catalog' }).click();
-    // Modal renders with search + the signed-out state (no token, so the catalog
-    // is never requested).
-    await expect(page.getByText('Content Catalog')).toBeVisible();
-    await expect(page.getByPlaceholder('Search items…')).toBeVisible();
-    await expect(page.getByTestId('portal-signin')).toBeVisible();
-  });
-
   test('fly-to box accepts a location without runtime errors', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

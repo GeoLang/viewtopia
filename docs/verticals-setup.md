@@ -7,13 +7,15 @@ settings key the plugin declares.
 
 ## How a panel finds its branch
 
-`discoverBranch(datasetName)` in `src/lib/realEstate.ts` does two calls against
+`discoverBranch(datasetName)` in `src/lib/realEstate.ts` does three calls against
 the same-origin `/api/v1` proxy:
 
 1. `GET /datasets`, then match a dataset whose `name` equals the requested name
    exactly. No match returns `null`.
 2. `GET /datasets/{id}/branches`, then take the branch named `main`, falling
    back to the first branch in the list.
+3. `GET /datasets/{id}/metadata`, for the attribution shown on the map with every
+   layer the plugin draws from the branch.
 
 A `null` result is what puts a panel in its unconfigured state. The dataset name
 is matched literally, so `Fields` or `field` will not be found.

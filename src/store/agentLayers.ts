@@ -217,6 +217,16 @@ export function inRangeFeatures(geojson: GeoJSON.FeatureCollection): GeoJSON.Fea
   return { ...geojson, features: geojson.features.filter((f) => geometryInRange(f.geometry)) };
 }
 
+const ATTRIBUTION_COLUMN = 'ptolemy_attribution';
+
+function featureAttribution(geojson: GeoJSON.FeatureCollection): string | undefined {
+  const lines = geojson.features.flatMap(({ properties }) => {
+    const line: unknown = properties?.[ATTRIBUTION_COLUMN];
+    return typeof line === 'string' && line.trim() ? [line] : [];
+  });
+  return lines.length > 0 ? [...new Set(lines)].join('\n') : undefined;
+}
+
 // a degrees-vs-metres tool mistake yields coordinates far outside lon/lat
 // range, which throws inside maplibre's LngLat and takes down the viewer,
 // so drop bad features before any renderer sees them
@@ -231,10 +241,12 @@ function sanitizeLayers(layers: AgentLayer[]): AgentLayer[] {
     if (geojson.features.length < layer.geojson.features.length) {
       console.warn(`agent layer "${layer.name}": dropped ${layer.geojson.features.length - geojson.features.length} out-of-range features`);
     }
+    const attribution = layer.attribution ?? featureAttribution(geojson);
     out.push(
       withZoomRange(
         {
           ...layer,
+          ...(attribution ? { attribution } : {}),
           // a colour nobody chose stays unchosen, or it would be published to peers
           ...(layer.color === undefined ? {} : { color: asColor(layer.color, DEFAULT_LAYER_COLOR) }),
           geojson,

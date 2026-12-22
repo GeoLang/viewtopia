@@ -4,6 +4,7 @@
 
 import * as turf from '@turf/turf';
 import { apiHeaders, noticeRefusal } from './apiAuth';
+import { fetchDatasetAttribution, type CreditedBranch } from './branchFeatures';
 import { geojsonToWkbHex, wkbHexToGeojson, geometryCentroid } from './wkb';
 import { randomUuid } from './randomUuid';
 
@@ -87,7 +88,7 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
 export async function discoverBranch(
   datasetName: string,
   branchName = DEFAULT_BRANCH,
-): Promise<string | null> {
+): Promise<CreditedBranch | null> {
   const datasets = await apiJson<Array<{ id: string; name: string }>>('/datasets');
   const ds = datasets.find((d) => d.name === datasetName);
   if (!ds) return null;
@@ -95,18 +96,19 @@ export async function discoverBranch(
     `/datasets/${ds.id}/branches`,
   );
   const branch = branches.find((b) => b.name === branchName) ?? branches[0];
-  return branch?.id ?? null;
+  if (!branch) return null;
+  return { id: branch.id, attribution: await fetchDatasetAttribution(ds.id) };
 }
 
 export interface ParcelSource {
-  parcelsBranch: string;
+  parcelsBranch: CreditedBranch;
   salesDataset: string;
 }
 
 export async function discoverParcelSource(): Promise<ParcelSource | null> {
   for (const source of PARCEL_SOURCES) {
-    const branchId = await discoverBranch(source.parcels);
-    if (branchId) return { parcelsBranch: branchId, salesDataset: source.sales };
+    const parcelsBranch = await discoverBranch(source.parcels);
+    if (parcelsBranch) return { parcelsBranch, salesDataset: source.sales };
   }
   return null;
 }

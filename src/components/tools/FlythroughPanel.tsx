@@ -37,6 +37,7 @@ import {
   startCanvasRecording,
   type CanvasRecording,
 } from '../../lib/canvasRecorder';
+import { drawMapWithAttributions, viewerAttributions } from '../../features/attribution/attributions';
 import { randomUuid } from '../../lib/randomUuid';
 
 interface Waypoint extends PathPoint {
@@ -60,12 +61,15 @@ export function FlythroughPanel({ onClose }: { onClose: () => void }) {
   const [recording, setRecording] = useState(false);
   const recorder = useRef<CanvasRecording | null>(null);
   const continuousRenderRestore = useRef<(() => void) | null>(null);
+  const stopCopyingFrames = useRef<(() => void) | null>(null);
 
   const finishRecording = useCallback(() => {
     const active = recorder.current;
     recorder.current = null;
     continuousRenderRestore.current?.();
     continuousRenderRestore.current = null;
+    stopCopyingFrames.current?.();
+    stopCopyingFrames.current = null;
     if (!active) return;
     setRecording(false);
     active.stop().then((video) => {
@@ -130,7 +134,11 @@ export function FlythroughPanel({ onClose }: { onClose: () => void }) {
 
   const startRecording = () => {
     if (!viewer || recorder.current) return;
-    const started = startCanvasRecording(viewer.scene.canvas);
+    const scene = viewer.scene;
+    const videoFrame = document.createElement('canvas');
+    const copyFrame = () => drawMapWithAttributions(scene.canvas, videoFrame, viewerAttributions());
+    copyFrame();
+    const started = startCanvasRecording(videoFrame);
     if (!started) {
       notifications.show({
         title: 'Recording unavailable',
@@ -141,9 +149,9 @@ export function FlythroughPanel({ onClose }: { onClose: () => void }) {
     }
     recorder.current = started;
     setRecording(true);
+    stopCopyingFrames.current = scene.postRender.addEventListener(copyFrame);
     // an on-demand scene only draws when something changes, and the stream
     // needs a frame for every video frame
-    const scene = viewer.scene;
     if (scene.requestRenderMode) {
       scene.requestRenderMode = false;
       continuousRenderRestore.current = () => {

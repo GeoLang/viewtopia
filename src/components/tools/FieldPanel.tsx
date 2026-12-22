@@ -35,6 +35,7 @@ interface Field {
   harvestDate: string | null;
   status: 'planted' | 'growing' | 'harvest-ready' | 'harvested' | 'fallow';
   geometry: GeoJSON.Geometry | null;
+  attribution: string | undefined;
 }
 
 /** What the map side needs to draw a field. */
@@ -43,6 +44,7 @@ export interface FieldSelection {
   name: string;
   ndvi: number | null;
   geometry: GeoJSON.Geometry | null;
+  attribution: string | undefined;
 }
 
 interface FieldPanelProps {
@@ -80,16 +82,16 @@ export function FieldPanel({ onHighlightField, onShowNdvi, onClose }: FieldPanel
     setLoading(true);
     setError(null);
     try {
-      const branchId = await discoverBranch(FIELDS_DATASET);
-      if (!branchId) {
+      const branch = await discoverBranch(FIELDS_DATASET);
+      if (!branch) {
         setError(missingDatasetMessage(FIELDS_DATASET, 'agriculture'));
         setFields([]);
         return;
       }
-      setBranchId(branchId);
+      setBranchId(branch.id);
       const [rows, { geometry, isTruncated }] = await Promise.all([
-        listFields(branchId),
-        fetchBranchGeometry(branchId),
+        listFields(branch.id),
+        fetchBranchGeometry(branch.id),
       ]);
       if (isTruncated) setError(`${BRANCH_TRUNCATED_NOTE} Fields among the rest have no shape here.`);
       setFields(
@@ -108,6 +110,7 @@ export function FieldPanel({ onHighlightField, onShowNdvi, onClose }: FieldPanel
             harvestDate: str('harvest_date') || null,
             status: (str('status') || 'planted') as Field['status'],
             geometry: geometry.get(f.id) ?? null,
+            attribution: branch.attribution,
           };
         }),
       );

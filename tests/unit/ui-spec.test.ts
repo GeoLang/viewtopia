@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { notifications } from '@mantine/notifications';
 import type { CachedResponse } from '../../src/offline/db';
 import { useNetworkStore } from '../../src/offline/network';
+import { visibleAttributions } from '../../src/features/attribution/attributions';
 import { renderUISpec } from '../../src/viewer/uiSpec';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 
@@ -73,6 +74,26 @@ describe('renderUISpec', () => {
     expect(layer.name).toBe('Flood risk');
     expect(layer.geojson.features).toHaveLength(1);
     expect(notifications.show).not.toHaveBeenCalled();
+  });
+
+  it('credits every ptolemy dataset an exported file was read from', async () => {
+    const feature = (credit: unknown) => ({
+      type: 'Feature',
+      properties: { ptolemy_attribution: credit },
+      geometry: { type: 'Point', coordinates: [-79.38, 43.65] },
+    });
+    const file = {
+      type: 'FeatureCollection',
+      features: ['City of Toronto', 'City of Toronto', null, 'Statistics Canada'].map(feature),
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(file))));
+
+    await renderUISpec({ type: 'map', layers: [{ name: 'Parcels', file: 'outputs/parcels.gpkg' }] });
+
+    expect(visibleAttributions(useAgentLayerStore.getState().layers)).toEqual([
+      'City of Toronto',
+      'Statistics Canada',
+    ]);
   });
 
   it('says sign-in is needed when replay gets 401s', async () => {

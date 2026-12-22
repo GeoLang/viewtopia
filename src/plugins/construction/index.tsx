@@ -41,6 +41,7 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
     setNote(null);
     ctx.map.addGeoJsonLayer(SURVEY_LAYER, surveyFeature(survey.name, geometry), {
       color: BASE_COLOR,
+      attribution: survey.attribution,
       ...EXTENT_STYLE,
     });
     flyToGeometry(geometry);
@@ -59,10 +60,12 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
     setNote(null);
     ctx.map.addGeoJsonLayer(COMPARE_BASE_LAYER, surveyFeature(base.name, baseGeometry), {
       color: BASE_COLOR,
+      attribution: base.attribution,
       ...EXTENT_STYLE,
     });
     ctx.map.addGeoJsonLayer(COMPARE_TARGET_LAYER, surveyFeature(target.name, targetGeometry), {
       color: TARGET_COLOR,
+      attribution: target.attribution,
       ...EXTENT_STYLE,
     });
     flyToGeometry(baseGeometry);

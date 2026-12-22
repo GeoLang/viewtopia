@@ -30,7 +30,6 @@ that exercises it.
 - Build-time plugin discovery with 21 built-in plugins, and runtime install
   from a registry document whose bundles are checked against a mandatory
   sha-256.
-- Portal item requests with an API path and local fallback.
 - Dashboard widgets stored against the active project in Ptolemy.
 - STAC catalog search and asset layers, browser-side format conversion to
   GeoParquet, FlatGeobuf, PMTiles and GeoJSON, print layout with atlas export,

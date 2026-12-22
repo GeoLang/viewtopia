@@ -24,7 +24,6 @@ import {
   IconEye,
   IconEyeCheck,
   IconFlame,
-  IconFolders,
   IconHierarchy2,
   IconHistory,
   IconLayoutColumns,
@@ -170,7 +169,6 @@ export const DATA_MENU: ToolMenuItem[][] = [
       icon: IconDatabaseSearch,
       keywords: ['parcels', 'zoning', 'census', 'licence', 'ptolemy'],
     },
-    { panel: 'portal', label: 'Catalog', icon: IconFolders },
     { panel: 'stacBrowser', label: 'STAC Browser', icon: IconWorldSearch },
   ],
   [
