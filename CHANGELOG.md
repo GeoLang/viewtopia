@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-22: **zod is 4.6.7 and minimatch is 11.0.19**, which fixes GHSA-mrhx-c7xc-m3w5, GHSA-g3hv-75wg-m249 and
+  GHSA-c859-jr93-m5j4. @ag-ui/client and @ag-ui/core are 1.0.5, and workbox-build uses glob 15.
+
 ### Removed
 
 - 2026-12-17: **The all-in-one image and the verticals compose file.** Neither could start. `Dockerfile.allinone`,

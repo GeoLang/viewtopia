@@ -23,6 +23,8 @@ overrides:
   fflate: "^0.8.3"
   # texture-compressor is a node-only encoder nothing here runs
   image-size: "^2.0.3"
+  # glob 11 returns no files for wildcard patterns with minimatch 11
+  "workbox-build>glob": "^15.0.9"
 
 # flatgeobuf ships an OpenLayers adapter we never import, and it drags in
 # openlayers, a geotiff beta and zarrita. only the geojson module is used.
