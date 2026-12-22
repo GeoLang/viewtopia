@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-22: **A load test for chat.** `loadtest/chat.sh` runs simulated users against geolang, its tool executor and
+  sibyl with a scripted model server, and reports the time to the first event, the time to the answer and failed answers.
 - 2026-12-22: **Reshape, orthogonalize, extend and trim in Advanced Sketching.** They change the drawn feature itself,
   and "Undo last edit" takes a change back. The panel no longer lists disabled tools.
 - 2026-12-22: **Snapping while drawing.** "Configure Snapping" turns it on and sets the tolerance in pixels. New vertices

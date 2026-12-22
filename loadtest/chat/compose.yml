@@ -1,0 +1,115 @@
+# geolang-api, its tool executor and sibyl, set up as in
+# docker-compose.platform.yml, with a scripted model. No port is published.
+name: chat-load
+
+services:
+  model:
+    image: node:22-alpine
+    init: true
+    environment:
+      CHAT_MODEL_FAIL_EVERY: ${CHAT_MODEL_FAIL_EVERY:-0}
+    volumes:
+      - ../..:/viewtopia:ro
+    command: [node, /viewtopia/loadtest/chat/model-server.mjs]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, wget, -qO-, "http://127.0.0.1:9000/"]
+      interval: 2s
+
+  sibyl:
+    image: ${CHAT_SIBYL_IMAGE:?}
+    environment:
+      PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:?}
+      GEOLANG_URL: http://geolang-api:8080
+      SIBYL_CLOUD_API_BASE: http://model:9000/v1
+      SIBYL_CLOUD_API_KEY: scripted
+      SIBYL_CLOUD_MODELS: scripted
+      # limits nobody reaches, so every call writes its counters as a hosted sibyl does
+      SIBYL_MONTHLY_SPEND_LIMIT_USD: "1000000"
+      SIBYL_MODEL_PRICES: scripted=0.15/0.60
+      SIBYL_RUNS_PER_USER_PER_DAY: "1000000"
+      SIBYL_TOKENS_PER_USER_PER_DAY: "1000000000000"
+    volumes:
+      - sibyl:/data
+    mem_limit: 1g
+
+  data-init:
+    image: ${CHAT_GEOLANG_IMAGE:?}
+    user: "0:0"
+    volumes: &data
+      - outputs:/app/geolang/outputs
+      - user-data:/app/geolang/user_data
+      - live-data:/app/geolang/live_data
+      - natural-earth:/app/geolang/natural_earth
+    command: [chown, "1000:1000", outputs, user_data, live_data, natural_earth]
+
+  geolang-executor:
+    image: ${CHAT_GEOLANG_IMAGE:?}
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      TOOL_EXEC_DIR: /app/geolang
+      GEOLANG_EXECUTOR_SECRET: ${GEOLANG_EXECUTOR_SECRET:?}
+      GEOLANG_TOOL_MAX_CONCURRENT: ${GEOLANG_TOOL_MAX_CONCURRENT:-}
+      QT_QPA_PLATFORM: offscreen
+      QGIS_PREFIX_PATH: /usr
+      HOME: /tmp
+    volumes: *data
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    command: [uvicorn, "src.api.executor:app", --host, 0.0.0.0, --port, "8081"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${CHAT_EXECUTOR_MEMORY:-4g}
+    cpus: ${CHAT_EXECUTOR_CPUS:-2.0}
+    pids_limit: 512
+    healthcheck: &health
+      test: [CMD, curl, -f, "http://localhost:8081/health"]
+      interval: 5s
+      start_period: 60s
+
+  geolang-api:
+    image: ${CHAT_GEOLANG_IMAGE:?}
+    environment:
+      TOOL_EXEC_DIR: /app/geolang
+      PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:?}
+      CORS_ORIGINS: http://localhost:5174
+      SIBYL_URL: http://sibyl:8090
+      GEOLANG_EXECUTOR_URL: http://geolang-executor:8081
+      GEOLANG_EXECUTOR_SECRET: ${GEOLANG_EXECUTOR_SECRET:?}
+    volumes: *data
+    depends_on:
+      sibyl:
+        condition: service_started
+      model:
+        condition: service_healthy
+      geolang-executor:
+        condition: service_healthy
+    mem_limit: 8g
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, -f, "http://localhost:8080/health"]
+
+  users:
+    image: node:22-alpine
+    init: true
+    profiles: [users]
+    user: ${CHAT_USER:-1000:1000}
+    environment:
+      PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:?}
+      CHAT_GEOLANG_URL: http://geolang-api:8080
+      CHAT_SECONDS: ${CHAT_SECONDS:-60}
+    volumes:
+      - ../..:/viewtopia:ro
+      - ../out:/out
+      - ${CHAT_GEOLANG_DIR:-../../../geolang}/evals/viewer:/viewer-fixtures:ro
+    entrypoint: [node, /viewtopia/loadtest/chat/users.mjs]
+    mem_limit: 2g
+
+volumes:
+  sibyl:
+  outputs:
+  user-data:
+  live-data:
+  natural-earth:

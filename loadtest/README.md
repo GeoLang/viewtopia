@@ -231,6 +231,63 @@ delete, so teardown goes over HTTP and reclaims the tiles either way. It only
 reaches assets this harness uploaded, because tiletopia scopes delete to the JWT
 `sub` that created the asset, and the seeder always presents `loadtest`.
 
+## Chat
+
+`loadtest/chat.sh` measures the agent instead of the data services. It starts its
+own stack, compose project `chat-load`, and removes it at the end: geolang-api, the
+tool executor with the limits of `docker-compose.platform.yml`, sibyl, and a
+scripted model server. No key is needed and no port is published. It is a node
+script, because k6 only returns a stream once it has ended.
+
+```bash
+docker build -t geolang:load ../geolang
+docker build -t sibyl:load ../sibyl
+CHAT_GEOLANG_IMAGE=geolang:load CHAT_SIBYL_IMAGE=sibyl:load loadtest/chat.sh        # 1 5 10 25 50 users
+CHAT_GEOLANG_IMAGE=geolang:load CHAT_SIBYL_IMAGE=sibyl:load loadtest/chat.sh 5 10
+```
+
+Each user has a token, a chat thread and an uploaded layer of 100 points. They send
+the four messages in `chat/prompts.mjs` in turn and pause 2 to 6 seconds after each
+answer. Two of the messages are light (`viewer_control`, `list_outputs`) and two
+write a layer (`voronoi`, `cluster_points`). Requests go to geolang's `/chat/agui`
+with the viewer state and action catalogue from geolang's `evals/viewer`. nginx is
+left out.
+
+The model server waits 0.4 to 1 second before the first token and 15 ms between
+tokens. Those delays are assumed, not measured on a provider. It never calls a tool
+again after a failure, so a refused tool call is a failed answer.
+
+| env | default | meaning |
+| --- | --- | --- |
+| `CHAT_GEOLANG_IMAGE`, `CHAT_SIBYL_IMAGE` | required | the images under test |
+| `CHAT_GEOLANG_DIR` | `../geolang` | absolute path of the checkout with the viewer fixtures |
+| `CHAT_LABEL` | `latest` | results go to `loadtest/out/chat/<label>/` |
+| `CHAT_SECONDS` | `60` | measured time per user count, after a 15 second warm-up |
+| `CHAT_MODEL_FAIL_EVERY` | `0` | every n-th model call ends in an error in the middle of its stream |
+| `GEOLANG_TOOL_MAX_CONCURRENT` | geolang's default, 2 | tool runs at once in the executor |
+| `CHAT_EXECUTOR_CPUS`, `CHAT_EXECUTOR_MEMORY` | `2.0`, `4g` | the executor's container limits |
+
+"First event" is `RUN_STARTED`, which geolang sends before it calls sibyl. "First
+progress" is the next event. An answer counts as failed when the run errors, when
+its tool fails, or when the map, viewer command or file list is missing from it.
+Only good answers are in the "finished" times.
+
+### Chat baseline
+
+2026-12-22, geolang `f8ea70d`, sibyl `9b6b918`, the executor at 2 CPUs, 4 GB and 2 tool runs at
+once. Box: 20-core arm64 (10 Cortex-X925, 10 Cortex-A725), 121 GB RAM, docker 29.6.2, stack and
+users on the same box. Other jobs ran on it: the load average was between 3 and 10.
+
+| users | answers | failed | first event p50 / p95 | first progress p50 / p95 | finished p50 / p95 | executor CPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | 44 | 0 | 3 / 5 ms | 1.0 / 1.3 s | 2.6 / 3.8 s | 51% |
+| 10 | 87 | 0 | 3 / 11 ms | 1.1 / 1.4 s | 2.7 / 3.9 s | 94% |
+| 25 | 171 | 0 | 3 / 12 ms | 1.0 / 1.4 s | 5.4 / 8.4 s | 175% |
+| 50 | 174 | 0 | 3 / 13 ms | 1.1 / 1.4 s | 19.6 / 26.4 s | 182% |
+
+The executor's 2 CPUs are used up near 25 users, and past that an answer waits longer for its
+tool run. A run that waits 120 seconds fails.
+
 ## CI
 
 `.github/workflows/platform-load.yml`, nightly cron plus manual dispatch, never
