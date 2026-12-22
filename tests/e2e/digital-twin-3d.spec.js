@@ -81,7 +81,7 @@ async function tileFixtureModel([longitude, latitude]) {
     body: form,
   });
   expect(upload.status, await upload.clone().text()).toBe(201);
-  const { id } = await upload.json();
+  const { id, tile_key: tileKey } = await upload.json();
 
   await expect
     .poll(
@@ -98,7 +98,7 @@ async function tileFixtureModel([longitude, latitude]) {
     .toBe('ready');
 
   // the browser reads it same-origin through nginx, so the document carries the path
-  return `/tiles/v1/assets/${id}/tileset.json`;
+  return `/tiles/v1/assets/${id}/tileset.json?tile_key=${tileKey}`;
 }
 
 async function addEditMember(documentId, userId) {

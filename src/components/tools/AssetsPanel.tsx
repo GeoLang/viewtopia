@@ -19,6 +19,9 @@ import {
   IconCheck,
   IconCopy,
   IconHierarchy2,
+  IconKey,
+  IconLock,
+  IconLockOpen,
   IconReportAnalytics,
   IconLink,
   IconPackage,
@@ -42,7 +45,12 @@ import { isIfcFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useOpenCzmlAssetStore } from '../../store/openCzmlAssets';
-import { removeTerrainBundle, setTerrainBundle } from '../../features/terrain/bundles';
+import {
+  removeTerrainBundle,
+  setTerrainBundle,
+  showsTerrainBundle,
+} from '../../features/terrain/bundles';
+import { withTileKey } from '../../lib/tiletopiaAssets';
 
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
 const API = '/tiles/v1';
@@ -52,14 +60,14 @@ const ACCEPT =
 
 type AssetStatus = 'uploading' | 'tiling' | 'ready' | 'error';
 
-const imageryTileTemplate = (assetId: string) => `${API}/assets/${assetId}/imagery/{z}/{x}/{y}.png`;
-
 interface Asset {
   id: string;
   name: string;
   assetType: string;
   status: AssetStatus;
   sizeBytes: number;
+  public: boolean;
+  tileKey: string;
   /** How far its tiling job has got, 0..1. Unset until the job reports. */
   tilingProgress?: number;
   tilingError?: string;
@@ -74,7 +82,7 @@ function authHeaders(base: Record<string, string> = {}): Record<string, string> 
 
 function parseAsset(raw: unknown): Asset | null {
   const a = raw as Record<string, unknown> | null;
-  if (!a || typeof a.id !== 'string') return null;
+  if (!a || typeof a.id !== 'string' || typeof a.tile_key !== 'string') return null;
   const status = a.status;
   return {
     id: a.id,
@@ -85,8 +93,16 @@ function parseAsset(raw: unknown): Asset | null {
         ? status
         : 'error',
     sizeBytes: typeof a.size_bytes === 'number' ? a.size_bytes : 0,
+    public: a.public === true,
+    tileKey: a.tile_key,
   };
 }
+
+function assetTileUrl(asset: Asset, path: string): string {
+  return withTileKey(`${API}/assets/${asset.id}/${path}`, asset.tileKey);
+}
+
+const imageryTileTemplate = (asset: Asset) => assetTileUrl(asset, 'imagery/{z}/{x}/{y}.png');
 
 /** The tiling job an upload queued, absent for a type that tiles on demand. */
 function jobIdOf(raw: unknown): string | null {
@@ -127,9 +143,14 @@ function assetLayer(asset: Asset): Tiles3dLayer {
   return {
     id: asset.id,
     name: asset.name,
-    url: `${API}/assets/${asset.id}/tileset.json`,
+    url: assetTileUrl(asset, 'tileset.json'),
     visible: true,
   };
+}
+
+// the panel adds a layer under /tiles/v1, chat under an absolute url, and tiletopia's WMTS template names /api/v1
+function layersOfAsset<Layer extends { url: string }>(layers: Layer[], assetId: string): Layer[] {
+  return layers.filter((layer) => layer.url.includes(`/v1/assets/${assetId}/`));
 }
 
 const STATUS_COLOR: Record<AssetStatus, string> = {
@@ -140,12 +161,14 @@ const STATUS_COLOR: Record<AssetStatus, string> = {
 };
 
 function ImageryServiceUrls({ asset }: { asset: Asset }) {
-  const imageryUrl = `${window.location.origin}${API}/assets/${asset.id}/imagery`;
   const services = [
-    { label: 'WMTS capabilities', url: `${imageryUrl}/wmts/1.0.0/WMTSCapabilities.xml` },
-    { label: 'TMS tile map', url: `${imageryUrl}/tms/tilemapresource.xml` },
-    { label: 'TMS tiles', url: `${imageryUrl}/tms/{z}/{x}/{y}.png` },
-  ];
+    { label: 'WMTS capabilities', path: 'wmts/1.0.0/WMTSCapabilities.xml' },
+    { label: 'TMS tile map', path: 'tms/tilemapresource.xml' },
+    { label: 'TMS tiles', path: 'tms/{z}/{x}/{y}.png' },
+  ].map(({ label, path }) => ({
+    label,
+    url: `${window.location.origin}${assetTileUrl(asset, `imagery/${path}`)}`,
+  }));
   return (
     <Stack gap={2}>
       {services.map(({ label, url }) => (
@@ -378,6 +401,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [replacingKeyId, setReplacingKeyId] = useState<string | null>(null);
   const [serviceUrlsAssetId, setServiceUrlsAssetId] = useState<string | null>(null);
   const [openingCzmlAssetId, setOpeningCzmlAssetId] = useState<string | null>(null);
   const [pendingPhotoSet, setPendingPhotoSet] = useState<File | null>(null);
@@ -619,6 +643,49 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     upload(file);
   };
 
+  const changeTileAccess = async (
+    asset: Asset,
+    path: string,
+    request: RequestInit,
+  ): Promise<Asset | null> => {
+    setError(null);
+    const res = await fetch(`${API}/assets/${asset.id}${path}`, {
+      ...request,
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+    }).catch(() => null);
+    if (res) noticeRefusal(res.status);
+    if (!res?.ok) {
+      setError(
+        res
+          ? `Changing who can read ${asset.name} failed with HTTP ${res.status}`
+          : 'The asset service is unreachable.',
+      );
+      return null;
+    }
+    const changed = parseAsset(await res.json());
+    if (!changed) throw new Error(`the asset service answered no asset for ${asset.name}`);
+    setAssets((prev) => prev.map((a) => (a.id === changed.id ? { ...a, ...changed } : a)));
+    return changed;
+  };
+
+  const setPublic = (asset: Asset, isPublic: boolean) =>
+    changeTileAccess(asset, '', { method: 'PATCH', body: JSON.stringify({ public: isPublic }) });
+
+  const replaceKey = async (asset: Asset) => {
+    setReplacingKeyId(null);
+    const changed = await changeTileAccess(asset, '/tile-key', { method: 'POST' });
+    if (!changed) return;
+    const services = useOgcLayerStore.getState();
+    for (const layer of layersOfAsset(services.layers, asset.id)) {
+      services.putLayer({ ...layer, url: withTileKey(layer.url, changed.tileKey) });
+    }
+    const models = useTiles3dLayerStore.getState();
+    for (const layer of layersOfAsset(models.layers, asset.id)) {
+      models.putLayer({ ...layer, url: withTileKey(layer.url, changed.tileKey) });
+    }
+    if (viewer && showsTerrainBundle(viewer, asset.id)) await setTerrain(changed);
+  };
+
   const remove = async (id: string) => {
     setConfirmId(null);
     setError(null);
@@ -636,19 +703,15 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     timers.current.delete(id);
     setAssets((prev) => prev.filter((a) => a.id !== id));
     useOpenCzmlAssetStore.getState().closeAsset(id);
-    // the panel adds a layer under /tiles/v1, chat under an absolute url, and tiletopia's WMTS template names /api/v1
-    const assetUrlPath = `/v1/assets/${id}/`;
-    for (const store of [useOgcLayerStore, useTiles3dLayerStore]) {
-      const { layers, removeLayer } = store.getState();
-      for (const layer of layers) {
-        if (layer.url.includes(assetUrlPath)) removeLayer(layer.id);
-      }
-    }
+    const services = useOgcLayerStore.getState();
+    for (const layer of layersOfAsset(services.layers, id)) services.removeLayer(layer.id);
+    const models = useTiles3dLayerStore.getState();
+    for (const layer of layersOfAsset(models.layers, id)) models.removeLayer(layer.id);
     if (viewer) removeTerrainBundle(viewer, id);
   };
 
   // the layer is what draws the model, on this globe and on every member's of a
-  // live map. tileset.json and its tiles are public reads, so no token here
+  // live map. the url carries the asset's key, so no token here
   const addToGlobe = async (asset: Asset) => {
     if (!viewer) return;
     setError(null);
@@ -697,7 +760,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     try {
       // CzmlDataSource.load names an unnamed data source after the url's last segment, "czml" here
       const dataSource = await new CzmlDataSource(asset.name).load(
-        `${API}/assets/${asset.id}/czml`,
+        assetTileUrl(asset, 'czml'),
       );
       await viewer.dataSources.add(dataSource);
       useOpenCzmlAssetStore.getState().putOpenAsset(asset.id, { viewer, dataSource });
@@ -730,7 +793,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       };
     }
     if (asset.assetType === 'imagery') {
-      const template = imageryTileTemplate(asset.id);
+      const template = imageryTileTemplate(asset);
       return {
         label: `Add ${asset.name} as a map layer`,
         icon: <IconPhoto size={14} />,
@@ -925,6 +988,11 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                         <Badge size="xs" variant="light" color={STATUS_COLOR[asset.status]}>
                           {asset.status}
                         </Badge>
+                        {asset.public && (
+                          <Badge size="xs" variant="light" color="orange">
+                            public
+                          </Badge>
+                        )}
                         <Text size="xs" c="dimmed">
                           {formatSize(asset.sizeBytes)}
                         </Text>
@@ -969,6 +1037,30 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                         </Text>
                       )}
                       {serviceUrlsAssetId === asset.id && <ImageryServiceUrls asset={asset} />}
+                      {replacingKeyId === asset.id && (
+                        <Stack gap={4} data-testid={`assets-replace-key-${asset.id}`}>
+                          <Text size="xs" c="yellow">
+                            Every link to this asset stops working. Maps already shared or saved
+                            with it no longer show it, until you add it to them again.
+                          </Text>
+                          <Group gap={4} wrap="nowrap">
+                            <Button
+                              size="compact-xs"
+                              color="red"
+                              onClick={() => void replaceKey(asset)}
+                            >
+                              Replace key
+                            </Button>
+                            <Button
+                              size="compact-xs"
+                              variant="default"
+                              onClick={() => setReplacingKeyId(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </Group>
+                        </Stack>
+                      )}
                     </Stack>
                     {confirmId === asset.id ? (
                       <Group gap={4} wrap="nowrap">
@@ -1029,6 +1121,30 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                           </>
                         )}
                         {addButton(asset)}
+                        <ActionIcon
+                          size="sm"
+                          variant="subtle"
+                          color={asset.public ? 'orange' : 'gray'}
+                          title={
+                            asset.public
+                              ? `Make ${asset.name} private: only you and people with its link can read it`
+                              : `Make ${asset.name} public: anyone who knows its id can read it`
+                          }
+                          aria-label={`Make ${asset.name} ${asset.public ? 'private' : 'public'}`}
+                          onClick={() => void setPublic(asset, !asset.public)}
+                        >
+                          {asset.public ? <IconLockOpen size={14} /> : <IconLock size={14} />}
+                        </ActionIcon>
+                        <ActionIcon
+                          size="sm"
+                          variant="subtle"
+                          color="gray"
+                          title={`Replace the key of ${asset.name}: breaks existing shared maps`}
+                          aria-label={`Replace the key of ${asset.name}`}
+                          onClick={() => setReplacingKeyId(asset.id)}
+                        >
+                          <IconKey size={14} />
+                        </ActionIcon>
                         <ActionIcon
                           size="sm"
                           variant="subtle"

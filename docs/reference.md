@@ -306,6 +306,14 @@ and drawn gray, and so is one that is not significant.
 | **Comments** | Comment threads pinned to a point on a live map, with `@` mentions, resolving, and CSV or GeoJSON export. A bell in the header lists mentions of you |
 | **Region watch** | Watch a drawn region over a geoplumb raster layer on a schedule, with an optional threshold that notifies the map's members and posts a webhook |
 
+An uploaded asset is private, and its layer url holds the asset's tile key. That
+is how a guest of a live map, or anyone who opens a saved project file, sees the
+layer. In the Assets panel the lock makes an asset public or private, and the key
+button replaces the key. Every map already shared or saved with the old key then
+stops showing the asset, and only the map open in that browser gets the new one.
+A vector tileset travels with its key too. Deleting it is the only way to end
+that link.
+
 The Region Watch panel watches part of the map over time. Draw a polygon, pick
 a geoplumb raster layer and a reducer, say how often to run and optionally a threshold
 and a webhook, and agora reduces that region on its own schedule. The panel

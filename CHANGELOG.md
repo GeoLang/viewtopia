@@ -31,6 +31,12 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-22: **An uploaded asset is private, and a layer's url has the key that opens it.** Guests of a live map and saved
+  projects still show it. The lock in the Assets panel makes an asset public or private, and the key button replaces the
+  key, which breaks the maps already shared with it. It needs the tiletopia of the same date.
+- 2026-12-22: **The nginx access log leaves out the query string.** It has tile keys, API keys and share links in it. The
+  tile locations log nginx errors at `crit` only, because an error line has the query string too.
+- 2026-12-22: **A vector tileset in a live map draws for every member.** Only the member who added it saw it.
 - 2026-12-22: **Columns with values on both sides of zero are shaded blue to red, centred on zero.** They were shaded
   with viridis over their range. The break method "Centred on zero" and the `burd` ramp are in the layer's style menu.
 - 2026-12-22: **zod is 4.6.7 and minimatch is 11.0.19**, which fixes GHSA-mrhx-c7xc-m3w5, GHSA-g3hv-75wg-m249 and

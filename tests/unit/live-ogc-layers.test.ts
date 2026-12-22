@@ -106,6 +106,18 @@ describe('live OGC layers', () => {
     });
   });
 
+  it('sends a server-built tileset with what it draws, so a guest draws it too', () => {
+    goLive();
+    const tileset = { id: 'ts-1', layers: ['roads'], minZoom: 0, maxZoom: 9 };
+    const url = '/martin/ts-1/{z}/{x}/{y}?tile_key=abc';
+    useOgcLayerStore.getState().putLayer({ id: 'tileset-ts-1', name: 'Roads', type: 'tileset', url, tileset });
+    const entry = entryFor('tileset-ts-1');
+    expect(entry?.source).toEqual({ kind: 'service', service: 'tileset', url, tileset });
+
+    server.applyFromPeer('ada', 'layers/theirs', peerEntry({ source: entry?.source }));
+    expect(ogcLayer('theirs')).toMatchObject({ type: 'tileset', url, tileset });
+  });
+
   it('keeps a WFS layer and a dropped archive out of the document', () => {
     goLive();
     const wfs = addLocally('Buildings', 'https://maps.example/wfs', 'wfs');

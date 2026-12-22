@@ -19,6 +19,7 @@ import {
   type TerrainProfile,
 } from '../features/terrain/profile';
 import { setTerrainBundle } from '../features/terrain/bundles';
+import { ASSET_ID_PATTERN } from '../lib/tiletopiaAssets';
 import { currentBbox } from '../lib/terrainAnalysis';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { readBbox } from './bbox';
@@ -187,8 +188,6 @@ registerAction({
     return { text: profileText(sampled) };
   },
 });
-
-const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 registerAction({
   name: 'terrain.set_asset',

@@ -36,12 +36,13 @@ export function setup() {
     console.warn(`target ${TILESET_ASSET} is not seeded, its ops will be skipped`);
     return {};
   }
-  const res = probe(`${TILES}/assets/${seeded.id}/tileset.json`);
+  const tilesetPath = `${seeded.id}/tileset.json?tile_key=${seeded.tile_key}`;
+  const res = probe(`${TILES}/assets/${tilesetPath}`);
   if (res.status !== 200) {
     console.warn(`${TILESET_ASSET} is ready but its tileset.json -> ${res.status}, ops skipped`);
     return {};
   }
-  return { asset: seeded.id, tile: firstTileUri(res.json()) };
+  return { asset: seeded.id, tilesetPath, tile: firstTileUri(res.json()) };
 }
 
 // Depth-first walk for the first content uri in the tileset tree.
@@ -57,9 +58,9 @@ function firstTileUri(tileset) {
 
 export default function (data) {
   if (!data.asset) return;
-  get(SPECS[0], `${TILES}/assets/${data.asset}/tileset.json`);
+  get(SPECS[0], `${TILES}/assets/${data.tilesetPath}`);
   // content uris are relative to the tileset.json, and already carry their own
-  // "tiles/" segment, so the asset base is the only prefix to add
+  // "tiles/" segment and tile key, so the asset base is the only prefix to add
   if (data.tile) get(SPECS[1], `${TILES}/assets/${data.asset}/${data.tile}`);
 }
 

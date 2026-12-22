@@ -486,7 +486,12 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
  */
 function serviceSourceOf(layer: OGCLayer): LiveLayerServiceSource | null {
   if (layer.type === 'wfs' || layer.pmtiles?.local) return null;
-  return { kind: 'service', service: layer.type, url: layer.url };
+  return {
+    kind: 'service',
+    service: layer.type,
+    url: layer.url,
+    ...(layer.tileset ? { tileset: layer.tileset } : {}),
+  };
 }
 
 function ogcLayerEntry(
@@ -749,6 +754,7 @@ function materializeOgcLayer(entry: LiveLayerEntry, source: LiveLayerServiceSour
     visible: entry.visible,
     opacity: entry.opacity,
     ...(known?.pmtiles ? { pmtiles: known.pmtiles } : {}),
+    ...(source.tileset ? { tileset: source.tileset } : {}),
   };
   applyFromDocument(() => useOgcLayerStore.getState().putLayer(layer));
   if (layer.type !== 'pmtiles' || layer.pmtiles) return;

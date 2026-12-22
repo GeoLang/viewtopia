@@ -254,6 +254,16 @@ export async function syncAssetFeatures(api, datasetName, features) {
   };
 }
 
+export async function assetTileKeyQuery({ tiletopiaUrl, assetId, token }) {
+  const path = `/v1/assets/${encodeURIComponent(assetId)}/endpoint`;
+  const response = await fetch(`${tiletopiaUrl.replace(/\/$/, '')}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`GET ${path} -> ${response.status}: ${text}`);
+  return new URL(JSON.parse(text).url).search;
+}
+
 export async function assetElements({ tiletopiaUrl, assetId, ifcClasses, token }) {
   const path = `/v1/assets/${encodeURIComponent(assetId)}/elements`;
   const query = new URLSearchParams({ top: String(ELEMENT_PAGE_SIZE) });
@@ -431,7 +441,8 @@ export async function seedTwinFromAsset({
   const agoraPath = new URL(agoraUrl).pathname.replace(/\/$/, '');
   const assetLayerSource = { kind: 'url', url: `${agoraPath}${attachment.url}`, format: 'geojson' };
   // browsers read tiles same-origin through nginx
-  const tilesetUrl = `/tiles/v1/assets/${assetId}/tileset.json`;
+  const tileKeyQuery = await assetTileKeyQuery({ tiletopiaUrl, assetId, token });
+  const tilesetUrl = `/tiles/v1/assets/${assetId}/tileset.json${tileKeyQuery}`;
   const feed = await publishTwinDocument({ agoraUrl, token, documentId: document.id, assetLayerSource, tilesetUrl });
 
   return {

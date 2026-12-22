@@ -9,6 +9,8 @@ import { REPLACE_TILE_COLOR_UNIFORM } from '../viewer/tilesetStyle';
 interface DrawnTilesets {
   viewer: Viewer | null;
   tilesets: Map<string, Cesium3DTileset>;
+  /** the url each layer id was last loaded from, which changes with the asset's tile key */
+  urls: Map<string, string>;
   /** ids whose tileset.json is still in flight, so a second pass does not load it again */
   loading: Set<string>;
   /** ids whose load failed, at the retry count they failed at */
@@ -59,6 +61,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
   const drawnRef = useRef<DrawnTilesets>({
     viewer: null,
     tilesets: new Map(),
+    urls: new Map(),
     loading: new Set(),
     failed: new Map(),
   });
@@ -73,6 +76,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       drawnRef.current = {
         viewer,
         tilesets: new Map(),
+        urls: new Map(),
         loading: new Set(),
         failed: new Map(),
       };
@@ -81,7 +85,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     if (!viewer || viewer.isDestroyed()) return;
 
     for (const [id, tileset] of [...drawn.tilesets]) {
-      if (layers.some((layer) => layer.id === id)) continue;
+      if (layers.some((layer) => layer.id === id && layer.url === drawn.urls.get(id))) continue;
       drawn.tilesets.delete(id);
       setLoaded(id, null);
       viewer.scene.primitives.remove(tileset);
@@ -89,12 +93,14 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
 
     const load = async (layer: Tiles3dLayer) => {
       drawn.loading.add(layer.id);
+      drawn.urls.set(layer.id, layer.url);
       try {
         const tileset = await Cesium3DTileset.fromUrl(layer.url, {
           maximumScreenSpaceError: MAXIMUM_SCREEN_SPACE_ERROR,
         });
-        // the scene this was loaded for may be gone, and so may the layer
-        if (drawnRef.current !== drawn || viewer.isDestroyed()) {
+        // the scene this was loaded for may be gone, and the layer may have a new url
+        const urlChanged = drawn.urls.get(layer.id) !== layer.url;
+        if (drawnRef.current !== drawn || viewer.isDestroyed() || urlChanged) {
           tileset.destroy();
           return;
         }
@@ -108,10 +114,11 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
         useLayerLoadErrorStore.getState().clearError(layer.id);
         setLoaded(layer.id, tileset);
       } catch (failure) {
+        if (drawn.urls.get(layer.id) !== layer.url) return;
         drawn.failed.set(layer.id, reloadRequests);
         useLayerLoadErrorStore.getState().setError(layer.id, firstLine(failure));
       } finally {
-        drawn.loading.delete(layer.id);
+        if (drawn.urls.get(layer.id) === layer.url) drawn.loading.delete(layer.id);
       }
     };
 
@@ -123,9 +130,10 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
         if (useTiles3dLayerStore.getState().loaded[layer.id] !== known) setLoaded(layer.id, known);
         continue;
       }
-      if (drawn.loading.has(layer.id)) continue;
+      const sameUrl = drawn.urls.get(layer.id) === layer.url;
+      if (sameUrl && drawn.loading.has(layer.id)) continue;
       // a url that already failed waits for the retry on its layer row
-      if (drawn.failed.get(layer.id) === reloadRequests) continue;
+      if (sameUrl && drawn.failed.get(layer.id) === reloadRequests) continue;
       void load(layer);
     }
   }, [layers, viewer, reloadRequests]);

@@ -68,6 +68,8 @@ interface ServerAsset {
   asset_type: string;
   status: string;
   size_bytes: number;
+  public?: boolean;
+  tile_key: string;
 }
 
 const READY: ServerAsset = {
@@ -76,6 +78,7 @@ const READY: ServerAsset = {
   asset_type: 'pointcloud',
   status: 'ready',
   size_bytes: 5_400_000,
+  tile_key: 'old-key',
 };
 
 const ORTHOPHOTO: ServerAsset = {
@@ -84,6 +87,7 @@ const ORTHOPHOTO: ServerAsset = {
   asset_type: 'imagery',
   status: 'ready',
   size_bytes: 80_000_000,
+  tile_key: 'old-key',
 };
 
 const DEM: ServerAsset = {
@@ -92,6 +96,7 @@ const DEM: ServerAsset = {
   asset_type: 'terrain',
   status: 'ready',
   size_bytes: 25_934_402,
+  tile_key: 'old-key',
 };
 
 const SCENE: ServerAsset = {
@@ -100,6 +105,7 @@ const SCENE: ServerAsset = {
   asset_type: 'czml',
   status: 'ready',
   size_bytes: 2048,
+  tile_key: 'old-key',
 };
 
 class FakeXHR {
@@ -381,7 +387,7 @@ describe('AssetsPanel', () => {
       {
         id: 'a1b2',
         name: 'quarry.las',
-        url: '/tiles/v1/assets/a1b2/tileset.json',
+        url: '/tiles/v1/assets/a1b2/tileset.json?tile_key=old-key',
         visible: true,
       },
     ]);
@@ -415,7 +421,7 @@ describe('AssetsPanel', () => {
         id: expect.any(String),
         name: 'orthophoto.tif',
         type: 'xyz',
-        url: '/tiles/v1/assets/c3d4/imagery/{z}/{x}/{y}.png',
+        url: '/tiles/v1/assets/c3d4/imagery/{z}/{x}/{y}.png?tile_key=old-key',
       },
     ]);
     expect(
@@ -681,6 +687,7 @@ describe('AssetsPanel', () => {
       asset_type: 'model',
       status: 'ready',
       size_bytes: 12_000_000,
+      tile_key: 'old-key',
     };
     const LOST = '3 IFC elements lost geometry, first reasons: bad profile';
     const JOBS_URL = '/tiles/v1/assets/f1a2/jobs';
@@ -805,6 +812,7 @@ describe('AssetsPanel', () => {
       asset_type: 'model',
       status: 'tiling',
       size_bytes: 900_000_000,
+      tile_key: 'old-key',
     };
     const PRESETS = {
       presets: [
@@ -881,7 +889,7 @@ describe('AssetsPanel', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Add survey.zip to globe' }));
       });
       expect(useTiles3dLayerStore.getState().layers[0].url).toBe(
-        '/tiles/v1/assets/d7e8/tileset.json',
+        '/tiles/v1/assets/d7e8/tileset.json?tile_key=old-key',
       );
     });
 
@@ -1070,7 +1078,7 @@ describe('AssetsPanel', () => {
 
     const opened = expect.objectContaining({
       name: 'scene.czml',
-      document: '/tiles/v1/assets/b9c0/czml',
+      document: '/tiles/v1/assets/b9c0/czml?tile_key=old-key',
     });
     expect(viewer.dataSources.add).toHaveBeenCalledWith(opened);
     expect(viewer.flyTo).toHaveBeenCalledWith(opened);
@@ -1263,9 +1271,9 @@ describe('AssetsPanel', () => {
 
     const imagery = `${window.location.origin}/tiles/v1/assets/c3d4/imagery`;
     const services = [
-      ['WMTS capabilities', `${imagery}/wmts/1.0.0/WMTSCapabilities.xml`],
-      ['TMS tile map', `${imagery}/tms/tilemapresource.xml`],
-      ['TMS tiles', `${imagery}/tms/{z}/{x}/{y}.png`],
+      ['WMTS capabilities', `${imagery}/wmts/1.0.0/WMTSCapabilities.xml?tile_key=old-key`],
+      ['TMS tile map', `${imagery}/tms/tilemapresource.xml?tile_key=old-key`],
+      ['TMS tiles', `${imagery}/tms/{z}/{x}/{y}.png?tile_key=old-key`],
     ];
     for (const [label, url] of services) {
       expect(screen.getByLabelText(label)).toHaveValue(url);
@@ -1283,6 +1291,69 @@ describe('AssetsPanel', () => {
     await renderPanel();
 
     expect(screen.queryByRole('button', { name: /^Service URLs/ })).not.toBeInTheDocument();
+  });
+
+  it('makes an asset public and private again from its row', async () => {
+    respond(() => jsonOk([READY]));
+    await renderPanel();
+
+    for (const [label, isPublic] of [['public', true], ['private', false]] as const) {
+      respond(() => jsonOk({ ...READY, public: isPublic }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: `Make quarry.las ${label}` }));
+      });
+      expect(fetchMock).toHaveBeenLastCalledWith('/tiles/v1/assets/a1b2', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jwt-token' },
+        body: JSON.stringify({ public: isPublic }),
+      });
+    }
+    expect(screen.getByRole('button', { name: 'Make quarry.las public' })).toBeInTheDocument();
+  });
+
+  it('replaces the key after a warning and puts the new one in the layers on this map', async () => {
+    const keyed = (id: string, key: string) => ({
+      id,
+      name: id,
+      url: `/tiles/v1/assets/${id}/tileset.json?tile_key=${key}`,
+      visible: true,
+    });
+    useTiles3dLayerStore.setState({ layers: [keyed('a1b2', 'old-key'), keyed('ffff', 'theirs')] });
+    respond(() => jsonOk([READY]));
+    await renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Replace the key of quarry.las' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('assets-replace-key-a1b2')).toHaveTextContent(
+      'Maps already shared or saved with it no longer show it',
+    );
+
+    respond(() => jsonOk({ ...READY, tile_key: 'new-key' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Replace key' }));
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/tiles/v1/assets/a1b2/tile-key',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(useTiles3dLayerStore.getState().layers).toEqual([
+      keyed('a1b2', 'new-key'),
+      keyed('ffff', 'theirs'),
+    ]);
+  });
+
+  it('keeps the key on the map when the server refuses to replace it', async () => {
+    const layer = { id: 'a1b2', name: 'a', url: '/tiles/v1/assets/a1b2/tileset.json?tile_key=old-key', visible: true };
+    useTiles3dLayerStore.setState({ layers: [layer] });
+    respond(() => jsonOk([READY]));
+    await renderPanel();
+    respond(() => jsonOk(null, 403));
+    fireEvent.click(screen.getByRole('button', { name: 'Replace the key of quarry.las' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Replace key' }));
+    });
+    expect(screen.getByTestId('assets-error')).toHaveTextContent('HTTP 403');
+    expect(useTiles3dLayerStore.getState().layers).toEqual([layer]);
   });
 
   it('deletes only after the confirmation step', async () => {

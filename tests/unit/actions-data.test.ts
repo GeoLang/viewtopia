@@ -269,6 +269,7 @@ describe('data.add_tileset', () => {
     const globe = onTheGlobe();
 
     const running = runAction('data.add_tileset', { url: TILESET_URL, layer_name: 'Quarry' });
+    await vi.waitFor(() => expect(useTiles3dLayerStore.getState().layers).toHaveLength(1));
     const layer = useTiles3dLayerStore.getState().layers[0];
     useTiles3dLayerStore.getState().setLoaded(layer.id, DRAWN);
     const result = await running;
@@ -282,6 +283,7 @@ describe('data.add_tileset', () => {
     onTheGlobe();
 
     const running = runAction('data.add_tileset', { url: TILESET_URL });
+    await vi.waitFor(() => expect(useTiles3dLayerStore.getState().layers).toHaveLength(1));
     const layer = useTiles3dLayerStore.getState().layers[0];
     useTiles3dLayerStore.getState().setLoaded(layer.id, DRAWN);
 
@@ -592,6 +594,7 @@ describe('the URL scheme check', () => {
       const url = 'https://example.org/tiles/quarry/tileset.json';
 
       const running = runAction('data.add_tileset', { url, layer_name: 'Quarry' });
+      await vi.waitFor(() => expect(useTiles3dLayerStore.getState().layers).toHaveLength(1));
       const layer = useTiles3dLayerStore.getState().layers[0];
       useTiles3dLayerStore.getState().setLoaded(layer.id, DRAWN);
       await running;
@@ -613,6 +616,7 @@ describe('the URL scheme check', () => {
       const path = '/tiles/v1/assets/3f1c/tileset.json';
 
       const running = runAction('data.add_tileset', { url: path, layer_name: 'Quarry' });
+      await vi.waitFor(() => expect(useTiles3dLayerStore.getState().layers).toHaveLength(1));
       const layer = useTiles3dLayerStore.getState().layers[0];
       useTiles3dLayerStore.getState().setLoaded(layer.id, DRAWN);
       await running;

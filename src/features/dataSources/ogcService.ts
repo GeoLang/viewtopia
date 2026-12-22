@@ -8,6 +8,7 @@ import {
   useOgcLayerStore,
   type OGCType,
 } from '../../store/ogcLayers';
+import { assetUrlWithTileKey } from '../../lib/tiletopiaAssets';
 
 /** A tileset comes from the server's own builder, so nobody adds one by URL. */
 export type AddableServiceType = Exclude<OGCType, 'tileset'>;
@@ -32,7 +33,7 @@ export async function addOgcService(
   url: string,
   type: AddableServiceType,
 ): Promise<string> {
-  const layer = useOgcLayerStore.getState().addLayer(name, url, type);
+  const layer = useOgcLayerStore.getState().addLayer(name, await assetUrlWithTileKey(url), type);
   if (layer.type !== 'wfs' && layer.type !== 'pmtiles') return `Added ${layer.name}`;
   try {
     if (layer.type === 'pmtiles') {

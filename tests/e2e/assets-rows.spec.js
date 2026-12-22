@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test, expect, allowConsoleError } from './console-guard';
+import { serveBasemapsLocally } from './local-basemap';
 import { PANEL, MENU_ITEM } from './panel-helpers';
 import { mintToken } from '../../scripts/platform-token.mjs';
 
@@ -389,6 +390,110 @@ test('every action list_tilesets names passes viewer_control and draws in the vi
   await pollValue(imageryLayerCount, page).toBe(imageryBefore);
   await pollValue(tilesetCount, page).toBe(tilesetsBefore);
   await pollValue(terrainInUse, page).toEqual(NO_TERRAIN);
+});
+
+function tileResponses(page, id) {
+  const responses = [];
+  page.on('response', (response) => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith(`/tiles/v1/assets/${id}/`)) responses.push({ url, status: response.status() });
+  });
+  return responses;
+}
+
+const pathAndQuery = ({ url }) => `${url.pathname}${url.search}`;
+
+async function openAsGuest(browser, renderer) {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const page = await context.newPage();
+  await serveBasemapsLocally(page);
+  await page.addInitScript((wantedRenderer) => {
+    localStorage.setItem('viewtopia-tour-done', '1');
+    localStorage.setItem('viewtopia-first-run', 'dismissed');
+    localStorage.setItem(
+      'viewtopia-app',
+      JSON.stringify({ state: { renderer: wantedRenderer }, version: 0 }),
+    );
+  }, renderer);
+  await page.goto('/');
+  const globe = renderer === 'cesium' ? '__viewtopiaViewer' : '__viewtopiaMap';
+  await page.waitForFunction((name) => !!window[name], globe, { timeout: 60_000 });
+  return page;
+}
+
+test('a private model draws for a guest with its layer url, until its key is replaced', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(TEST_TIMEOUT_MS);
+  const panel = await openAssets(page);
+  const asset = await uploadUntilReady(page, panel, await ifcFile(), MODEL_PLACEMENT);
+  const ownerResponses = tileResponses(page, asset.id);
+  const tilesets = (responses) =>
+    responses.filter(({ url, status }) => url.pathname.endsWith('tileset.json') && status === 200);
+  const tiles = (responses) => responses.filter(({ url }) => url.pathname.endsWith('.glb'));
+  await asset.row.getByRole('button', { name: `Add ${asset.name} to globe` }).click();
+  await expect.poll(() => tilesets(ownerResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBe(1);
+  const sharedUrl = pathAndQuery(tilesets(ownerResponses)[0]);
+
+  const guest = await openAsGuest(browser, 'cesium');
+  const guestResponses = tileResponses(guest, asset.id);
+  await runAction(guest, { name: 'data.add_tileset', args: { url: sharedUrl, layer_name: 'shared' } });
+  await pollValue(tilesetCount, guest).toBe(1);
+  await expect.poll(() => tiles(guestResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBeGreaterThan(0);
+  expect(guestResponses.filter(({ status }) => status !== 200)).toEqual([]);
+  const [tile] = tiles(guestResponses);
+  expect((await guest.request.get(tile.url.pathname)).status()).toBe(404);
+  expect((await guest.request.get(new URL(sharedUrl, tile.url).pathname)).status()).toBe(404);
+
+  await asset.row.getByRole('button', { name: `Replace the key of ${asset.name}` }).click();
+  await expect(asset.row).toContainText('Maps already shared or saved with it no longer show it');
+  await asset.row.getByRole('button', { name: 'Replace key', exact: true }).click();
+  await expect.poll(() => tilesets(ownerResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBe(2);
+  const newUrl = pathAndQuery(tilesets(ownerResponses)[1]);
+  expect(newUrl).not.toBe(sharedUrl);
+  await pollValue(tilesetCount, page).toBe(1);
+  for (const oldUrl of [sharedUrl, pathAndQuery(tile)]) {
+    expect((await guest.request.get(oldUrl)).status(), oldUrl).toBe(404);
+  }
+  expect((await guest.request.get(newUrl)).status()).toBe(200);
+
+  await asset.row.getByRole('button', { name: `Make ${asset.name} public` }).click();
+  await expect(asset.row.getByRole('button', { name: `Make ${asset.name} private` })).toBeVisible();
+  expect((await guest.request.get(tile.url.pathname)).status()).toBe(200);
+  await asset.row.getByRole('button', { name: `Make ${asset.name} private` }).click();
+  await expect(asset.row.getByRole('button', { name: `Make ${asset.name} public` })).toBeVisible();
+  expect((await guest.request.get(tile.url.pathname)).status()).toBe(404);
+
+  await guest.context().close();
+  await deleteAsset(asset);
+});
+
+test('private imagery draws on a guest MapLibre map from the shared tile template', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(TEST_TIMEOUT_MS);
+  const panel = await openAssets(page);
+  const asset = await uploadUntilReady(page, panel, await pngFile(), PNG_PLACEMENT);
+  const ownerTiles = tileResponses(page, asset.id);
+  await asset.row.getByRole('button', { name: `Add ${asset.name} as a map layer` }).click();
+  await expect.poll(() => ownerTiles.length, { timeout: ACTION_TIMEOUT_MS }).toBeGreaterThan(0);
+  const template = pathAndQuery(ownerTiles[0]).replace(/\/\d+\/\d+\/\d+\.png/, '/{z}/{x}/{y}.png');
+  expect(template).toContain('?tile_key=');
+
+  const guest = await openAsGuest(browser, 'maplibre');
+  const guestTiles = tileResponses(guest, asset.id);
+  await runAction(guest, {
+    name: 'data.add_service',
+    args: { type: 'xyz', url: template, layer_name: 'shared ortho' },
+  });
+  await expect.poll(() => guestTiles.length, { timeout: ACTION_TIMEOUT_MS }).toBeGreaterThan(0);
+  expect(guestTiles.filter(({ status }) => status !== 200)).toEqual([]);
+  expect((await guest.request.get(guestTiles[0].url.pathname)).status()).toBe(404);
+
+  await guest.context().close();
+  await deleteAsset(asset);
 });
 
 test('Global Terrain shows the variables an unconfigured stack names in its 503', async ({

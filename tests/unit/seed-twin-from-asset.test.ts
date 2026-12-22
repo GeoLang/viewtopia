@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pointWkbHex, ptolemyClient } from '../../scripts/ptolemy-seed.mjs';
-import { assetElements, elementFeatures, rowUpdate, syncAssetFeatures } from '../../scripts/seed-twin.mjs';
+import { assetElements, assetTileKeyQuery, elementFeatures, rowUpdate, syncAssetFeatures } from '../../scripts/seed-twin.mjs';
 
 const TILETOPIA = 'http://tiletopia.test';
 const PTOLEMY = 'http://ptolemy.test/api/v1';
@@ -84,6 +84,25 @@ describe('elementFeatures', () => {
         },
       },
     ]);
+  });
+});
+
+describe('assetTileKeyQuery', () => {
+  const read = () => assetTileKeyQuery({ tiletopiaUrl: TILETOPIA, assetId: 'asset-1', token: 'element-token' });
+
+  it('takes the key off the Ion endpoint url, and nothing off a public asset', async () => {
+    const url = `${TILETOPIA}/api/v1/assets/asset-1/tileset.json`;
+    const fetchMock = vi.fn(async (_url: string) => jsonResponse({ url: `${url}?tile_key=abc` }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await read()).toBe('?tile_key=abc');
+    expect(fetchMock.mock.calls[0][0]).toBe(`${TILETOPIA}/v1/assets/asset-1/endpoint`);
+    fetchMock.mockResolvedValueOnce(jsonResponse({ url }));
+    expect(await read()).toBe('');
+  });
+
+  it('raises when the endpoint is refused', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ message: 'no asset' }, 404)));
+    await expect(read()).rejects.toThrow(/404.*no asset/);
   });
 });
 

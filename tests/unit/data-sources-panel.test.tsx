@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { act, render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { ToolPanels } from '../../src/components/ToolPanels';
 import { DataSourcesPanel } from '../../src/features/dataSources/DataSourcesPanel';
@@ -78,13 +78,15 @@ describe('DataSourcesPanel', () => {
     expect(database()).not.toBeVisible();
   });
 
-  it('adds an OGC service from the services tab', () => {
+  it('adds an OGC service from the services tab', async () => {
     openTab('services');
     fireEvent.change(screen.getByPlaceholderText('Layer name'), { target: { value: 'roads' } });
     fireEvent.change(services(), { target: { value: 'https://maps.example/wms' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    expect(useOgcLayerStore.getState().layers.map((l) => l.name)).toEqual(['roads']);
+    await waitFor(() =>
+      expect(useOgcLayerStore.getState().layers.map((l) => l.name)).toEqual(['roads']),
+    );
     expect(screen.getByText('https://maps.example/wms')).toBeInTheDocument();
   });
 });
