@@ -13,9 +13,14 @@ All notable changes to this project will be documented in this file.
   on MapLibre and Cesium.
 - 2026-12-22: **The Survey plugin plots a deed and checks that it closes.** Type the bearings, distances and curves, and it
   shows the misclosure, closure ratio and area, with the closing gap in red. Add to map makes the parcel a drawn feature.
+- 2026-12-22: **Regression and spatial statistics in the Geoprocessing panel.** Linear regression (OLS) has its
+  diagnostics, and Moran's I, clusters and outliers (LISA) and hot spots (Getis-Ord Gi*) read any number column. The
+  result is a layer shaded by the column you pick.
 
 ### Changed
 
+- 2026-12-22: **Columns with values on both sides of zero are shaded blue to red, centred on zero.** They were shaded
+  with viridis over their range. The break method "Centred on zero" and the `burd` ramp are in the layer's style menu.
 - 2026-12-22: **zod is 4.6.7 and minimatch is 11.0.19**, which fixes GHSA-mrhx-c7xc-m3w5, GHSA-g3hv-75wg-m249 and
   GHSA-c859-jr93-m5j4. @ag-ui/client and @ag-ui/core are 1.0.5, and workbox-build uses glob 15.
 

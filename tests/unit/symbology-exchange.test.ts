@@ -627,6 +627,16 @@ describe('exchanging an expression renderer', () => {
     expect(qmlExportLosses(GRADUATED)).toEqual([]);
   });
 
+  it('writes breaks centred on zero as equal intervals and tells the user', () => {
+    const centred: Symbology = { ...GRADUATED, method: 'zero-centred' };
+    expect(qmlExportLosses(centred)).toHaveLength(1);
+    expect(qmlRoundTrip(scored(centred)).symbology).toMatchObject({
+      method: 'equal',
+      breaks: GRADUATED.breaks,
+      colors: GRADUATED.colors,
+    });
+  });
+
   it('still reads a graduated renderer whose attr is a plain column', () => {
     expect(qmlRoundTrip(scored(GRADUATED)).symbology).toMatchObject({ kind: 'graduated' });
   });

@@ -12,6 +12,7 @@
 			"!src/scanPage/wasm",
 			"!src/raster/wasm",
 			"!src/toolbox/wasm",
+			"!src/toolbox/statistics-wasm",
 			"!src/overlay/wasm"
 		]
 	},

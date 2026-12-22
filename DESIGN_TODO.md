@@ -603,9 +603,9 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       request.
 
 - [ ] **regression and spatial statistics on vector layers.** Planned in
-      `nubis/docs/regression-plan.md`. nubis has ordinary regression, Moran's I, LISA and Gi*,
-      and the toolbox tools and the chat tool are being built. Geographically weighted
-      regression waits for a request.
+      `nubis/docs/regression-plan.md`. The toolbox has ordinary regression, Moran's I, LISA
+      and Gi*, and the chat tool is being built. Geographically weighted regression waits for
+      a request.
 
 - [ ] **a WorldView or QuickBird sensor product.** The one open part of
       `geoplumb/docs/sensor-products-plan.md`. No free product was found.

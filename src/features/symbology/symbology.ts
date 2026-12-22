@@ -23,11 +23,11 @@ export const CATEGORY_PALETTE = [
 
 export const COLOR_RAMPS: ColorRamp[] = [
   'viridis', 'magma', 'inferno', 'plasma', 'terrain', 'rdylgn',
-  'spectral', 'greens', 'reds', 'blues', 'grays',
+  'spectral', 'greens', 'reds', 'blues', 'grays', 'burd',
 ];
 
-export type BreakMethod = 'equal' | 'quantile';
-export const BREAK_METHODS: BreakMethod[] = ['equal', 'quantile'];
+export type BreakMethod = 'equal' | 'quantile' | 'zero-centred';
+export const BREAK_METHODS: BreakMethod[] = ['equal', 'quantile', 'zero-centred'];
 
 export interface GraduatedSymbology {
   kind: 'graduated';
@@ -75,6 +75,8 @@ export const EXPRESSION_STOPS = 5;
 /** The per-feature radius, alongside the simplestyle colour keys. */
 export const MARKER_RADIUS_KEY = 'marker-radius';
 
+export const SIMPLESTYLE_KEYS = ['fill', 'stroke', 'marker-color', 'marker-size', MARKER_RADIUS_KEY];
+
 /** Cesium takes a marker size by name only, so a radius lands in one of these. */
 const MARKER_SIZE_NAMES = ['small', 'medium', 'large'];
 
@@ -94,6 +96,19 @@ export type Symbology =
   | CategorizedSymbology
   | RuleSymbology
   | ExpressionSymbology;
+
+const LOCAL_MORAN_SYMBOLOGY: CategorizedSymbology = {
+  kind: 'categorized',
+  field: 'local_moran_class',
+  categories: [
+    { value: 'high-high', color: '#ca0020' },
+    { value: 'low-low', color: '#0571b0' },
+    { value: 'high-low', color: '#f4a582' },
+    { value: 'low-high', color: '#92c5de' },
+  ],
+};
+
+const HOT_SPOT_FIELD = 'gi_star_significant_z';
 
 /** Which simplestyle key carries the colour for a geometry. */
 const STYLE_KEYS: Record<GeoJSON.Geometry['type'], string[]> = {
@@ -260,6 +275,14 @@ export function buildGraduated(
   ramp: ColorRamp = GRADUATED_RAMP,
 ): GraduatedSymbology | null {
   const numbers = numericValues(baseGeojson(layer), field);
+  if (method === 'zero-centred') {
+    const largest = Math.max(0, ...numbers.map(Math.abs));
+    if (largest === 0) return null;
+    const width = (2 * largest) / classes;
+    const breaks = Array.from({ length: classes }, (_, index) => index * width - largest);
+    const colors = generateLegend(ramp, -largest, largest, classes).map((entry) => entry.color);
+    return { kind: 'graduated', field, method, ramp, breaks, colors };
+  }
   if (new Set(numbers).size < 2) return null;
 
   const min = Math.min(...numbers);
@@ -281,6 +304,14 @@ export function buildGraduated(
   // bin bounds, so the lower bounds are derived above
   const colors = generateLegend(ramp, min, max, breaks.length).map((entry) => entry.color);
   return { kind: 'graduated', field, method, ramp, breaks, colors };
+}
+
+export function defaultGraduated(layer: AgentLayer, field: string): GraduatedSymbology | null {
+  const numbers = numericValues(baseGeojson(layer), field);
+  const hasBothSigns = numbers.some((value) => value < 0) && numbers.some((value) => value > 0);
+  return hasBothSigns || field === HOT_SPOT_FIELD
+    ? buildGraduated(layer, field, 'zero-centred', GRADUATED_CLASSES, 'burd')
+    : buildGraduated(layer, field);
 }
 
 /**
@@ -326,7 +357,8 @@ export function columnSymbology(
   if (!columns.includes(field)) {
     return { refusal: `${layer.name} has no column ${field}. It carries: ${columns.join(', ')}` };
   }
-  const symbology = buildGraduated(layer, field) ?? buildCategorized(layer, field);
+  if (field === LOCAL_MORAN_SYMBOLOGY.field) return { symbology: LOCAL_MORAN_SYMBOLOGY };
+  const symbology = defaultGraduated(layer, field) ?? buildCategorized(layer, field);
   if (symbology) return { symbology };
   const [only] = distinctValues(geojson, field);
   if (only === undefined) {
@@ -453,6 +485,20 @@ export function clearSymbology(layer: AgentLayer): AgentLayer {
     geojson: layer.sourceGeojson,
     sourceGeojson: undefined,
     symbology: undefined,
+  };
+}
+
+export function withoutSimplestyle(
+  geojson: GeoJSON.FeatureCollection,
+): GeoJSON.FeatureCollection {
+  return {
+    ...geojson,
+    features: geojson.features.map((feature) => ({
+      ...feature,
+      properties: Object.fromEntries(
+        Object.entries(feature.properties ?? {}).filter(([key]) => !SIMPLESTYLE_KEYS.includes(key)),
+      ),
+    })),
   };
 }
 

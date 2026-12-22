@@ -6,8 +6,17 @@
  */
 import { createWorkerCall } from '../lib/workerCall';
 import type { ToolId } from './catalog';
+import { columnKinds } from './columns';
 import { bboxOf, distanceWarning, type Bbox } from './projection';
+import type {
+  NeighbourRule,
+  StatisticsColumn,
+  StatisticsOptions,
+  StatisticsReport,
+  StatisticsResult,
+} from './statistics';
 import type { GridKind, JoinPredicate, ValidateReport } from './topoi';
+import { withoutSimplestyle } from '../features/symbology/symbology';
 
 type Fc = GeoJSON.FeatureCollection;
 
@@ -31,10 +40,19 @@ export interface ToolParams {
   cellSize: number;
   predicate: JoinPredicate;
   prefix: string;
+  dependent: string;
+  explanatory: string[];
+  /** the number columns to read as categories */
+  categories: string[];
+  value: string;
+  neighbourRule: 'nearest' | 'within';
+  neighbourCount: number;
+  /** meters */
+  neighbourDistance: number;
 }
 
 export type ToolOutput =
-  | { kind: 'features'; geojson: Fc; warning?: string | null }
+  | { kind: 'features'; geojson: Fc; warning?: string | null; statistics?: StatisticsReport }
   | { kind: 'report'; report: ValidateReport };
 
 function need<T>(value: T | null, what: string): T {
@@ -57,6 +75,14 @@ function featureExtents(fc: Fc): Bbox[] {
     .map((feature) => bboxOf([{ type: 'FeatureCollection', features: [feature] }]));
 }
 
+async function statistics(input: Fc, options: StatisticsOptions): Promise<ToolOutput> {
+  const { geojson, report } = await call<StatisticsResult>('statistics', [
+    withoutSimplestyle(input),
+    options,
+  ]);
+  return { kind: 'features', geojson, statistics: report };
+}
+
 export async function runTool(
   tool: ToolId,
   { a, b }: ToolInputs,
@@ -65,6 +91,24 @@ export async function runTool(
   const grid = (kind: GridKind) => {
     const extent = need(p.extent, 'an extent');
     return features('grid', [extent, p.cellSize, kind], [extent]);
+  };
+
+  const statisticsColumns = (input: Fc, names: string[]): StatisticsColumn[] => {
+    const kinds = columnKinds(input);
+    return names.map((name) => {
+      const kind = kinds.get(name);
+      if (!kind) throw new Error(`the input layer has no values in ${name}`);
+      return { name, kind: p.categories.includes(name) ? 'category' : kind };
+    });
+  };
+  const neighbours: NeighbourRule =
+    p.neighbourRule === 'nearest'
+      ? { nearest: p.neighbourCount }
+      : { within: p.neighbourDistance };
+  const valueStatistics = (method: 'morans_i' | 'local_morans_i' | 'getis_ord_gi_star') => {
+    const input = need(a, 'an input layer');
+    const [value] = statisticsColumns(input, [need(p.value, 'a value column')]);
+    return statistics(input, { method, neighbours, value });
   };
 
   switch (tool) {
@@ -119,6 +163,18 @@ export async function runTool(
     }
     case 'make-valid':
       return features('make-valid', [need(a, 'an input layer')]);
+    case 'ols': {
+      const input = need(a, 'an input layer');
+      const [dependent] = statisticsColumns(input, [need(p.dependent, 'a dependent variable')]);
+      const explanatory = statisticsColumns(input, p.explanatory);
+      return statistics(input, { method: 'ols', neighbours, dependent, explanatory });
+    }
+    case 'morans-i':
+      return valueStatistics('morans_i');
+    case 'local-morans-i':
+      return valueStatistics('local_morans_i');
+    case 'hot-spots':
+      return valueStatistics('getis_ord_gi_star');
     case 'validate':
       return {
         kind: 'report',

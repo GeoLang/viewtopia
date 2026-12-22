@@ -266,11 +266,17 @@ projicio's, in the browser.
 | **Generate** | Voronoi cells, square and hex grids |
 | **Join** | Spatial join by intersects, within or nearest |
 | **Quality** | Validity report per feature, make valid |
+| **Statistics** | Linear regression (OLS) with its diagnostics, Moran's I, clusters and outliers (LISA), hot spots (Getis-Ord Gi*) |
 | **Batch** | Chain steps, each reading a layer or the previous step's output |
 
 Runs topoi compiled to WASM in a worker. Every distance, tolerance and cell
 size is metres: ops compute in a local equirectangular frame centred on their
 inputs.
+
+The statistics run nubis compiled to WASM in the same worker, on up to 20,000
+features. Distances are great circle distances between points, or between the
+centroids of lines and polygons. A feature with a missing value is left out
+and drawn gray, and so is one that is not significant.
 
 ### Field Data, Indoor and Pipelines
 | Feature | Description |

@@ -22,11 +22,27 @@ export type ToolId =
   | 'grid-hex'
   | 'spatial-join'
   | 'validate'
-  | 'make-valid';
+  | 'make-valid'
+  | 'ols'
+  | 'morans-i'
+  | 'local-morans-i'
+  | 'hot-spots';
 
-export type ToolGroup = 'Geometry' | 'Overlay' | 'Aggregate' | 'Generate' | 'Join' | 'Quality';
+export type ToolGroup = 'Geometry' | 'Overlay' | 'Aggregate' | 'Generate' | 'Join' | 'Quality' | 'Statistics';
 
-export type ParamKey = 'distance' | 'segments' | 'tolerance' | 'field' | 'extent' | 'cellSize' | 'predicate' | 'prefix';
+export type ParamKey =
+  | 'distance'
+  | 'segments'
+  | 'tolerance'
+  | 'field'
+  | 'extent'
+  | 'cellSize'
+  | 'predicate'
+  | 'prefix'
+  | 'dependent'
+  | 'explanatory'
+  | 'value'
+  | 'neighbours';
 
 export interface ToolSpec {
   label: string;
@@ -41,6 +57,8 @@ export interface ToolSpec {
   /** where an extent field starts from */
   extentFrom?: 'view' | 'input';
   hint?: string;
+  /** the result columns its layer can be shaded by, the first one by default */
+  shadeBy?: readonly string[];
 }
 
 export const TOOLS: Record<ToolId, ToolSpec> = {
@@ -113,6 +131,33 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
   },
   validate: { label: 'Check validity', group: 'Quality', params: [] },
   'make-valid': { label: 'Make valid', group: 'Quality', params: [] },
+  ols: {
+    label: 'Linear regression (OLS)',
+    group: 'Statistics',
+    params: ['dependent', 'explanatory', 'neighbours'],
+    hint: 'Fits one coefficient per variable for the whole layer. The neighbours are for the test of clustered residuals.',
+    shadeBy: ['ols_standardized_residual', 'ols_residual', 'ols_predicted'],
+  },
+  'morans-i': {
+    label: "Spatial autocorrelation (Moran's I)",
+    group: 'Statistics',
+    params: ['value', 'neighbours'],
+    hint: 'Tests whether nearby features have similar values.',
+  },
+  'local-morans-i': {
+    label: 'Clusters and outliers (LISA)',
+    group: 'Statistics',
+    params: ['value', 'neighbours'],
+    hint: 'Finds high values near high ones, low near low, and values unlike their neighbours.',
+    shadeBy: ['local_moran_class', 'local_moran_i', 'local_moran_z', 'local_moran_p'],
+  },
+  'hot-spots': {
+    label: 'Hot spots (Getis-Ord Gi*)',
+    group: 'Statistics',
+    params: ['value', 'neighbours'],
+    hint: 'Finds groups of high values and groups of low values.',
+    shadeBy: ['gi_star_significant_z', 'gi_star_z', 'gi_star_p'],
+  },
 };
 
 export const TOOL_GROUPS: ToolGroup[] = [
@@ -122,6 +167,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
   'Generate',
   'Join',
   'Quality',
+  'Statistics',
 ];
 
 export function toolsInGroup(group: ToolGroup): { id: ToolId; label: string }[] {

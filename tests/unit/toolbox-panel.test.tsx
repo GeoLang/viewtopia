@@ -218,3 +218,94 @@ describe('the validity report', () => {
     expect(screen.getByText('Make valid: 1 features')).toBeInTheDocument();
   });
 });
+
+describe('a statistics run', () => {
+  const COUNTY: GeoJSON.Feature = {
+    type: 'Feature',
+    properties: { name: 'Appling', income: 5, rate: 2 },
+    geometry: { type: 'Point', coordinates: [-82, 31] },
+  };
+
+  function openWithCounties(tool: string) {
+    renderPanel();
+    act(() => {
+      useAgentLayerStore.getState().addLayer(
+        { id: 'counties', name: 'Counties', geojson: { type: 'FeatureCollection', features: [COUNTY] } },
+        false,
+      );
+    });
+    pick('Tool', tool);
+    pick('Input layer', 'Counties');
+  }
+
+  it('lists the coefficients and problems of a regression and shades its layer', async () => {
+    const results = [-1, 3, null].map((ols_standardized_residual) => ({
+      ...COUNTY,
+      properties: { ...COUNTY.properties, ols_standardized_residual },
+    }));
+    vi.mocked(runTool).mockResolvedValue({
+      kind: 'features',
+      geojson: { type: 'FeatureCollection', features: results },
+      statistics: {
+        method: 'ols',
+        dependent: 'rate',
+        feature_count: 2,
+        left_out_count: 1,
+        variables: [
+          { name: 'intercept', coefficient: 23.8546, standard_error: 1.17, p: 1e-9, robust_p: 1e-9, vif: null },
+          { name: 'income', coefficient: -0.34578, standard_error: 0.07, p: 0.0474, robust_p: 0.1135, vif: 8 },
+        ],
+        category_references: [],
+        r_squared: 0.485,
+        adjusted_r_squared: 0.475,
+        f: 48.7,
+        f_p: 1e-9,
+        aicc: 908.319,
+        jarque_bera: 1,
+        jarque_bera_p: 0.6,
+        koenker: 11.1,
+        koenker_p: 0.011,
+        residual_moran: { i: 0.075, expected: -0.01, z: 2.5, p: 0.013 },
+      },
+    });
+    openWithCounties('Linear regression (OLS)');
+    pick('Dependent variable', 'rate');
+    pick('Explanatory variables', 'income');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));
+    });
+    expect(vi.mocked(runTool).mock.calls[0][2]).toMatchObject({
+      dependent: 'rate',
+      explanatory: ['income'],
+      neighbourCount: 8,
+    });
+
+    const report = within(screen.getByTestId('statistics-report'));
+    const row = within(report.getByRole('row', { name: /income/ }));
+    expect(row.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      'income', '-0.3458', '0.07', '0.047', '0.114', '8.00',
+    ]);
+    expect(report.getByText(/Residuals are clustered \(Moran's I 0.075, p 0.013\)/)).toBeInTheDocument();
+    expect(report.getByText(/Koenker p 0.011/)).toBeInTheDocument();
+    expect(report.getByText(/income repeat/)).toBeInTheDocument();
+    expect(report.queryByText(/Jarque-Bera/)).toBeNull();
+    expect(report.getByText(/1 features are left out/)).toBeInTheDocument();
+
+    expect(screen.getByRole('textbox', { name: 'Shade by' })).toHaveValue('ols_standardized_residual');
+    fireEvent.click(screen.getByRole('button', { name: 'Add as layer' }));
+    const added = useAgentLayerStore.getState().layers.at(-1);
+    expect(added?.color).toBe('#9ca3af');
+    expect(added?.geojson.features.map((f) => f.properties?.['marker-color'])).toEqual([
+      'rgb(146,197,222)',
+      'rgb(202,0,32)',
+      undefined,
+    ]);
+  });
+
+  it('offers only number columns as the value of a hot spot run', () => {
+    openWithCounties('Hot spots (Getis-Ord Gi*)');
+    fireEvent.click(screen.getByRole('textbox', { name: 'Value' }));
+    const options = within(screen.getByRole('listbox', { name: 'Value' })).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['income', 'rate']);
+  });
+});

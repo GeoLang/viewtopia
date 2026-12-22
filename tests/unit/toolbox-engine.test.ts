@@ -15,6 +15,13 @@ const PARAMS: ToolParams = {
   cellSize: 1000,
   predicate: 'nearest',
   prefix: 'src_',
+  dependent: '',
+  explanatory: [],
+  categories: [],
+  value: '',
+  neighbourRule: 'nearest',
+  neighbourCount: 8,
+  neighbourDistance: 10000,
 };
 
 const point = (longitude: number, latitude: number): GeoJSON.Feature => ({

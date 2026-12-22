@@ -28,10 +28,13 @@ import { IconMap, IconPlayerPlay, IconVectorTriangle, IconX } from '@tabler/icon
 import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { TOOLS, TOOL_GROUPS, toolsInGroup, type ParamKey, type ToolId } from './catalog';
 import { runTool, type ToolOutput, type ToolParams } from './engine';
+import { StatisticsFields } from './StatisticsFields';
+import { StatisticsReportView } from './StatisticsReportView';
 import { bboxOf, frameFor, projectBbox, type Bbox } from './projection';
 import type { JoinPredicate } from './topoi';
+import { applySymbology, columnSymbology } from '../features/symbology/symbology';
 import { propertyKeys, useGeoJsonSources } from '../lib/geojsonSources';
-import { useAgentLayerStore } from '../store/agentLayers';
+import { useAgentLayerStore, type AgentLayer } from '../store/agentLayers';
 import { useColumnLabels } from '../store/datasetSchemas';
 import { getViewBounds } from '../lib/viewBounds';
 import { randomUuid } from '../lib/randomUuid';
@@ -61,9 +64,19 @@ const DEFAULT_PARAMS: RawParams = {
   cellSize: 1000,
   predicate: 'intersects',
   prefix: 'src_',
+  dependent: '',
+  explanatory: [],
+  categories: [],
+  value: '',
+  neighbourRule: 'nearest',
+  neighbourCount: 8,
+  neighbourDistance: 10000,
 };
 
 const MAX_GRID_CELLS = 200000;
+
+const RESULT_COLOR = '#9b59b6';
+const UNSHADED_COLOR = '#9ca3af';
 
 function concat(fcs: Fc[]): Fc {
   return { type: 'FeatureCollection', features: fcs.flatMap((fc) => fc.features) };
@@ -102,6 +115,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ tool: ToolId; output: ToolOutput } | null>(null);
+  const [shadeColumn, setShadeColumn] = useState<string | null>(null);
   /** what the last run read, so a validate report can be handed to make-valid */
   const [lastInput, setLastInput] = useState<Fc | null>(null);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -126,6 +140,17 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
     ...refOptions(steps.length),
     ...(result?.output.kind === 'features' ? [{ value: 'last', label: 'Last result' }] : []),
   ];
+
+  function availableFc(ref: string | undefined): Fc | null {
+    if (!ref) return null;
+    const output = ref.startsWith('step:')
+      ? outputs[Number(ref.slice('step:'.length))]
+      : ref === 'last'
+        ? result?.output
+        : null;
+    if (output) return output.kind === 'features' ? output.geojson : null;
+    return sources.find((source) => source.id === ref)?.geojson ?? null;
+  }
 
   function sourceFc(ref: string, prior: ToolOutput[]): Fc {
     if (ref.startsWith('step:')) {
@@ -169,6 +194,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
     try {
       const { a, output } = await execute({ tool, from, second, params }, outputs);
       setResult({ tool, output });
+      setShadeColumn(spec.shadeBy?.[0] ?? null);
       setLastInput(a);
     } catch (err) {
       setError(message(err));
@@ -184,6 +210,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
     try {
       const output = await runTool('make-valid', { a: lastInput, b: null }, { ...params, extent: null });
       setResult({ tool: 'make-valid', output });
+      setShadeColumn(null);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -247,14 +274,18 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
     setSteps((prev) => prev.map((step, i) => (i === index ? { ...step, from: next } : step)));
   }
 
-  function addAsLayer(id: ToolId, output: ToolOutput) {
+  function addAsLayer(id: ToolId, output: ToolOutput, column: string | null) {
     if (output.kind !== 'features') return;
-    addLayer({
+    const layer: AgentLayer = {
       id: randomUuid(),
       name: TOOLS[id].label,
-      color: '#9b59b6',
+      color: column ? UNSHADED_COLOR : RESULT_COLOR,
       geojson: output.geojson,
-    });
+    };
+    const shading = column ? columnSymbology(layer, column) : null;
+    addLayer(
+      shading && 'symbology' in shading ? applySymbology(layer, shading.symbology) : layer,
+    );
   }
 
   return (
@@ -394,6 +425,15 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
           />
         )}
 
+        {spec.group === 'Statistics' && (
+          <StatisticsFields
+            input={availableFc(from[0])}
+            shown={spec.params}
+            params={params}
+            onChange={set}
+          />
+        )}
+
         {has('extent') && (
           <Group gap={8} align="flex-end" wrap="nowrap">
             <TextInput
@@ -451,13 +491,24 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
                 {result.output.warning}
               </Text>
             )}
+            {result.output.statistics && <StatisticsReportView report={result.output.statistics} />}
+            {TOOLS[result.tool].shadeBy && (
+              <Select
+                label="Shade by"
+                size="xs"
+                data={[...(TOOLS[result.tool].shadeBy ?? [])]}
+                value={shadeColumn}
+                onChange={setShadeColumn}
+                allowDeselect={false}
+              />
+            )}
             <Button
               size="xs"
               mt={6}
               variant="light"
               color="violet"
               leftSection={<IconMap size={14} />}
-              onClick={() => addAsLayer(result.tool, result.output)}
+              onClick={() => addAsLayer(result.tool, result.output, shadeColumn)}
             >
               Add as layer
             </Button>
@@ -559,7 +610,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
                           size="xs"
                           variant="subtle"
                           aria-label={`Add step ${i + 1} as layer`}
-                          onClick={() => addAsLayer(step.tool, out)}
+                          onClick={() => addAsLayer(step.tool, out, TOOLS[step.tool].shadeBy?.[0] ?? null)}
                         >
                           Add as layer
                         </Button>

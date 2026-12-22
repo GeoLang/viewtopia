@@ -23,6 +23,7 @@ import {
   buildCategorized,
   buildExpression,
   buildGraduated,
+  defaultGraduated,
   categoricalFields,
   geometryKinds,
   legendEntries,
@@ -245,7 +246,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
 
   const switchKind = (kind: string | null) => {
     if (!kind || kind === 'none') return apply(null);
-    if (kind === 'graduated') return apply(buildGraduated(layer, numeric[0]));
+    if (kind === 'graduated') return apply(defaultGraduated(layer, numeric[0]));
     if (kind === 'categorized') return apply(buildCategorized(layer, categorical[0]));
     // seeded with a column, so the renderer draws before anything is typed
     if (kind === 'expression') {
@@ -293,6 +294,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
               data={[
                 { value: 'equal', label: 'Equal intervals' },
                 { value: 'quantile', label: 'Quantiles' },
+                { value: 'zero-centred', label: 'Centred on zero' },
               ]}
               value={sym.method}
               onChange={(method) => method && rebuildGraduated(sym, { method: method as BreakMethod })}

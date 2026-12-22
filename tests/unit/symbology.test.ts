@@ -256,6 +256,46 @@ describe('a column the agent named', () => {
   });
 });
 
+describe('a column centred on zero', () => {
+  const RED = 'rgb(202,0,32)';
+  const withColumn = (field: string, values: (number | string | null)[]) =>
+    layerOf(values.map((value) => ({ ...polygon(0, ''), properties: { [field]: value } })));
+  const fillsOf = (layer: AgentLayer, field: string) => {
+    const shading = columnSymbology(layer, field);
+    if ('refusal' in shading) throw new Error(shading.refusal);
+    return applySymbology(layer, shading.symbology).geojson.features.map((f) => f.properties?.fill);
+  };
+
+  it('is shaded blue to red when it has both signs', () => {
+    const layer = withColumn('change', [-2, 10, 0, null]);
+    expect(columnSymbology(layer, 'change')).toMatchObject({
+      symbology: { method: 'zero-centred', ramp: 'burd', breaks: [-10, -6, -2, 2, 6] },
+    });
+    // a null keeps the colour of the layer
+    expect(fillsOf(layer, 'change')).toEqual(['rgb(247,247,247)', RED, 'rgb(247,247,247)', undefined]);
+  });
+
+  it('keeps equal classes and viridis when it has one sign', () => {
+    expect(columnSymbology(withColumn('rate', [1, 10]), 'rate')).toMatchObject({
+      symbology: { method: 'equal', ramp: 'viridis' },
+    });
+  });
+
+  it('draws hot spots red when there are no cold ones', () => {
+    expect(fillsOf(withColumn('gi_star_significant_z', [3, null]), 'gi_star_significant_z')).toEqual([
+      RED,
+      undefined,
+    ]);
+  });
+
+  it('draws each LISA class in its colour, also when only one is present', () => {
+    expect(fillsOf(withColumn('local_moran_class', ['low-low', null]), 'local_moran_class')).toEqual([
+      '#0571b0',
+      undefined,
+    ]);
+  });
+});
+
 describe('rule symbology', () => {
   const rules = (rs: RuleSymbology['rules']): RuleSymbology => ({ kind: 'rules', rules: rs });
 

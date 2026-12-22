@@ -88,6 +88,7 @@ const SYMBOL_LAYER_CLASSES: Record<string, { colorKey: string; dropped: string[]
 const CLASSIFICATION_IDS: Record<BreakMethod, string> = {
   equal: 'EqualInterval',
   quantile: 'Quantile',
+  'zero-centred': 'EqualInterval',
 };
 
 /** The pre-3.10 `<mode name>` spelling of the same two methods. */
@@ -293,6 +294,14 @@ function scaleAttributes(range: ZoomRange | undefined): string {
 
 /** What a QGIS layer style has no place for, so the panel can say it. */
 export function qmlExportLosses(sym: Symbology | undefined): UnsupportedConstruct[] {
+  if (sym?.kind === 'graduated' && sym.method === 'zero-centred') {
+    return [
+      unsupportedNote(
+        'classificationMethod',
+        'the breaks centred on zero are written as equal intervals: QGIS has no such method, and it moves the breaks when the layer is classified again',
+      ),
+    ];
+  }
   if (sym?.kind !== 'expression') return [];
   const losses = [
     unsupportedNote(

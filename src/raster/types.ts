@@ -159,4 +159,4 @@ export interface PolygonizeResult {
 }
 
 /** Color ramp for visualization */
-export type ColorRamp = 'viridis' | 'magma' | 'inferno' | 'plasma' | 'terrain' | 'rdylgn' | 'spectral' | 'greens' | 'reds' | 'blues' | 'grays';
+export type ColorRamp = 'viridis' | 'magma' | 'inferno' | 'plasma' | 'terrain' | 'rdylgn' | 'spectral' | 'greens' | 'reds' | 'blues' | 'grays' | 'burd';

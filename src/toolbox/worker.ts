@@ -4,6 +4,8 @@
  * what keeps a whole-layer buffer off the UI thread.
  */
 import { collect, explode } from './multipart';
+import { layerStatistics } from './statistics';
+import initStatistics from './statistics-wasm/nubis_statistics_wasm';
 import {
   loadTopoi,
   topoiBuffer,
@@ -37,12 +39,21 @@ const ops: Record<string, (...args: never[]) => unknown> = {
   'make-valid': topoiMakeValid,
   explode,
   collect,
+  statistics: layerStatistics,
 };
+
+let statisticsReady: Promise<unknown> | null = null;
 
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const { id, op, args } = e.data;
   try {
     await loadTopoi();
+    if (op === 'statistics') {
+      statisticsReady ??= initStatistics({
+        module_or_path: new URL('./statistics-wasm/nubis_statistics_wasm_bg.wasm', import.meta.url),
+      });
+      await statisticsReady;
+    }
     const run = ops[op];
     if (!run) throw new Error(`unknown toolbox op ${op}`);
     self.postMessage({ id, ok: true, result: run(...args) });
