@@ -82,6 +82,15 @@ points at a ptolemy other than `http://localhost:3000`.
 The loader also writes `data/toronto/toronto_census_da.gpkg`, which you can drop
 straight onto the map.
 
+Copy that file to where the agent's tools look, so trade areas and site rankings count the
+2021 census inside the city and the GHS-POP raster outside it:
+
+```bash
+docker compose --env-file .env.platform -f docker-compose.platform.yml --profile population \
+  run --rm --no-deps -v "$PWD/data/toronto:/toronto:ro" geolang-population-init \
+  cp /toronto/toronto_census_da.gpkg /app/geolang/population/census.gpkg
+```
+
 Routing and address search read the one OSM extract the stack was started with,
 Monaco by default. For Toronto drive times and addresses start the stack on the
 Toronto extract instead:
