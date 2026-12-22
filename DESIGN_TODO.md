@@ -37,14 +37,6 @@ unconfirmed. Size: S is small, M is medium, L is large.
   twelve repos are at the limit of five. About 72 have no failing check. Merge those, then turn on
   automerge for grouped minor updates with CI as a required check. M [deploy 12]
 
-### 6. Left from group 6
-
-- [ ] **geodukt writes features without their ids.** topoi features have no id field, so the fix
-  starts in topoi. Decide first whether string ids are kept or only integer ids. M
-- [ ] **tiletopia refuses section, drawing, DXF, alignment, volume and edit requests on an IFC
-  past the mesh memory budget** with 422 `MODEL_TOO_LARGE`. Stream batches through those routes, as
-  the tiling job does. M [tiletopia 13]
-
 The low findings are only in the reports.
 
 ### 7. Owner calls, 2026-12-17
