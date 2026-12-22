@@ -183,8 +183,8 @@ describe('TravelTimePanel OD matrix', () => {
     fetchMock.mockImplementation(async () =>
       jsonResponse({
         entries: [
-          { origin_index: 0, destination_index: 0, origin_node: 1, destination_node: 9, duration_s: 600 },
-          { origin_index: 1, destination_index: 0, origin_node: 2, destination_node: 9, duration_s: 330 },
+          { origin_index: 0, destination_index: 0, duration_s: 600 },
+          { origin_index: 1, destination_index: 0, duration_s: 330 },
         ],
       }),
     );
@@ -222,7 +222,7 @@ describe('TravelTimePanel OD matrix', () => {
     fetchMock.mockImplementation(async () =>
       jsonResponse({
         entries: [
-          { origin_index: 1, destination_index: 0, origin_node: 2, destination_node: 9, duration_s: 330 },
+          { origin_index: 1, destination_index: 0, duration_s: 330 },
         ],
       }),
     );
@@ -270,7 +270,7 @@ describe('TravelTimePanel OD matrix', () => {
     fetchMock.mockImplementation(async () =>
       jsonResponse({
         entries: [
-          { origin_index: 0, destination_index: 0, origin_node: 1, destination_node: 9, duration_s: 600 },
+          { origin_index: 0, destination_index: 0, duration_s: 600 },
         ],
       }),
     );

@@ -28,12 +28,6 @@ finding number.
 Groups 4 and 5 were each read a second time in the code, except where an entry says
 unconfirmed. Size: S is small, M is medium, L is large.
 
-### 4. Features that do not work
-
-- [ ] **sibyl, unconfirmed: Stop during a tool call may leave a session that cannot be used.** The
-  stored call has no result (`run.rs:350`). Check whether Bedrock refuses that history. S
-  [geolang 12]
-
 ### 5. Release and CI
 
 - [ ] **Tag a release.** Commits since the last tag: viewtopia 280, geoplumb 227, tiletopia 63. The
@@ -47,10 +41,6 @@ unconfirmed. Size: S is small, M is medium, L is large.
 
 - [ ] **geodukt writes features without their ids.** topoi features have no id field, so the fix
   starts in topoi. Decide first whether string ids are kept or only integer ids. M
-- [ ] **itinera snaps to the nearest node, never to a point along a road.** A start in the middle of
-  a long road begins at one of its ends. L [services 13]
-- [ ] **fenestra draws no SLD dashes, mark shapes or mark rotation.** All three are parsed. M
-  [services 19]
 - [ ] **tiletopia refuses section, drawing, DXF, alignment, volume and edit requests on an IFC
   past the mesh memory budget** with 422 `MODEL_TOO_LARGE`. Stream batches through those routes, as
   the tiling job does. M [tiletopia 13]
@@ -79,12 +69,6 @@ The low findings are only in the reports.
   server-wide". Wire a runner or delete the routes and the `plugin-dylib` feature.
 - [ ] tiletopia-server lists nubis-core as a dependency and uses none of it.
   tiletopia-ingest's `thin_voxel`, `remove_outliers` and `ground_filter` have no callers.
-- [ ] fenestra's GPU path draws a black dot of radius 5 under every labelled point and a
-  1 px black stroke under every labelled line, since a `TextSymbolizer` layer sets no
-  fill or stroke and jung-vello defaults both to black.
-- [ ] collecta-server requires quick-xml 0.41 and calamine 0.39 requires 0.42, so the
-  lock holds both, a `cargo deny` bans warning. Moving collecta-server to 0.42 means
-  porting the OpenRosa xform and instance code to 0.42's `str` names.
 - [ ] itinera's `main` returns `Box<dyn Error>`, so loading a pre-postcard graph prints
   `UnknownFormat { magic: "itinera-graph-v3", rebuild_command: "itinera import" }` where
   the `Display` text says to rebuild it.
