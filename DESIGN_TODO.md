@@ -289,6 +289,26 @@ against a stack pulled from those images alone. Pins live in
       (2026-09-22). The next release runs it forwards on the new pins, and agora
       once it has a second tag.
 
+## First user, 2026-12-22
+
+Owner call 2026-12-22: nobody uses the platform yet, so the goal is one site-selection
+consultant who comes back without being asked. The path: they upload candidate sites, ask
+for a ranking in plain English, and get a shared map and a report. Feature work continues
+in the week of 2026-12-22.
+
+1. [ ] Finish the release: tag geolang and viewtopia, publish the self-host bundle.
+2. [ ] Load the full city of Toronto with `scripts/load-toronto.py`. Only a downtown bbox
+     has been loaded.
+3. [ ] Resume the hosted preview, after the F17 and F18 rollout and the secret rotation
+     under **Demo hardening**.
+4. [ ] Run the whole path on the preview with a real candidate list, and fix what stops it.
+5. [ ] Send five of the twenty emails under **First vertical: commercial site selection**,
+     each with a map of that consultant's market, and offer to run their next project free.
+
+What happens next depends on the replies. They return unprompted: charge for hosting. They
+want the maps but not the tool: sell reports or data, the first evidence for the
+marketplace. No replies: try another kind of user.
+
 ## Do next
 
 Ordered 2026-08-30, hosting excluded.
@@ -338,6 +358,20 @@ Parked until a real user, a real feed, or a real customer file exists. The
 thesis is "a team makes and analyzes a map together in the browser". Refuse
 feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 
+- [ ] **Data marketplace.** Direction from 2026-12-22: vendors and users buy, sell and host raw
+      and processed data, and a self-hosted install connects to one central marketplace, as
+      with the plugin registry. No sellers or buyers exist yet. Starts when someone pays for
+      one Toronto data product delivered by hand. In build order:
+  1. Enforced access. tiletopia tile URLs are public even for an unlisted asset, and
+     fenestra sends ptolemy no credentials, so it serves public datasets only.
+  2. A product record: seller, price, licence, coverage, sample, version. ptolemy's STAC
+     output has the licence hardcoded as `proprietary`, and tiletopia's catalogue is a
+     list in `catalog.rs`.
+  3. Entitlements: a purchase grants vector, raster, tiles and downloads, with an expiry
+     and a version range.
+  4. Payments, payouts, refunds and tax, through a provider built for marketplaces.
+  5. Seller tools, with storage and bandwidth metering.
+  6. Agent tools to search, sample, quote and buy. The user confirms each purchase.
 - [ ] **Low priority: feature ideas from the deleted tiletopia modules**
       (2026-08-31 sitting). The code was facade with no callers and is deleted,
       rebuild from git history if a real user asks. Recorded because the idea
