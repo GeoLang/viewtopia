@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-22: **The Routing panel draws its route on the map.** It showed only the distance and the directions. The line
+  is removed when the panel closes.
 - 2026-12-17: **The Dataset Editor no longer conflicts with your own edit.** Changing the same attribute or dragging a
   vertex again, after the first change had synced by itself, opened the conflict dialog. After a conflict is
   resolved, the panel shows the version that was picked.

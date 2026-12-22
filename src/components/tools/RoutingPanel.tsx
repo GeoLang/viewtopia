@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Text,
   Stack,
@@ -15,8 +15,11 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { PanelSkeleton } from '../PanelStates';
 import { geocode } from '../../services/geocode';
 import { route, type RouteResult } from '../../services/route';
+import { useAgentLayerStore } from '../../store/agentLayers';
 import { useAppStore } from '../../store/app';
 import { useFlythroughStore } from '../../store/flythrough';
+
+const ROUTE_LAYER = 'routing-route';
 
 const routingFailed = (message: string) =>
   notifications.show({ title: 'Routing failed', message, color: 'red' });
@@ -33,6 +36,28 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const [destination, setDestination] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResult | null>(null);
+
+  useEffect(() => {
+    if (!result) return;
+    const { addLayer, removeLayer } = useAgentLayerStore.getState();
+    addLayer({
+      id: ROUTE_LAYER,
+      name: 'Route',
+      color: '#7950f2',
+      geojson: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: result.geometry },
+            properties: { distance_m: result.distance, duration_s: result.duration },
+          },
+        ],
+      },
+      style: { filled: false, stroked: true, lineWidth: 4 },
+    });
+    return () => removeLayer(ROUTE_LAYER);
+  }, [result]);
 
   const handleRoute = async () => {
     if (!origin.trim() || !destination.trim()) return;

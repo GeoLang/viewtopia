@@ -13,6 +13,7 @@ vi.mock('../../src/services/route', () => ({
 import { RoutingPanel } from '../../src/components/tools/RoutingPanel';
 import { geocode } from '../../src/services/geocode';
 import { route } from '../../src/services/route';
+import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useFlythroughStore } from '../../src/store/flythrough';
 
@@ -51,6 +52,7 @@ async function findRoute() {
 beforeEach(() => {
   cleanup();
   vi.clearAllMocks();
+  useAgentLayerStore.getState().clear();
   useAppStore.setState({ activePanel: 'routing' });
   useFlythroughStore.setState({ routeGeometry: null });
   vi.mocked(geocode).mockResolvedValue([{ lat: 45, lng: 10, label: 'x', type: 'place' }]);
@@ -63,7 +65,29 @@ beforeEach(() => {
   });
 });
 
+const routeLines = () =>
+  useAgentLayerStore
+    .getState()
+    .layers.flatMap((layer) => layer.geojson.features.map((feature) => feature.geometry));
+
 describe('RoutingPanel', () => {
+  it('draws the route on the map until the panel closes', async () => {
+    await findRoute();
+    expect(routeLines()).toEqual([{ type: 'LineString', coordinates: GEOMETRY }]);
+
+    cleanup();
+    expect(routeLines()).toEqual([]);
+  });
+
+  it('takes the last route off the map when the next search finds none', async () => {
+    await findRoute();
+    vi.mocked(route).mockResolvedValue(null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
+
+    await waitFor(() => expect(routeLines()).toEqual([]));
+  });
+
   it('hands the route to the flythrough panel and opens it', async () => {
     await findRoute();
 
