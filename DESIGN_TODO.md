@@ -41,13 +41,10 @@ The low findings are only in the reports.
 
 ### 7. Owner calls, 2026-12-17
 
-- [ ] **geolang: offer `compare_layers` and `ptolemy_query` in viewer chats again.** Remove their
-  `TOOL_SUPERSEDED_BY` lines and change `test_a_hidden_tool_is_named_with_the_actions_that_replace_it`,
-  which asserts both are hidden. `viewer_state.py` says a model given a tool and a viewer action
-  takes the tool, so each description has to say when to use it: `compare_layers` for two layers,
-  `scenario.compare` for two branches, `ptolemy_query` for a file another tool reads,
-  `dataset.draw_branch` to draw. Fix the 1,000 feature cap in `ptolemy_query` first, then score
-  the viewer evals. `calculate_isochrones` stays hidden. S [geolang 33]
+- [ ] **geolang: score the evals before the next tag.** The chat evals for `spatial_autocorrelation`
+  and `plan_transit_trip` and viewer tasks 95 and 96 have never run, and the descriptions of nine
+  other tools were shortened. `compare_layers` and `ptolemy_query` are offered in viewer chats, so
+  also check tasks 19, 20, 21, 30 and 31, where a viewer action does the job.
 
 ## Follow-ups from the cargo-deny advisory fixes
 
@@ -59,8 +56,6 @@ The low findings are only in the reports.
   runs a plugin: `PluginRegistry::load_dylib` in tiletopia-core plugin.rs has no caller.
   README's route table says plugin routes are admin-only "because a plugin runs
   server-wide". Wire a runner or delete the routes and the `plugin-dylib` feature.
-- [ ] tiletopia-server lists nubis-core as a dependency and uses none of it.
-  tiletopia-ingest's `thin_voxel`, `remove_outliers` and `ground_filter` have no callers.
 - [ ] itinera's `main` returns `Box<dyn Error>`, so loading a pre-postcard graph prints
   `UnknownFormat { magic: "itinera-graph-v3", rebuild_command: "itinera import" }` where
   the `Display` text says to rebuild it.
@@ -71,16 +66,6 @@ The low findings are only in the reports.
   artifact: the largest count, rounded down to 10,000, whose median build is under 50 ms. It
   is 100,000 now, which took 33 ms on spark1.
 - [ ] Dragging a vertex on the Cesium globe with snapping on has no automated test.
-
-## ptolemy reqwest 0.13 follow-ups
-
-- [ ] ptolemy-api creates tokens with jsonwebtoken 11 and platform-auth checks them with 12,
-  so both versions are in the binary. Move ptolemy to 12. `EncodingKey::from_secret` returns
-  a `Result` there, and `auth.rs` and `api_integration.rs` call it.
-- [ ] The `ptolemy` binary no longer links OpenSSL. Remove `libssl3` from the Dockerfile's
-  runtime image, then check that the image starts. `libssl-dev` in `Cross.toml` may be
-  removable too: reqwest 0.12 under `ptolemy-elasticsearch` still brings openssl-sys into
-  the workspace, so check what the cross build compiles first.
 
 ## projicio follow-ups
 
@@ -107,15 +92,9 @@ The low findings are only in the reports.
   and `Origin`, so Ion upload signatures covering `Host` fail through that origin.
   `ion_base_url` also has no value on a first apply when it is the CloudFront
   domain. From reading the config, not tested.
-- [ ] tiletopia Ion zips: keys with subdirectories answer 403 at PUT, several models
-  in one upload are refused where Ion merges them, and the 100 to 1 unpack limit
-  refuses mostly-nodata rasters that compress further.
-- [ ] tiletopia Dockerfile builds Grok with `-DGRK_BUILD_MERCURY=OFF`, since its `grok`
-  stage has no cargo, while the CI `jp2` job builds the mercury codec. CI tests a
-  different Grok build from the one the image ships.
-- [ ] tiletopia jp2: `read_layout` takes GML only from `header.asocs`, so a GML
-  document in a plain XML box is refused as having no georeferencing. Check against
-  real GDAL and Kakadu files.
+- [ ] tiletopia Ion uploads: several models in one upload are refused where Ion merges
+  them, and the 100 to 1 unpack limit refuses mostly-nodata rasters that compress
+  further. One constant value deflates about 1028 to 1, the same as a zip bomb.
 - [ ] platform-auth `check_signing_secret` has no caller, and each service checks its
   secret differently. collecta, geodukt, sibyl, fenestra, geokode and itinera accept a
   secret under 32 bytes. geodukt, fenestra, geokode and itinera start with auth off
@@ -123,21 +102,13 @@ The low findings are only in the reports.
   table per service is in the audit report `ptolemy-agora.md`.
 - [ ] twin rows from the element store insert and delete only. An element whose name,
   storey or position changed keeps its old row.
-- [ ] natural earth through `run_workflow`, from reading the code and not yet run:
-  geodukt `--caller-root` refuses those paths, neither deployment mounts natural
-  earth on geodukt, and the failure is reported as missing credentials.
+- [ ] natural earth through `run_workflow`: geodukt `--caller-root` refuses the shared
+  files, so the chat copies them and asks for a second approval. Reading them directly
+  needs a read-only root for sources in geodukt, and the natural earth volume mounted on
+  geodukt in `docker-compose.platform.yml` and the AWS terraform.
 
 ## Follow-ups from the 2026-12-03 documentation audit
 
-- [ ] **Ptolemy standalone Compose doubles the executable.** In
-  `ptolemy/docker-compose.yml` and `ptolemy/docker-compose.neon.yml`,
-  the service's `command` starts with
-  `ptolemy` even though the Dockerfile's `ENTRYPOINT` is already
-  `["ptolemy"]`. The command also places `--database-url` after
-  `serve`, although the flag belongs to the top-level CLI. Found by
-  reading both Compose files. As a control, the published v0.2.6 image
-  started with its default command and `DATABASE_URL` in the environment,
-  then imported and exported the demo roads dataset.
 - [ ] **Itinera CLI isochrone output mixes logs and GeoJSON on stdout.**
   In `itinera/crates/itinera-cli/src/main.rs`, the `Isochrone` arm prints
   timing and counts to stdout before the GeoJSON Feature. Running
@@ -849,7 +820,7 @@ which needs `CESIUM_ION_TOKEN`.
   re-tile of that asset answers 404 naming the missing input.
 - [ ] **Ion upload leftovers.** A source is one zip, or the single file whose
   extension the source type takes, so several models in one asset are refused
-  where Ion merges them. Object keys with subdirectories answer 403.
+  where Ion merges them.
   `DATA_ERROR` is never reported. `access_token` on the query string stays
   unread. Roadmap section 2's Need line for the Ion contract.
 
