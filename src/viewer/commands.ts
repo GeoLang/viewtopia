@@ -24,6 +24,7 @@ import { getActiveCesiumViewer, getActiveMapLibre } from './registry';
 import { setSharedCamera } from '../hooks/sharedCamera';
 import { runSqlQuery } from '../duckdb/sqlCommand';
 import { useAppStore, asRenderer, type ViewerTab, type ToolPanel } from '../store/app';
+import { mapImageWithAttributions } from '../features/attribution/attributions';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useAgentLayerStore, toFeatureCollection } from '../store/agentLayers';
 import { useDeckLayersStore } from '../hooks/deckLayers';
@@ -181,7 +182,7 @@ const handlers: Record<string, Handler> = {
     const viewer = getActiveCesiumViewer();
     if (!viewer) return;
     viewer.render();
-    viewer.canvas.toBlob((blob) => {
+    mapImageWithAttributions(viewer.canvas).toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

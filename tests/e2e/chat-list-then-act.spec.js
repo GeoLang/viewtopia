@@ -108,6 +108,9 @@ async function routePtolemy(page) {
       if (path === '/datasets') return json(route, DATASETS);
       const branches = /^\/datasets\/([^/]+)\/branches$/.exec(path);
       if (branches) return json(route, BRANCHES[branches[1]] ?? []);
+      const branch = /^\/branches\/([^/]+)$/.exec(path);
+      if (branch) return json(route, { id: branch[1], dataset_id: 'd-2' });
+      if (path === '/datasets/d-2/metadata') return json(route, { description: '', attribution: null });
       if (/^\/branches\/[^/]+\/features\/count$/.test(path)) {
         return json(route, { count: BRANCH_FEATURE_COUNT });
       }

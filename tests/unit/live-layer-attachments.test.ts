@@ -20,7 +20,7 @@ function oversizedGeojson(note: string): GeoJSON.FeatureCollection {
 }
 
 function censusLayer(note = 'x'.repeat(256)): AgentLayer {
-  return { id: 'census', name: 'census', color: '#ff0000', geojson: oversizedGeojson(note) };
+  return { id: 'census', name: 'census', color: '#ff0000', attribution: 'Twin Licence', geojson: oversizedGeojson(note) };
 }
 
 function censusEntry(): LiveLayerEntry | undefined {
@@ -65,6 +65,7 @@ describe('a live layer too large to inline', () => {
     await vi.waitFor(() => expect(censusEntry()).toBeDefined());
 
     expect(server.attachmentUploads).toHaveLength(1);
+    expect(censusEntry()?.attribution).toBe('Twin Licence');
     const [upload] = server.attachmentUploads;
     expect(upload.contentType).toBe('application/geo+json');
     expect(JSON.parse(new TextDecoder().decode(upload.bytes))).toEqual(layer.geojson);

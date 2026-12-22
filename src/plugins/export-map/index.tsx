@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Paper, Text, Stack, Button, Group, Badge, Select, NumberInput, TextInput, Switch, Code } from '@mantine/core';
 import { IconPhoto, IconShare } from '@tabler/icons-react';
 import type { PluginDefinition, PluginContext } from '../sdk';
+import { drawAttributions, viewerAttributions } from '../../features/attribution/attributions';
 import { useAppStore } from '../../store/app';
 import {
   standaloneRasterStyle,
@@ -90,16 +91,16 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
         exportCtx.fillText(title, 20, 30);
       }
 
-      // Add attribution of the basemap actually on screen
-      const attr = rasterTiles(basemap, customBasemap)?.attr;
-      if (includeAttribution && attr) {
-        exportCtx.font = '11px sans-serif';
-        const boxWidth = exportCtx.measureText(attr).width + 20;
-        exportCtx.fillStyle = 'rgba(255,255,255,0.7)';
-        exportCtx.fillRect(width - boxWidth, height - 25, boxWidth, 25);
-        exportCtx.fillStyle = '#666';
-        exportCtx.fillText(attr, width - boxWidth + 10, height - 8);
-      }
+      // Add attribution of the datasets and the basemap actually on screen
+      const basemapAttribution = rasterTiles(basemap, customBasemap)?.attr;
+      drawAttributions(
+        exportCtx,
+        [
+          ...viewerAttributions(),
+          ...(includeAttribution && basemapAttribution ? [basemapAttribution] : []),
+        ],
+        { width, height, outputPixelsPerCssPixel: width / (mapCanvas.clientWidth || width) },
+      );
 
       // Add scale bar, sized from the current zoom and latitude
       if (includeScaleBar) {
@@ -248,7 +249,7 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
           </Text>
         )}
 
-        <Switch label="Attribution" checked={includeAttribution} onChange={(e) => setIncludeAttribution(e.currentTarget.checked)} />
+        <Switch label="Basemap attribution" checked={includeAttribution} onChange={(e) => setIncludeAttribution(e.currentTarget.checked)} />
         <Switch label="Scale Bar" checked={includeScaleBar} onChange={(e) => setIncludeScaleBar(e.currentTarget.checked)} />
         <Switch label="North Arrow" checked={includeNorthArrow} onChange={(e) => setIncludeNorthArrow(e.currentTarget.checked)} />
 

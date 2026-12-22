@@ -98,6 +98,7 @@ export type ToolPanel =
   | 'datasetEditor'
   | 'scenario'
   | 'styleEditor'
+  | 'listings'
   | 'portal'
   | 'stacBrowser'
   | 'dashboards'

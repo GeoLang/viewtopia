@@ -33,6 +33,7 @@ import {
 } from '../../lib/realEstate';
 import { addressSearchTexts } from '../../lib/addressSearchTexts';
 import { branchLayerId } from '../../lib/branchFeatures';
+import { drawBranchTiles } from '../../features/scenario/branchLayer';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { missingDatasetMessage } from '../../lib/verticals';
 
@@ -260,9 +261,11 @@ export function ParcelPanel({
             description="The outlines appear once you zoom in to a neighbourhood. The 2D tab and Cesium cannot draw them."
             checked={isDrawn}
             onChange={(event) => {
-              const store = useOgcLayerStore.getState();
-              if (event.currentTarget.checked) store.addBranchLayer('Parcels', branchId);
-              else store.removeLayer(branchLayerId(branchId));
+              if (!event.currentTarget.checked) {
+                useOgcLayerStore.getState().removeLayer(branchLayerId(branchId));
+                return;
+              }
+              drawBranchTiles('Parcels', branchId).catch((reason: Error) => setError(reason.message));
             }}
           />
         )}

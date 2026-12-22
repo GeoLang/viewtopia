@@ -27,6 +27,11 @@ vi.mock('../../src/lib/realEstate', async (importOriginal) => ({
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { ParcelPanel } from '../../src/components/tools/ParcelPanel';
 
+vi.mock('../../src/lib/branchFeatures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/lib/branchFeatures')>()),
+  fetchBranchAttribution: vi.fn(async () => 'Toronto licence'),
+}));
+
 const BRANCH_ID = '11111111-1111-1111-1111-111111111111';
 
 const square = (lng: number, lat: number): GeoJSON.Geometry => ({
@@ -147,14 +152,20 @@ describe('ParcelPanel', () => {
     expect(rows[0]).toContain('220 Yonge St2');
   });
 
-  it('puts the parcel outlines on the map and takes them off again', () => {
+  it('puts the parcel outlines on the map with their credit and takes them off again', async () => {
     renderPanel();
-    const drawn = () => useOgcLayerStore.getState().layers.map(({ name, url }) => ({ name, url }));
+    const drawn = () => useOgcLayerStore.getState().layers.map(({ name, url, attribution }) => ({ name, url, attribution }));
 
     fireEvent.click(screen.getByRole('switch', { name: /Show parcels on the map/ }));
-    expect(drawn()).toEqual([
-      { name: 'Parcels', url: `/api/v1/branches/${BRANCH_ID}/tiles/{z}/{x}/{y}` },
-    ]);
+    await waitFor(() =>
+      expect(drawn()).toEqual([
+        {
+          name: 'Parcels',
+          url: `/api/v1/branches/${BRANCH_ID}/tiles/{z}/{x}/{y}`,
+          attribution: 'Toronto licence',
+        },
+      ]),
+    );
 
     fireEvent.click(screen.getByRole('switch', { name: /Show parcels on the map/ }));
     expect(drawn()).toEqual([]);

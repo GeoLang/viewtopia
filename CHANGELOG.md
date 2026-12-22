@@ -18,6 +18,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-22: **Data > Datasets searches the published datasets** by words and by map view. Each result has its licence,
+  version, date and feature count. Selecting one draws its coverage and shows ten sample rows, and "Add to map" draws it.
+  The chat has the same search as `dataset.search`.
+- 2026-12-22: **`scripts/load-toronto.py` publishes the parcels and the census** with their licences, so the search finds
+  them. The credit lines now use the wording each licence requires.
+- 2026-12-22: **A dataset's attribution is on the map** while its layer is visible, in MapLibre, Cesium, Leaflet and split
+  panes, for shared live maps too. PDF, PNG and JPEG exports have it. The Export Map switch now covers only the basemap's.
 - 2026-12-22: **Ranked sites have their rank and name on the map**, in shared live maps too. Moving a weight in the Sites
   tab renumbers the map. Two sites at one place are ranked once, and the panel and the report name the merged row.
 - 2026-12-22: **Guests of a view only live map can open the site ranking**, read only.

@@ -78,7 +78,7 @@ async function requestError(
   return new PtolemyRequestError(res.status, await res.text(), methodOf(init), path);
 }
 
-async function requestOk(path: string, init?: RequestInit): Promise<Response> {
+export async function requestOk(path: string, init?: RequestInit): Promise<Response> {
   const res = await request(path, init);
   if (!res.ok) throw await requestError(res, path, init);
   return res;
@@ -102,6 +102,14 @@ export async function fetchDatasets(): Promise<DatasetRecord[]> {
 export async function fetchBranches(datasetId: string): Promise<NamedRecord[]> {
   const res = await requestOk(`/datasets/${datasetId}/branches`);
   return (await res.json()) as NamedRecord[];
+}
+
+export async function fetchBranchAttribution(branchId: string): Promise<string | undefined> {
+  const branch = (await (await requestOk(`/branches/${branchId}`)).json()) as { dataset_id: string };
+  const metadata = (await (await requestOk(`/datasets/${branch.dataset_id}/metadata`)).json()) as {
+    attribution: string | null;
+  };
+  return metadata.attribution ?? undefined;
 }
 
 const BRANCH_LAYER_PREFIX = 'ptolemy-branch-';
@@ -163,6 +171,12 @@ export function fetchBranchFeatures(branchId: string): Promise<BranchFeatures> {
     const cursor = last ? `&cursor=${last.id}` : '';
     return `/branches/${branchId}/features?limit=${limit}${cursor}`;
   });
+}
+
+export async function fetchBranchSample(branchId: string, limit: number): Promise<BranchFeature[]> {
+  const response = await requestOk(`/branches/${branchId}/features?limit=${limit}`);
+  const page = (await response.json()) as { features: RawFeature[] };
+  return page.features.map(toBranchFeature);
 }
 
 /** The branch as it stood at an RFC 3339 moment, rather than at its head. */

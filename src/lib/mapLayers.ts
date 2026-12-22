@@ -25,6 +25,7 @@ export function addGeoJsonLayer(id: string, geojson: object, options?: LayerOpti
       name,
       color: options?.color ?? DEFAULT_LAYER_COLOR,
       geojson: collection,
+      ...(options?.attribution ? { attribution: options.attribution } : {}),
       style: {
         opacity: options?.opacity,
         lineWidth: options?.lineWidth,

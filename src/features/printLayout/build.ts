@@ -1,3 +1,4 @@
+import { mapImageWithAttributions } from '../attribution/attributions';
 import type { AtlasPage } from './atlas';
 import type { MapCapture } from './capture';
 import { composePage, fitRect, type LegendGroup, mapFrameMm, type PageSetup } from './page';
@@ -50,7 +51,8 @@ function pageFor(capture: MapCapture, options: PrintOptions, title: string): Pdf
     northArrow: options.northArrow,
     mapSize: captureSize(capture),
   });
-  return { setup: options.setup, elements, mapImage: capture.canvas().toDataURL('image/png') };
+  const mapImage = mapImageWithAttributions(capture.canvas()).toDataURL('image/png');
+  return { setup: options.setup, elements, mapImage };
 }
 
 /**

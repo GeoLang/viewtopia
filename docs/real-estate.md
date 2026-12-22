@@ -79,6 +79,12 @@ features unless you pass `--replace`. `--skip-parcels` and `--skip-census` load
 one half only, `--data-dir` moves the download directory, and `--ptolemy-url`
 points at a ptolemy other than `http://localhost:3000`.
 
+Both datasets are created public. After each import the loader writes the description,
+licence and attribution to ptolemy and publishes the dataset, so
+`/api/v1/catalog/search?q=toronto+zoning` finds it. The version is the download date of
+the property boundaries file for `parcels` and `2021` for the census. A dataset loaded
+before listings existed is published by loading it again with `--replace`.
+
 The loader also writes `data/toronto/toronto_census_da.gpkg`, which you can drop
 straight onto the map.
 
@@ -103,7 +109,12 @@ Two attributions travel with the data in each feature's `source` property, and
 both licences allow commercial use:
 
 - Contains information licensed under the Open Government Licence – Toronto
-- Statistics Canada, 2021 Census of Population, Open Government Licence – Canada
+- Adapted from Statistics Canada, 2021 Census of Population. This does not constitute an
+  endorsement by Statistics Canada of this product.
+
+The first is under the
+[Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/), the second under the
+[Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence).
 
 Ontario does not publish property sale records as open data, so there is no
 `sales` dataset for Toronto and the comps panel reports that. It never reads the

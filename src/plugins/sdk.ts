@@ -89,6 +89,7 @@ export interface LayerOptions {
   zIndex?: number;
   /** Whether adding the layer moves the camera to fit it. True by default. */
   fit?: boolean;
+  attribution?: string;
 }
 
 // ─── Plugin Definition ──────────────────────────────────────────────

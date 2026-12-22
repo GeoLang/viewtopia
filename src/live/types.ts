@@ -91,6 +91,7 @@ export interface LiveLayerEntry {
   visible: boolean;
   opacity: number;
   order: string;
+  attribution?: string;
   styleOverrides?: LiveLayerStyleOverrides;
   source?: LiveLayerSource;
 }

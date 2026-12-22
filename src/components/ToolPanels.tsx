@@ -12,6 +12,7 @@ import { GeoJsonEditorPanel } from './tools/GeoJsonEditorPanel';
 import { DatasetEditorPanel } from './tools/DatasetEditorPanel';
 import { ScenarioPanel } from './tools/ScenarioPanel';
 import { StyleEditorPanel } from './tools/StyleEditorPanel';
+import { ListingsPanel } from '../features/listings/ListingsPanel';
 import { PortalPanel } from '../features/portal/PortalPanel';
 import { StacBrowserPanel } from '../features/stac/StacBrowserPanel';
 import { useStacStore } from '../features/stac/store';
@@ -138,6 +139,8 @@ export function ToolPanels() {
       return <ScenarioPanel onClose={close} />;
     case 'styleEditor':
       return <StyleEditorPanel onClose={close} />;
+    case 'listings':
+      return <ListingsPanel onClose={close} />;
     case 'portal':
       return <PortalPanel onClose={close} />;
     case 'stacBrowser':

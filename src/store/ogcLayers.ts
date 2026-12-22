@@ -42,6 +42,7 @@ export interface OGCLayer {
    * is added and kept, so a reloaded project draws without asking again.
    */
   tileset?: TilesetSource;
+  attribution?: string;
   /** Unset counts as visible. */
   visible?: boolean;
   /** Unset counts as fully opaque. */
@@ -54,7 +55,7 @@ interface OGCLayerState {
   /** Add an XYZ layer, or return the one already drawing the same tile URL. */
   addXyzLayer: (name: string, url: string) => OGCLayer;
   /** Draw a ptolemy branch from its vector tiles, for one with too many features to fetch. */
-  addBranchLayer: (name: string, branchId: string) => void;
+  addBranchLayer: (name: string, branchId: string, attribution: string | undefined) => void;
   /** Put a layer in under its own id; a known id replaces that layer. */
   putLayer: (layer: OGCLayer) => void;
   removeLayer: (id: string) => void;
@@ -207,12 +208,13 @@ export const useOgcLayerStore = create<OGCLayerState>((set, get) => ({
     const existing = get().layers.find((l) => rasterTileTemplate(l) === template);
     return existing ?? get().addLayer(name, url, 'xyz');
   },
-  addBranchLayer: (name, branchId) =>
+  addBranchLayer: (name, branchId, attribution) =>
     get().putLayer({
       id: branchLayerId(branchId),
       name,
       type: 'branch',
       url: `/api/v1/branches/${branchId}/tiles/{z}/{x}/{y}`,
+      ...(attribution ? { attribution } : {}),
     }),
   putLayer: (layer) =>
     set((s) => ({

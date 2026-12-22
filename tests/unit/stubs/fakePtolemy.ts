@@ -1,3 +1,5 @@
+import type { DatasetListing } from '../../../src/features/listings/listings';
+
 /**
  * Enough of ptolemy for the dataset and scenario actions: datasets, branches,
  * a branch's features at the head or at a moment, and buffered coverage.
@@ -6,8 +8,27 @@
 export const DATASET = { id: 'd-1', name: 'twin-assets', project_id: null, visibility: 'private' };
 export const OTHER_DATASET = { id: 'd-2', name: 'twin-roads', project_id: null, visibility: 'private' };
 
+export const ATTRIBUTION = 'Contains information licensed under the Twin Licence';
+
 export const MAIN_BRANCH = { id: 'b-main', name: 'main' };
 export const SCENARIO_BRANCH = { id: 'b-sensors', name: 'more sensors' };
+
+export const LISTING: DatasetListing = {
+  id: DATASET.id,
+  name: DATASET.name,
+  description: 'Sensors along the river',
+  license: 'Twin Licence',
+  license_url: 'https://licences.example/twin',
+  attribution: ATTRIBUTION,
+  version: '2026-12-22',
+  published_at: '2026-12-22T15:04:05.123456Z',
+  coverage: [1, 2, 3, 4],
+  feature_count: 2,
+  geometry_type: 'point',
+  visibility: 'private',
+  branch_id: MAIN_BRANCH.id,
+  changed_since_version: false,
+};
 
 /** point (1 2) as ptolemy hands geometry back on /features */
 const POINT_WKB_HEX = '0101000000000000000000f03f0000000000000040';
@@ -42,6 +63,11 @@ export function fakePtolemy(input: RequestInfo | URL): Promise<Response> {
   const url = String(input);
   asked.push(url);
   if (url.endsWith('/api/v1/datasets')) return Promise.resolve(answer([DATASET, OTHER_DATASET]));
+  if (/\/branches\/[^/]+$/.test(url)) return Promise.resolve(answer({ dataset_id: DATASET.id }));
+  if (url.endsWith(`/datasets/${DATASET.id}/metadata`)) {
+    return Promise.resolve(answer({ attribution: ATTRIBUTION }));
+  }
+  if (url.includes('/catalog/search?')) return Promise.resolve(answer([LISTING]));
   if (url.includes('/datasets/') && url.endsWith('/branches')) {
     return Promise.resolve(answer([MAIN_BRANCH, SCENARIO_BRANCH]));
   }

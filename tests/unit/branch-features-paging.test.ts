@@ -31,6 +31,8 @@ function serveBranch(featureCount: number) {
       const answer = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
       if (url.pathname.endsWith('/datasets')) return answer([DATASET]);
       if (url.pathname.endsWith('/branches')) return answer([MAIN_BRANCH]);
+      if (url.pathname.endsWith('/metadata')) return answer({ attribution: null });
+      if (url.pathname.endsWith(`/branches/${MAIN_BRANCH.id}`)) return answer({ dataset_id: DATASET.id });
       return answer({ features: readPage(url.searchParams, featureCount) });
     }),
   );

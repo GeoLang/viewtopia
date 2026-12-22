@@ -81,6 +81,8 @@ function fakePtolemy(input: RequestInfo | URL): Promise<Response> {
   if (url.endsWith(`/datasets/${DATASET.id}/branches`)) {
     return Promise.resolve(answer([BASE_BRANCH, SCENARIO_BRANCH, OTHER_BRANCH]));
   }
+  if (/\/branches\/[^/]+$/.test(url)) return Promise.resolve(answer({ dataset_id: DATASET.id }));
+  if (url.endsWith(`/datasets/${DATASET.id}/metadata`)) return Promise.resolve(answer({ attribution: null }));
   const features = /\/branches\/([^/]+)\/features\?/.exec(url);
   if (features) {
     return Promise.resolve(answer({ features: [feature(`${features[1]}-a`)] }));

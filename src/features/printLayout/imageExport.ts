@@ -1,3 +1,4 @@
+import { drawAttributions, viewerAttributions } from '../attribution/attributions';
 import type { MapCapture } from './capture';
 
 /** CSS reference resolution: at 96 DPI the requested pixels are the output pixels. */
@@ -45,6 +46,11 @@ export async function mapImageDataUrl(
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, out.width, out.height);
   }
-  ctx.drawImage(capture.canvas(), 0, 0, out.width, out.height);
+  const map = capture.canvas();
+  ctx.drawImage(map, 0, 0, out.width, out.height);
+  drawAttributions(ctx, viewerAttributions(), {
+    ...size,
+    outputPixelsPerCssPixel: size.width / (map.clientWidth || map.width),
+  });
   return out.toDataURL(format === 'jpg' ? 'image/jpeg' : 'image/png');
 }

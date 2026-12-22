@@ -15,6 +15,7 @@ import {
   branchFeatureCollection,
   branchLayerId,
   fetchBranches,
+  fetchBranchAttribution,
   fetchBranchFeature,
   fetchBranchFeatures,
   fetchDatasets,
@@ -309,14 +310,19 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
     mergeBase.current = asVersion(fresh);
   }
 
-  function showOnMap() {
+  async function showOnMap() {
     if (!branchId) return;
     const collection = branchFeatureCollection(features);
     if (collection.features.length === 0) {
       setError('no feature on this branch has a geometry ViewTopia can draw');
       return;
     }
-    addGeoJsonLayer(branchLayerId(branchId), collection, LAYER_STYLE);
+    try {
+      const attribution = await fetchBranchAttribution(branchId);
+      addGeoJsonLayer(branchLayerId(branchId), collection, { ...LAYER_STYLE, attribution });
+    } catch (err) {
+      setError(message(err));
+    }
   }
 
   return (

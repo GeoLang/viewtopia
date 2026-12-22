@@ -17,6 +17,7 @@ import {
   discoverParcelSource,
   type ParcelRecord,
 } from '../../lib/realEstate';
+import { fetchBranchAttribution } from '../../lib/branchFeatures';
 import { SiteWeightsPanel } from './SiteWeightsPanel';
 
 const PARCEL_LAYER = 'real-estate-parcel';
@@ -26,6 +27,7 @@ const SPLIT_LINE_LAYER = 'real-estate-split-line';
 
 function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
   const [parcelsBranch, setParcelsBranch] = useState<string | null>(null);
+  const [parcelsAttribution, setParcelsAttribution] = useState<string>();
   const [salesBranch, setSalesBranch] = useState<string | null>(null);
   const [salesDataset, setSalesDataset] = useState<string | null>(null);
   const [subject, setSubject] = useState<{ lat: number; lng: number } | null>(null);
@@ -50,7 +52,9 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
       const p = overrideParcels || source?.parcelsBranch || null;
       const sales = source?.salesDataset ?? null;
       const s = overrideSales || (sales ? await discoverBranch(sales) : null);
+      const attribution = p ? await fetchBranchAttribution(p) : undefined;
       if (!active) return;
+      setParcelsAttribution(attribution);
       setParcelsBranch(p);
       setSalesDataset(sales);
       setSalesBranch(s);
@@ -79,7 +83,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     mapRef.current.addGeoJsonLayer(
       SELECTION_LAYER,
       { type: 'FeatureCollection', features },
-      { color: '#be4bdb', opacity: 0.35, lineWidth: 2 },
+      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, attribution: parcelsAttribution },
     );
   };
 
@@ -157,7 +161,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     ctx.map.addGeoJsonLayer(
       PARCEL_LAYER,
       { type: 'Feature', geometry, properties: {} },
-      { color: '#f76707', opacity: 0.25, lineWidth: 2 },
+      { color: '#f76707', opacity: 0.25, lineWidth: 2, attribution: parcelsAttribution },
     );
   };
 

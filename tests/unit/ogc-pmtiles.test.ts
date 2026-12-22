@@ -73,7 +73,7 @@ describe('PMTiles OGC layers on MapLibre', () => {
   });
 
   it('draws a ptolemy branch from zoom 13, where its tiles are small enough', () => {
-    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1');
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', '<img src=x onerror=alert(1)>');
     const map = fakeMap();
     map.addLayer({ id: 'basemap' });
     map.addLayer({ id: 'agent-layer-trade-areas-fill' });
@@ -85,6 +85,8 @@ describe('PMTiles OGC layers on MapLibre', () => {
       tiles: [`${window.location.origin}/api/v1/branches/b-1/tiles/{z}/{x}/{y}`],
       minzoom: 13,
     });
+    // maplibre writes a source's attribution into the page as html
+    expect(map.source(id)).not.toHaveProperty('attribution');
     expect(map.layer(`${id}-features-fill`)?.['source-layer']).toBe('features');
     const order = map.getStyle().layers.map((layer) => layer.id);
     expect(order.at(0)).toBe('basemap');

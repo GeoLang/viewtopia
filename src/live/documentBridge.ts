@@ -191,6 +191,7 @@ function sameLayerEntry(left: LiveLayerEntry, right: LiveLayerEntry): boolean {
     left.visible === right.visible &&
     left.opacity === right.opacity &&
     left.order === right.order &&
+    left.attribution === right.attribution &&
     sameJson(left.styleOverrides, right.styleOverrides) &&
     sameJson(left.source, right.source)
   );
@@ -215,6 +216,7 @@ function syncLayersToDocument(listedLayers: LayerItem[]): void {
       visible: layer.visible,
       opacity: layer.opacity,
       order: orders[index],
+      ...(current?.attribution ? { attribution: current.attribution } : {}),
       ...(current?.styleOverrides ? { styleOverrides: current.styleOverrides } : {}),
       ...(current?.source ? { source: current.source } : {}),
     };
@@ -294,6 +296,7 @@ function agentLayerEntry(
     visible: current?.visible ?? layer.visible ?? true,
     opacity: current?.opacity ?? 1,
     order,
+    ...(layer.attribution ? { attribution: layer.attribution } : {}),
     ...(overrides ? { styleOverrides: overrides } : {}),
     source,
   };
@@ -506,6 +509,7 @@ function ogcLayerEntry(
     visible: ogcLayerVisible(layer),
     opacity: ogcLayerOpacity(layer),
     order,
+    ...(layer.attribution ? { attribution: layer.attribution } : {}),
     source,
   };
 }
@@ -684,6 +688,7 @@ function materializeLayer(entry: LiveLayerEntry, geojson: GeoJSON.FeatureCollect
         style: entry.styleOverrides?.style ?? known?.style,
         geojson,
         visible: entry.visible,
+        ...(entry.attribution ? { attribution: entry.attribution } : {}),
       },
       false,
     ),
@@ -733,6 +738,7 @@ function ogcLayerMatchesEntry(entry: LiveLayerEntry, source: LiveLayerServiceSou
     layer.name === entry.name &&
     layer.type === source.service &&
     layer.url === source.url &&
+    layer.attribution === entry.attribution &&
     ogcLayerVisible(layer) === entry.visible &&
     ogcLayerOpacity(layer) === entry.opacity
   );
@@ -754,6 +760,7 @@ function materializeOgcLayer(entry: LiveLayerEntry, source: LiveLayerServiceSour
     url: source.url,
     visible: entry.visible,
     opacity: entry.opacity,
+    ...(entry.attribution ? { attribution: entry.attribution } : {}),
     ...(known?.pmtiles ? { pmtiles: known.pmtiles } : {}),
     ...(source.tileset ? { tileset: source.tileset } : {}),
   };

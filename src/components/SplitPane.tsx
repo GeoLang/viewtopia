@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { DatasetAttributions } from '../features/attribution/DatasetAttributions';
 import { useCesium } from '../hooks/useCesium';
 import { useMapLibre } from '../hooks/useMapLibre';
 import { useLeaflet } from '../hooks/useLeaflet';
@@ -80,6 +81,7 @@ export function SplitPane({
           zIndex: 0,
         }}
       />
+      <DatasetAttributions paneIndex={index} drawsServices={false} />
     </>
   );
 }

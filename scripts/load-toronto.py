@@ -17,6 +17,7 @@ import os
 import re
 import time
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 
 import geopandas
@@ -54,10 +55,32 @@ CENSUS_GEOPACKAGE_FILE = "toronto_census_da.gpkg"
 MAIN_BRANCH = "main"
 IMPORT_AUTHOR = "load-toronto"
 
-TORONTO_ATTRIBUTION = "City of Toronto Open Data, Open Government Licence – Toronto"
-STATISTICS_CANADA_ATTRIBUTION = (
-    "Statistics Canada, 2021 Census of Population, Open Government Licence – Canada"
+# both licences require these words
+TORONTO_ATTRIBUTION = (
+    "Contains information licensed under the Open Government Licence – Toronto"
 )
+STATISTICS_CANADA_ATTRIBUTION = (
+    "Adapted from Statistics Canada, 2021 Census of Population. This does not "
+    "constitute an endorsement by Statistics Canada of this product."
+)
+
+PARCELS_METADATA = {
+    "description": "Property boundaries in the City of Toronto with addresses, zoning and lot area",
+    "source": "https://open.toronto.ca/dataset/property-boundaries/",
+    "license": "Open Government Licence – Toronto",
+    "license_url": "https://open.toronto.ca/open-data-licence/",
+    "attribution": TORONTO_ATTRIBUTION,
+    "keywords": ["parcels", "property", "lots", "zoning", "real estate"],
+}
+CENSUS_METADATA = {
+    "description": "2021 census dissemination areas in Toronto with population, age bands and median income",
+    "source": "https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm",
+    "license": "Statistics Canada Open Licence",
+    "license_url": "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+    "attribution": STATISTICS_CANADA_ATTRIBUTION,
+    "keywords": ["demographics", "households", "population"],
+}
+CENSUS_VERSION = "2021"
 
 WGS84 = "EPSG:4326"
 SQUARE_FEET_PER_SQUARE_METRE = 10.7639
@@ -184,13 +207,13 @@ class Ptolemy:
             )
         return response.json()
 
-    def post(self, path, body, timeout=HTTP_TIMEOUT_SECONDS):
-        response = self.session.post(
-            self.base + path, data=json.dumps(body), timeout=timeout
+    def send(self, method, path, body, timeout=HTTP_TIMEOUT_SECONDS):
+        response = self.session.request(
+            method, self.base + path, data=json.dumps(body), timeout=timeout
         )
         if not response.ok:
             raise RuntimeError(
-                f"POST {path} -> {response.status_code}: {response.text[:400]}"
+                f"{method} {path} -> {response.status_code}: {response.text[:400]}"
             )
         return response.json() if response.text else None
 
@@ -199,14 +222,15 @@ def ensure_dataset(ptolemy, name):
     for dataset in ptolemy.get("/datasets"):
         if dataset["name"] == name:
             return dataset["id"]
-    created = ptolemy.post(
+    created = ptolemy.send(
+        "POST",
         "/datasets",
         {
             "name": name,
             "geometry_type": "multipolygon",
             "srid": 4326,
-            "created_by": IMPORT_AUTHOR,
             "visibility": "public",
+            "created_by": IMPORT_AUTHOR,
         },
     )
     return created["id"]
@@ -216,8 +240,10 @@ def ensure_branch(ptolemy, dataset_id, name):
     for branch in ptolemy.get(f"/datasets/{dataset_id}/branches"):
         if branch["name"] == name:
             return branch["id"]
-    created = ptolemy.post(
-        f"/datasets/{dataset_id}/branches", {"name": name, "created_by": IMPORT_AUTHOR}
+    created = ptolemy.send(
+        "POST",
+        f"/datasets/{dataset_id}/branches",
+        {"name": name, "created_by": IMPORT_AUTHOR},
     )
     return created["id"]
 
@@ -231,7 +257,8 @@ def delete_all_features(ptolemy, branch_id):
             return deleted
         for start in range(0, len(ids), FEATURES_PER_DELETE_COMMIT):
             chunk = ids[start : start + FEATURES_PER_DELETE_COMMIT]
-            ptolemy.post(
+            ptolemy.send(
+                "POST",
                 f"/branches/{branch_id}/commit",
                 {
                     "message": "clear for reload",
@@ -281,7 +308,8 @@ def import_batches(features):
 def import_features(ptolemy, branch_id, features, message):
     imported = 0
     for batch in import_batches(features):
-        result = ptolemy.post(
+        result = ptolemy.send(
+            "POST",
             f"/branches/{branch_id}/import/geojson",
             {
                 "type": "FeatureCollection",
@@ -296,6 +324,22 @@ def import_features(ptolemy, branch_id, features, message):
         if errors:
             print(f"  {len(errors)} import errors, first: {errors[0]}")
     return imported
+
+
+def publish(ptolemy, dataset_name, metadata, version):
+    dataset_id = ensure_dataset(ptolemy, dataset_name)
+    ptolemy.send("PUT", f"/datasets/{dataset_id}/metadata", metadata)
+    with timed(f"publish {dataset_name}"):
+        listing = ptolemy.send(
+            "POST",
+            f"/datasets/{dataset_id}/listing",
+            {"version": version},
+            timeout=IMPORT_TIMEOUT_SECONDS,
+        )
+    print(
+        f"{dataset_name}: published version {version}, "
+        f"{listing['feature_count']} features covering {listing['coverage']}"
+    )
 
 
 def json_value(value):
@@ -437,6 +481,13 @@ def load_parcels(ptolemy, data_dir, bbox, replace):
             "Toronto property boundaries with zoning and addresses",
         )
     print(f"parcels: imported {imported} features into branch {branch_id}")
+    downloaded_at = (data_dir / PROPERTY_BOUNDARIES_FILE).stat().st_mtime
+    publish(
+        ptolemy,
+        PARCELS_DATASET,
+        PARCELS_METADATA,
+        date.fromtimestamp(downloaded_at).isoformat(),
+    )
 
 
 def read_dissemination_areas(path, bbox):
@@ -519,6 +570,7 @@ def load_census(ptolemy, data_dir, bbox, replace):
             "2021 census dissemination areas for Toronto",
         )
     print(f"census: imported {imported} features into branch {branch_id}")
+    publish(ptolemy, CENSUS_DATASET, CENSUS_METADATA, CENSUS_VERSION)
     print(f"census: GeoPackage for the viewer at {geopackage_path}")
 
 

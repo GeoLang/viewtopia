@@ -58,6 +58,7 @@ import {
   IconSun,
   IconTable,
   IconDatabaseEdit,
+  IconDatabaseSearch,
   IconTimeline,
   IconTools,
   IconTransform,
@@ -163,6 +164,12 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
 
 export const DATA_MENU: ToolMenuItem[][] = [
   [
+    {
+      panel: 'listings',
+      label: 'Datasets',
+      icon: IconDatabaseSearch,
+      keywords: ['parcels', 'zoning', 'census', 'licence', 'ptolemy'],
+    },
     { panel: 'portal', label: 'Catalog', icon: IconFolders },
     { panel: 'stacBrowser', label: 'STAC Browser', icon: IconWorldSearch },
   ],

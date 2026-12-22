@@ -4,13 +4,18 @@
  */
 
 import {
+  MAX_BRANCH_FEATURES,
   branchFeatureCollection,
   branchLayerId,
+  fetchBranchAttribution,
+  fetchBranchFeatureCount,
   fetchBranchFeatures,
   fetchBranchFeaturesAt,
+  type NamedRecord,
 } from '../../lib/branchFeatures';
 import { addGeoJsonLayer } from '../../lib/mapLayers';
 import type { LayerOptions } from '../../plugins/sdk';
+import { BRANCH_LAYER_MINIMUM_ZOOM, useOgcLayerStore } from '../../store/ogcLayers';
 
 export const BRANCH_STYLE: LayerOptions = {
   color: '#4dabf7',
@@ -37,10 +42,39 @@ export async function drawBranchLayer(
   at: string | null,
   style: LayerOptions = BRANCH_STYLE,
 ): Promise<DrawnBranch> {
+  const attribution = await fetchBranchAttribution(branchId);
   const { features, isTruncated } = at
     ? await fetchBranchFeaturesAt(branchId, at)
     : await fetchBranchFeatures(branchId);
   const collection = branchFeatureCollection(features);
-  addGeoJsonLayer(branchLayerId(branchId), collection, style);
+  addGeoJsonLayer(branchLayerId(branchId), collection, { ...style, attribution });
   return { featureCount: collection.features.length, isTruncated };
+}
+
+export const BRANCH_TILES_NOTE =
+  `They appear from zoom ${BRANCH_LAYER_MINIMUM_ZOOM}, in the MapLibre renderer only.`;
+
+export async function drawBranchTiles(name: string, branchId: string): Promise<void> {
+  const attribution = await fetchBranchAttribution(branchId);
+  useOgcLayerStore.getState().addBranchLayer(name, branchId, attribution);
+}
+
+export interface DrawnDataset extends DrawnBranch {
+  isTiled: boolean;
+}
+
+export async function drawDatasetBranch(
+  dataset: NamedRecord,
+  branchId: string,
+  at: string | null,
+): Promise<DrawnDataset> {
+  if (!at) {
+    const featureCount = await fetchBranchFeatureCount(branchId);
+    if (featureCount > MAX_BRANCH_FEATURES) {
+      await drawBranchTiles(dataset.name, branchId);
+      return { featureCount, isTruncated: false, isTiled: true };
+    }
+  }
+  const drawn = await drawBranchLayer(branchId, at, { ...BRANCH_STYLE, name: dataset.name });
+  return { ...drawn, isTiled: false };
 }

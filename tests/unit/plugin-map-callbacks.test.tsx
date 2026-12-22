@@ -42,6 +42,11 @@ vi.mock('../../src/lib/realEstate', async (importOriginal) => ({
   splitParcel: vi.fn(async () => ({ newApns: ['12-1', '12-2'] })),
 }));
 
+vi.mock('../../src/lib/branchFeatures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/lib/branchFeatures')>()),
+  fetchBranchAttribution: vi.fn(async () => 'Toronto licence'),
+}));
+
 const renderPlugin = (id: string) =>
   render(
     <MantineProvider>
@@ -215,6 +220,7 @@ describe('vertical plugin map callbacks', () => {
 
     await waitFor(() => expect(layer('real-estate-parcel')).toBeDefined());
     expect(layer('real-estate-parcel')!.geojson.features[0].geometry).toEqual(parcel.geometry);
+    expect(layer('real-estate-parcel')!.attribution).toBe('Toronto licence');
 
     fireEvent.click(await screen.findByRole('button', { name: /add to selection/i }));
     expect(layer('real-estate-selection')!.geojson.features[0].properties?.apn).toBe('12');

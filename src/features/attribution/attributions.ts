@@ -1,0 +1,93 @@
+import { useAgentLayerStore } from '../../store/agentLayers';
+import { useAppStore } from '../../store/app';
+import { useOgcLayerStore } from '../../store/ogcLayers';
+
+interface CreditedLayer {
+  attribution?: string;
+  visible?: boolean;
+}
+
+export function visibleAttributions(layers: CreditedLayer[]): string[] {
+  const shown = layers.flatMap(({ attribution, visible }) =>
+    attribution && visible !== false ? [attribution] : [],
+  );
+  return [...new Set(shown)];
+}
+
+export function viewerAttributions(): string[] {
+  const { activeTab, renderer } = useAppStore.getState();
+  const drawsServices = activeTab === 'globe' && renderer === 'maplibre';
+  return visibleAttributions([
+    ...useAgentLayerStore.getState().layers,
+    ...(drawsServices ? useOgcLayerStore.getState().layers : []),
+  ]);
+}
+
+const FONT_PIXELS = 11;
+const LINE_PIXELS = 15;
+const PADDING_PIXELS = 6;
+const WIDEST_FRACTION = 0.6;
+
+function wrappedLines(context: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.trim().split(/\s+/)) {
+    const longer = line ? `${line} ${word}` : word;
+    if (line && context.measureText(longer).width > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = longer;
+    }
+  }
+  return [...lines, line];
+}
+
+export interface ImageArea {
+  width: number;
+  height: number;
+  outputPixelsPerCssPixel: number;
+}
+
+export function drawAttributions(
+  context: CanvasRenderingContext2D,
+  attributions: string[],
+  { width, height, outputPixelsPerCssPixel: scale }: ImageArea,
+): void {
+  if (attributions.length === 0) return;
+  context.save();
+  context.font = `${FONT_PIXELS * scale}px sans-serif`;
+  context.textAlign = 'right';
+  context.textBaseline = 'middle';
+  const padding = PADDING_PIXELS * scale;
+  const lineHeight = LINE_PIXELS * scale;
+  const widest = width * WIDEST_FRACTION;
+  const lines = attributions.flatMap((text) => wrappedLines(context, text, widest));
+  const textWidth = Math.min(widest, Math.max(...lines.map((line) => context.measureText(line).width)));
+  const boxWidth = textWidth + padding * 2;
+  const boxHeight = lines.length * lineHeight + padding;
+  context.fillStyle = 'rgba(255,255,255,0.85)';
+  context.fillRect(width - boxWidth, height - boxHeight, boxWidth, boxHeight);
+  context.fillStyle = '#333';
+  lines.forEach((line, index) => {
+    const middle = height - boxHeight + padding / 2 + (index + 0.5) * lineHeight;
+    // fillText narrows a word wider than its last argument
+    context.fillText(line, width - padding, middle, widest);
+  });
+  context.restore();
+}
+
+export function mapImageWithAttributions(map: HTMLCanvasElement): HTMLCanvasElement {
+  const attributions = viewerAttributions();
+  if (attributions.length === 0) return map;
+  const image = document.createElement('canvas');
+  image.width = map.width;
+  image.height = map.height;
+  const context = image.getContext('2d');
+  if (!context) throw new Error('Export failed, the browser gave no 2D context');
+  context.drawImage(map, 0, 0);
+  const { width, height } = map;
+  const outputPixelsPerCssPixel = width / (map.clientWidth || width);
+  drawAttributions(context, attributions, { width, height, outputPixelsPerCssPixel });
+  return image;
+}

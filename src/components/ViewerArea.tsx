@@ -5,6 +5,7 @@ import { useAppStore } from '../store/app';
 import { useDrawStore } from '../store/draw';
 import { useMeasureStore } from '../store/measure';
 import { useSplitViewStore, paneLayout, VIEWER_PANE } from '../store/splitView';
+import { DatasetAttributions } from '../features/attribution/DatasetAttributions';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useCesium } from '../hooks/useCesium';
 import { useMapLibre } from '../hooks/useMapLibre';
@@ -365,6 +366,11 @@ export function ViewerArea() {
           cesiumRef={cesiumRef}
           maplibreRef={maplibreRef}
           leafletRef={leafletRef}
+        />
+
+        <DatasetAttributions
+          paneIndex={VIEWER_PANE}
+          drawsServices={activeTab === 'globe' && renderer === 'maplibre'}
         />
 
         {splitActive && activePane === VIEWER_PANE && <ActivePaneFrame />}

@@ -126,6 +126,7 @@ ctx.map.addGeoJsonLayer('my-layer', geojson, {
   extruded: false,
   zIndex: 10,
   fit: true,          // whether adding it moves the camera, true by default
+  attribution: '© Data owner', // credit line on the map while the layer is visible
 })
 ```
 

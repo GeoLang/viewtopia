@@ -53,6 +53,7 @@ export interface AgentLayer {
    * (a drawing, a SQL result, a plugin's own geometry).
    */
   path?: string;
+  attribution?: string;
   /** Set while the layer is styled by its data: the classes, for the legend. */
   symbology?: Symbology;
   /** The features before styling, so clearing it restores the single colour. */

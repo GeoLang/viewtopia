@@ -172,7 +172,7 @@ describe('a MapLibre tile request', () => {
 
   it('carries the token to the tiles of a branch layer', () => {
     signIn(JWT);
-    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1');
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', undefined);
     const { addSource } = mountMapLibre();
     const [template] = addSource.mock.calls[0][1].tiles;
     const url = template.replace('{z}', '3').replace('{x}', '4').replace('{y}', '5');

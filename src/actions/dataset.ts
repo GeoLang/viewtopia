@@ -1,12 +1,10 @@
 import {
   BRANCH_TRUNCATED_NOTE,
-  MAX_BRANCH_FEATURES,
-  fetchBranchFeatureCount,
   fetchBranches,
   fetchDatasets,
 } from '../lib/branchFeatures';
-import { BRANCH_LAYER_MINIMUM_ZOOM, useOgcLayerStore } from '../store/ogcLayers';
-import { drawBranchLayer } from '../features/scenario/branchLayer';
+import { MAXIMUM_LISTINGS, searchListings } from '../features/listings/listings';
+import { BRANCH_TILES_NOTE, drawDatasetBranch } from '../features/scenario/branchLayer';
 import {
   DATASET_ARGUMENT_DESCRIPTION,
   DEFAULT_BRANCH_NAME,
@@ -35,6 +33,36 @@ registerAction({
 });
 
 registerAction({
+  name: 'dataset.search',
+  description:
+    'Search the published datasets by topic or place, with the licence, version, coverage and size of each.',
+  parameters: {
+    query: {
+      type: 'string',
+      description: 'Words that must all appear, e.g. "calgary parcels". Every published dataset if omitted.',
+    },
+    in_view: { type: 'boolean', description: 'Only datasets that overlap the current map view.' },
+  },
+  reads: true,
+  run: async (args) => {
+    const listings = await searchListings((args.query as string) ?? '', { inView: args.in_view === true });
+    if (listings.length === 0) return { text: 'No published dataset matches.' };
+    const lines = listings.map((listing) =>
+      [
+        `${listing.name}: ${listing.description}`,
+        `${listing.feature_count} ${listing.geometry_type} features`,
+        `version ${listing.version}${listing.changed_since_version ? ', edited since' : ''}`,
+        `licence ${listing.license} (${listing.license_url})`,
+        `credit "${listing.attribution}"`,
+        `coverage ${listing.coverage.join(', ')}`,
+      ].join('. '),
+    );
+    const count = `${listings.length}${listings.length === MAXIMUM_LISTINGS ? ' or more' : ''}`;
+    return { text: `Published datasets found: ${count}.\n${lines.join('\n')}` };
+  },
+});
+
+registerAction({
   name: 'dataset.draw_branch',
   description: 'Draw one branch of a dataset on the map, at its head or at a past moment.',
   parameters: {
@@ -46,18 +74,12 @@ registerAction({
     const dataset = await resolveDataset(args.dataset as string);
     const branch = await resolveBranch(dataset.id, (args.branch as string) ?? DEFAULT_BRANCH_NAME);
     const at = args.at === undefined ? null : isoMoment('at', args.at as string);
-    if (!at) {
-      const count = await fetchBranchFeatureCount(branch.id);
-      if (count > MAX_BRANCH_FEATURES) {
-        useOgcLayerStore.getState().addBranchLayer(dataset.name, branch.id);
-        return {
-          text:
-            `Added all ${count} features from ${branch.name} of ${dataset.name} as map tiles. ` +
-            `They appear from zoom ${BRANCH_LAYER_MINIMUM_ZOOM}, in the MapLibre renderer only.`,
-        };
-      }
+    const { featureCount, isTruncated, isTiled } = await drawDatasetBranch(dataset, branch.id, at);
+    if (isTiled) {
+      return {
+        text: `Added all ${featureCount} features from ${branch.name} of ${dataset.name} as map tiles. ${BRANCH_TILES_NOTE}`,
+      };
     }
-    const { featureCount, isTruncated } = await drawBranchLayer(branch.id, at);
     const when = at ? ` as it stood at ${at}` : '';
     const note = isTruncated ? ` ${BRANCH_TRUNCATED_NOTE}` : '';
     return {

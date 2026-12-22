@@ -4,7 +4,7 @@ import { ActionError, runAction } from '../../src/actions/registry';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
-import { MAIN_BRANCH, SCENARIO_BRANCH, asked, branchSize, fakePtolemy } from './stubs/fakePtolemy';
+import { ATTRIBUTION, MAIN_BRANCH, SCENARIO_BRANCH, asked, branchSize, fakePtolemy } from './stubs/fakePtolemy';
 
 describe('dataset actions', () => {
   beforeEach(() => {
@@ -28,8 +28,8 @@ describe('dataset actions', () => {
   it('draws the main branch when no branch is named', async () => {
     const result = await runAction('dataset.draw_branch', { dataset: 'twin-assets' });
 
-    expect(useAgentLayerStore.getState().layers.map((layer) => layer.id)).toEqual([
-      `ptolemy-branch-${MAIN_BRANCH.id}`,
+    expect(useAgentLayerStore.getState().layers).toMatchObject([
+      { id: `ptolemy-branch-${MAIN_BRANCH.id}`, name: 'twin-assets', attribution: ATTRIBUTION },
     ]);
     expect(result.text).toBe('Drew 2 features from main of twin-assets.');
   });
@@ -40,7 +40,12 @@ describe('dataset actions', () => {
 
     expect(useAgentLayerStore.getState().layers).toEqual([]);
     expect(useOgcLayerStore.getState().layers).toMatchObject([
-      { name: 'twin-assets', type: 'branch', url: `/api/v1/branches/${MAIN_BRANCH.id}/tiles/{z}/{x}/{y}` },
+      {
+        name: 'twin-assets',
+        type: 'branch',
+        url: `/api/v1/branches/${MAIN_BRANCH.id}/tiles/{z}/{x}/{y}`,
+        attribution: ATTRIBUTION,
+      },
     ]);
     expect(asked.some((path) => path.includes('/features?'))).toBe(false);
     expect(result.text).toContain('498569 features');
@@ -56,6 +61,19 @@ describe('dataset actions', () => {
     expect(useAgentLayerStore.getState().layers[0].id).toBe(`ptolemy-branch-${SCENARIO_BRANCH.id}`);
     expect(asked.at(-1)).toContain(
       `/branches/${SCENARIO_BRANCH.id}/features/at?at=${encodeURIComponent('2026-08-01T09:00:00.000Z')}`,
+    );
+  });
+
+  it('searches the published datasets in the map view with the terms of each', async () => {
+    const result = await runAction('dataset.search', { query: 'river sensors', in_view: true });
+
+    const parameters = new URL(asked[0], 'http://viewer.test').searchParams;
+    expect(parameters.get('q')).toBe('river sensors');
+    expect(parameters.get('bbox')?.split(',')).toHaveLength(4);
+    expect(result.text).toBe(
+      'Published datasets found: 1.\n' +
+        'twin-assets: Sensors along the river. 2 point features. version 2026-12-22. ' +
+        `licence Twin Licence (https://licences.example/twin). credit "${ATTRIBUTION}". coverage 1, 2, 3, 4`,
     );
   });
 
