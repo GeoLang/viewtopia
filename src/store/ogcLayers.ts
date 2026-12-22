@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useAgentLayerStore, toFeatureCollection } from './agentLayers';
 import { addRemotePmtiles, type PmtilesInfo } from '../features/pmtiles/source';
 import { branchLayerId } from '../lib/branchFeatures';
+import { absolute, fetchWithPlatformToken } from '../lib/platformToken';
 import { randomUuid } from '../lib/randomUuid';
 
 /**
@@ -70,11 +71,6 @@ export function ogcLayerVisible(layer: OGCLayer): boolean {
 /** How opaque to draw a layer, whether or not anyone chose. */
 export function ogcLayerOpacity(layer: OGCLayer): number {
   return layer.opacity ?? 1;
-}
-
-/** Root-relative service URLs need an origin before a worker can request them. */
-export function absolute(url: string): string {
-  return url.startsWith('/') ? `${window.location.origin}${url}` : url;
 }
 
 /** First value of any of `names` in the url's query, case-insensitively. */
@@ -187,7 +183,7 @@ export function wfsAgentLayerId(layer: OGCLayer): string {
  * count and throws a message the panel can show.
  */
 export async function loadWfsLayer(layer: OGCLayer): Promise<number> {
-  const response = await fetch(wfsFeatureUrl(layer));
+  const response = await fetchWithPlatformToken(wfsFeatureUrl(layer));
   if (!response.ok) throw new Error(`WFS returned ${response.status}`);
   const collection = toFeatureCollection(await response.json());
   if (!collection || collection.features.length === 0) {

@@ -1020,6 +1020,12 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   the point sizes reach SLD as a per-class graphic size but reach QML not at all. Only SLD
   import is blind to all this, since it is fenestra's conversion rather than this viewer's.
 - WMTS (REST template) and WFS (GeoJSON → agent layers) are verified against fenestra.
+- `lib/platformToken.ts` decides which layer requests carry the platform token: only `/martin/` and
+  `/ogc/` on the viewer's own origin, with no encoded dot, slash or backslash in the path. fenestra on
+  its published `:3003` port gets none, so private datasets need the `/ogc/` address. Fetches of
+  features refuse a redirect. MapLibre and Cesium cannot refuse one for a tile, and there the browser
+  drops the header when a redirect leaves the origin (measured in Chromium 161, listed for
+  Firefox 111 and Safari 16.1).
 - The building-data toggle self-disables on styles with native 3D buildings and re-enables on
   raster styles at `style.load`.
 

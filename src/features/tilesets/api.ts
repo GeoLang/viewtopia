@@ -70,25 +70,6 @@ function tileJsonUrl(sourceId: string): string {
   return `${MARTIN_URL}/${encodeURIComponent(sourceId)}`;
 }
 
-/** Whether a URL is one tiletopia checks the platform JWT on. */
-export function isMartinUrl(url: string): boolean {
-  const resolved = new URL(url, window.location.origin);
-  return (
-    resolved.origin === window.location.origin && resolved.pathname.startsWith(`${MARTIN_URL}/`)
-  );
-}
-
-/**
- * MapLibre's request transform: a `/martin` tile carries the platform bearer,
- * everything else goes out untouched. The url is made absolute because a
- * request with headers is issued as `fetch(new Request(url))` from a worker,
- * which has no base to resolve a root-relative one against.
- */
-export function martinRequest(url: string): { url: string; headers?: Record<string, string> } {
-  if (!isMartinUrl(url)) return { url };
-  return { url: new URL(url, window.location.origin).toString(), headers: authHeaders() };
-}
-
 async function readError(response: Response, fallback: string): Promise<never> {
   noticeRefusal(response.status);
   if (isUnreachableStatus(response.status)) {

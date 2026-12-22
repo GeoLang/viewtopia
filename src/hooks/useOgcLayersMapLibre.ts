@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import {
-  absolute,
   BRANCH_LAYER_MINIMUM_ZOOM,
   useOgcLayerStore,
   rasterTileTemplate,
@@ -13,6 +12,9 @@ import {
 } from '../store/ogcLayers';
 import { AGENT_LAYER_SOURCE_PREFIX } from '../store/agentLayerNames';
 import { useAppStore } from '../store/app';
+import { useAuthStore } from '../features/auth/store';
+import { noticeRefusal } from '../lib/apiAuth';
+import { absolute, takesPlatformToken } from '../lib/platformToken';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { PTOLEMY_SOURCE_LAYER } from '../lib/datasetStyle';
 import { addPmtilesLayers, addVectorTileStyleLayers } from '../features/pmtiles/mapLayers';
@@ -100,6 +102,7 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
   const reloadRequests = useLayerLoadErrorStore((s) => s.reloadRequests);
+  const token = useAuthStore((s) => s.token);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -114,7 +117,9 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
         (layer.type !== 'tileset' || layer.tileset?.layers.length),
     );
 
+    let applied = false;
     const apply = () => {
+      applied = true;
       for (const layer of map.getStyle()?.layers ?? []) {
         if (layer.id.startsWith(PREFIX)) map.removeLayer(layer.id);
       }
@@ -152,16 +157,21 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
 
     // A basemap change calls setStyle, which drops every source with it, so
     // re-add ours once a settled style comes back without them.
-    const reapplyIfDropped = () => {
+    // isStyleLoaded is false while tiles load, and load fires only once per map
+    const applyIfMissing = () => {
       if (!map.isStyleLoaded()) return;
       const sources = Object.keys(map.getStyle()?.sources ?? {});
-      if (drawable.some((layer) => !sources.includes(`${PREFIX}${layer.id}`))) apply();
+      if (!applied || drawable.some((layer) => !sources.includes(`${PREFIX}${layer.id}`))) apply();
     };
 
     const onError = (event: maplibregl.ErrorEvent) => {
       const layerId = ogcLayerIdOf(event);
       if (!layerId) return;
       useLayerLoadErrorStore.getState().setError(layerId, tileErrorMessage(event.error));
+      const { status, url } = (event.error ?? {}) as { status?: number; url?: string };
+      if (status !== undefined && url !== undefined && takesPlatformToken(url)) {
+        noticeRefusal(status);
+      }
     };
 
     // a tile is on the event only once it came back, so this is the one
@@ -175,15 +185,15 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
 
     if (map.isStyleLoaded()) apply();
     else map.on('load', apply);
-    map.on('idle', reapplyIfDropped);
+    map.on('idle', applyIfMissing);
     map.on('error', onError);
     map.on('sourcedata', onSourceData);
 
     return () => {
       map.off('load', apply);
-      map.off('idle', reapplyIfDropped);
+      map.off('idle', applyIfMissing);
       map.off('error', onError);
       map.off('sourcedata', onSourceData);
     };
-  }, [layers, mapRef, renderer, activeTab, reloadRequests]);
+  }, [layers, mapRef, renderer, activeTab, reloadRequests, token]);
 }

@@ -34,6 +34,7 @@ import {
 import { ACCEPT_FORMATS } from '../lib/importFiles';
 import { downloadBytes } from '../lib/downloadBytes';
 import { leftOutNote, lonLatFeatures } from '../lib/lonLatFeatures';
+import { ENCODED_PATH_SYNTAX } from '../lib/platformToken';
 import { getViewBounds } from '../lib/viewBounds';
 import { toFeatureCollection, useAgentLayerStore } from '../store/agentLayers';
 import { addTilesetToGlobe, CHAT_TILESET_WAIT_SECONDS } from '../viewer/addTileset';
@@ -62,9 +63,6 @@ const CATALOG_PARAMETER = {
   description: 'STAC catalog URL, as in https://earth-search.aws.element84.com/v1.',
   required: true,
 } as const;
-
-// nginx decodes percent escapes before it picks a location, and URL reads a backslash as a slash
-const ENCODED_PATH_SYNTAX = /\\|%(25)*(2e|2f|5c)/i;
 
 function fetchableUrl(url: string): string {
   if (url.startsWith('/tiles/')) {

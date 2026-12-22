@@ -592,6 +592,10 @@ The app only talks to nginx on 5174, same-origin. Routes:
 Fenestra's WMTS and OGC API responses carry absolute URLs, so serving the stack
 anywhere but `localhost:5174` needs `FENESTRA_PUBLIC_URL=<origin>/ogc`.
 
+A private dataset draws as a WMS, WMTS or WFS layer for a signed-in user who may
+read it, when the layer's address is `/ogc/` on the viewer's origin. The viewer
+sends its token to no other OGC address, the published `:3003` port included.
+
 TileTopia's WMTS and TMS documents, Ion answers and Ion upload location carry
 absolute URLs too, so set `TILETOPIA_ION_BASE_URL=<origin>` in `.env.platform`,
 with no trailing slash. It has no default and compose stops on an empty value.

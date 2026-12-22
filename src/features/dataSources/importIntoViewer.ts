@@ -7,6 +7,7 @@ import { importFiles, type ImportStatus } from '../../lib/importFiles';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { featuresBounds, type LayerBounds } from '../../hooks/agentLayerBounds';
 import { getViewBounds } from '../../lib/viewBounds';
+import { fetchWithPlatformToken } from '../../lib/platformToken';
 import { randomUuid } from '../../lib/randomUuid';
 
 const IMPORTED_LAYER_COLOR = '#38bdf8';
@@ -34,7 +35,7 @@ export async function importUrlIntoViewer(
   url: string,
   fileName: string,
 ): Promise<ImportStatus> {
-  const response = await fetch(url);
+  const response = await fetchWithPlatformToken(url);
   if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`);
   const file = new File([await response.arrayBuffer()], fileName);
   // importFiles reports nothing for a file it sends to the tileset builder

@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-22: **Private datasets draw as OGC layers.** WMS, WMTS, WFS and OGC API requests to the platform's `/ogc/`
+  carry the signed-in user's token, on the globe and on MapLibre. Signing in or out redraws the layers. A service at
+  any other address gets no token.
 - 2026-12-22: geoplumb starts on a machine with no AWS credentials. It reads the public Copernicus elevation bucket
   unsigned, where it exited at startup.
 

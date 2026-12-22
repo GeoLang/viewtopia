@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import {
+  RequestErrorEvent,
+  Resource,
   UrlTemplateImageryProvider,
   WebMapServiceImageryProvider,
   type Viewer,
   type ImageryProvider,
+  type TileProviderError,
 } from 'cesium';
 import {
   useOgcLayerStore,
@@ -15,19 +18,27 @@ import {
   type OGCLayer,
 } from '../store/ogcLayers';
 import { useAppStore } from '../store/app';
+import { useAuthStore } from '../features/auth/store';
+import { authHeaders, noticeRefusal } from '../lib/apiAuth';
+import { absolute, takesPlatformToken } from '../lib/platformToken';
+
+function serviceResource(url: string): Resource | string {
+  if (!takesPlatformToken(url)) return url;
+  return new Resource({ url: absolute(url), headers: authHeaders() });
+}
 
 function imageryProvider(layer: OGCLayer): ImageryProvider {
   // XYZ and WMTS are both tile templates once the WMTS placeholders are rewritten
   if (layer.type === 'xyz' || layer.type === 'wmts') {
     return new UrlTemplateImageryProvider({
-      url: rasterTileTemplate(layer),
+      url: serviceResource(rasterTileTemplate(layer)),
       credit: layer.name,
     });
   }
   // Cesium merges its GetMap parameters into the pasted URL's own query, so a
   // service URL carrying extras keeps them.
   return new WebMapServiceImageryProvider({
-    url: layer.url,
+    url: serviceResource(layer.url),
     layers: wmsLayerNames(layer),
     parameters: { transparent: true, format: 'image/png' },
     credit: layer.name,
@@ -41,6 +52,7 @@ export function useOgcLayersCesium(viewerRef: MutableRefObject<Viewer | null>) {
   const activeTab = useAppStore((s) => s.activeTab);
   // a basemap swap calls imageryLayers.removeAll(), taking ours with it
   const basemap = useAppStore((s) => s.basemap);
+  const token = useAuthStore((s) => s.token);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -57,7 +69,13 @@ export function useOgcLayersCesium(viewerRef: MutableRefObject<Viewer | null>) {
           layer.type !== 'branch',
       )
       .map((layer) => {
-        const imagery = viewer.imageryLayers.addImageryProvider(imageryProvider(layer));
+        const provider = imageryProvider(layer);
+        if (takesPlatformToken(layer.url)) {
+          provider.errorEvent.addEventListener(({ error }: TileProviderError) => {
+            if (error instanceof RequestErrorEvent) noticeRefusal(error.statusCode);
+          });
+        }
+        const imagery = viewer.imageryLayers.addImageryProvider(provider);
         imagery.alpha = ogcLayerOpacity(layer);
         imagery.show = ogcLayerVisible(layer);
         return imagery;
@@ -68,5 +86,5 @@ export function useOgcLayersCesium(viewerRef: MutableRefObject<Viewer | null>) {
         if (viewer.imageryLayers.contains(imagery)) viewer.imageryLayers.remove(imagery, true);
       }
     };
-  }, [layers, viewerRef, renderer, activeTab, basemap]);
+  }, [layers, viewerRef, renderer, activeTab, basemap, token]);
 }
