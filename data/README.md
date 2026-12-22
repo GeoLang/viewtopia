@@ -7,7 +7,7 @@ at `/data`. Everything here except this README is generated and gitignored.
 |------|------------|
 | `region.osm.pbf` | The OSM extract. geokode-index builds the geokode index from it, itinera builds its routing graph from it. `scripts/platform-up.sh` downloads it, Monaco by default |
 | `graph.bin` | itinera's routing graph. itinera builds it on start only when it is missing, so delete it after swapping the extract |
-| `gtfs/` | Public transit timetables. itinera loads every zip in it on start. `scripts/fetch-gtfs.sh` downloads them |
+| `gtfs/` | Public transit timetables. itinera loads every zip in it on start and checks them for changes every minute. `scripts/fetch-gtfs.sh` downloads them |
 | `.region-url` | The extract URL `platform-up.sh` last fetched. A different URL on the next run triggers a new download and graph build |
 | `toronto/` | Source downloads and `toronto_census_da.gpkg` from `scripts/load-toronto.py` |
 
@@ -32,11 +32,14 @@ time zone, and at least one stop of each must be inside the extract.
 | Monaco | `https://www.data.gouv.fr/api/1/datasets/r/2f510784-2957-48e3-b01c-b0e4f9938da7` | Licence Ouverte 2.0 |
 | Toronto | `https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/b811ead4-6eaf-4adb-8408-d389fb5a069c/resource/c920e221-7a1c-488b-8c5b-6d8cd4e85eaf/download/completegtfs.zip` | Open Government Licence Toronto |
 
-Both cover two weeks, so fetch them again every day. itinera reads them on start:
+Both cover two weeks, so fetch them again every day. itinera loads a changed zip within a
+minute, and keeps the old timetable when the new one does not load:
 
 ```cron
-0 4 * * * cd /path/to/viewtopia && scripts/fetch-gtfs.sh <url> && docker compose --env-file .env.platform -f docker-compose.platform.yml restart itinera
+0 4 * * * cd /path/to/viewtopia && scripts/fetch-gtfs.sh <url>
 ```
+
+Restart itinera after the first feed is added to an empty `data/gtfs/`.
 
 Without `region.osm.pbf` and `graph.bin`, itinera's container starts no server,
 so routing, isochrones, travel time and delivery ordering all fail.

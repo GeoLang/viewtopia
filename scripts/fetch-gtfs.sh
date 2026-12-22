@@ -13,5 +13,9 @@ for url in "$@"; do
   curl -fsSL --retry 3 --retry-all-errors -o "$zip" "$url"
   [ "$(head -c 2 "$zip")" = PK ] || { echo "$url is not a zip" >&2; exit 1; }
 done
-rm -f data/gtfs/*.zip
-mv "$download"/*.zip data/gtfs/
+feeds=$(ls "$download")
+# itinera reads data/gtfs every minute, so a feed is overwritten before old ones are deleted
+mv -f "$download"/*.zip data/gtfs/
+for zip in data/gtfs/*.zip; do
+  grep -qxF "$(basename "$zip")" <<< "$feeds" || rm "$zip"
+done

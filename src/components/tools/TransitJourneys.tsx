@@ -1,5 +1,5 @@
 import { List, Paper, Stack, Text, UnstyledButton } from '@mantine/core';
-import type { TransitJourney, TransitLeg, TransitRide } from '../../lib/transit';
+import type { TransitJourney, TransitLeg, TransitRide, TripTime } from '../../lib/transit';
 import { distanceLabel } from './distanceLabel';
 
 const CLOCK_START = 'YYYY-MM-DDT'.length;
@@ -28,6 +28,11 @@ function changesLabel(rides: number): string {
   if (rides === 0) return 'on foot';
   return rides === 1 ? 'no change' : count(rides - 1, 'change');
 }
+
+const LEFT_OUT_REASONS: Record<TripTime, string> = {
+  departure: 'arriving over an hour later',
+  arrival: 'leaving over an hour earlier',
+};
 
 function rideNotes(ride: TransitRide): string[] {
   return [
@@ -66,12 +71,14 @@ export function TransitJourneys({
   journeys,
   leftOut,
   chosen,
+  timeIs,
   requestedDate,
   onChoose,
 }: {
   journeys: TransitJourney[];
   leftOut: number;
   chosen: TransitJourney;
+  timeIs: TripTime;
   requestedDate: string;
   onChoose: (journey: TransitJourney) => void;
 }) {
@@ -105,7 +112,7 @@ export function TransitJourneys({
       ))}
       {leftOut > 0 && (
         <Text size="xs" c="dimmed">
-          {count(leftOut, 'trip')} left out, arriving over an hour later
+          {count(leftOut, 'trip')} left out, {LEFT_OUT_REASONS[timeIs]}
         </Text>
       )}
       {agencies.size > 0 && (

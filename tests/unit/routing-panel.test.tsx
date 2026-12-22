@@ -297,6 +297,50 @@ describe('RoutingPanel transit', () => {
     expect(screen.queryByRole('button', { name: /02:42/ })).toBeNull();
   });
 
+  it('adds later departures and keeps the chosen trip', async () => {
+    const answers = { feeds: TORONTO_FEEDS, plan: { journeys: [FASTEST] } };
+    const fetchMock = answerTransit(answers);
+    await planTrip();
+    const later = await screen.findByRole('button', { name: 'Later departures, from 21:16' });
+
+    answers.plan = { journeys: [TWENTY_MINUTES_LATER] };
+    fireEvent.click(later);
+
+    await screen.findByRole('button', { name: /21:40 to 22:47/ });
+    expect(screen.getByRole('button', { name: /21:17 to 22:27/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toContain('departure=2026-12-22T21%3A16&window_minutes=60');
+    expect(screen.getByRole('button', { name: 'Later departures, from 22:16' })).toBeInTheDocument();
+  });
+
+  it('plans to arrive by a time, latest departure first', async () => {
+    const leavingHoursEarlier = {
+      ...TWENTY_MINUTES_LATER,
+      departure: '2026-12-22T18:00:00-05:00',
+      arrival: '2026-12-22T19:00:00-05:00',
+    };
+    const fetchMock = answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: { journeys: [FASTEST, leavingHoursEarlier] },
+    });
+    renderPanel();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Transit' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Arrive by' }));
+    type('Origin (address or place)', 'here');
+    type('Destination', 'there');
+    fireEvent.change(screen.getByLabelText('Arrive by (America/Toronto)'), {
+      target: { value: '2026-12-22T22:30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
+
+    await screen.findByText('1 trip left out, leaving over an hour earlier');
+    expect(screen.getByRole('button', { name: /21:17 to 22:27/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /18:00/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Later departures/ })).toBeNull();
+    const planned = fetchMock.mock.calls.at(-1)?.[0];
+    expect(planned).toContain('arrival=2026-12-22T22%3A30');
+    expect(planned).not.toContain('departure=');
+  });
+
   it('never asks for a driving route when a trip is not found', async () => {
     const fetchMock = answerTransit({
       feeds: TORONTO_FEEDS,

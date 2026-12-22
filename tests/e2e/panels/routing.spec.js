@@ -49,6 +49,29 @@ test('a transit trip is planned on the monaco feed and drawn in the colour of it
   expect(drawn.geometry.coordinates).toEqual(ride.geometry.map(([lat, lon]) => [lon, lat]));
   await page.screenshot({ path: 'test-results/routing-transit.png' });
 
+  const nextHour = page.waitForResponse('**/api/transit/plan*window_minutes=60*');
+  await panel.getByRole('button', { name: 'Later departures, from 08:30' }).click();
+  const lastRide = (await (await nextHour).json()).journeys.filter((journey) => journey.rides > 0).at(-1);
+  const clock = (time) => time.slice('YYYY-MM-DDT'.length, 'YYYY-MM-DDTHH:MM'.length);
+  await expect(
+    panel.getByRole('button', { name: `${clock(lastRide.departure)} to ${clock(lastRide.arrival)}` }),
+  ).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Later departures, from 09:30' })).toBeVisible();
+
+  await panel.getByText('Arrive by', { exact: true }).click();
+  await panel.getByLabel('Arrive by (Europe/Paris)').fill(`${feeds[0].service_start}T18:00`);
+  const plannedBack = page.waitForResponse('**/api/transit/plan*arrival=*');
+  await panel.getByRole('button', { name: 'Find Route' }).click();
+  const [latest] = (await (await plannedBack).json()).journeys;
+  expect(latest.arrival.slice(0, 'YYYY-MM-DDTHH:MM'.length) <= `${feeds[0].service_start}T18:00`).toBe(true);
+  await expect(
+    panel.getByRole('button', { name: `${clock(latest.departure)} to ${clock(latest.arrival)}`, pressed: true }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await tripLines(page)).map((line) => line.geometry.coordinates), { timeout: 60000 })
+    .toEqual(latest.legs.map((leg) => leg.geometry.map(([lat, lon]) => [lon, lat])));
+  await page.screenshot({ path: 'test-results/routing-transit-arrival.png' });
+
   await panel.getByRole('button', { name: 'Close panel' }).click();
   await expect.poll(async () => (await tripLines(page)).length).toBe(0);
 });

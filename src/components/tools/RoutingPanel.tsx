@@ -21,9 +21,12 @@ import {
   localTimeIn,
   planTransit,
   transitService,
-  withoutLateArrivals,
+  tripsWorthShowing,
+  withNextHour,
   type TransitJourney,
   type TransitService,
+  type TripPlan,
+  type TripTime,
 } from '../../lib/transit';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import { useAppStore } from '../../store/app';
@@ -41,11 +44,7 @@ const WALK_COLOR = '#868e96';
 
 type Mode = 'drive' | 'transit';
 
-interface TransitPlan {
-  journeys: TransitJourney[];
-  leftOut: number;
-  requestedDate: string;
-}
+const TIME_LABELS: Record<TripTime, string> = { departure: 'Leave at', arrival: 'Arrive by' };
 
 function lineLayer(name: string, features: GeoJSON.Feature[]): AgentLayer {
   return {
@@ -97,11 +96,15 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const [result, setResult] = useState<RouteResult | null>(null);
   const [mode, setMode] = useState<Mode>('drive');
   const [transit, setTransit] = useState<TransitService | null>(null);
-  const [departure, setDeparture] = useState('');
-  const [plan, setPlan] = useState<TransitPlan | null>(null);
-  const [journey, setJourney] = useState<TransitJourney | null>(null);
+  const [timeIs, setTimeIs] = useState<TripTime>('departure');
+  const [time, setTime] = useState('');
+  const [plan, setPlan] = useState<TripPlan | null>(null);
+  const [picked, setPicked] = useState<TransitJourney | null>(null);
+  const [loadingLater, setLoadingLater] = useState(false);
 
   const timeZone = transit?.timeZone;
+  const journeys = useMemo(() => (plan ? tripsWorthShowing(plan) : []), [plan]);
+  const journey = journeys.find((shown) => shown === picked) ?? journeys[0];
   const transitProblem = mode === 'transit' ? transit?.problem : null;
 
   useEffect(() => {
@@ -109,11 +112,11 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (timeZone) setDeparture(localTimeIn(timeZone));
+    if (timeZone) setTime(localTimeIn(timeZone));
   }, [timeZone]);
 
   const layer = useMemo(() => {
-    if (mode === 'transit') return journey && journeyLayer(journey);
+    if (mode === 'transit') return journey ? journeyLayer(journey) : null;
     return result && driveLayer(result);
   }, [mode, journey, result]);
 
@@ -133,14 +136,14 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
 
   const canSearch =
     Boolean(origin.trim() && destination.trim()) &&
-    (mode === 'drive' || Boolean(timeZone && departure));
+    (mode === 'drive' || Boolean(timeZone && time));
 
   const handleRoute = async () => {
     if (!canSearch) return;
     setLoading(true);
     setResult(null);
     setPlan(null);
-    setJourney(null);
+    setPicked(null);
 
     try {
       const [[orig], [dest]] = await Promise.all([
@@ -153,14 +156,7 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
       }
 
       if (mode === 'transit') {
-        const found = await planTransit(orig, dest, departure);
-        const journeys = withoutLateArrivals(found);
-        setPlan({
-          journeys,
-          leftOut: found.length - journeys.length,
-          requestedDate: departure.split('T')[0],
-        });
-        setJourney(journeys[0]);
+        setPlan(await planTransit({ from: orig, to: dest, timeIs, time }));
         return;
       }
 
@@ -174,6 +170,19 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
       routingFailed(err instanceof Error ? err.message : 'Routing request failed');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const addLaterDepartures = async () => {
+    if (!plan) return;
+    setLoadingLater(true);
+    try {
+      const extended = await withNextHour(plan);
+      setPlan((current) => (current === plan ? extended : current));
+    } catch (err) {
+      routingFailed(err instanceof Error ? err.message : 'Routing request failed');
+    } finally {
+      setLoadingLater(false);
     }
   };
 
@@ -220,13 +229,23 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
           onKeyDown={(e) => e.key === 'Enter' && handleRoute()}
         />
         {mode === 'transit' && timeZone && (
-          <TextInput
-            size="xs"
-            type="datetime-local"
-            label={`Leave at (${timeZone})`}
-            value={departure}
-            onChange={(e) => setDeparture(e.currentTarget.value)}
-          />
+          <>
+            <SegmentedControl
+              size="xs"
+              fullWidth
+              aria-label="Time is for"
+              value={timeIs}
+              onChange={(value) => setTimeIs(value as TripTime)}
+              data={Object.entries(TIME_LABELS).map(([value, label]) => ({ value, label }))}
+            />
+            <TextInput
+              size="xs"
+              type="datetime-local"
+              label={`${TIME_LABELS[timeIs]} (${timeZone})`}
+              value={time}
+              onChange={(e) => setTime(e.currentTarget.value)}
+            />
+          </>
         )}
         <Button
           size="xs"
@@ -241,9 +260,29 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
         {loading && <PanelSkeleton rows={2} />}
 
         {mode === 'transit' && plan && journey && (
-          <ScrollArea.Autosize mah={320}>
-            <TransitJourneys {...plan} chosen={journey} onChoose={setJourney} />
-          </ScrollArea.Autosize>
+          <>
+            <ScrollArea.Autosize mah={320}>
+              <TransitJourneys
+                journeys={journeys}
+                leftOut={plan.found.length - journeys.length}
+                chosen={journey}
+                timeIs={plan.request.timeIs}
+                requestedDate={plan.request.time.split('T')[0]}
+                onChoose={setPicked}
+              />
+            </ScrollArea.Autosize>
+            {plan.request.timeIs === 'departure' && (
+              <Button
+                size="xs"
+                variant="light"
+                color="violet"
+                loading={loadingLater}
+                onClick={addLaterDepartures}
+              >
+                Later departures, from {plan.departuresUntil.split('T')[1]}
+              </Button>
+            )}
+          </>
         )}
 
         {mode === 'drive' && result && (

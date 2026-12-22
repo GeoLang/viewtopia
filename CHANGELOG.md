@@ -22,6 +22,8 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: **The Routing panel plans trips by public transit.** Transit appears next to Drive when itinera has a GTFS
   feed. Pick a departure time, and the chosen trip is drawn with each line in its route colour. `platform-up.sh`
   downloads the Monaco bus timetable, and `GTFS_URLS` sets other feeds.
+- 2026-12-22: **Arrive by and Later departures in the Routing panel.** Arrive by finds the trip that leaves last and is
+  there in time. Later departures adds the next hour of trips. `fetch-gtfs.sh` replaces a feed while itinera runs.
 
 ### Changed
 
