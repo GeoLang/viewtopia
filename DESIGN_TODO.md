@@ -56,9 +56,6 @@ The low findings are only in the reports.
   runs a plugin: `PluginRegistry::load_dylib` in tiletopia-core plugin.rs has no caller.
   README's route table says plugin routes are admin-only "because a plugin runs
   server-wide". Wire a runner or delete the routes and the `plugin-dylib` feature.
-- [ ] itinera's `main` returns `Box<dyn Error>`, so loading a pre-postcard graph prints
-  `UnknownFormat { magic: "itinera-graph-v3", rebuild_command: "itinera import" }` where
-  the `Display` text says to rebuild it.
 
 ## Sketch tools follow-ups
 
@@ -109,12 +106,6 @@ The low findings are only in the reports.
 
 ## Follow-ups from the 2026-12-03 documentation audit
 
-- [ ] **Itinera CLI isochrone output mixes logs and GeoJSON on stdout.**
-  In `itinera/crates/itinera-cli/src/main.rs`, the `Isochrone` arm prints
-  timing and counts to stdout before the GeoJSON Feature. Running
-  `itinera isochrone --center 43.7345,7.4203 --max-seconds 600 --graph graph.bin | jq .`
-  on the Monaco graph reproducibly fails at the heading. Keep stdout
-  machine-readable if the CLI is intended for piping or redirection.
 - [ ] **TileTopia imagery is pending a release.** The published
   `ghcr.io/geolang/tiletopia:latest` image accepts the example TIFF
   upload but returns 404 for `/api/v1/assets/{id}/imagery/tilejson.json`.
@@ -562,8 +553,8 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       clone, bind the input and a cudarc output buffer by device pointer and
       drop the copy. Check ort's issues before filing it.
 
-- [ ] **public transit routing.** itinera routes road networks only, and no repo reads GTFS.
-      Planned in `itinera/docs/transit-plan.md`, phase 1 is being built.
+- [ ] **public transit routing.** `/transit/plan`, the Routing panel and the chat tool are built.
+      The open phases are in `itinera/docs/transit-plan.md`.
 
 - [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Ready-made Sentinel-1 products
       and `despeckle` are built, and `despeckle` has yet to be compared with OTB. The Level-1
