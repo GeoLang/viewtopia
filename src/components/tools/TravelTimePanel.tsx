@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Group,
@@ -17,8 +18,10 @@ import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import {
   DEFAULT_BAND_MINUTES,
   SERVICE_AREA_LAYER_ID,
+  SERVICE_AREA_PROFILES,
   drawServiceAreaBands,
   parseBandMinutes,
+  type ServiceAreaTravel,
 } from '../../features/analysis/serviceArea';
 import { downloadFile } from '../../features/spacetime/analysis/export';
 import {
@@ -29,8 +32,8 @@ import {
   type OdEntry,
   type ServiceArea,
   type TravelPoint,
-  type TravelProfile,
 } from '../../lib/travelTime';
+import { useTransitTime } from './useTransitTime';
 
 const OD_MATRIX_LAYER = 'travel-time-od-matrix';
 /** rows and columns of the matrix drawn on screen; the CSV carries all of it */
@@ -56,7 +59,8 @@ function pointsOf(layer: AgentLayer): TravelPoint[] {
 export function TravelTimePanel({ onClose }: { onClose: () => void }) {
   const layers = useAgentLayerStore((s) => s.layers);
   const [mode, setMode] = useState<Mode>('serviceArea');
-  const [profile, setProfile] = useState<TravelProfile>('car');
+  const [profile, setProfile] = useState<ServiceAreaTravel['profile']>('car');
+  const { transit, time: departure, setTime: setDeparture, retryAfterProblem } = useTransitTime();
   const [running, setRunning] = useState(false);
 
   const [centre, setCentre] = useState<TravelPoint | null>(null);
@@ -86,6 +90,10 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
     pointLayers.find((l) => l.layer.id === id)?.points ?? [];
 
   const bandMinutes = parseBandMinutes(bands);
+  const matrixProfile = profile === 'transit' ? 'car' : profile;
+  const transitTravel = transit?.timeZone && departure ? { profile: 'transit' as const, departure } : null;
+  const travel: ServiceAreaTravel | null = profile === 'transit' ? transitTravel : { profile };
+  const profiles = mode === 'serviceArea' && transit ? SERVICE_AREA_PROFILES : TRAVEL_PROFILES;
 
   useEffect(() => {
     if (!picking) return;
@@ -109,10 +117,10 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
   );
 
   const runServiceArea = async () => {
-    if (!centre || bandMinutes.length === 0) return;
+    if (!centre || !travel || bandMinutes.length === 0) return;
     setRunning(true);
     setAreaError(null);
-    const drawn = await drawServiceAreaBands(centre, bandMinutes, profile);
+    const drawn = await drawServiceAreaBands(centre, bandMinutes, travel);
     setAreas(drawn.areas);
     setAreaError(drawn.failure);
     setRunning(false);
@@ -125,7 +133,7 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
     setRunning(true);
     setMatrixError(null);
     try {
-      const entries = await odMatrix(origins, destinations, profile);
+      const entries = await odMatrix(origins, destinations, matrixProfile);
       setMatrix({ origins, destinations, entries });
       if (entries.length === 0) {
         useAgentLayerStore.getState().removeLayer(OD_MATRIX_LAYER);
@@ -134,7 +142,7 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
       }
       useAgentLayerStore.getState().addLayer({
         id: OD_MATRIX_LAYER,
-        name: `OD matrix (${profile})`,
+        name: `OD matrix (${matrixProfile})`,
         color: '#f59f00',
         geojson: odLineCollection(origins, destinations, entries),
         style: { filled: false, stroked: true, lineWidth: 2 },
@@ -187,15 +195,32 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
           <Select
             size="xs"
             label="Profile"
-            data={TRAVEL_PROFILES.map((p) => ({ value: p, label: p }))}
-            value={profile}
-            onChange={(value) => setProfile((value as TravelProfile) ?? 'car')}
+            data={profiles.map((p) => ({ value: p, label: p }))}
+            value={mode === 'serviceArea' ? profile : matrixProfile}
+            onChange={(value) => {
+              setProfile((value as ServiceAreaTravel['profile']) ?? 'car');
+              if (value === 'transit') void retryAfterProblem();
+            }}
             allowDeselect={false}
             data-testid="travel-time-profile"
           />
 
           {mode === 'serviceArea' ? (
             <>
+              {profile === 'transit' && transit?.problem && (
+                <Alert color="red" title="Transit is unavailable" p="xs">
+                  <Text size="xs">{transit.problem}</Text>
+                </Alert>
+              )}
+              {profile === 'transit' && transit?.timeZone && (
+                <TextInput
+                  size="xs"
+                  type="datetime-local"
+                  label={`Leave at (${transit.timeZone})`}
+                  value={departure}
+                  onChange={(e) => setDeparture(e.currentTarget.value)}
+                />
+              )}
               <Button
                 size="xs"
                 variant={picking ? 'filled' : 'light'}
@@ -227,7 +252,7 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
                 color="violet"
                 fullWidth
                 loading={running}
-                disabled={!centre || bandMinutes.length === 0}
+                disabled={!centre || !travel || bandMinutes.length === 0}
                 onClick={() => void runServiceArea()}
               >
                 Draw service area

@@ -227,6 +227,69 @@ describe('analysis.travel_time', () => {
     expect(useAgentLayerStore.getState().layers).toEqual([]);
   });
 
+  const TRANSIT_AREAS = {
+    reachable_stops: 3,
+    reachable_nodes: 50,
+    areas: [[[...BOUNDARY, BOUNDARY[0]]], [[...BOUNDARY, BOUNDARY[0]], [...BOUNDARY, BOUNDARY[0]]]],
+  };
+
+  it('draws a transit area for each band and leaves its holes out of the size', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(TRANSIT_AREAS));
+
+    const result = await runAction('analysis.travel_time', {
+      lon: -73.55,
+      lat: 45.55,
+      bands: '15,30',
+      profile: 'transit',
+      departure: '2026-12-22T08:30',
+    });
+
+    expect(fetchMock.mock.calls.map(([url]) => url as string)).toEqual([
+      '/api/transit/isochrone?lat=45.55&lon=-73.55&departure=2026-12-22T08%3A30&max_seconds=900',
+      '/api/transit/isochrone?lat=45.55&lon=-73.55&departure=2026-12-22T08%3A30&max_seconds=1800',
+    ]);
+    const layer = useAgentLayerStore.getState().layers.find((l) => l.id === SERVICE_AREA_LAYER);
+    expect(layer?.geojson.features).toHaveLength(2);
+    expect(result.text).toBe(
+      'By transit, leaving 2026-12-22 08:30 from -73.5500, 45.5500: 15 min 8658.56 ha, 30 min 8658.56 ha.',
+    );
+  });
+
+  it('leaves now in the time zone of the feed when no time is given', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-22T03:05:00Z'), toFake: ['Date'] });
+    fetchMock.mockImplementation(async (url: string) =>
+      jsonResponse(
+        url === '/api/transit/feeds'
+          ? { timezone: 'America/Toronto', load_error: null, feeds: [{ file: 'ttc.zip' }] }
+          : TRANSIT_AREAS,
+      ),
+    );
+
+    const result = await runAction('analysis.travel_time', {
+      lon: -73.55,
+      lat: 45.55,
+      bands: '15',
+      profile: 'transit',
+    });
+    vi.useRealTimers();
+
+    expect(result.text).toContain('leaving 2026-12-21 22:05');
+  });
+
+  it('refuses transit without a timetable, and a departure for a car', async () => {
+    fetchMock.mockImplementation(async () =>
+      jsonResponse({ timezone: null, load_error: null, feeds: [] }),
+    );
+    const place = { lon: -73.55, lat: 45.55, bands: '15' };
+
+    await expect(
+      runAction('analysis.travel_time', { ...place, profile: 'transit' }),
+    ).rejects.toThrow('no public transit timetable is loaded');
+    await expect(
+      runAction('analysis.travel_time', { ...place, departure: '2026-12-22T08:30' }),
+    ).rejects.toThrow('departure is for transit, not car');
+  });
+
   it('refuses bands that are not minutes', async () => {
     await expect(
       runAction('analysis.travel_time', { lon: -73.55, lat: 45.55, bands: 'soon' }),

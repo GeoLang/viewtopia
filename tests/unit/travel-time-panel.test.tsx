@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { TravelTimePanel } from '../../src/components/tools/TravelTimePanel';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAuthStore } from '../../src/features/auth/store';
+import transitIsochrone from './fixtures/transit-isochrone.json';
 
 window.matchMedia = vi.fn().mockReturnValue({
   matches: false,
@@ -89,6 +90,87 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const urlsAskedFrom = (path: string) =>
+  fetchMock.mock.calls.map(([url]) => url as string).filter((url) => url.startsWith(`${path}?`));
+
+describe('TravelTimePanel by transit', () => {
+  const TORONTO_FEEDS = {
+    timezone: 'America/Toronto',
+    load_error: null,
+    feeds: [{ file: 'ttc.zip' }],
+  };
+  const NO_FEEDS = { timezone: null, load_error: null, feeds: [] };
+
+  const answerWith = (feeds: unknown, isochrone: unknown = {}, status = 200) =>
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/api/transit/feeds' ? jsonResponse(feeds) : jsonResponse(isochrone, status),
+    );
+
+  const profileOptions = () => {
+    fireEvent.click(screen.getByRole('textbox', { name: 'Profile' }));
+    return within(screen.getByRole('listbox', { name: 'Profile' }))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+  };
+
+  it('has no transit profile while the server has no feed', async () => {
+    answerWith(NO_FEEDS);
+    await panel();
+    expect(profileOptions()).toEqual(['car', 'bicycle', 'pedestrian', 'truck']);
+  });
+
+  it('draws the areas of every band leaving at the time set', async () => {
+    answerWith(TORONTO_FEEDS, transitIsochrone);
+    await panel();
+    pick('Profile', 'transit');
+    fireEvent.change(screen.getByLabelText('Leave at (America/Toronto)'), {
+      target: { value: '2026-12-22T08:30' },
+    });
+    fireEvent.click(screen.getByText('Set centre'));
+    clickMap(7.4197, 43.7311);
+    fireEvent.change(screen.getByTestId('travel-time-bands'), { target: { value: '15, 30' } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Draw service area'));
+    });
+
+    expect(urlsAskedFrom('/api/transit/isochrone')).toEqual([
+      '/api/transit/isochrone?lat=43.7311&lon=7.4197&departure=2026-12-22T08%3A30&max_seconds=900',
+      '/api/transit/isochrone?lat=43.7311&lon=7.4197&departure=2026-12-22T08%3A30&max_seconds=1800',
+    ]);
+    expect(urlsAskedFrom('/api/isochrone')).toEqual([]);
+    expect(serviceAreaLayer()?.name).toBe('Service area (transit, leaving 2026-12-22 08:30)');
+    const features = serviceAreaLayer()?.geojson.features ?? [];
+    expect(features.map((feature) => feature.properties?.minutes)).toEqual([30, 15]);
+    const { type, coordinates } = features[0].geometry as GeoJSON.MultiPolygon;
+    expect(type).toBe('MultiPolygon');
+    expect(coordinates).toHaveLength(transitIsochrone.areas.length);
+    const [lat, lon] = transitIsochrone.areas[0][0][0];
+    expect(coordinates[0][0][0]).toEqual([lon, lat]);
+  });
+
+  it('shows why the feeds are not usable and cannot draw', async () => {
+    answerWith({ ...NO_FEEDS, load_error: 'ttc.zip: trips.txt is missing' });
+    await panel();
+    fireEvent.click(screen.getByText('Set centre'));
+    clickMap(7.4197, 43.7311);
+    pick('Profile', 'transit');
+    await act(async () => {});
+
+    expect(screen.getByText('ttc.zip: trips.txt is missing')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Draw service area' })).toBeDisabled();
+  });
+
+  it('keeps the matrix on the road profiles', async () => {
+    answerWith(TORONTO_FEEDS);
+    await panel();
+    pick('Profile', 'transit');
+    fireEvent.click(screen.getByText('OD matrix'));
+
+    expect(screen.getByRole('textbox', { name: 'Profile' })).toHaveValue('car');
+    expect(profileOptions()).toEqual(['car', 'bicycle', 'pedestrian', 'truck']);
+  });
+});
+
 describe('TravelTimePanel service areas', () => {
   it('draws one polygon per band from a map-picked centre', async () => {
     await panel();
@@ -104,12 +186,11 @@ describe('TravelTimePanel service areas', () => {
       fireEvent.click(screen.getByText('Draw service area'));
     });
 
-    const urls = fetchMock.mock.calls.map(([url]) => url as string);
-    expect(urls).toEqual([
+    expect(urlsAskedFrom('/api/isochrone')).toEqual([
       '/api/isochrone?lat=45.55&lon=-73.55&max_seconds=300&profile=car',
       '/api/isochrone?lat=45.55&lon=-73.55&max_seconds=600&profile=car',
     ]);
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer jwt-abc');
 
     const features = serviceAreaLayer()?.geojson.features ?? [];

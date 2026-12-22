@@ -39,6 +39,8 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: **Sharing a map warns about private datasets.** The live map and project sharing dialogs name the layers a
   guest cannot read, and the layers whose private features are copied into the map. A guest gets "You do not have
   access" on a layer of a private dataset in the layer list, where the layer was empty with no message.
+- 2026-12-22: **Travel Time draws how far public transit gets** from a point, leaving at a given time, when itinera has
+  a GTFS feed. The chat has the same as `analysis.travel_time` with the `transit` profile and a `departure`.
 - 2026-12-22: **Data > Datasets searches the published datasets** by words and by map view. Each result has its licence,
   version, date and feature count. Selecting one draws its coverage and shows ten sample rows, and "Add to map" draws it.
   The chat has the same search as `dataset.search`.

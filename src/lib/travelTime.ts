@@ -23,8 +23,7 @@ export interface TravelPoint {
 export interface ServiceArea {
   maxSeconds: number;
   reachableNodes: number;
-  /** hull ring as GeoJSON [lon, lat] positions, closed */
-  ring: GeoJSON.Position[];
+  geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon;
 }
 
 export interface OdEntry {
@@ -100,7 +99,7 @@ export async function serviceArea(
   return {
     maxSeconds,
     reachableNodes: typeof body?.reachable_nodes === 'number' ? body.reachable_nodes : ring.length,
-    ring: closedRing(ring),
+    geometry: { type: 'Polygon', coordinates: [closedRing(ring)] },
   };
 }
 
@@ -152,7 +151,7 @@ export function serviceAreaCollection(areas: ServiceArea[]): GeoJSON.FeatureColl
       .sort((a, b) => b.maxSeconds - a.maxSeconds)
       .map((area) => ({
         type: 'Feature' as const,
-        geometry: { type: 'Polygon' as const, coordinates: [area.ring] },
+        geometry: area.geometry,
         properties: {
           minutes: minutes(area.maxSeconds),
           max_seconds: area.maxSeconds,

@@ -130,7 +130,7 @@
   },
   {
     "name": "analysis.travel_time",
-    "description": "Draw how far a vehicle gets from one point within given minutes, one polygon per band.",
+    "description": "Draw how far a vehicle or public transit gets from one point within given minutes, one polygon per band.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -148,13 +148,18 @@
         },
         "profile": {
           "type": "string",
-          "description": "What is travelling. car by default.",
+          "description": "What is travelling. car by default. transit is bus, tram, subway, train and ferry.",
           "enum": [
             "car",
             "bicycle",
             "pedestrian",
-            "truck"
+            "truck",
+            "transit"
           ]
+        },
+        "departure": {
+          "type": "string",
+          "description": "Local time to leave at, with transit only, as in 2026-12-22T08:30. Now by default."
         }
       },
       "required": [

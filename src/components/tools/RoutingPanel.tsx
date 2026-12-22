@@ -19,13 +19,10 @@ import { PanelSkeleton } from '../PanelStates';
 import { geocode } from '../../services/geocode';
 import { route, type RouteResult } from '../../services/route';
 import {
-  localTimeIn,
   planTransit,
-  transitService,
   tripsWorthShowing,
   withNextHour,
   type TransitJourney,
-  type TransitService,
   type TripPlan,
   type TripTime,
 } from '../../lib/transit';
@@ -34,6 +31,7 @@ import { useAppStore } from '../../store/app';
 import { useSpaceTimeStore } from '../../features/spacetime/store';
 import { useFlythroughStore } from '../../store/flythrough';
 import { TransitJourneys } from './TransitJourneys';
+import { useTransitTime } from './useTransitTime';
 import { distanceLabel } from './distanceLabel';
 
 const ROUTE_LAYER = 'routing-route';
@@ -99,9 +97,8 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResult | null>(null);
   const [mode, setMode] = useState<Mode>('drive');
-  const [transit, setTransit] = useState<TransitService | null>(null);
+  const { transit, time, setTime, retryAfterProblem } = useTransitTime();
   const [timeIs, setTimeIs] = useState<TripTime>('departure');
-  const [time, setTime] = useState('');
   const [plan, setPlan] = useState<TripPlan | null>(null);
   const [picked, setPicked] = useState<TransitJourney | null>(null);
   const [loadingLater, setLoadingLater] = useState(false);
@@ -110,14 +107,6 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const journeys = useMemo(() => (plan ? tripsWorthShowing(plan) : []), [plan]);
   const journey = journeys.find((shown) => shown === picked) ?? journeys[0];
   const transitProblem = mode === 'transit' ? transit?.problem : null;
-
-  useEffect(() => {
-    void transitService().then(setTransit);
-  }, []);
-
-  useEffect(() => {
-    if (timeZone) setTime(localTimeIn(timeZone));
-  }, [timeZone]);
 
   const layer = useMemo(() => {
     if (mode === 'transit') return journey ? journeyLayer(journey) : null;
@@ -133,9 +122,7 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
 
   const chooseMode = async (chosen: Mode) => {
     setMode(chosen);
-    if (chosen === 'transit' && transit?.problem) {
-      setTransit((await transitService()) ?? transit);
-    }
+    if (chosen === 'transit') await retryAfterProblem();
   };
 
   const canSearch =

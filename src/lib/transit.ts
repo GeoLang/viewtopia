@@ -1,7 +1,14 @@
-import { latLonPairs, request, TravelTimeError } from './travelTime';
+import {
+  latLonPairs,
+  request,
+  TravelTimeError,
+  type ServiceArea,
+  type TravelPoint,
+} from './travelTime';
 
 const FEEDS_URL = '/api/transit/feeds';
 const PLAN_URL = '/api/transit/plan';
+const ISOCHRONE_URL = '/api/transit/isochrone';
 const NOT_FOUND = 404;
 const SERVICE_UNAVAILABLE = 503;
 const HOUR_MS = 60 * 60 * 1000;
@@ -73,6 +80,34 @@ export async function transitService(): Promise<TransitService | null> {
     }
     return null;
   }
+}
+
+export async function transitServiceArea(
+  centre: TravelPoint,
+  maxSeconds: number,
+  departure: string,
+): Promise<ServiceArea> {
+  const params = new URLSearchParams({
+    lat: String(centre.lat),
+    lon: String(centre.lon),
+    departure,
+    max_seconds: String(maxSeconds),
+  });
+  const body = (await request(`${ISOCHRONE_URL}?${params}`)) as {
+    reachable_nodes: number;
+    areas: number[][][][];
+  };
+  if (body.areas.length === 0) {
+    throw new TravelTimeError(0, `nothing reachable within ${maxSeconds} s of that point`);
+  }
+  return {
+    maxSeconds,
+    reachableNodes: body.reachable_nodes,
+    geometry: {
+      type: 'MultiPolygon',
+      coordinates: body.areas.map((rings) => rings.map(latLonPairs)),
+    },
+  };
 }
 
 export type TripTime = 'departure' | 'arrival';

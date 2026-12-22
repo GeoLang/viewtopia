@@ -64,7 +64,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Shadow Analysis** | Cesium shadow display with time controls. This is not a sun-position analysis engine |
 | **Viewshed** | Line-of-sight visibility analysis |
 | **Routing** | itinera point-to-point directions by car (public OSRM demo fallback), and trips by bus, tram, train and ferry when itinera has a GTFS feed, leaving at or arriving by a chosen time. With Leave at, a trip that arrives over an hour after the earliest one is left out. Later departures adds an hour of departures at a time, and in those hours a trip is left out when one that leaves with it or after it arrives over an hour earlier. With Arrive by, a trip that leaves over an hour before the latest one is left out. The panel says how many were left out |
-| **Travel Time** | itinera service-area bands from a point, and OD matrices between two point layers |
+| **Travel Time** | itinera service-area bands from a point by road or by public transit at a given time, and OD matrices between two point layers |
 | **Charts** | Bar or histogram, line, and pie over a layer's attributes |
 | **Simulate** | Weather and wind from open-meteo, flood level over terrain, lighting, solar irradiance, and traffic tiles from your own provider key or a labelled demo mode |
 
@@ -502,7 +502,7 @@ builds its routing graph on first start), and seeds the real-estate demo.
 `platform-up.sh` downloads the Monaco bus timetable with the Monaco extract. For
 another region, set `GTFS_URLS` to one or more GTFS feeds separated by spaces, see
 [data/README.md](../data/README.md#public-transit). Without a feed the Routing panel
-offers driving only.
+offers driving only, and the Travel Time panel has no transit profile.
 
 Run it again with a different extract URL and it downloads the new pbf, deletes
 `data/graph.bin` so itinera rebuilds it, rebuilds the geokode index, and moves

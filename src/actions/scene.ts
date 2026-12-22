@@ -7,8 +7,11 @@
 import {
   DEFAULT_BAND_MINUTES,
   SECONDS_PER_MINUTE,
+  SERVICE_AREA_PROFILES,
   drawServiceAreaBands,
   parseBandMinutes,
+  travelText,
+  type ServiceAreaTravel,
 } from '../features/analysis/serviceArea';
 import {
   DEFAULT_CELL_METERS,
@@ -40,7 +43,8 @@ import {
 } from '../features/scene/shadows';
 import { formatArea } from '../features/scenario/compare';
 import { collectPoints, type GridAggregation } from '../lib/pointData';
-import { TRAVEL_PROFILES, type ServiceArea, type TravelProfile } from '../lib/travelTime';
+import { localTimeIn, transitService } from '../lib/transit';
+import type { ServiceArea } from '../lib/travelTime';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { geodesicAreaSquareMeters } from '../store/measure';
 import { executeViewerCommand } from '../viewer/commands';
@@ -179,14 +183,36 @@ registerAction({
 });
 
 function bandArea(area: ServiceArea): string {
-  const ring = area.ring.map((position): [number, number] => [position[0], position[1]]);
-  return `${Math.round(area.maxSeconds / SECONDS_PER_MINUTE)} min ${formatArea(geodesicAreaSquareMeters(ring))}`;
+  const { geometry } = area;
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  const ringArea = (ring: GeoJSON.Position[]) =>
+    geodesicAreaSquareMeters(ring.map(([lon, lat]): [number, number] => [lon, lat]));
+  const squareMeters = polygons
+    .map(([outer, ...holes]) => holes.reduce((left, hole) => left - ringArea(hole), ringArea(outer)))
+    .reduce((total, polygon) => total + polygon, 0);
+  return `${Math.round(area.maxSeconds / SECONDS_PER_MINUTE)} min ${formatArea(squareMeters)}`;
+}
+
+async function travelFrom(
+  profile: ServiceAreaTravel['profile'],
+  departure: string | undefined,
+): Promise<ServiceAreaTravel> {
+  if (profile !== 'transit') {
+    if (departure) throw new ActionError(`departure is for transit, not ${profile}`);
+    return { profile };
+  }
+  if (departure) return { profile, departure };
+  const transit = await transitService();
+  if (!transit?.timeZone) {
+    throw new ActionError(transit?.problem ?? 'no public transit timetable is loaded');
+  }
+  return { profile, departure: localTimeIn(transit.timeZone) };
 }
 
 registerAction({
   name: 'analysis.travel_time',
   description:
-    'Draw how far a vehicle gets from one point within given minutes, one polygon per band.',
+    'Draw how far a vehicle or public transit gets from one point within given minutes, one polygon per band.',
   parameters: {
     lon: { type: 'number', description: 'Longitude of the point travelled from.', required: true },
     lat: { type: 'number', description: 'Latitude of the point travelled from.', required: true },
@@ -196,8 +222,12 @@ registerAction({
     },
     profile: {
       type: 'string',
-      description: 'What is travelling. car by default.',
-      enum: TRAVEL_PROFILES,
+      description: 'What is travelling. car by default. transit is bus, tram, subway, train and ferry.',
+      enum: SERVICE_AREA_PROFILES,
+    },
+    departure: {
+      type: 'string',
+      description: 'Local time to leave at, with transit only, as in 2026-12-22T08:30. Now by default.',
     },
   },
   run: async (args) => {
@@ -206,9 +236,12 @@ registerAction({
     if (bandMinutes.length === 0) {
       throw new ActionError(`bands is a list of minutes, not ${args.bands}`);
     }
-    const profile = (args.profile as TravelProfile | undefined) ?? 'car';
+    const travel = await travelFrom(
+      (args.profile as ServiceAreaTravel['profile'] | undefined) ?? 'car',
+      args.departure as string | undefined,
+    );
 
-    const drawn = await drawServiceAreaBands(centre, bandMinutes, profile);
+    const drawn = await drawServiceAreaBands(centre, bandMinutes, travel);
     const place = `${centre.lon.toFixed(COORDINATE_DECIMALS)}, ${centre.lat.toFixed(COORDINATE_DECIMALS)}`;
     if (drawn.areas.length === 0) {
       throw new ActionError(`no band drew from ${place}: ${drawn.failure}`);
@@ -218,7 +251,7 @@ registerAction({
       .map(bandArea)
       .join(', ');
     const missing = drawn.failure ? ` ${drawn.failure}.` : '';
-    return { text: `By ${profile} from ${place}: ${bands}.${missing}` };
+    return { text: `By ${travelText(travel)} from ${place}: ${bands}.${missing}` };
   },
 });
 

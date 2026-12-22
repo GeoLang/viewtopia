@@ -3,6 +3,7 @@ import {
   localTimeIn,
   planTransit,
   transitService,
+  transitServiceArea,
   tripsWorthShowing,
   withNextHour,
   type TransitJourney,
@@ -73,6 +74,31 @@ describe('planTransit', () => {
     await planTransit({ ...LEAVE_AT_HALF_PAST_EIGHT, timeIs: 'arrival', time: '2026-12-22T09:00' });
 
     expect(sentTo(fetchMock)).toEqual({ from: '43.7,7.4', to: '43.8,7.5', arrival: '2026-12-22T09:00' });
+  });
+});
+
+describe('transitServiceArea', () => {
+  const square = [[43, 7], [43, 8], [44, 8], [44, 7], [43, 7]];
+  const hole = [[43.4, 7.4], [43.6, 7.4], [43.6, 7.6], [43.4, 7.4]];
+
+  it('turns every polygon and its holes into lon, lat', async () => {
+    answer({ reachable_stops: 2, reachable_nodes: 9, areas: [[square, hole], [square]] });
+
+    const area = await transitServiceArea({ lat: 43.7, lon: 7.4 }, 900, '2026-12-22T08:30');
+
+    expect(area.reachableNodes).toBe(9);
+    const lonLat = (ring: number[][]) => ring.map(([lat, lon]) => [lon, lat]);
+    expect(area.geometry).toEqual({
+      type: 'MultiPolygon',
+      coordinates: [[lonLat(square), lonLat(hole)], [lonLat(square)]],
+    });
+  });
+
+  it('is an error when nothing is in reach', async () => {
+    answer({ reachable_stops: 0, reachable_nodes: 0, areas: [] });
+    await expect(
+      transitServiceArea({ lat: 43.7, lon: 7.4 }, 60, '2026-12-22T08:30'),
+    ).rejects.toThrow('nothing reachable within 60 s');
   });
 });
 

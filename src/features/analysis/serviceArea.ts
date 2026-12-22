@@ -4,7 +4,9 @@
  * call it.
  */
 
+import { transitServiceArea } from '../../lib/transit';
 import {
+  TRAVEL_PROFILES,
   serviceArea,
   serviceAreaCollection,
   type ServiceArea,
@@ -20,6 +22,12 @@ export const DEFAULT_BAND_MINUTES = '5,10,15';
 export const SECONDS_PER_MINUTE = 60;
 
 const SERVICE_AREA_COLOR = '#4dabf7';
+
+export const SERVICE_AREA_PROFILES = [...TRAVEL_PROFILES, 'transit'] as const;
+
+export type ServiceAreaTravel =
+  | { profile: TravelProfile }
+  | { profile: 'transit'; departure: string };
 
 export interface DrawnServiceAreas {
   areas: ServiceArea[];
@@ -40,6 +48,11 @@ export function parseBandMinutes(text: string): number[] {
   return [...new Set(parsed)].sort((a, b) => a - b);
 }
 
+export function travelText(travel: ServiceAreaTravel): string {
+  if (travel.profile !== 'transit') return travel.profile;
+  return `transit, leaving ${travel.departure.replace('T', ' ')}`;
+}
+
 /**
  * Draw one polygon per band around `centre`. A band itinera refuses is left
  * out rather than failing the rest, and the layer is taken off the map when
@@ -48,10 +61,15 @@ export function parseBandMinutes(text: string): number[] {
 export async function drawServiceAreaBands(
   centre: TravelPoint,
   bandMinutes: number[],
-  profile: TravelProfile,
+  travel: ServiceAreaTravel,
 ): Promise<DrawnServiceAreas> {
   const settled = await Promise.allSettled(
-    bandMinutes.map((minutes) => serviceArea(centre, minutes * SECONDS_PER_MINUTE, profile)),
+    bandMinutes.map((minutes) => {
+      const seconds = minutes * SECONDS_PER_MINUTE;
+      return travel.profile === 'transit'
+        ? transitServiceArea(centre, Math.round(seconds), travel.departure)
+        : serviceArea(centre, seconds, travel.profile);
+    }),
   );
   const areas = settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
   const failures = settled.flatMap((result) =>
@@ -65,7 +83,7 @@ export async function drawServiceAreaBands(
   }
   store.addLayer({
     id: SERVICE_AREA_LAYER_ID,
-    name: `Service area (${profile})`,
+    name: `Service area (${travelText(travel)})`,
     color: SERVICE_AREA_COLOR,
     geojson: serviceAreaCollection(areas),
   });

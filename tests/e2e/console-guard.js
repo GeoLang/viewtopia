@@ -19,8 +19,8 @@ const ALLOWED = [
   // backend discovery probes all four services on boot, and the terrain panel
   // asks for the bundle list on mount; with no platform stack running (this
   // suite starts none) the dev proxy answers 500, and running without a backend
-  // is a supported state, not an app error. The routing panel asks for the
-  // transit feeds on mount.
+  // is a supported state, not an app error. The routing and travel
+  // time panels ask for the transit feeds on mount.
   /Failed to load resource.*\/(api\/v1\/health|api\/transit\/feeds|tiles\/v1\/(health|terrain\/bundles)|agora\/health|agent\/health|speech\/health)/,
 ];
 
