@@ -102,7 +102,7 @@ export function Minimap() {
         overflow: 'hidden',
         border: '1px solid var(--mantine-color-dark-5)',
         background: 'var(--mantine-color-dark-8)',
-        zIndex: 200,
+        zIndex: 180,
         opacity: 0.9,
         pointerEvents: 'auto',
       }}

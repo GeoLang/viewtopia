@@ -130,6 +130,23 @@ describe('ParcelPanel', () => {
     expect(rows[1]).toContain('2100 Queen St W');
   });
 
+  it('finds a parcel stored as St from an address with a suite number and Street', async () => {
+    network.searchParcels.mockImplementation(async (_branch, _type, text: string) =>
+      text === '220 Yonge St'
+        ? [parcel({ apn: '1', address: '1220 Yonge St' }), parcel({ apn: '2', address: '220 Yonge St' })]
+        : [],
+    );
+    renderPanel();
+    search('Suite 200, 220 Yonge Street');
+
+    await screen.findByText('2 parcels match');
+    const rows = screen
+      .getAllByRole('button')
+      .map((button) => button.textContent ?? '')
+      .filter((text) => text.includes('Yonge'));
+    expect(rows[0]).toContain('220 Yonge St2');
+  });
+
   it('puts the parcel outlines on the map and takes them off again', () => {
     renderPanel();
     const drawn = () => useOgcLayerStore.getState().layers.map(({ name, url }) => ({ name, url }));

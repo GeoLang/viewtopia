@@ -15,6 +15,7 @@ function fakeMap() {
   const layers: {
     id: string;
     paint: Record<string, unknown>;
+    layout?: Record<string, unknown>;
     minzoom?: number;
     maxzoom?: number;
   }[] = [];
@@ -45,6 +46,7 @@ function fakeMap() {
     addLayer: (layer: {
       id: string;
       paint: Record<string, unknown>;
+      layout?: Record<string, unknown>;
       minzoom?: number;
       maxzoom?: number;
     }) => {
@@ -56,6 +58,8 @@ function fakeMap() {
         1,
       );
     },
+    hasImage: () => false,
+    addImage: () => undefined,
     fitBounds: () => undefined,
     layer: (id: string) => layers.find((l) => l.id === id),
     source: (id: string) => sources[id],
@@ -145,6 +149,56 @@ describe('useAgentLayersMapLibre', () => {
       ['get', 'marker-radius'],
       POINT_RADIUS,
     ]);
+  });
+
+  const numberedSites = (ranks: number[]): AgentLayer => ({
+    id: 'sites',
+    name: 'Sites',
+    color: '#10b981',
+    style: { markerNumberField: 'rank', markerTitleField: 'name' },
+    geojson: {
+      type: 'FeatureCollection',
+      features: ranks.map((rank, index) => ({
+        type: 'Feature',
+        properties: { rank, name: `Site ${index}` },
+        geometry: { type: 'Point', coordinates: [12 + index, 45] },
+      })),
+    },
+  });
+
+  it('draws numbers and names over every other layer', () => {
+    const map = fakeMap();
+    act(() => {
+      useAgentLayerStore.getState().addLayer(numberedSites([1, 2]));
+      useAgentLayerStore.getState().addLayer(layer());
+    });
+    mount(map);
+
+    const ids = map.getStyle().layers.map((drawn) => drawn.id);
+    expect(ids.slice(-2)).toEqual([
+      'agent-layer-sites-title',
+      'agent-layer-sites-number',
+    ]);
+    expect(map.layer('agent-layer-sites-number')?.layout?.['text-field']).toEqual(['to-string', ['get', 'rank']]);
+    expect(map.layer('agent-layer-sites-title')?.layout?.['text-field']).toEqual(['to-string', ['get', 'name']]);
+  });
+
+  it('redraws new features that arrived while the style was loading', () => {
+    const map = fakeMap();
+    act(() => {
+      useAgentLayerStore.getState().addLayer(numberedSites([1, 2]));
+    });
+    mount(map);
+
+    map.setStyleLoaded(false);
+    act(() => {
+      useAgentLayerStore.getState().setLayerFeatures('sites', numberedSites([2, 1]).geojson);
+    });
+    map.setStyleLoaded(true);
+    act(() => map.fire('idle'));
+
+    const data = map.source('agent-layer-sites')?.data as GeoJSON.FeatureCollection;
+    expect(data.features.map((feature) => feature.properties?.rank)).toEqual([2, 1]);
   });
 
   it('bakes the radius an expression renderer sized each point at', () => {

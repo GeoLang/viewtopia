@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { notifications } from '@mantine/notifications';
 import type { CachedResponse } from '../../src/offline/db';
 import { useNetworkStore } from '../../src/offline/network';
@@ -212,6 +212,42 @@ describe('renderUISpec', () => {
     });
     expect(layer.path).toBe('outputs/venice_env_risk.gpkg');
     expect(layer.name).toBe('Flood risk');
+  });
+});
+
+describe('a ui_spec layer of scored sites', () => {
+  beforeEach(() => useAgentLayerStore.getState().clear());
+  afterEach(() => useAgentLayerStore.getState().clear());
+
+  it('goes on the map numbered, with a repeated place listed once', async () => {
+    const site = (name: string, rank: number, lon: number): GeoJSON.Feature => ({
+      type: 'Feature',
+      properties: { name, rank, total_score: 60 - rank, population_score: 60 - rank, population_weight: 1 },
+      geometry: { type: 'Point', coordinates: [lon, 43.65] },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              type: 'FeatureCollection',
+              features: [site('Mall', 1, -79.4), site('Mall unit 2', 2, -79.4), site('Plaza', 3, -79.5)],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        ),
+      ),
+    );
+
+    await renderUISpec({ type: 'map', layers: [{ name: 'Site scores', file: 'outputs/site_scores.gpkg' }] });
+
+    const [layer] = useAgentLayerStore.getState().layers;
+    expect(layer.geojson.features.map((f) => [f.properties?.rank, f.properties?.name])).toEqual([
+      [1, 'Mall'],
+      [2, 'Plaza'],
+    ]);
+    expect(layer.style).toMatchObject({ markerNumberField: 'rank', markerTitleField: 'name' });
   });
 });
 

@@ -11,11 +11,25 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-22: **Ranked sites have their rank and name on the map**, in shared live maps too. Moving a weight in the Sites
+  tab renumbers the map. Two sites at one place are ranked once, and the panel and the report name the merged row.
+- 2026-12-22: **Guests of a view only live map can open the site ranking**, read only.
+- 2026-12-22: **The first screen says that uploads and chat need an account**, with buttons to create one or log in.
 - 2026-12-22: **A load test for chat.** `loadtest/chat.sh` runs simulated users against geolang, its tool executor and
   sibyl with a scripted model server, and reports the time to the first event, the time to the answer and failed answers.
 
 ### Changed
 
+- 2026-12-22: **The site report is a client document.** It has a title and client name you type, a light map with numbered
+  sites, trade areas and a legend, the real figures beside each score, what each score counts, the data sources with
+  dates and credits, and the limits. Its map no longer comes from the screen, so it works from the 2D tab.
+- 2026-12-22: **A view only live map opens only view only panels.** The map menu and the command palette still offered
+  routing, bookmarks and the chat. A guest has no share button, because only a signed-in member can create a link.
+- 2026-12-22: The share dialog shows members by name where agora has one, and feeds and asset rules are under Advanced.
+  Dialogs draw over open panels.
+- 2026-12-22: The update notice is at the bottom of the screen, off the chat button.
+- 2026-12-22: Parcel search accepts "Street" for "St" and the other usual street types, and a suite number in front.
+- 2026-12-22: Layers changed while the map style was still loading kept their old features on MapLibre.
 - 2026-12-22: **An uploaded asset is private, and a layer's url has the key that opens it.** Guests of a live map and saved
   projects still show it. The lock in the Assets panel makes an asset public or private, and the key button replaces the
   key, which breaks the maps already shared with it. It needs the tiletopia of the same date.

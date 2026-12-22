@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { startDeal, addToShortlist } from '../../src/features/deals/deal';
 import { useDealStore } from '../../src/features/deals/store';
+import { siteLayer } from '../../src/features/siteRanking/siteRanking';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { SiteWeightsPanel } from '../../src/plugins/real-estate/SiteWeightsPanel';
 
@@ -49,6 +50,13 @@ const siteOrder = () =>
     .slice(1)
     .map((row) => row.querySelectorAll('td')[1]?.textContent);
 
+const ranksOnTheMap = () =>
+  Object.fromEntries(
+    useAgentLayerStore
+      .getState()
+      .layers[0].geojson.features.map((feature) => [feature.properties?.name, feature.properties?.rank]),
+  );
+
 describe('SiteWeightsPanel', () => {
   afterEach(() => {
     useAgentLayerStore.getState().clear();
@@ -74,11 +82,40 @@ describe('SiteWeightsPanel', () => {
     );
     expect(siteOrder()).toEqual(['King West', 'Junction', 'Leslieville']);
 
-    const competition = screen.getByRole('slider', { name: 'competition weight' });
+    const competition = screen.getByRole('slider', { name: 'Competitors within 1 km weight' });
     for (let step = 0; step < 2; step++) fireEvent.keyDown(competition, { key: 'ArrowRight' });
 
-    expect(screen.getByText('competition: 3')).toBeInTheDocument();
+    expect(screen.getByText('Competitors within 1 km, weight 3')).toBeInTheDocument();
     expect(siteOrder()).toEqual(['Junction', 'Leslieville', 'King West']);
+    expect(ranksOnTheMap()).toEqual({ Junction: 1, Leslieville: 2, 'King West': 3 });
+  });
+
+  it('names a repeated site and the sites left out under the ranking', () => {
+    useAgentLayerStore.getState().setLayers([
+      siteLayer({
+        id: 'site_scores',
+        name: 'site_scores.gpkg',
+        geojson: {
+          type: 'FeatureCollection',
+          features: ['King West', 'King & Portland'].map((name, index) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-79.4, 43.65] },
+            properties: { ...SCORE_SITES_ROWS[0], name, rank: index + 1, sites_left_out: '["99999 Yonge St"]' },
+          })),
+        },
+      }),
+    ]);
+    render(
+      <MantineProvider>
+        <SiteWeightsPanel comps={[]} />
+      </MantineProvider>,
+    );
+
+    expect(siteOrder()).toEqual(['King West']);
+    expect(screen.getByTestId('site-notes')).toHaveTextContent(
+      'King & Portland is at the same place as King West and is counted once.',
+    );
+    expect(screen.getByTestId('site-notes')).toHaveTextContent('Left out, no location was found for: 99999 Yonge St.');
   });
 
   it('compares only the deal shortlist when the deal has one', () => {
@@ -97,6 +134,7 @@ describe('SiteWeightsPanel', () => {
     );
 
     expect(siteOrder()).toEqual(['King West', 'Leslieville']);
+    expect(ranksOnTheMap()).toEqual({ 'King West': 1, Leslieville: 2, Junction: null });
     expect(screen.getByText('Not in site_scores.gpkg: Liberty Village')).toBeInTheDocument();
   });
 });

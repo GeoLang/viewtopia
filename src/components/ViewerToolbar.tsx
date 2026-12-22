@@ -8,6 +8,7 @@ import {
   IconTool,
   IconDownload,
   IconListDetails,
+  IconListNumbers,
   IconStack2,
   IconSettings,
   IconPackage,
@@ -35,6 +36,8 @@ import {
   MORE_MENU,
   type ToolMenuItem,
 } from './toolMenus';
+import { siteShortlist } from '../features/siteRanking/siteRanking';
+import { useAgentLayerStore } from '../store/agentLayers';
 import { exportMapPng } from './mapExport';
 import { FlyToSearch } from './FlyToSearch';
 
@@ -107,6 +110,18 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
   );
   const inspectIcon = (
     <Tooltip label="Inspect"><ActionIcon aria-label="Inspect" size="sm" variant="subtle" color="gray" onClick={toggleInspectPanel}><IconClick size={14} /></ActionIcon></Tooltip>
+  );
+  const hasRankedSites = useAgentLayerStore((s) => viewOnly && siteShortlist(s.layers) !== null);
+  const siteRankingButton = hasRankedSites && (
+    <Button
+      size="xs"
+      variant="light"
+      leftSection={<IconListNumbers size={14} />}
+      onClick={() => togglePanel('siteRanking')}
+      style={{ flexShrink: 0 }}
+    >
+      Site ranking
+    </Button>
   );
   const viewOnlyBadge = (
     <Badge size="sm" variant="light" color="gray">
@@ -193,6 +208,7 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
             {layersIcon}
             {legendIcon}
             {inspectIcon}
+            {siteRankingButton}
             {viewOnlyBadge}
           </>
         ) : (
@@ -274,6 +290,7 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
         {legendIcon}
         {inspectIcon}
 
+        {siteRankingButton}
         {viewOnly && viewOnlyBadge}
 
         {!viewOnly && (

@@ -346,6 +346,25 @@ describe('live document bridge', () => {
     expect(layer.symbology?.kind).toBe('rules');
   });
 
+  it('gives a peer the marker columns of a shared layer', () => {
+    goLive();
+    server.applyFromPeer('ada', 'layers/scores', {
+      layerId: 'scores',
+      name: 'Site scores',
+      type: 'geojson',
+      visible: true,
+      opacity: 1,
+      order: 'V',
+      styleOverrides: { style: { markerNumberField: 'rank', markerTitleField: 'name' } },
+      source: { kind: 'geojson', geojson: agentLayer('scores').geojson },
+    });
+
+    expect(useAgentLayerStore.getState().layers[0].style).toEqual({
+      markerNumberField: 'rank',
+      markerTitleField: 'name',
+    });
+  });
+
   it('publishes a layer zoom range and takes a peer range back', () => {
     goLive();
     useAgentLayerStore.getState().addLayer(agentLayer('rivers'), false);

@@ -1,25 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import type { CompSale } from '../../src/components/tools/CompsPanel';
-import type { RankedSite, TradeAreaTable } from '../../src/plugins/real-estate/siteRanking';
-import { siteReport, siteReportPdf } from '../../src/plugins/real-estate/siteReport';
+import { scoreSitesMeasure, tradeAreaMeasure } from '../../src/features/siteRanking/siteMeasures';
+import type { RankedSite, SiteShortlist, TradeAreas } from '../../src/features/siteRanking/siteRanking';
+import { type SiteReportInput, siteReport } from '../../src/plugins/real-estate/siteReport';
+import { siteReportPdf } from '../../src/plugins/real-estate/siteReportPdf';
 
-const ONE_PIXEL_PNG =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const ONE_PIXEL_JPEG =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
 
-const WEIGHTS = { population: 1, competition: 3 };
+const site = (rank: number, name: string, lng: number, total: number): RankedSite => ({
+  row: rank - 1,
+  rank,
+  name,
+  total,
+  alsoListedAs: [],
+  featureId: null,
+  position: { lng, lat: 43.65 },
+  drawnRank: rank,
+  scores: { population: 100 - rank, competition: rank },
+  figures: { population: 127473, competition: 37 },
+});
 
-const RANKED: RankedSite[] = [
-  { name: 'Junction', scores: { population: 0, competition: 100 }, total: 75, rank: 1 },
-  { name: 'King West', scores: { population: 100, competition: 0 }, total: 25, rank: 2 },
-];
+const JUNCTION = { ...site(1, 'Junction', -79.47, 75), alsoListedAs: ['Dundas & Keele'] };
+const KING_WEST = site(2, 'King West', -79.4, 25);
 
-const TRADE_AREAS: TradeAreaTable = {
-  columns: ['minutes', 'population', 'median_income'],
-  rows: [
-    { site: 'Scarborough', values: { minutes: 10, population: 15000, median_income: 64000 } },
-    { site: 'King West', values: { minutes: 10, population: 40000, median_income: 90000.456 } },
-    { site: 'Junction', values: { minutes: 10, population: 20000, median_income: null } },
-  ],
+const SHORTLIST: SiteShortlist = {
+  source: 'score_sites',
+  travelTime: null,
+  layerId: 'site_scores',
+  layerName: 'Site scores',
+  geojson: { type: 'FeatureCollection', features: [] },
+  measures: ['population', 'competition'].map((criterion) => scoreSitesMeasure(criterion, null)),
+  weights: { population: 1, competition: 3 },
+  sites: [JUNCTION, KING_WEST],
+  leftOut: ['99999 Yonge St'],
+};
+
+const TRADE_AREAS: TradeAreas = {
+  measures: ['population', 'competitors', 'census_median_income_mean'].map(tradeAreaMeasure),
+  leftOut: ['99999 Yonge St'],
+  areas: [KING_WEST, JUNCTION].map((place) => ({
+    name: place.name,
+    position: place.position,
+    minutes: 10,
+    mode: 'driving',
+    populationSource: 'GHSL GHS-POP 2020 (zonal sum)',
+    figures: { population: 242182, competitors: 311, census_median_income_mean: 90000.4 },
+    geometry: { type: 'Polygon', coordinates: [] },
+  })),
 };
 
 const COMP: CompSale = {
@@ -36,69 +64,164 @@ const COMP: CompSale = {
   lng: -79.38,
 };
 
-describe('siteReport', () => {
-  it('lists the ranking in its current order with the weights behind it', () => {
-    const report = siteReport(RANKED, WEIGHTS, null, []);
+const INPUT: SiteReportInput = {
+  title: 'Toronto cafe shortlist',
+  clientName: 'Bean & Leaf',
+  createdOn: 'December 22, 2026',
+  shortlist: SHORTLIST,
+  weights: SHORTLIST.weights,
+  ranked: [JUNCTION, KING_WEST],
+  unscoredNames: [],
+  tradeAreas: TRADE_AREAS,
+  comps: [],
+  basemap: { name: 'OpenFreeMap basemap', credit: 'OpenFreeMap' },
+};
 
-    expect(report.weights).toBe('population 1, competition 3');
-    expect(report.tables).toEqual([
-      {
-        title: 'Ranking',
-        headers: ['#', 'Site', 'Score', 'population', 'competition'],
-        rows: [
-          ['1', 'Junction', '75.0', '0', '100'],
-          ['2', 'King West', '25.0', '100', '0'],
-        ],
-      },
+const texts = (rows: { text: string }[][]) => rows.map((row) => row.map((cell) => cell.text));
+
+describe('siteReport', () => {
+  it('puts the real figure beside each score', () => {
+    const { ranking, summary } = siteReport(INPUT);
+
+    expect(ranking.columns.map((column) => column.header)).toEqual([
+      'Rank',
+      'Site',
+      'Overall score',
+      'Population within 2 km',
+      'Competitors within 1 km',
+    ]);
+    expect(texts(ranking.rows)[0]).toEqual(['1', 'Junction', '75.0', '127,473', '37']);
+    expect(ranking.rows[0][3].detail).toBe('score 99');
+    expect(summary).toContain('Junction ranks first with 75.0 out of 100, ahead of King West with 25.0.');
+  });
+
+  it('lists each trade area by rank with its travel time', () => {
+    const { tradeAreas, tradeAreaLabel } = siteReport(INPUT);
+
+    expect(tradeAreaLabel).toBe('Trade area, 10 minute drive');
+    expect(texts(tradeAreas?.rows ?? [])).toEqual([
+      ['1', 'Junction', '10 minute drive', '242,182', '311', '90,000'],
+      ['2', 'King West', '10 minute drive', '242,182', '311', '90,000'],
     ]);
   });
 
-  it('orders the trade areas by the ranking and puts sites off the shortlist last', () => {
-    const report = siteReport(RANKED, WEIGHTS, TRADE_AREAS, []);
-    const tradeAreas = report.tables[1];
+  it('says what each score counts and what it weighs', () => {
+    const { measures } = siteReport(INPUT);
 
-    expect(tradeAreas.title).toBe('Trade areas');
-    expect(tradeAreas.headers).toEqual(['Site', 'minutes', 'population', 'median income']);
-    expect(tradeAreas.rows.map((row) => row[0])).toEqual(['Junction', 'King West', 'Scarborough']);
-    expect(tradeAreas.rows[0][3]).toBe('n/a');
-    expect(tradeAreas.rows[1][3]).toBe((90000.46).toLocaleString());
+    expect(texts(measures.rows)).toEqual([
+      ['Population within 2 km', expect.stringContaining('within 2 km'), 'The most', '25%'],
+      ['Competitors within 1 km', expect.stringContaining('competing type'), 'The fewest', '75%'],
+    ]);
   });
 
-  it('carries the comparable sales the comps panel found', () => {
-    const report = siteReport(RANKED, WEIGHTS, null, [COMP]);
+  it('names the merged and the left out sites once', () => {
+    expect(siteReport(INPUT).siteNotes).toEqual([
+      'Dundas & Keele is at the same place as Junction and is counted once.',
+      'Left out, no location was found for: 99999 Yonge St.',
+    ]);
+  });
 
-    expect(report.tables[1]).toEqual({
-      title: 'Comparable sales',
-      headers: ['Address', 'Price', '$/sqft', 'Date', 'Distance'],
-      rows: [['12 Dundas St W', `$${(1250000).toLocaleString()}`, '$500', '2026-05-01', '0.46 mi']],
+  it('dates and credits the sources, and states the traffic and median income limits', () => {
+    const { sources, limits } = siteReport(INPUT);
+
+    expect(texts(sources.rows).map(([name, , date]) => [name, date])).toEqual([
+      ['GHS-POP population grid, about 1 km cells', '2020 estimate'],
+      ['OpenStreetMap', 'Copy in use on December 22, 2026'],
+      ['Census areas chosen in the request', 'As stated by their publisher'],
+      ['OpenFreeMap basemap', 'Copy in use on December 22, 2026'],
+    ]);
+    expect(sources.rows[0][3].text).toContain('CC BY 4.0');
+    expect(sources.rows[1][3].text).toContain('© OpenStreetMap contributors');
+    expect(limits.join(' ')).toContain('without live or typical traffic');
+    expect(limits.join(' ')).toContain('It is not the median of the trade area.');
+  });
+
+  it('explains an average of medians once when the trade areas are what is ranked', () => {
+    const measures = TRADE_AREAS.measures;
+    const { limits } = siteReport({
+      ...INPUT,
+      shortlist: { ...SHORTLIST, source: 'trade_area', measures },
+      weights: Object.fromEntries(measures.map((measure) => [measure.key, 1])),
+      ranked: [
+        {
+          ...JUNCTION,
+          scores: Object.fromEntries(measures.map((measure) => [measure.key, 50])),
+          figures: TRADE_AREAS.areas[1].figures,
+        },
+      ],
     });
+
+    expect(limits.filter((limit) => limit.includes('not the median'))).toHaveLength(1);
+  });
+
+  it('ranks a drive time score by its weights and states the traffic limit, not a distance', () => {
+    const travelTime = { minutes: 10, mode: 'driving' };
+    const measures = ['population', 'competition'].map((criterion) => scoreSitesMeasure(criterion, travelTime));
+    const { ranking, limits } = siteReport({
+      ...INPUT,
+      shortlist: { ...SHORTLIST, travelTime, measures },
+      tradeAreas: null,
+    });
+
+    expect(ranking.columns.at(-1)?.header).toBe('Competitors within a 10 minute drive');
+    expect(limits.join(' ')).toContain('without live or typical traffic');
+    expect(limits.join(' ')).not.toContain('straight lines');
+  });
+
+  it('leaves the trade areas and their traffic limit out when there are none', () => {
+    const { tradeAreas, tradeAreaLabel, limits } = siteReport({ ...INPUT, tradeAreas: null });
+
+    expect(tradeAreas).toBeNull();
+    expect(tradeAreaLabel).toBeNull();
+    expect(limits.join(' ')).not.toContain('traffic');
+  });
+
+  it('has the comparable sales the comps panel found, with their dates', () => {
+    const { comps, sources } = siteReport({ ...INPUT, comps: [COMP] });
+
+    expect(texts(comps?.rows ?? [])).toEqual([['12 Dundas St W', '$1,250,000', '$500', '2026-05-01', '0.46 mi']]);
+    expect(texts(sources.rows).flat()).toContain('Sales from 2026-05-01 to 2026-05-01');
   });
 });
 
 describe('siteReportPdf', () => {
-  it('writes every table row and runs a long table onto more pages', () => {
-    const manySites: RankedSite[] = Array.from({ length: 60 }, (_, index) => ({
-      name: `Candidate ${index + 1}`,
-      scores: { population: index, competition: 0 },
-      total: 60 - index,
-      rank: index + 1,
-    }));
-    const doc = siteReportPdf(siteReport(manySites, WEIGHTS, null, [COMP]), null, '2026-09-23');
+  it('writes the title, the client, the map and a page number', () => {
+    const doc = siteReportPdf(siteReport(INPUT), ONE_PIXEL_JPEG);
     const content = doc.output();
 
-    expect(content).toContain('(Site report)');
-    expect(content).toContain('(Candidate 60)');
-    expect(content).toContain('(12 Dundas St W)');
-    expect(content).toContain('OpenStreetMap contributors');
-    expect(doc.getNumberOfPages()).toBeGreaterThan(1);
+    expect(content).toContain('(Toronto cafe shortlist)');
+    expect(content).toContain('(Prepared for Bean & Leaf)');
+    expect(content).toContain('/Subtype /Image');
+    expect(content).toContain(`Page 1 of ${doc.getNumberOfPages()}`);
   });
 
-  it('puts the map image on the first page', () => {
-    const mapImage = { dataUrl: ONE_PIXEL_PNG, width: 1600, height: 900 };
-    const withMap = siteReportPdf(siteReport(RANKED, WEIGHTS, null, []), mapImage, '2026-09-23');
-    const withoutMap = siteReportPdf(siteReport(RANKED, WEIGHTS, null, []), null, '2026-09-23');
+  it('runs a long ranking onto more pages without losing a site', () => {
+    const ranked = Array.from({ length: 60 }, (_, index) => site(index + 1, `Candidate ${index + 1}`, -79, 60 - index));
+    const content = siteReportPdf(siteReport({ ...INPUT, ranked }), ONE_PIXEL_JPEG).output();
 
-    expect(withMap.output()).toContain('/Subtype /Image');
-    expect(withoutMap.output()).not.toContain('/Subtype /Image');
+    for (const { name } of ranked) expect(content).toContain(`(${name})`);
+  });
+
+  it('starts a second block for the columns that do not fit the page', () => {
+    const columns = Array.from({ length: 14 }, (_, index) => `anchor_category${index}`);
+    const tradeAreas = {
+      ...TRADE_AREAS,
+      measures: columns.map(tradeAreaMeasure),
+      areas: TRADE_AREAS.areas.map((area) => ({
+        ...area,
+        figures: Object.fromEntries(columns.map((column, index) => [column, 7000 + index])),
+      })),
+    };
+    const report = siteReport({ ...INPUT, tradeAreas });
+    const doc = siteReportPdf(report, ONE_PIXEL_JPEG);
+    const content = doc.output();
+    const pageWidthPoints = 595;
+
+    for (let index = 0; index < columns.length; index++) {
+      expect(content).toContain(`(Category${index})`);
+      expect(content).toContain(`(7,0${String(index).padStart(2, '0')})`);
+    }
+    const textStarts = [...content.matchAll(/([\d.]+) [\d.]+ Td/g)].map((match) => Number(match[1]));
+    expect(Math.max(...textStarts)).toBeLessThan(pageWidthPoints);
   });
 });

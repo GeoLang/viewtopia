@@ -11,7 +11,7 @@ import {
   IconClock,
   IconMessageQuestion,
 } from '@tabler/icons-react';
-import { canEditLiveDocument } from '../live/liveStore';
+import { canEditLiveDocument, useViewOnlyLive } from '../live/liveStore';
 import { useMapCommentsStore } from '../live/mapCommentsStore';
 import { useAppStore } from '../store/app';
 import { useChatStore } from '../store/chat';
@@ -21,9 +21,11 @@ interface MenuAction {
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
+  allowedInViewOnly?: boolean;
 }
 
 export function ContextMenu() {
+  const viewOnly = useViewOnlyLive();
   const { contextMenu, hideContextMenu, togglePanel, addBookmark } = useAppStore();
 
   const handleKeyDown = useCallback(
@@ -53,6 +55,7 @@ export function ContextMenu() {
     {
       icon: <IconCopy size={14} />,
       label: `Copy: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+      allowedInViewOnly: true,
       onClick: () => {
         navigator.clipboard.writeText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
         hideContextMenu();
@@ -81,6 +84,7 @@ export function ContextMenu() {
     {
       icon: <IconRuler size={14} />,
       label: 'Measure from here',
+      allowedInViewOnly: true,
       onClick: () => {
         togglePanel('measure');
         hideContextMenu();
@@ -166,7 +170,7 @@ export function ContextMenu() {
       </Text>
       <Divider color="dark.5" my={2} />
       <Stack gap={0}>
-        {actions.map((action, i) => (
+        {actions.filter((action) => !viewOnly || action.allowedInViewOnly).map((action, i) => (
           <Text
             key={i}
             size="xs"

@@ -7,7 +7,8 @@ import { useAppStore } from '../store/app';
 
 const PANEL_TOP = 60;
 const PANEL_SIDE = 16;
-const PANEL_Z_INDEX = 300;
+// mantine draws dialogs at 200
+export const PANEL_Z_INDEX = 190;
 /** pointer travel that separates a click on the title bar from a drag of it */
 const DRAG_THRESHOLD = 4;
 

@@ -35,6 +35,7 @@ vi.mock('../../src/offline/db', () => ({
   projectMaps: { getAll: vi.fn(async () => []), get: vi.fn(), put: vi.fn(), remove: vi.fn() },
 }));
 
+import { AuthControl } from '../../src/features/auth/AuthControl';
 import { LiveSessionControl } from '../../src/live/LiveSessionControl';
 import { useLiveStore } from '../../src/live/liveStore';
 import { useEntryPointStore } from '../../src/onboarding/entryPoints';
@@ -162,5 +163,29 @@ describe('live session entry point', () => {
 
     await waitFor(() => expect(useEntryPointStore.getState().requested).toBeNull());
     expect(screen.queryByPlaceholderText('New live map name…')).not.toBeInTheDocument();
+  });
+});
+
+describe('account entry point', () => {
+  beforeEach(() => {
+    stubBrowser();
+    useAuthStore.setState({ loggedIn: false, user: null, token: null, error: null });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['create-account', 'Create account'],
+    ['log-in', 'Login'],
+  ] as const)('%s opens the %s form', async (entryPoint, title) => {
+    useEntryPointStore.getState().request(entryPoint);
+
+    draw(<AuthControl />);
+
+    expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
+    expect(useEntryPointStore.getState().requested).toBeNull();
   });
 });

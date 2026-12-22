@@ -7,6 +7,7 @@ import {
   layerColor,
   layerStyle,
   visibleLayers,
+  type AgentLayer,
 } from '../store/agentLayers';
 import {
   MARKER_RADIUS_KEY,
@@ -16,7 +17,71 @@ import {
 } from '../features/symbology/symbology';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { agentLayersBounds } from './agentLayerBounds';
+import {
+  MARKER_NUMBER_SIZE,
+  MARKER_TITLE_SIZE,
+  NUMBERED_MARKER_RADIUS,
+  markersWithRoom,
+  titlePosition,
+  titleSides,
+} from '../lib/markerLayout';
 import { bboxOfCorners } from '../overlay/georeference';
+
+const CROWDED_SCALE = 0.45;
+
+interface NumberedMarker {
+  number: number;
+  marker: L.Marker;
+  disc: HTMLElement;
+  title: HTMLElement;
+}
+
+function numberedMarker(
+  layer: AgentLayer,
+  feature: GeoJSON.Feature,
+  position: L.LatLng,
+  number: number,
+): NumberedMarker {
+  const disc = document.createElement('div');
+  disc.textContent = String(number);
+  disc.style.cssText = `width:100%;height:100%;box-sizing:border-box;border-radius:50%;border:3px solid;background:#fff;color:#111827;font:bold ${MARKER_NUMBER_SIZE}px/18px sans-serif;text-align:center;`;
+  disc.style.borderColor = simplestyleColor(feature, 'marker-color', layerColor(layer));
+  const title = document.createElement('div');
+  const titleField = layer.style?.markerTitleField;
+  title.textContent = titleField ? String(feature.properties?.[titleField] ?? '') : '';
+  title.style.cssText = `position:absolute;white-space:nowrap;color:#fff;font:${MARKER_TITLE_SIZE}px sans-serif;text-shadow:0 0 3px #111827,0 0 3px #111827,0 0 3px #111827;`;
+  const html = document.createElement('div');
+  html.style.height = '100%';
+  html.append(disc, title);
+  const size = NUMBERED_MARKER_RADIUS * 2 + 2;
+  const marker = L.marker(position, {
+    icon: L.divIcon({ className: '', html, iconSize: [size, size] }),
+    zIndexOffset: 1000 - number,
+  });
+  return { number, marker, disc, title };
+}
+
+function placeTitles(map: L.Map, numbered: NumberedMarker[]): void {
+  const markers = numbered.map(({ marker }) => map.latLngToContainerPoint(marker.getLatLng()));
+  const titles = numbered.map(({ title }) => ({ width: title.offsetWidth, height: title.offsetHeight }));
+  const hasRoom = markersWithRoom(markers, NUMBERED_MARKER_RADIUS);
+  numbered.forEach(({ disc }, index) => {
+    // the number of a crowded site comes back when the map zooms in
+    disc.style.transform = hasRoom[index] ? '' : `scale(${CROWDED_SCALE})`;
+    disc.style.color = hasRoom[index] ? '#111827' : 'transparent';
+  });
+  const { x: width, y: height } = map.getSize();
+  const sides = titleSides(markers, titles, NUMBERED_MARKER_RADIUS, { width, height });
+  numbered.forEach(({ title }, index) => {
+    const side = sides[index];
+    title.style.visibility = side ? 'visible' : 'hidden';
+    if (!side) return;
+    const center = { x: NUMBERED_MARKER_RADIUS + 1, y: NUMBERED_MARKER_RADIUS + 1 };
+    const { x, y } = titlePosition(center, side, titles[index], NUMBERED_MARKER_RADIUS);
+    title.style.left = `${x}px`;
+    title.style.top = `${y}px`;
+  });
+}
 
 /**
  * Draws the agent's ui_spec layers and markers on a Leaflet map, the 2D Map tab
@@ -93,6 +158,7 @@ export function useAgentLayersLeaflet(
     const drawn = paneLayers.map((layer) => {
       const style = layerStyle(layer);
       const color = layerColor(layer);
+      const numbered: NumberedMarker[] = [];
       const object = L.geoJSON(layer.geojson, {
         // a callback, not an object, so a classified layer's per-feature colour
         // is read off the feature's simplestyle properties
@@ -104,16 +170,25 @@ export function useAgentLayersLeaflet(
           fill: style.filled,
           stroke: style.stroked,
         }),
-        pointToLayer: (feature, latlng) =>
-          L.circleMarker(latlng, {
+        pointToLayer: (feature, latlng) => {
+          const numberField = layer.style?.markerNumberField;
+          const number = numberField ? feature.properties?.[numberField] : null;
+          if (typeof number === 'number') {
+            const site = numberedMarker(layer, feature, latlng, number);
+            numbered.push(site);
+            return site.marker;
+          }
+          return L.circleMarker(latlng, {
             radius: simplestyleNumber(feature, MARKER_RADIUS_KEY, POINT_RADIUS),
             color: '#ffffff',
             weight: 1,
             fillColor: simplestyleColor(feature, 'marker-color', color),
             fillOpacity: 1,
-          }),
+          });
+        },
       });
-      return { layer, object };
+      numbered.sort((first, second) => first.number - second.number);
+      return { layer, object, numbered };
     });
 
     // Leaflet has no scale range of its own, so a layer outside its zoom range
@@ -124,9 +199,17 @@ export function useAgentLayersLeaflet(
         if (drawnAtZoom(layer, zoom)) object.addTo(map);
         else object.remove();
       }
+      placeShownTitles();
+    };
+    const placeShownTitles = () => {
+      placeTitles(
+        map,
+        drawn.filter(({ object }) => map.hasLayer(object)).flatMap(({ numbered }) => numbered),
+      );
     };
     showForZoom();
     map.on('zoomend', showForZoom);
+    map.on('moveend', placeShownTitles);
 
     // Frame only when a new spec arrives, never on a plain map swap.
     const bounds = frame ?? agentLayersBounds(paneLayers);
@@ -143,6 +226,7 @@ export function useAgentLayersLeaflet(
 
     return () => {
       map.off('zoomend', showForZoom);
+      map.off('moveend', placeShownTitles);
       // the map may already be gone (leaving the tab removes it), and Leaflet's
       // remove() is a no-op once the layer is detached
       for (const { object } of drawn) object.remove();

@@ -88,7 +88,7 @@ export function BasemapRendererControl() {
             aria-label="Basemap & renderer"
             variant="default"
             size="lg"
-            style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 200 }}
+            style={{ position: 'absolute', bottom: 16, left: 16, zIndex: 180 }}
           >
             <IconMap2 size={18} />
           </ActionIcon>

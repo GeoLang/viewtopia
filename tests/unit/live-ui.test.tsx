@@ -235,6 +235,37 @@ describe('live session ui', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/agora/documents/doc-1');
   });
 
+  it('names the members it has a name for and keeps feeds under Advanced', async () => {
+    useAuthStore.setState({ token: 'jwt-token', user: { name: 'Dana Consultant', email: 'dana@example.com' } });
+    useLiveStore.setState({
+      actor: 'user-1',
+      peers: [{ actor: 'user-2', name: 'Grace Hopper', role: 'view' }],
+    });
+    drawShareDialogAsEditor([
+      { userId: 'user-1', role: 'edit' },
+      { userId: 'user-2', role: 'view' },
+      { userId: 'user-3', role: 'view' },
+    ]);
+
+    expect(await screen.findByTestId('live-member-user-1')).toHaveTextContent('Dana Consultant (you)');
+    expect(screen.getByTestId('live-member-user-2')).toHaveTextContent('Grace Hopper');
+    expect(screen.getByTestId('live-member-user-3')).toHaveTextContent('user-3');
+
+    const advanced = screen.getByRole('button', { name: 'Advanced' });
+    expect(advanced).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(advanced);
+    expect(advanced).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('live-feeds')).toBeInTheDocument();
+  });
+
+  it('offers no share button to a share link guest', () => {
+    useLiveStore.setState({ documentId: 'doc-1', role: 'view', guest: true });
+    draw(<LiveSessionControl />);
+
+    expect(screen.getByLabelText('Leave the live map')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Share this live map')).not.toBeInTheDocument();
+  });
+
   it('adds a member by user id and reloads the list', async () => {
     drawShareDialogAsEditor([{ userId: 'ada', role: 'edit' }]);
     await screen.findByTestId('live-member-ada');

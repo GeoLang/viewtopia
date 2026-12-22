@@ -7,6 +7,7 @@
 
 import { Button } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import { MOBILE_QUERY } from '../theme';
 import { isOnline } from './network';
 
 const WORKER_URL = '/sw.js';
@@ -67,6 +68,8 @@ function scheduleUpdateChecks(registration: ServiceWorkerRegistration): void {
 function promptForReload(registration: ServiceWorkerRegistration): void {
   notifications.show({
     id: UPDATE_NOTIFICATION_ID,
+    // the chat button is top right on a desktop and bottom right on a phone
+    position: window.matchMedia(MOBILE_QUERY).matches ? 'top-center' : 'bottom-center',
     title: 'New version available',
     message: (
       <Button size="xs" mt="xs" onClick={() => activateWaitingWorker(registration)}>

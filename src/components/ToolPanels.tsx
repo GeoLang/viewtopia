@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useViewOnlyLive } from '../live/liveStore';
 import { useAppStore } from '../store/app';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useDrawStore } from '../store/draw';
@@ -25,6 +26,8 @@ import { AnnotatePanel } from './tools/AnnotatePanel';
 import { GeofencePanel } from './tools/GeofencePanel';
 import { BookmarkPanel } from './tools/BookmarkPanel';
 import { LayerManager } from './layers/LayerManager';
+import { SiteRankingPanel } from '../features/siteRanking/SiteRankingPanel';
+import { opensInViewOnly } from './viewOnlyPanels';
 import { LegendPanel } from '../features/symbology/LegendPanel';
 import { ClippingPanel } from './tools/ClippingPanel';
 import { TilesetSectionPanel } from '../features/scene/TilesetSectionPanel';
@@ -93,6 +96,8 @@ export function ToolPanels() {
   const spaceTimeOpen = useSpaceTimeStore((s) => s.panelOpen);
   const closeSpaceTime = useSpaceTimeStore((s) => s.closePanel);
 
+  const viewOnly = useViewOnlyLive();
+
   const close = () => setActivePanel(null);
 
   // a temporary panel can sit under other controls (e.g. the nav toggle over its
@@ -119,6 +124,7 @@ export function ToolPanels() {
   return renderPanel();
 
   function renderPanel() {
+    if (viewOnly && !opensInViewOnly(activePanel)) return null;
     switch (activePanel) {
     case 'measure':
       return <MeasurementPanel onClose={close} />;
@@ -166,6 +172,8 @@ export function ToolPanels() {
           onClose={close}
         />
       );
+    case 'siteRanking':
+      return <SiteRankingPanel onClose={close} />;
     case 'legend':
       return <LegendPanel onClose={close} />;
     case 'dataSources':

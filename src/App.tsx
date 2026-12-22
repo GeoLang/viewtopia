@@ -52,7 +52,9 @@ export function App() {
   const toggleNav = useAppStore((s) => s.toggleNav);
   const uiHidden = useAppStore((s) => s.uiHidden);
   const toggleUiHidden = useAppStore((s) => s.toggleUiHidden);
-  const chatMode = useAppStore((s) => s.chatMode);
+  // a view-role share link renders view-only chrome: no chat, no draw
+  const viewOnly = useViewOnlyLive();
+  const chatMode = useAppStore((s) => s.chatMode) && !viewOnly;
   const activePanel = useAppStore((s) => s.activePanel);
   const setChatMode = useAppStore((s) => s.setChatMode);
   const toggleSpaceTime = useSpaceTimeStore((s) => s.togglePanel);
@@ -81,8 +83,6 @@ export function App() {
   useJoinLiveFromLink();
   useJoinProjectFromLink();
 
-  // a view-role share link renders view-only chrome: no chat, no draw
-  const viewOnly = useViewOnlyLive();
   // an iframe embed renders no chrome at all, just the map and a badge
   const embed = isEmbedRequested();
   useEmbedMessaging(embed);

@@ -272,6 +272,31 @@ export function localBasemapStyle(local: LocalBasemap | null): StyleSpecificatio
   };
 }
 
+export interface PrintBasemap {
+  style: StyleSpecification | string;
+  name: string;
+  credit: string;
+}
+
+export function lightPrintBasemap(
+  basemap: string,
+  selfHostedUrl: string,
+  local: LocalBasemap | null,
+): PrintBasemap {
+  const protomaps = { name: 'Protomaps basemap', credit: 'Protomaps, © OpenStreetMap contributors' };
+  if (basemap === 'selfhosted' && isPmtilesUrl(selfHostedUrl)) {
+    return { ...protomaps, style: pmtilesStyle(selfHostedUrl, 'light') };
+  }
+  if (basemap === 'local' && local?.status === 'loaded' && local.kind === 'vector') {
+    return { ...protomaps, style: pmtilesStyle(local.name, 'light') };
+  }
+  return {
+    style: VECTOR_BASEMAPS.positron.styleUrl,
+    name: 'OpenFreeMap basemap',
+    credit: 'OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors',
+  };
+}
+
 /**
  * MapLibre style for a basemap. Returns a style URL string for hosted vector
  * styles and a built style object for raster and pmtiles basemaps.

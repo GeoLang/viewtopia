@@ -681,6 +681,7 @@ function materializeLayer(entry: LiveLayerEntry, geojson: GeoJSON.FeatureCollect
         id: entry.layerId,
         name: entry.name,
         color: entry.styleOverrides?.color ?? known?.color,
+        style: entry.styleOverrides?.style ?? known?.style,
         geojson,
         visible: entry.visible,
       },

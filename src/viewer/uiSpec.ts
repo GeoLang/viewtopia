@@ -7,6 +7,7 @@
  * (which converts to GeoJSON) and render it on the Cesium globe.
  */
 import { notifications } from '@mantine/notifications';
+import { siteLayer } from '../features/siteRanking/siteRanking';
 import { applySymbology, columnSymbology } from '../features/symbology/symbology';
 import { authHeaders, noticeRefusal } from '../lib/apiAuth';
 import { offlineFetch } from '../offline/cache';
@@ -91,13 +92,13 @@ export async function renderUISpec(spec: UiSpec): Promise<void> {
         continue;
       }
       const geojson = (await res.json()) as GeoJSON.FeatureCollection;
-      const agentLayer: AgentLayer = {
+      const agentLayer = siteLayer({
         id: specLayerId(file),
         name: layer.name || file,
         color,
         geojson,
         path: source,
-      };
+      });
       const shading = layer.shade_by ? columnSymbology(agentLayer, layer.shade_by) : null;
       if (shading && 'refusal' in shading) shadingRefusals.push(shading.refusal);
       const shaded = shading && 'symbology' in shading;

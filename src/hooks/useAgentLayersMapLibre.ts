@@ -1,21 +1,29 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import type { ExpressionSpecification } from 'maplibre-gl';
+import type { ExpressionFilterSpecification, ExpressionSpecification } from 'maplibre-gl';
 import {
   useAgentLayerStore,
   layerColor,
   layerStyle,
   visibleLayers,
   ZOOM_LIMITS,
+  type AgentLayer,
   type AgentMarker,
 } from '../store/agentLayers';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { MARKER_RADIUS_KEY, POINT_RADIUS } from '../features/symbology/symbology';
+import {
+  MARKER_NUMBER_SIZE,
+  MARKER_TITLE_SIZE,
+  NUMBERED_MARKER_RADIUS,
+} from '../lib/markerLayout';
 import { agentLayersBounds } from './agentLayerBounds';
 import { AGENT_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
 
 const RASTER_PREFIX = 'agent-raster-';
+// openfreemap and the bundled protomaps fonts both have it
+const MARKER_FONT = ['Noto Sans Regular'];
 
 /**
  * A classified layer carries its colour, and its point radius where the
@@ -24,6 +32,91 @@ const RASTER_PREFIX = 'agent-raster-';
  */
 export function featureValue(key: string, fallback: string | number): ExpressionSpecification {
   return ['coalesce', ['get', key], fallback];
+}
+
+const NUMBER_DISC = 'agent-number-disc';
+// maplibre puts the edge of a signed distance image at 0.75 and takes 1 off it over 8 pixels outward
+const SDF_EDGE = 0.75;
+const SDF_PIXELS = 8;
+const DISC_RING_WIDTH = 3;
+
+function numberDisc(): { width: number; height: number; data: Uint8ClampedArray } {
+  const size = (NUMBERED_MARKER_RADIUS + DISC_RING_WIDTH + 1) * 2;
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      const fromCenter = Math.hypot(column + 0.5 - size / 2, row + 0.5 - size / 2);
+      const outside = (fromCenter - NUMBERED_MARKER_RADIUS) / SDF_PIXELS;
+      data[(row * size + column) * 4 + 3] = Math.round(255 * (SDF_EDGE - outside));
+    }
+  }
+  return { width: size, height: size, data };
+}
+
+function addNumberedMarkers(map: maplibregl.Map, source: string, layer: AgentLayer, numberField: string): void {
+  const { min: minzoom, max: maxzoom } = layer.zoomRange ?? ZOOM_LIMITS;
+  const number: ExpressionSpecification = ['get', numberField];
+  const filter: ExpressionFilterSpecification = [
+    'all',
+    ['==', ['geometry-type'], 'Point'],
+    ['==', ['typeof', number], 'number'],
+  ];
+  const titleField = layer.style?.markerTitleField;
+  if (titleField) {
+    map.addLayer({
+      id: `${source}-title`,
+      type: 'symbol',
+      source,
+      minzoom,
+      maxzoom,
+      filter,
+      layout: {
+        'text-field': ['to-string', ['get', titleField]],
+        'text-font': MARKER_FONT,
+        'text-size': MARKER_TITLE_SIZE,
+        'text-variable-anchor': [
+          'left',
+          'right',
+          'top',
+          'bottom',
+          'top-left',
+          'top-right',
+          'bottom-left',
+          'bottom-right',
+        ],
+        'text-radial-offset': 1.6,
+        'text-justify': 'auto',
+        'symbol-sort-key': number,
+      },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': '#111827', 'text-halo-width': 2 },
+    });
+  }
+  if (!map.hasImage(NUMBER_DISC)) map.addImage(NUMBER_DISC, numberDisc(), { sdf: true });
+  // maplibre places the topmost symbol layer first, so a title never displaces a number
+  map.addLayer({
+    id: `${source}-number`,
+    type: 'symbol',
+    source,
+    minzoom,
+    maxzoom,
+    filter,
+    layout: {
+      'icon-image': NUMBER_DISC,
+      'icon-padding': 0,
+      'text-field': ['to-string', number],
+      'text-font': MARKER_FONT,
+      'text-size': MARKER_NUMBER_SIZE,
+      'symbol-sort-key': number,
+    },
+    paint: {
+      'icon-color': '#ffffff',
+      'icon-halo-color': featureValue('marker-color', layerColor(layer)),
+      'icon-halo-width': DISC_RING_WIDTH,
+      'text-color': '#111827',
+      'text-halo-color': '#111827',
+      'text-halo-width': 0.4,
+    },
+  });
 }
 
 /** Colored dot + optional label, matching the Cesium marker look. */
@@ -85,7 +178,9 @@ export function useAgentLayersMapLibre(
   useEffect(() => {
     if (!map) return;
 
+    let isApplied = false;
     const apply = () => {
+      isApplied = true;
       // Drop everything we previously added, then redraw from the store.
       for (const layer of map.getStyle()?.layers ?? []) {
         if (layer.id.startsWith(PREFIX) || layer.id.startsWith(RASTER_PREFIX)) {
@@ -114,7 +209,13 @@ export function useAgentLayersMapLibre(
         });
       }
 
-      for (const layer of paneLayers) {
+      // a trade area drawn later covers the numbers of its sites
+      const hasNumbers = (layer: AgentLayer) => Boolean(layer.style?.markerNumberField);
+      const drawOrder = [
+        ...paneLayers.filter((layer) => !hasNumbers(layer)),
+        ...paneLayers.filter(hasNumbers),
+      ];
+      for (const layer of drawOrder) {
         const src = `${PREFIX}${layer.id}`;
         const style = layerStyle(layer);
         const color = layerColor(layer);
@@ -165,6 +266,8 @@ export function useAgentLayersMapLibre(
             'circle-stroke-width': 1,
           },
         });
+        const numberField = layer.style?.markerNumberField;
+        if (numberField) addNumberedMarkers(map, src, layer, numberField);
       }
 
       const bounds = frame ?? agentLayersBounds(paneLayers);
@@ -193,7 +296,8 @@ export function useAgentLayersMapLibre(
           .map((layer) => `${RASTER_PREFIX}${layer.id}`),
       ];
       const same = drawn.length === wanted.length && wanted.every((id) => drawn.includes(id));
-      if (!same) apply();
+      // the same layers with new features have the same source ids
+      if (!isApplied || !same) apply();
     };
 
     if (map.isStyleLoaded()) apply();

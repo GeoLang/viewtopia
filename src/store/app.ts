@@ -105,7 +105,8 @@ export type ToolPanel =
   // the panel the print layout took over, kept so an old id still opens it
   | 'printExport'
   | 'notebooks'
-  | 'pluginManager';
+  | 'pluginManager'
+  | 'siteRanking';
 
 /** minimizing and dragging last only as long as the panel that was minimized or dragged */
 export interface PanelPlacement {

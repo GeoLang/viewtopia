@@ -5,11 +5,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const { shownNotifications } = vi.hoisted(() => ({
-  shownNotifications: [] as { message: React.ReactNode }[],
+  shownNotifications: [] as { message: React.ReactNode; position?: string }[],
 }));
 
 vi.mock('@mantine/notifications', () => ({
-  notifications: { show: (notification: { message: React.ReactNode }) => shownNotifications.push(notification) },
+  notifications: { show: (notification: { message: React.ReactNode; position?: string }) => shownNotifications.push(notification) },
 }));
 
 import { registerAppShellWorker } from '../../src/offline/appShellWorker';
@@ -124,6 +124,20 @@ describe('registerAppShellWorker', () => {
 
     expect(() => registerAppShellWorker()).not.toThrow();
     expect(container.register).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [false, 'bottom-center'],
+    [true, 'top-center'],
+  ])('keeps the notice off the chat button (phone: %s)', async (isPhone, position) => {
+    vi.stubEnv('DEV', false);
+    vi.mocked(window.matchMedia).mockReturnValueOnce({ matches: isPhone } as MediaQueryList);
+    registration.waiting = new FakeWorker();
+
+    registerAppShellWorker();
+
+    await vi.waitFor(() => expect(shownNotifications).toHaveLength(1));
+    expect(shownNotifications[0].position).toBe(position);
   });
 
   it('prompts to reload when a new build finishes installing behind the open one', async () => {

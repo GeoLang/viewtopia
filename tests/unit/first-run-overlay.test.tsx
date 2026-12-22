@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
+import { useAuthStore } from '../../src/features/auth/store';
 import { FirstRunOverlay } from '../../src/onboarding/FirstRunOverlay';
 import { useEntryPointStore } from '../../src/onboarding/entryPoints';
 import { FIRST_RUN_DISMISSED_KEY, firstRunVisible } from '../../src/onboarding/firstRun';
@@ -80,6 +81,22 @@ describe('first run guidance', () => {
     fireEvent.click(screen.getByTestId('first-run-live'));
     expect(screen.queryByTestId('first-run-overlay')).not.toBeInTheDocument();
     expect(useEntryPointStore.getState().requested).toBe('live-session');
+  });
+
+  it('tells a signed-out visitor what needs an account, with buttons to it', () => {
+    useAuthStore.setState({ loggedIn: false });
+    draw();
+    expect(screen.getByTestId('first-run-account')).toHaveTextContent('Uploads and chat need an account.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(useEntryPointStore.getState().requested).toBe('create-account');
+  });
+
+  it('says nothing about accounts to a signed-in user', () => {
+    useAuthStore.setState({ loggedIn: true });
+    draw();
+    expect(screen.queryByTestId('first-run-account')).not.toBeInTheDocument();
+    useAuthStore.setState({ loggedIn: false });
   });
 
   it('stays gone after one dismissal', () => {

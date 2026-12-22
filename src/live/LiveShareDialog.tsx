@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Accordion,
   ActionIcon,
   Button,
   CopyButton,
@@ -13,6 +14,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
+import { useAuthStore } from '../features/auth/store';
 import { cameraHashFragment } from '../hooks/useShareLinkHash';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
@@ -91,6 +93,16 @@ export function LiveShareDialog({
   const liveDocumentId = useLiveStore((state) => state.documentId);
   const liveRole = useLiveStore((state) => state.role);
   const canManageDocument = !guest && liveDocumentId === documentId && liveRole === 'edit';
+
+  const ownActor = useLiveStore((state) => state.actor);
+  const peers = useLiveStore((state) => state.peers);
+  const user = useAuthStore((state) => state.user);
+  // agora has names for the people on the map right now, and ids for everyone else
+  const memberName = (userId: string): string => {
+    const ownName = user?.name || user?.email;
+    if (userId === ownActor && ownName) return `${ownName} (you)`;
+    return peers.find((peer) => peer.actor === userId)?.name || userId;
+  };
 
   const agentLayers = useAgentLayerStore((state) => state.layers);
   const tiles3dLayers = useTiles3dLayerStore((state) => state.layers);
@@ -317,8 +329,8 @@ export function LiveShareDialog({
                 justify="space-between"
                 data-testid={`live-member-${member.userId}`}
               >
-                <Text size="xs" c="white" truncate flex={1}>
-                  {member.userId}
+                <Text size="xs" c="white" truncate flex={1} title={member.userId}>
+                  {memberName(member.userId)}
                 </Text>
                 <SegmentedControl
                   size="xs"
@@ -332,7 +344,7 @@ export function LiveShareDialog({
                   size="sm"
                   variant="subtle"
                   color="red"
-                  title={`Remove ${member.userId}`} aria-label={`Remove ${member.userId}`}
+                  title={`Remove ${memberName(member.userId)}`} aria-label={`Remove ${memberName(member.userId)}`}
                   disabled={busyMember === member.userId}
                   onClick={() => void removeMember(member.userId)}
                 >
@@ -390,148 +402,157 @@ export function LiveShareDialog({
         )}
 
         {canManageDocument && (
-          <Stack gap="xs" data-testid="live-feeds">
-            <Divider label="Feeds" labelPosition="left" />
-            {feeds.map((feed) => (
-              <Group key={feed.id} gap="xs" wrap="nowrap" justify="space-between">
-                <Text size="xs" c="white" truncate flex={1}>
-                  {feed.name}
-                </Text>
-                <Text size="xs" c="dimmed">
-                  every {feed.intervalSeconds}s
-                </Text>
-                <ActionIcon
-                  size="sm"
-                  variant="subtle"
-                  color="red"
-                  title={`Delete ${feed.name}`} aria-label={`Delete ${feed.name}`}
-                  data-testid={`feed-delete-${feed.id}`}
-                  onClick={() => void removeFeed(feed.id)}
-                >
-                  <IconTrash size={14} />
-                </ActionIcon>
-              </Group>
-            ))}
-            {feeds.length === 0 && !feedError && (
-              <Text size="xs" c="dimmed">
-                No feeds yet.
-              </Text>
-            )}
-            {feedError && (
-              <Text size="xs" c="red" data-testid="feed-error">
-                {feedError}
-              </Text>
-            )}
-
-            <Group gap="xs" wrap="nowrap">
-              <TextInput
-                size="xs"
-                flex={1}
-                placeholder="Feed name…"
-                value={feedName}
-                onChange={(event) => setFeedName(event.currentTarget.value)}
-                data-testid="feed-name"
-              />
-              <TextInput
-                size="xs"
-                w={70}
-                aria-label="Interval in seconds"
-                value={feedInterval}
-                onChange={(event) => setFeedInterval(event.currentTarget.value)}
-                data-testid="feed-interval"
-              />
-              <Button
-                size="xs"
-                variant="light"
-                color="violet"
-                loading={creatingFeed}
-                onClick={() => void addFeed()}
-                data-testid="feed-create"
-              >
-                Add
-              </Button>
-            </Group>
-            {feedToken && (
-              <Group gap="xs" wrap="nowrap">
-                <TextInput
-                  size="xs"
-                  flex={1}
-                  readOnly
-                  value={feedToken}
-                  aria-label="Feed token"
-                  data-testid="feed-token"
-                />
-                <CopyButton value={feedToken}>
-                  {({ copied, copy }) => (
-                    <Button size="xs" variant="light" onClick={copy}>
-                      {copied ? 'Copied' : 'Copy'}
-                    </Button>
+          <Accordion variant="separated">
+            <Accordion.Item value="advanced">
+              <Accordion.Control>
+                <Text size="xs">Advanced</Text>
+              </Accordion.Control>
+              <Accordion.Panel>
+                <Stack gap="xs" data-testid="live-feeds">
+                  <Divider label="Feeds" labelPosition="left" />
+                  {feeds.map((feed) => (
+                    <Group key={feed.id} gap="xs" wrap="nowrap" justify="space-between">
+                      <Text size="xs" c="white" truncate flex={1}>
+                        {feed.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        every {feed.intervalSeconds}s
+                      </Text>
+                      <ActionIcon
+                        size="sm"
+                        variant="subtle"
+                        color="red"
+                        title={`Delete ${feed.name}`} aria-label={`Delete ${feed.name}`}
+                        data-testid={`feed-delete-${feed.id}`}
+                        onClick={() => void removeFeed(feed.id)}
+                      >
+                        <IconTrash size={14} />
+                      </ActionIcon>
+                    </Group>
+                  ))}
+                  {feeds.length === 0 && !feedError && (
+                    <Text size="xs" c="dimmed">
+                      No feeds yet.
+                    </Text>
                   )}
-                </CopyButton>
-              </Group>
-            )}
-            <Text size="xs" c="dimmed">
-              The token is shown once. A producer sends readings with it and
-              nothing else can read it back.
-            </Text>
+                  {feedError && (
+                    <Text size="xs" c="red" data-testid="feed-error">
+                      {feedError}
+                    </Text>
+                  )}
 
-            <Divider label="Asset rule" labelPosition="left" />
-            <Select
-              size="xs"
-              placeholder="Asset layer"
-              value={ruleLayerId || null}
-              onChange={(next) => setRuleLayerId(next ?? '')}
-              data={[...agentLayers, ...tiles3dLayers].map((layer) => ({
-                value: layer.id,
-                label: layer.name,
-              }))}
-              data-testid="asset-rule-layer"
-            />
-            <TextInput
-              size="xs"
-              placeholder="Reading kind, e.g. temperature"
-              value={ruleKind}
-              onChange={(event) => setRuleKind(event.currentTarget.value)}
-              data-testid="asset-rule-kind"
-            />
-            <TextInput
-              size="xs"
-              placeholder="0:#2ecc71, 25:#f1c40f, 30:#e74c3c"
-              value={ruleBreakpoints}
-              onChange={(event) => setRuleBreakpoints(event.currentTarget.value)}
-              data-testid="asset-rule-breakpoints"
-            />
-            <Group gap="xs" wrap="nowrap">
-              <TextInput
-                size="xs"
-                flex={1}
-                aria-label="Default colour"
-                value={ruleDefaultColor}
-                onChange={(event) => setRuleDefaultColor(event.currentTarget.value)}
-                data-testid="asset-rule-default"
-              />
-              <TextInput
-                size="xs"
-                flex={1}
-                aria-label="Offline colour"
-                value={ruleOfflineColor}
-                onChange={(event) => setRuleOfflineColor(event.currentTarget.value)}
-                data-testid="asset-rule-offline"
-              />
-              <Button
-                size="xs"
-                variant="light"
-                color="violet"
-                onClick={submitAssetRule}
-                data-testid="asset-rule-save"
-              >
-                Save
-              </Button>
-            </Group>
-            <Text size="xs" c="dimmed">
-              A reading takes the colour of the last breakpoint at or below it.
-            </Text>
-          </Stack>
+                  <Group gap="xs" wrap="nowrap">
+                    <TextInput
+                      size="xs"
+                      flex={1}
+                      placeholder="Feed name…"
+                      value={feedName}
+                      onChange={(event) => setFeedName(event.currentTarget.value)}
+                      data-testid="feed-name"
+                    />
+                    <TextInput
+                      size="xs"
+                      w={70}
+                      aria-label="Interval in seconds"
+                      value={feedInterval}
+                      onChange={(event) => setFeedInterval(event.currentTarget.value)}
+                      data-testid="feed-interval"
+                    />
+                    <Button
+                      size="xs"
+                      variant="light"
+                      color="violet"
+                      loading={creatingFeed}
+                      onClick={() => void addFeed()}
+                      data-testid="feed-create"
+                    >
+                      Add
+                    </Button>
+                  </Group>
+                  {feedToken && (
+                    <Group gap="xs" wrap="nowrap">
+                      <TextInput
+                        size="xs"
+                        flex={1}
+                        readOnly
+                        value={feedToken}
+                        aria-label="Feed token"
+                        data-testid="feed-token"
+                      />
+                      <CopyButton value={feedToken}>
+                        {({ copied, copy }) => (
+                          <Button size="xs" variant="light" onClick={copy}>
+                            {copied ? 'Copied' : 'Copy'}
+                          </Button>
+                        )}
+                      </CopyButton>
+                    </Group>
+                  )}
+                  <Text size="xs" c="dimmed">
+                    The token is shown once. A producer sends readings with it and
+                    nothing else can read it back.
+                  </Text>
+
+                  <Divider label="Asset rule" labelPosition="left" />
+                  <Select
+                    size="xs"
+                    placeholder="Asset layer"
+                    value={ruleLayerId || null}
+                    onChange={(next) => setRuleLayerId(next ?? '')}
+                    data={[...agentLayers, ...tiles3dLayers].map((layer) => ({
+                      value: layer.id,
+                      label: layer.name,
+                    }))}
+                    data-testid="asset-rule-layer"
+                  />
+                  <TextInput
+                    size="xs"
+                    placeholder="Reading kind, e.g. temperature"
+                    value={ruleKind}
+                    onChange={(event) => setRuleKind(event.currentTarget.value)}
+                    data-testid="asset-rule-kind"
+                  />
+                  <TextInput
+                    size="xs"
+                    placeholder="0:#2ecc71, 25:#f1c40f, 30:#e74c3c"
+                    value={ruleBreakpoints}
+                    onChange={(event) => setRuleBreakpoints(event.currentTarget.value)}
+                    data-testid="asset-rule-breakpoints"
+                  />
+                  <Group gap="xs" wrap="nowrap">
+                    <TextInput
+                      size="xs"
+                      flex={1}
+                      aria-label="Default colour"
+                      value={ruleDefaultColor}
+                      onChange={(event) => setRuleDefaultColor(event.currentTarget.value)}
+                      data-testid="asset-rule-default"
+                    />
+                    <TextInput
+                      size="xs"
+                      flex={1}
+                      aria-label="Offline colour"
+                      value={ruleOfflineColor}
+                      onChange={(event) => setRuleOfflineColor(event.currentTarget.value)}
+                      data-testid="asset-rule-offline"
+                    />
+                    <Button
+                      size="xs"
+                      variant="light"
+                      color="violet"
+                      onClick={submitAssetRule}
+                      data-testid="asset-rule-save"
+                    >
+                      Save
+                    </Button>
+                  </Group>
+                  <Text size="xs" c="dimmed">
+                    A reading takes the colour of the last breakpoint at or below it.
+                  </Text>
+                </Stack>
+              </Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
         )}
       </Stack>
     </Modal>

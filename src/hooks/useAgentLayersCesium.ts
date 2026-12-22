@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import {
+  BillboardGraphics,
   Cartesian2,
   Cartesian3,
   Color,
+  ConstantProperty,
+  type Entity,
   GeoJsonDataSource,
   HeadingPitchRange,
+  HorizontalOrigin,
   type ImageryLayer,
+  LabelStyle,
   Math as CesiumMath,
+  PointGraphics,
   Rectangle,
+  SceneTransforms,
   SingleTileImageryProvider,
   VerticalOrigin,
   type Viewer,
@@ -21,6 +28,14 @@ import {
   visibleLayers,
   type AgentLayer,
 } from '../store/agentLayers';
+import {
+  MARKER_NUMBER_SIZE,
+  MARKER_TITLE_SIZE,
+  NUMBERED_MARKER_RADIUS,
+  markersWithRoom,
+  type TitleSide,
+  titleSides,
+} from '../lib/markerLayout';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { cameraZoom } from './cameraSync';
 import { AGENT_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
@@ -28,6 +43,135 @@ import { bboxOfCorners, cornersAxisAligned } from '../overlay/georeference';
 import { OVERLAY_ENTITY_PREFIX, quadOverlayEntity } from '../overlay/cesiumQuad';
 
 const MARKER_PREFIX = 'agent-marker-';
+
+interface NumberedSite {
+  source: GeoJsonDataSource;
+  marker: Entity;
+  position: Cartesian3;
+  title: Entity;
+  titleSize: { width: number; height: number };
+}
+
+const CROWDED_SIZE = 8;
+const TITLE_OFFSET = NUMBERED_MARKER_RADIUS + 4;
+const TITLE_PLACEMENT: Record<
+  TitleSide,
+  { horizontal: HorizontalOrigin; vertical: VerticalOrigin; offset: Cartesian2 }
+> = {
+  right: { horizontal: HorizontalOrigin.LEFT, vertical: VerticalOrigin.CENTER, offset: new Cartesian2(TITLE_OFFSET, 0) },
+  left: { horizontal: HorizontalOrigin.RIGHT, vertical: VerticalOrigin.CENTER, offset: new Cartesian2(-TITLE_OFFSET, 0) },
+  below: { horizontal: HorizontalOrigin.CENTER, vertical: VerticalOrigin.TOP, offset: new Cartesian2(0, TITLE_OFFSET) },
+  above: { horizontal: HorizontalOrigin.CENTER, vertical: VerticalOrigin.BOTTOM, offset: new Cartesian2(0, -TITLE_OFFSET) },
+};
+
+function numberDisc(number: string, color: string): HTMLCanvasElement {
+  const ring = 3;
+  const size = (NUMBERED_MARKER_RADIUS + ring) * 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d')!;
+  context.beginPath();
+  context.arc(size / 2, size / 2, NUMBERED_MARKER_RADIUS, 0, Math.PI * 2);
+  context.fillStyle = '#ffffff';
+  context.fill();
+  context.lineWidth = ring;
+  context.strokeStyle = color;
+  context.stroke();
+  context.font = `bold ${MARKER_NUMBER_SIZE}px sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#111827';
+  context.fillText(number, size / 2, size / 2 + 1);
+  return canvas;
+}
+
+function numberSites(source: GeoJsonDataSource, layer: AgentLayer): NumberedSite[] {
+  const { markerNumberField: numberField, markerTitleField: titleField } = layer.style ?? {};
+  if (!numberField) return [];
+  const measure = document.createElement('canvas').getContext('2d')!;
+  measure.font = `${MARKER_TITLE_SIZE}px sans-serif`;
+  const ranked = source.entities.values
+    .map((entity) => ({ entity, columns: entity.properties?.getValue() as Record<string, unknown> }))
+    .filter(({ entity, columns }) => entity.billboard && typeof columns[numberField] === 'number')
+    .sort((first, second) => Number(first.columns[numberField]) - Number(second.columns[numberField]));
+  return ranked.map(({ entity, columns }, index) => {
+    const position = entity.position!.getValue()!;
+    const shaded = columns['marker-color'];
+    const color = typeof shaded === 'string' ? shaded : layerColor(layer);
+    // cesium hides a point behind the terrain it stands on without this
+    const depth = { disableDepthTestDistance: Number.POSITIVE_INFINITY };
+    entity.billboard = new BillboardGraphics({
+      ...depth,
+      image: new ConstantProperty(numberDisc(String(columns[numberField]), color)),
+      eyeOffset: new Cartesian3(0, 0, index - ranked.length),
+    });
+    entity.point = new PointGraphics({
+      ...depth,
+      show: false,
+      pixelSize: CROWDED_SIZE,
+      color: Color.WHITE,
+      outlineColor: Color.fromCssColorString(color),
+      outlineWidth: 2,
+    });
+    const text = titleField ? String(columns[titleField] ?? '') : '';
+    const title = source.entities.add({
+      position,
+      show: false,
+      label: {
+        ...depth,
+        text,
+        font: `${MARKER_TITLE_SIZE}px sans-serif`,
+        style: LabelStyle.FILL_AND_OUTLINE,
+        outlineColor: Color.fromCssColorString('#111827'),
+        outlineWidth: 4,
+      },
+    });
+    return {
+      source,
+      marker: entity,
+      position,
+      title,
+      titleSize: { width: measure.measureText(text).width, height: MARKER_TITLE_SIZE + 4 },
+    };
+  });
+}
+
+function placeTitles(viewer: Viewer, sites: NumberedSite[]): void {
+  const onScreen = sites.flatMap((site) => {
+    const point = SceneTransforms.worldToWindowCoordinates(viewer.scene, site.position);
+    if (!point || !site.source.show) return [];
+    return [{ site, point }];
+  });
+  for (const site of sites) site.title.show = false;
+  const hasRoom = markersWithRoom(
+    onScreen.map(({ point }) => point),
+    NUMBERED_MARKER_RADIUS,
+  );
+  onScreen.forEach(({ site }, index) => {
+    const { point, billboard } = site.marker;
+    if (!point || !billboard) return;
+    // the number of a crowded site comes back when the camera moves in
+    point.show = new ConstantProperty(!hasRoom[index]);
+    billboard.show = new ConstantProperty(hasRoom[index]);
+  });
+  const sides = titleSides(
+    onScreen.map(({ point }) => point),
+    onScreen.map(({ site }) => site.titleSize),
+    NUMBERED_MARKER_RADIUS,
+    { width: viewer.canvas.clientWidth, height: viewer.canvas.clientHeight },
+  );
+  onScreen.forEach(({ site }, index) => {
+    const side = sides[index];
+    const label = site.title.label;
+    if (!side || !label) return;
+    const { horizontal, vertical, offset } = TITLE_PLACEMENT[side];
+    label.horizontalOrigin = new ConstantProperty(horizontal);
+    label.verticalOrigin = new ConstantProperty(vertical);
+    label.pixelOffset = new ConstantProperty(offset);
+    site.title.show = true;
+  });
+}
 
 /**
  * Draws the agent's ui_spec layers and markers on a Cesium viewer, the viewer
@@ -122,6 +266,7 @@ export function useAgentLayersCesium(
     if (!viewer || viewer.isDestroyed()) return;
     let cancelled = false;
     const drawn: { layer: AgentLayer; source: GeoJsonDataSource }[] = [];
+    const numbered: NumberedSite[] = [];
 
     // Cesium has no scale range, so the camera height stands in for a zoom the
     // same way the shared camera reads it, and a layer outside its range is
@@ -132,6 +277,7 @@ export function useAgentLayersCesium(
       if (height === undefined) return;
       const zoom = cameraZoom(height);
       for (const { layer, source } of drawn) source.show = drawnAtZoom(layer, zoom);
+      if (numbered.length > 0) placeTitles(viewer, numbered);
     };
 
     const apply = async () => {
@@ -154,6 +300,7 @@ export function useAgentLayersCesium(
         ds.name = `${PREFIX}${layer.id}`;
         await viewer.dataSources.add(ds);
         drawn.push({ layer, source: ds });
+        numbered.push(...numberSites(ds, layer));
         last = ds;
       }
       showForZoom();

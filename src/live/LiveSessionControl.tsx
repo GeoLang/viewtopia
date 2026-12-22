@@ -28,6 +28,7 @@ export function LiveSessionControl() {
   const documentName = useLiveStore((s) => s.document.meta.name);
   const connection = useLiveStore((s) => s.connection);
   const role = useLiveStore((s) => s.role);
+  const guest = useLiveStore((s) => s.guest);
   const connect = useLiveStore((s) => s.connect);
   const disconnect = useLiveStore((s) => s.disconnect);
   const signedIn = useAuthStore((s) => s.token) !== null;
@@ -92,17 +93,19 @@ export function LiveSessionControl() {
         <LivePeers />
         <LiveComments />
         <LiveUndo />
-        <Tooltip label="Share this live map">
-          <ActionIcon
-            size="sm"
-            variant="subtle"
-            color="violet"
-            aria-label="Share this live map"
-            onClick={() => setShareOpen(true)}
-          >
-            <IconShare size={14} />
-          </ActionIcon>
-        </Tooltip>
+        {!guest && (
+          <Tooltip label="Share this live map">
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color="violet"
+              aria-label="Share this live map"
+              onClick={() => setShareOpen(true)}
+            >
+              <IconShare size={14} />
+            </ActionIcon>
+          </Tooltip>
+        )}
         <Tooltip label="Leave the live map">
           <ActionIcon
             size="sm"

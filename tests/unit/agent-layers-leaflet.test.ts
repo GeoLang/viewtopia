@@ -133,6 +133,29 @@ describe('useAgentLayersLeaflet', () => {
     container.remove();
   });
 
+  it('numbers the points of a ranked layer and names them', () => {
+    const { result } = renderHook(() => useMapWithAgentLayers());
+    act(() => {
+      useAgentLayerStore.getState().addLayer({
+        id: 'sites',
+        name: 'Sites',
+        style: { markerNumberField: 'rank', markerTitleField: 'name' },
+        geojson: {
+          type: 'FeatureCollection',
+          features: [
+            { type: 'Feature', properties: { rank: 1, name: 'Mall' }, geometry: { type: 'Point', coordinates: [12, 45] } },
+            { type: 'Feature', properties: { rank: null, name: 'Plaza' }, geometry: { type: 'Point', coordinates: [13, 45] } },
+          ],
+        },
+      });
+    });
+
+    const map = result.current.current!;
+    const icons = [...map.getPane('markerPane')!.children].map((icon) => icon.textContent);
+    expect(icons).toEqual(['1Mall']);
+    expect(pointRadii(map)).toEqual([POINT_RADIUS]);
+  });
+
   it('draws a layer added while the 2D tab is open, and drops it on removeLayer', () => {
     const { result } = renderHook(() => useMapWithAgentLayers());
     const map = result.current.current!;

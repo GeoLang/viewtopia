@@ -101,7 +101,7 @@ export function AssetTimeBar() {
         border: '1px solid var(--mantine-color-dark-5)',
         borderRadius: 6,
         padding: '6px 12px',
-        zIndex: 200,
+        zIndex: 180,
       }}
     >
       <Group gap="xs" wrap="nowrap">

@@ -151,7 +151,7 @@ export function CommandPalette() {
         .filter((g) => g.group === 'View' || g.group === 'Map')
         .map((g) => ({
           ...g,
-          actions: g.actions.filter((a) => a.id !== 'settings'),
+          actions: g.actions.filter((a) => a.id !== 'settings' && a.id !== 'view-chat-only'),
         }));
     }
 

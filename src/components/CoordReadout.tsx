@@ -21,7 +21,7 @@ export function CoordReadout() {
         border: '1px solid var(--mantine-color-dark-5)',
         borderRadius: 6,
         padding: '4px 10px',
-        zIndex: 200,
+        zIndex: 180,
         pointerEvents: 'none',
       }}
     >

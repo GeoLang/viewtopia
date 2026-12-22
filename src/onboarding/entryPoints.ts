@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type EntryPoint = 'create-project' | 'live-session';
+export type EntryPoint = 'create-project' | 'live-session' | 'create-account' | 'log-in';
 
 interface EntryPointState {
   /** what the first-run overlay asked for, held until its consumer mounts */

@@ -31,6 +31,7 @@ import {
   PARCELS_DATASET_NAMES,
   type ParcelRecord,
 } from '../../lib/realEstate';
+import { addressSearchTexts } from '../../lib/addressSearchTexts';
 import { branchLayerId } from '../../lib/branchFeatures';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { missingDatasetMessage } from '../../lib/verticals';
@@ -169,7 +170,14 @@ export function ParcelPanel({
 
     try {
       const type = searchType || 'apn';
-      const results = await searchParcels(branchId, type, query.trim(), PARCEL_SEARCH_LIMIT);
+      const searchTexts = type === 'address' ? addressSearchTexts(query) : [query.trim()];
+      let results: ParcelRecord[] = [];
+      let foundText = '';
+      for (const text of searchTexts) {
+        results = await searchParcels(branchId, type, text, PARCEL_SEARCH_LIMIT);
+        foundText = text;
+        if (results.length > 0) break;
+      }
       if (results.length === 0) {
         setError('No parcel found for this query.');
         return;
@@ -178,7 +186,7 @@ export function ParcelPanel({
         showParcel(results[0]);
         return;
       }
-      setMatches(exactMatchFirst(results, type, query.trim()));
+      setMatches(exactMatchFirst(results, type, foundText));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Search failed');
     } finally {

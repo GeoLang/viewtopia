@@ -120,6 +120,8 @@ the name lookup is skipped.
 ### Parcel Lookup (ParcelPanel)
 - Search by APN, street address, or owner name, and pick from the matches when
   more than one parcel comes back
+- An address can have a suite number in front and the street type spelled out or short:
+  `Suite 200, 220 Yonge Street` finds `220 Yonge St`
 - View zoning designation with color coding
 - See assessed value, market value, year built
 - Lot area and building square footage
@@ -160,22 +162,35 @@ the name lookup is skipped.
   same deal
 
 ### Sites (SiteWeightsPanel)
-- Reads the newest `score_sites` or `trade_area` layer the agent drew
-- One weight slider per criterion. Moving one re-ranks the sites in the browser
-  as a weighted mean of their 0 to 100 criterion scores, the formula
-  `score_sites` uses, with no call to the agent
-- A `score_sites` layer brings its per-criterion scores and the weights the
-  agent ranked with. A `trade_area` layer has raw figures only, so each numeric
-  column is scaled 0 to 100 across the sites, fewer competitors scoring higher.
-  A column missing for any site is left out
-- With a deal shortlist, only the shortlisted sites are ranked. The panel
+- Ranks from the `score_sites` layer and its weights, also when a `trade_area` layer of the
+  same sites is newer. Without scores for those sites it ranks from the `trade_area` layer
+- A `score_sites` layer made with a travel time is labelled by it, such as "Population within
+  a 10 minute drive"
+- The map draws each scored site with its rank and its name, on MapLibre, Cesium and the
+  2D tab. Where sites are too close, the better rank keeps its number and the others
+  are dots until you zoom in
+- One weight slider per measure. Letting go of one re-ranks the sites in the browser
+  as a weighted mean of their 0 to 100 scores, the formula `score_sites` uses, with
+  no call to the agent. The new ranks and weights are written into the layer, so the
+  map, a saved project and a shared live map have them too
+- The table has the real figure of each measure with its score below it. A `trade_area`
+  layer has figures only, so each one is scaled 0 to 100 across the sites, fewer
+  competitors scoring higher. A figure missing for any site is left out
+- Two rows at the same coordinates are one site. The panel and the report name the row
+  that was merged
+- With a deal shortlist, only the shortlisted sites are ranked and numbered. The panel
   matches the layer's feature ID when present, then falls back to a
   case-insensitive label match. Unmatched sites are listed under the weights.
-- **Site report** saves an A4 landscape PDF with the map as it is on screen,
-  the ranking and its weights, the newest `trade_area` layer's figures per site
-  and the sales the Comps tab last found. Everything is built in the browser.
-  The Leaflet 2D map cannot be read back, so on that tab the report goes out
-  without the map
+- **Site report** saves an A4 PDF with the title and client name you type: a light map
+  with numbered sites, trade areas and a legend, the ranking, the figures of each trade
+  area, what each score counts, the data sources with dates and credits, the limits, and
+  the sales the Comps tab last found. The map is drawn for the report on a light
+  basemap, so it is the same from every tab and theme. A self-hosted or local `.pmtiles`
+  basemap is used when one is selected, otherwise OpenFreeMap has to be reachable
+- A census column averaged over areas, such as median household income, is labelled as an
+  average of census areas and explained under the limits
+- A guest of a view only live map opens the same ranking with **Site ranking** in the
+  toolbar, read only
 - Rows of a candidate sites CSV that have an address and no coordinates are placed with
   geokode on import. Only an exact address match is used, and the import message lists
   what was placed and what was not found

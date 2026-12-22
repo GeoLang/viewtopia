@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActionIcon,
   Tooltip,
@@ -13,8 +13,9 @@ import {
   Group,
   Divider,
 } from '@mantine/core';
-import { IconKey, IconUser, IconSettings, IconLogout } from '@tabler/icons-react';
+import { IconUser, IconSettings, IconLogout } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
+import { useEntryPointStore } from '../../onboarding/entryPoints';
 import { useAuthStore } from './store';
 
 type View = 'login' | 'register' | 'apikey';
@@ -40,16 +41,23 @@ export function AuthControl() {
   const [confirm, setConfirm] = useState('');
   const [apiKey, setApiKey] = useState('');
 
-  const open = () => {
+  const open = useCallback((first: View) => {
     setError(null);
-    setView('login');
+    setView(first);
     setEmail('');
     setPassword('');
     setName('');
     setConfirm('');
     setApiKey('');
     setOpened(true);
-  };
+  }, [setError]);
+
+  const requestedEntryPoint = useEntryPointStore((s) => s.requested);
+  useEffect(() => {
+    if (requestedEntryPoint !== 'create-account' && requestedEntryPoint !== 'log-in') return;
+    useEntryPointStore.getState().consume(requestedEntryPoint);
+    open(requestedEntryPoint === 'create-account' ? 'register' : 'login');
+  }, [requestedEntryPoint, open]);
 
   const handleLogin = async () => {
     setBusy(true);
@@ -70,10 +78,10 @@ export function AuthControl() {
     const ok = await register(name, email, password);
     setBusy(false);
     if (ok) {
-      setView('login');
+      setOpened(false);
       notifications.show({
         title: 'Account created',
-        message: 'You can now log in.',
+        message: 'You are signed in.',
         color: 'green',
       });
     }
@@ -120,11 +128,9 @@ export function AuthControl() {
 
   return (
     <>
-      <Tooltip label="Login / Account">
-        <ActionIcon aria-label="Login" variant="subtle" color="gray" onClick={open}>
-          <IconKey size={16} />
-        </ActionIcon>
-      </Tooltip>
+      <Button size="xs" variant="light" color="violet" aria-label="Login" onClick={() => open('login')}>
+        Log in
+      </Button>
 
       <Modal
         opened={opened}

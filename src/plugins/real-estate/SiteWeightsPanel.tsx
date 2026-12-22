@@ -1,64 +1,101 @@
-import { useMemo, useState } from 'react';
-import { Button, Paper, ScrollArea, Slider, Stack, Table, Text } from '@mantine/core';
+import { useEffect, useMemo, useState } from 'react';
+import { Box, Button, Group, Paper, Slider, Stack, Text, TextInput } from '@mantine/core';
 import { IconFileTypePdf } from '@tabler/icons-react';
 import type { CompSale } from '../../components/tools/CompsPanel';
 import { useDealStore } from '../../features/deals/store';
-import { CAPTURE_REFUSAL, activeMapCapture } from '../../features/printLayout/capture';
-import { mapImageDataUrl } from '../../features/printLayout/imageExport';
-import { useAgentLayerStore } from '../../store/agentLayers';
+import { SCORES_EXPLAINED, SiteNotes, SiteRankingTable } from '../../features/siteRanking/SiteRankingTable';
 import {
-  criterionLabel,
   dealSiteScores,
   rankSites,
-  siteShortlist,
-  tradeAreaTable,
+  type ScoredSite,
   type SiteShortlist,
-} from './siteRanking';
-import { type MapImage, siteReport, siteReportPdf } from './siteReport';
+  siteShortlist,
+  tradeAreaOf,
+  tradeAreas,
+  writeRankingToLayer,
+} from '../../features/siteRanking/siteRanking';
+import { lightPrintBasemap } from '../../hooks/basemapTiles';
+import { useAgentLayerStore } from '../../store/agentLayers';
+import { useAppStore } from '../../store/app';
+import { reportMapImage } from './reportMap';
+import { siteReport } from './siteReport';
+import { siteReportPdf } from './siteReportPdf';
 
 const MAXIMUM_WEIGHT = 10;
 const WEIGHT_STEP = 1;
-const SHORTLIST_HEIGHT_PX = 240;
-const REPORT_FILE_NAME = 'site-report.pdf';
-const ISO_DATE_LENGTH = 10;
+const SHORTLIST_MAXIMUM_HEIGHT_PX = 300;
+const DEFAULT_REPORT_TITLE = 'Site selection report';
 
-async function liveMapImage(): Promise<MapImage | null> {
-  const capture = activeMapCapture();
-  if (!capture) return null;
-  const canvas = capture.canvas();
-  // a hidden canvas reports no layout size but still has pixels
-  const size = {
-    width: canvas.clientWidth || canvas.width,
-    height: canvas.clientHeight || canvas.height,
-  };
-  return { dataUrl: await mapImageDataUrl(capture, 'png', size), ...size };
+function reportFileName(title: string): string {
+  const words = title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? ['site', 'report'];
+  return `${words.join('-')}.pdf`;
+}
+
+function rankingDiffersFromLayer(sites: ScoredSite[], rankByRow: Map<number, number>): boolean {
+  return sites.some((site) => site.drawnRank !== (rankByRow.get(site.row) ?? null));
 }
 
 function ShortlistWeights({ shortlist, comps }: { shortlist: SiteShortlist; comps: CompSale[] }) {
-  const [weights, setWeights] = useState(shortlist.weights);
+  const [draggedWeights, setDraggedWeights] = useState<Record<string, number> | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const deal = useDealStore((s) => s.deal);
-  const dealScores =
-    deal && deal.shortlist.length > 0 ? dealSiteScores(shortlist.sites, deal.shortlist) : null;
-  const ranked = rankSites(dealScores?.sites ?? shortlist.sites, weights);
+  const [title, setTitle] = useState(deal?.name ?? DEFAULT_REPORT_TITLE);
+  const [clientName, setClientName] = useState('');
+  const dealScores = useMemo(
+    () => (deal && deal.shortlist.length > 0 ? dealSiteScores(shortlist.sites, deal.shortlist) : null),
+    [deal, shortlist],
+  );
+  const rankedSites = dealScores?.sites ?? shortlist.sites;
+  const weights = draggedWeights ?? shortlist.weights;
+  const ranked = rankSites(rankedSites, weights);
+  const unscoredNames = dealScores?.unscored.map((site) => site.label) ?? [];
   const sliderMaximum = Math.max(MAXIMUM_WEIGHT, ...Object.values(shortlist.weights));
+
+  // the deal shortlist changes in another tab, and the map numbers have to follow it
+  useEffect(() => {
+    if (shortlist.source !== 'score_sites') return;
+    const current = rankSites(rankedSites, shortlist.weights);
+    const rankByRow = new Map(current.map((site) => [site.row, site.rank]));
+    if (rankingDiffersFromLayer(shortlist.sites, rankByRow)) {
+      writeRankingToLayer(shortlist, current, shortlist.weights);
+    }
+  }, [shortlist, rankedSites]);
+
+  const commitWeight = (key: string, value: number) => {
+    const next = { ...weights, [key]: value };
+    setDraggedWeights(null);
+    writeRankingToLayer(shortlist, rankSites(rankedSites, next), next);
+  };
 
   const handleReport = async () => {
     setBusy(true);
+    setStatus(null);
     try {
-      const mapImage = await liveMapImage();
-      const report = siteReport(
-        ranked,
+      const { basemap, settings, localBasemap } = useAppStore.getState();
+      const printBasemap = lightPrintBasemap(basemap, settings.selfHostedBasemapUrl, localBasemap);
+      const areas = tradeAreas(useAgentLayerStore.getState().layers);
+      const report = siteReport({
+        title: title.trim() || DEFAULT_REPORT_TITLE,
+        clientName: clientName.trim(),
+        createdOn: new Date().toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' }),
+        shortlist,
         weights,
-        tradeAreaTable(useAgentLayerStore.getState().layers),
+        ranked,
+        unscoredNames,
+        tradeAreas: areas,
         comps,
+        basemap: printBasemap,
+      });
+      const mapImage = await reportMapImage(
+        ranked,
+        ranked.flatMap((site) => tradeAreaOf(site, areas?.areas ?? []) ?? []),
+        printBasemap,
       );
-      const createdOn = new Date().toISOString().slice(0, ISO_DATE_LENGTH);
-      siteReportPdf(report, mapImage, createdOn).save(REPORT_FILE_NAME);
-      setStatus(mapImage ? 'Report saved.' : `Report saved without the map. ${CAPTURE_REFUSAL}`);
+      siteReportPdf(report, mapImage).save(reportFileName(report.title));
+      setStatus('Report saved.');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Report failed, the map canvas may be cross-origin tainted');
+      setStatus(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -69,55 +106,50 @@ function ShortlistWeights({ shortlist, comps }: { shortlist: SiteShortlist; comp
       <Text size="xs" c="dimmed">
         {dealScores
           ? `The ${deal?.name} shortlist, scored from ${shortlist.layerName}.`
-          : `Every site in ${shortlist.layerName}. A deal shortlist narrows this to its sites.`}
+          : `Every site in ${shortlist.layerName}. A deal shortlist narrows this to its sites.`}{' '}
+        {SCORES_EXPLAINED}
       </Text>
-      {dealScores && dealScores.unscored.length > 0 && (
+      {unscoredNames.length > 0 && (
         <Text size="xs" c="dimmed">
-          Not in {shortlist.layerName}: {dealScores.unscored.map((site) => site.label).join(', ')}
+          Not in {shortlist.layerName}: {unscoredNames.join(', ')}
         </Text>
       )}
-      {shortlist.criteria.map((criterion) => (
-        <div key={criterion}>
+      {shortlist.measures.map(({ key, label }) => (
+        <div key={key}>
           <Text size="xs">
-            {criterionLabel(criterion)}: {weights[criterion]}
+            {label}, weight {weights[key]}
           </Text>
           <Slider
             size="xs"
             min={0}
             max={sliderMaximum}
             step={WEIGHT_STEP}
-            value={weights[criterion]}
-            onChange={(value) => setWeights({ ...weights, [criterion]: value })}
-            thumbLabel={`${criterionLabel(criterion)} weight`}
+            value={weights[key]}
+            onChange={(value) => setDraggedWeights({ ...weights, [key]: value })}
+            onChangeEnd={(value) => commitWeight(key, value)}
+            thumbLabel={`${label} weight`}
           />
         </div>
       ))}
-      <ScrollArea h={SHORTLIST_HEIGHT_PX}>
-        <Table striped>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>#</Table.Th>
-              <Table.Th>Site</Table.Th>
-              <Table.Th>Score</Table.Th>
-              {shortlist.criteria.map((criterion) => (
-                <Table.Th key={criterion}>{criterionLabel(criterion)}</Table.Th>
-              ))}
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {ranked.map((site) => (
-              <Table.Tr key={site.rank}>
-                <Table.Td>{site.rank}</Table.Td>
-                <Table.Td>{site.name}</Table.Td>
-                <Table.Td fw={600}>{site.total.toFixed(1)}</Table.Td>
-                {shortlist.criteria.map((criterion) => (
-                  <Table.Td key={criterion}>{(site.scores[criterion] ?? 0).toFixed(0)}</Table.Td>
-                ))}
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </ScrollArea>
+      <Box mah={SHORTLIST_MAXIMUM_HEIGHT_PX} style={{ overflow: 'auto' }}>
+        <SiteRankingTable ranked={ranked} measures={shortlist.measures} />
+      </Box>
+      <SiteNotes sites={rankedSites} leftOut={shortlist.leftOut} />
+      <Group gap="xs" grow>
+        <TextInput
+          size="xs"
+          label="Report title"
+          value={title}
+          onChange={(event) => setTitle(event.currentTarget.value)}
+        />
+        <TextInput
+          size="xs"
+          label="Client name"
+          placeholder="Optional"
+          value={clientName}
+          onChange={(event) => setClientName(event.currentTarget.value)}
+        />
+      </Group>
       <Button size="xs" leftSection={<IconFileTypePdf size={14} />} onClick={handleReport} loading={busy}>
         Site report
       </Button>
@@ -137,12 +169,7 @@ export function SiteWeightsPanel({ comps }: { comps: CompSale[] }) {
   return (
     <Paper p="sm" radius="md" withBorder>
       {shortlist ? (
-        // a new layer or new agent weights start the sliders over
-        <ShortlistWeights
-          key={`${shortlist.layerId} ${JSON.stringify(shortlist.weights)}`}
-          shortlist={shortlist}
-          comps={comps}
-        />
+        <ShortlistWeights key={shortlist.layerId} shortlist={shortlist} comps={comps} />
       ) : (
         <Text size="xs" c="dimmed">
           No scored sites yet. Ask the agent to score sites or build trade areas, and the newest

@@ -20,7 +20,13 @@ export interface AgentLayerStyle {
   lineWidth?: number;
   filled?: boolean;
   stroked?: boolean;
+  markerNumberField?: string;
+  markerTitleField?: string;
 }
+
+type AgentLayerPaint = Required<
+  Pick<AgentLayerStyle, 'opacity' | 'lineWidth' | 'filled' | 'stroked'>
+>;
 
 /**
  * Zoom levels a layer draws over: min inclusive, max exclusive, the way
@@ -97,7 +103,7 @@ export function layerColor(layer: AgentLayer): string {
 }
 
 /** Fills in what a layer left unset, so the three renderers draw it the same. */
-export function layerStyle(layer: AgentLayer): Required<AgentLayerStyle> {
+export function layerStyle(layer: AgentLayer): AgentLayerPaint {
   return {
     opacity: layer.style?.opacity ?? 0.3,
     lineWidth: layer.style?.lineWidth ?? 2,
@@ -155,6 +161,7 @@ interface AgentLayerState {
   setLayerOpacity: (id: string, opacity: number) => void;
   /** Single colour of one layer, which any symbology class overrides per feature. */
   setLayerColor: (id: string, color: string) => void;
+  setLayerFeatures: (id: string, geojson: GeoJSON.FeatureCollection) => void;
   /** Style one layer by its data, or null to go back to one colour. */
   setSymbology: (id: string, symbology: Symbology | null) => void;
   /** Limit one layer to a zoom range, or null to draw it at every zoom. */
@@ -297,6 +304,14 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
       layers: s.layers.map((l) =>
         l.id === id ? { ...l, color: asColor(color, DEFAULT_LAYER_COLOR) } : l,
       ),
+    })),
+  setLayerFeatures: (id, geojson) =>
+    set((s) => ({
+      layers: s.layers.map((l) => {
+        if (l.id !== id) return l;
+        const replaced = { ...l, geojson, sourceGeojson: undefined };
+        return l.symbology ? applySymbology(replaced, l.symbology) : replaced;
+      }),
     })),
   setSymbology: (id, symbology) =>
     set((s) => ({
