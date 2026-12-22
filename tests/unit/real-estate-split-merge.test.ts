@@ -23,6 +23,11 @@ function parcel(apn: string, geometry: GeoJSON.Polygon, extra: Record<string, un
   };
 }
 
+const CUT: GeoJSON.LineString = {
+  type: 'LineString',
+  coordinates: [[-79.379, 43.64], [-79.379, 43.66]],
+};
+
 function stubPtolemy(pieces: GeoJSON.Geometry[] = []) {
   const fetchStub = vi.fn(async (url: string, _init?: RequestInit) =>
     Response.json(url.endsWith('/split') ? { features: pieces.map((geometry) => ({ geometry })) } : {}),
@@ -56,6 +61,7 @@ describe('splitting a parcel', () => {
         lng: 0,
         lat: 0,
       }),
+      CUT,
     );
 
     const pieces = inserted();
@@ -79,7 +85,7 @@ describe('splitting a parcel', () => {
   it('adds no area to a parcel that has none', async () => {
     const inserted = stubPtolemy([square(-79.38, -79.379), square(-79.379, -79.376)]);
 
-    await splitParcel('branch', parcel('10', square(-79.38, -79.376), {}));
+    await splitParcel('branch', parcel('10', square(-79.38, -79.376), {}), CUT);
 
     expect(inserted()[0]).not.toHaveProperty('sqft');
     expect(inserted()[0]).not.toHaveProperty('acres');

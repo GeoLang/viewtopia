@@ -38,7 +38,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
   // outside render go through a ref instead of an effect dependency
   const mapRef = useRef<PluginMapContext>(ctx.map);
   mapRef.current = ctx.map;
-  const splitLineRef = useRef<GeoJSON.LineString | null>(null);
+  const [splitLine, setSplitLine] = useState<GeoJSON.LineString | null>(null);
   const splitClicksRef = useRef<Array<[number, number]>>([]);
   const stopClicksRef = useRef<(() => void) | null>(null);
 
@@ -91,7 +91,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     stopClicksRef.current?.();
     stopClicksRef.current = null;
     splitClicksRef.current = [];
-    splitLineRef.current = null;
+    setSplitLine(null);
     mapRef.current.removeLayer(SPLIT_LINE_LAYER);
   };
 
@@ -108,8 +108,6 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     clearSplitLine();
   };
 
-  // two map clicks give the blade for ST_Split; without them splitParcel falls
-  // back to a bbox bisector
   const handleStartSplit = () => {
     clearSplitLine();
     stopClicksRef.current = ctx.map.onMapClick(({ lat, lng }) => {
@@ -119,7 +117,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
         type: 'LineString',
         coordinates: splitClicksRef.current.slice(0, 2),
       };
-      splitLineRef.current = line;
+      setSplitLine(line);
       mapRef.current.addGeoJsonLayer(SPLIT_LINE_LAYER, line, {
         color: '#fa5252',
         lineWidth: 3,
@@ -143,12 +141,8 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
   };
 
   const handleSplit = async () => {
-    if (!parcelsBranch || selected.length !== 1) return { success: false };
-    const { newApns } = await splitParcel(
-      parcelsBranch,
-      selected[0],
-      splitLineRef.current ?? undefined,
-    );
+    if (!parcelsBranch || selected.length !== 1 || !splitLine) return { success: false };
+    const { newApns } = await splitParcel(parcelsBranch, selected[0], splitLine);
     clearSelection();
     return { success: true, newApns };
   };
@@ -222,6 +216,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
       <Tabs.Panel value="edit">
         <ParcelEditPanel
           selectedParcels={selected.map((p) => p.apn)}
+          splitLineDrawn={splitLine !== null}
           onStartSplit={handleStartSplit}
           onStartMerge={handleStartMerge}
           onConfirmSplit={handleSplit}

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-22: **Splitting a parcel needs a line drawn on the map.** Without one the parcel was cut in half across its
+  bounding box. Confirm stays off until the line is drawn.
+
 ### Fixed
 
 - 2026-12-22: **Private datasets draw as OGC layers.** WMS, WMTS, WFS and OGC API requests to the platform's `/ogc/`

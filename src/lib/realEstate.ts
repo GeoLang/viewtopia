@@ -217,10 +217,6 @@ function measuredProperties(
   return measured;
 }
 
-// Merge >= 2 parcels: union the polygons with turf, then commit the union as a
-// new feature and delete the originals in a single changeset. Returns the new APN.
-// (ptolemy's geoprocessing/merge is used for split via ST_Split but its own merge
-// path has a broken ST_Union(geography) cast, so the union runs client-side here.)
 export async function mergeParcels(
   branchId: string,
   parcels: ParcelRecord[],
@@ -261,53 +257,19 @@ export async function mergeParcels(
   return { newId, newApn };
 }
 
-// Horizontal blade across the parcel's bbox, used when no line was drawn on the map.
-function bisectorLine(geom: GeoJSON.Geometry): GeoJSON.LineString {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  const rings =
-    geom.type === 'Polygon'
-      ? geom.coordinates
-      : geom.type === 'MultiPolygon'
-        ? geom.coordinates.flat()
-        : [];
-  for (const ring of rings) {
-    for (const [x, y] of ring) {
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    }
-  }
-  const midY = (minY + maxY) / 2;
-  const pad = (maxX - minX) * 0.1 || 0.0001;
-  return {
-    type: 'LineString',
-    coordinates: [
-      [minX - pad, midY],
-      [maxX + pad, midY],
-    ],
-  };
-}
-
-// Split one parcel by a line (defaults to a bbox bisector): PostGIS ST_Split
-// server-side, then commit the pieces as new features and delete the original.
 export async function splitParcel(
   branchId: string,
   parcel: ParcelRecord,
-  splitLine?: GeoJSON.LineString,
+  splitLine: GeoJSON.LineString,
   author = 'viewtopia',
 ): Promise<{ newApns: string[] }> {
   if (!parcel.geometry) throw new Error('parcel has no geometry to split');
-  const line = splitLine ?? bisectorLine(parcel.geometry);
 
   const fc = await apiJson<{ features: Array<{ geometry: GeoJSON.Geometry }> }>(
     `/branches/${branchId}/geoprocessing/split`,
     {
       method: 'POST',
-      body: JSON.stringify({ feature_id: parcel.id, split_line: line }),
+      body: JSON.stringify({ feature_id: parcel.id, split_line: splitLine }),
     },
   );
   if (fc.features.length < 2) {

@@ -23,6 +23,7 @@ type EditMode = 'split' | 'merge' | 'none';
 
 interface ParcelEditPanelProps {
   selectedParcels: string[]; // APN/IDs of selected parcels
+  splitLineDrawn: boolean;
   onStartSplit: () => void; // Activate split-line drawing on map
   onStartMerge: () => void; // Activate merge selection on map
   onConfirmSplit: () => Promise<{ success: boolean; newApns?: string[] }>;
@@ -34,6 +35,7 @@ interface ParcelEditPanelProps {
 
 export function ParcelEditPanel({
   selectedParcels,
+  splitLineDrawn,
   onStartSplit,
   onStartMerge,
   onConfirmSplit,
@@ -68,6 +70,7 @@ export function ParcelEditPanel({
       if (mode === 'split') {
         const res = await onConfirmSplit();
         if (res.success) {
+          setMode('none');
           setResult(
             `Split complete. New parcels: ${res.newApns?.join(', ') || 'created'}`,
           );
@@ -142,7 +145,6 @@ export function ParcelEditPanel({
               <List.Item>Click to start the split line</List.Item>
               <List.Item>Click again to end the line</List.Item>
               <List.Item>Line must cross two edges of the parcel</List.Item>
-              <List.Item>Without a drawn line the parcel is cut across the middle of its bounding box</List.Item>
             </List>
             {selectedParcels.length === 1 && (
               <Badge size="sm" variant="light">
@@ -193,7 +195,7 @@ export function ParcelEditPanel({
               onClick={handleConfirm}
               loading={processing}
               disabled={
-                (mode === 'split' && selectedParcels.length !== 1) ||
+                (mode === 'split' && (selectedParcels.length !== 1 || !splitLineDrawn)) ||
                 (mode === 'merge' && selectedParcels.length < 2)
               }
               leftSection={<IconCheck size={14} />}

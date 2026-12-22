@@ -723,9 +723,6 @@ scores the viewer action catalogue.
 - Trajectories pick a JSONB fallback path per request so they work on the stock PostGIS that
   CI and the compose stack run. The five trajectory analytics routes stay MobilityDB-only.
 - External sources push predicates down (3-15x, and plain GiST indexing suffices).
-- `POST /api/v1/parcels/split` and `/parcels/merge` do no geometry work: each answers with the
-  input geometry and a message telling the caller to run the split or merge in topoi and commit
-  the result. The README table says so.
 - The `DataStore` trait is implemented by `ptolemy-geopackage`, `ptolemy-mongodb` and
   `ptolemy-elasticsearch` only. `PgStore` does not implement it and no binary links those three
   crates, so the deployed API talks to Postgres directly.

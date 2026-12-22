@@ -228,9 +228,12 @@ describe('vertical plugin map callbacks', () => {
     fireEvent.click(screen.getByRole('tab', { name: /edit/i }));
     const splitOption = document.querySelector('input[value="split"]');
     fireEvent.click(splitOption!);
+    expect(screen.getByRole('button', { name: /confirm/i })).toBeDisabled();
 
     for (const [lng, lat] of [[9.999, 50.0005], [10.002, 50.0005]]) {
-      window.dispatchEvent(new CustomEvent('viewtopia:map:click', { detail: { lat, lng } }));
+      act(() => {
+        window.dispatchEvent(new CustomEvent('viewtopia:map:click', { detail: { lat, lng } }));
+      });
     }
     const drawn = layer('real-estate-split-line');
     expect((drawn!.geojson.features[0].geometry as GeoJSON.LineString).coordinates).toEqual([
