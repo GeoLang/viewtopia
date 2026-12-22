@@ -25,6 +25,8 @@ export function travelTimeText({ minutes, mode }: TravelTime): string {
 
 type MeasureText = Omit<SiteMeasure, 'key'>;
 
+const COMPETITORS_OF_UNKNOWN_TYPE = 'Businesses of the competing type named in the request';
+
 const SCORE_SITES_MEASURES: Record<string, MeasureText> = {
   population: {
     label: 'Population within 2 km',
@@ -64,7 +66,7 @@ const SCORE_SITES_MEASURES: Record<string, MeasureText> = {
   },
   competition: {
     label: 'Competitors within 1 km',
-    meaning: 'Businesses of the competing type named in the request, within 1 km of the site.',
+    meaning: `${COMPETITORS_OF_UNKNOWN_TYPE}, within 1 km of the site.`,
     unit: '',
     decimals: 0,
     fewerIsBetter: true,
@@ -81,7 +83,7 @@ const TRADE_AREA_MEASURES: Record<string, MeasureText> = {
   },
   competitors: {
     label: 'Competitors',
-    meaning: 'Businesses of the competing type named in the request, in the trade area.',
+    meaning: `${COMPETITORS_OF_UNKNOWN_TYPE}, in the trade area.`,
     unit: '',
     decimals: 0,
     fewerIsBetter: true,
@@ -173,6 +175,20 @@ function tradeAreaText(column: string): MeasureText {
 
 export function tradeAreaMeasure(column: string): SiteMeasure {
   return { key: column, ...tradeAreaText(column) };
+}
+
+export interface Competitors {
+  type: string | null;
+  file: string | null;
+}
+
+export function withCompetitorWording(measures: SiteMeasure[], { type, file }: Competitors): SiteMeasure[] {
+  if (!type && !file) return measures;
+  const counted = file ? `Places in the competitor list "${file}"` : `Places tagged as "${type}" in OpenStreetMap`;
+  return measures.map((measure) => ({
+    ...measure,
+    meaning: measure.meaning.replace(COMPETITORS_OF_UNKNOWN_TYPE, () => counted),
+  }));
 }
 
 const MISSING_FIGURE = 'n/a';

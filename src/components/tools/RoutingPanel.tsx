@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Anchor,
   Text,
   Stack,
   Group,
@@ -30,6 +31,7 @@ import {
 } from '../../lib/transit';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import { useAppStore } from '../../store/app';
+import { useSpaceTimeStore } from '../../features/spacetime/store';
 import { useFlythroughStore } from '../../store/flythrough';
 import { TransitJourneys } from './TransitJourneys';
 import { distanceLabel } from './distanceLabel';
@@ -41,6 +43,7 @@ const routingFailed = (message: string) =>
 
 const ROUTE_COLOR = '#7950f2';
 const WALK_COLOR = '#868e96';
+const STEP_ZOOM = 16;
 
 type Mode = 'drive' | 'transit';
 
@@ -90,6 +93,7 @@ function journeyLayer(journey: TransitJourney): AgentLayer {
 export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const setActivePanel = useAppStore((s) => s.setActivePanel);
   const setRouteGeometry = useFlythroughStore((s) => s.setRouteGeometry);
+  const flyTo = useSpaceTimeStore((s) => s.flyTo);
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [loading, setLoading] = useState(false);
@@ -316,12 +320,24 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
             {result.steps.length > 0 && (
               <ScrollArea.Autosize mah={240}>
                 <List type="ordered" size="xs" spacing={2} aria-label="Directions">
-                  {result.steps.map((step, index) => (
+                  {result.steps.map(({ instruction, distance, location }, index) => (
                     <List.Item key={index}>
-                      {step.instruction}{' '}
-                      {step.distance > 0 && (
+                      {location ? (
+                        <Anchor
+                          component="button"
+                          type="button"
+                          size="xs"
+                          ta="left"
+                          onClick={() => flyTo(...location, STEP_ZOOM)}
+                        >
+                          {instruction}
+                        </Anchor>
+                      ) : (
+                        instruction
+                      )}{' '}
+                      {distance > 0 && (
                         <Text span size="xs" c="dimmed">
-                          {distanceLabel(step.distance)}
+                          {distanceLabel(distance)}
                         </Text>
                       )}
                     </List.Item>

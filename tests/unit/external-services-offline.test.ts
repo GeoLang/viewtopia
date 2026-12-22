@@ -204,22 +204,14 @@ describe('routing', () => {
     expect(fetchedUrls().some((url) => url.includes('project-osrm'))).toBe(false);
   });
 
-  it('phrases itinera steps and folds the edges of one road driven straight on into one step', async () => {
-    const step = (distance_m: number, name: string | null, maneuver: string) => ({
-      distance_m,
-      duration_s: 10,
-      name,
-      maneuver,
-    });
+  it('phrases itinera steps and gives the start of each as longitude, latitude', async () => {
     servePlatform({
       '/api/route': {
         ...ITINERA_ROUTE,
         steps: [
-          step(120, 'Via Roma', 'Depart'),
-          step(80, 'Via Roma', 'Continue'),
-          step(200, 'Corso Italia', 'TurnLeft'),
-          step(300, null, 'Continue'),
-          step(40, null, 'Arrive'),
+          { location: [45, 10], distance_m: 200, duration_s: 20, name: 'Via Roma', maneuver: 'Depart' },
+          { location: [45.005, 10.01], distance_m: 300, duration_s: 30, name: null, maneuver: 'TurnLeft' },
+          { distance_m: 0, duration_s: 0, name: null, maneuver: 'Arrive' },
         ],
       },
     });
@@ -227,10 +219,9 @@ describe('routing', () => {
     const result = await route(from, to);
 
     expect(result?.steps).toEqual([
-      { instruction: 'Head out on Via Roma', distance: 200 },
-      { instruction: 'Turn left onto Corso Italia', distance: 200 },
-      { instruction: 'Continue', distance: 300 },
-      { instruction: 'Arrive at the destination', distance: 40 },
+      { instruction: 'Head out on Via Roma', distance: 200, location: [10, 45] },
+      { instruction: 'Turn left', distance: 300, location: [10.01, 45.005] },
+      { instruction: 'Arrive at the destination', distance: 0, location: null },
     ]);
   });
 

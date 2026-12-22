@@ -14,6 +14,8 @@ import { requireOnline } from '../offline/network';
 export interface RouteStep {
   instruction: string;
   distance: number; // meters
+  /** [lng, lat] where the step starts */
+  location: [number, number] | null;
 }
 
 export interface RouteResult {
@@ -26,6 +28,8 @@ export interface RouteResult {
 }
 
 interface ItineraStep {
+  /** [lat, lon], missing in replies cached offline from itinera 0.3 */
+  location?: [number, number];
   distance_m: number;
   duration_s: number;
   name: string | null;
@@ -66,25 +70,15 @@ function instruction(maneuver: ItineraManeuver, road: string | null): string {
   return `${action} ${roadPreposition} ${road}`;
 }
 
-// itinera sends one step per graph edge
-function itineraSteps(steps: ItineraStep[]): RouteStep[] {
-  const folded: { maneuver: ItineraManeuver; road: string | null; distance: number }[] = [];
-  for (const step of steps) {
-    const { maneuver } = step;
-    if (!isItineraManeuver(maneuver)) {
-      throw new Error(`itinera sent a maneuver the viewer cannot phrase: ${maneuver}`);
-    }
-    const previous = folded.at(-1);
-    if (previous && maneuver === 'Continue' && step.name === previous.road) {
-      previous.distance += step.distance_m;
-      continue;
-    }
-    folded.push({ maneuver, road: step.name, distance: step.distance_m });
+function routeStep({ maneuver, name, distance_m, location }: ItineraStep): RouteStep {
+  if (!isItineraManeuver(maneuver)) {
+    throw new Error(`itinera sent a maneuver the viewer cannot phrase: ${maneuver}`);
   }
-  return folded.map((step) => ({
-    instruction: instruction(step.maneuver, step.road),
-    distance: step.distance,
-  }));
+  return {
+    instruction: instruction(maneuver, name),
+    distance: distance_m,
+    location: location ? [location[1], location[0]] : null,
+  };
 }
 
 async function itineraRoute(
@@ -102,7 +96,7 @@ async function itineraRoute(
     distance: data.distance_m,
     duration: data.duration_s,
     geometry: data.geometry.map(([lat, lon]) => [lon, lat] as [number, number]),
-    steps: itineraSteps(data.steps),
+    steps: data.steps.map(routeStep),
     source: 'itinera',
   };
 }

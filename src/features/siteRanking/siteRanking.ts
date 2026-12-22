@@ -1,11 +1,13 @@
 import type { ShortlistedSite } from '../deals/deal';
 import { type AgentLayer, useAgentLayerStore } from '../../store/agentLayers';
 import {
+  type Competitors,
   inReadingOrder,
   scoreSitesMeasure,
   type SiteMeasure,
   tradeAreaMeasure,
   type TravelTime,
+  withCompetitorWording,
 } from './siteMeasures';
 
 type SiteProperties = Record<string, unknown>;
@@ -57,6 +59,12 @@ export interface ScoredSite {
   figures: Record<string, number | null>;
 }
 
+export interface RecordedSources {
+  population: string[];
+  competitors: Competitors;
+  osmDate: string | null;
+}
+
 export interface SiteShortlist {
   source: 'score_sites' | 'trade_area';
   travelTime: TravelTime | null;
@@ -67,6 +75,7 @@ export interface SiteShortlist {
   weights: Record<string, number>;
   sites: ScoredSite[];
   leftOut: string[];
+  sources: RecordedSources;
 }
 
 export interface RankedSite extends ScoredSite {
@@ -77,7 +86,6 @@ export interface RankedSite extends ScoredSite {
 export interface TradeArea extends TravelTime {
   name: string;
   position: SitePosition;
-  populationSource: string;
   figures: Record<string, number | null>;
   geometry: GeoJSON.Geometry;
 }
@@ -86,6 +94,7 @@ export interface TradeAreas {
   measures: SiteMeasure[];
   areas: TradeArea[];
   leftOut: string[];
+  sources: RecordedSources;
 }
 
 function layerCollection(layer: AgentLayer): GeoJSON.FeatureCollection {
@@ -146,6 +155,20 @@ function leftOutNames(layer: AgentLayer): string[] {
   return typeof names === 'string' ? (JSON.parse(names) as string[]) : [];
 }
 
+function textOf(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function recordedSources(features: GeoJSON.Feature[]): RecordedSources {
+  const first = features[0].properties ?? {};
+  const population = features.flatMap((feature) => textOf(feature.properties?.population_source) ?? []);
+  return {
+    population: [...new Set(population)],
+    competitors: { type: textOf(first.competition_type), file: textOf(first.competitors_path) },
+    osmDate: textOf(first.osm_date),
+  };
+}
+
 function mergeRepeatedSites(features: GeoJSON.Feature[]): GeoJSON.Feature[] {
   const merged: GeoJSON.Feature[] = [];
   for (const feature of features) {
@@ -201,6 +224,7 @@ function scoreSitesShortlist(layer: AgentLayer): SiteShortlist {
   const features = layerFeatures(layer);
   const first = features[0].properties ?? {};
   const travelTime = layerTravelTime(first);
+  const sources = recordedSources(features);
   const criteria = Object.keys(first)
     .filter((column) => column.endsWith(SCORE_SUFFIX) && column !== TOTAL_SCORE_COLUMN)
     .map((column) => column.slice(0, -SCORE_SUFFIX.length));
@@ -222,10 +246,14 @@ function scoreSitesShortlist(layer: AgentLayer): SiteShortlist {
     layerId: layer.id,
     layerName: layer.name,
     geojson: layerCollection(layer),
-    measures: inReadingOrder(criteria.map((criterion) => scoreSitesMeasure(criterion, travelTime))),
+    measures: withCompetitorWording(
+      inReadingOrder(criteria.map((criterion) => scoreSitesMeasure(criterion, travelTime))),
+      sources.competitors,
+    ),
     weights: layerWeights(first, criteria),
     sites,
     leftOut: leftOutNames(layer),
+    sources,
   };
 }
 
@@ -256,7 +284,11 @@ function tradeAreaShortlist(layer: AgentLayer): SiteShortlist {
       column !== 'area_km2' &&
       features.every((feature) => finiteNumber(feature.properties?.[column]) !== null),
   );
-  const measures = inReadingOrder(criteriaColumns.map(tradeAreaMeasure));
+  const sources = recordedSources(features);
+  const measures = withCompetitorWording(
+    inReadingOrder(criteriaColumns.map(tradeAreaMeasure)),
+    sources.competitors,
+  );
   const criteria = measures.map((measure) => measure.key);
   const scoresByCriterion = Object.fromEntries(
     measures.map((measure) => [
@@ -282,6 +314,7 @@ function tradeAreaShortlist(layer: AgentLayer): SiteShortlist {
     weights: layerWeights(features[0].properties ?? {}, criteria),
     sites,
     leftOut: leftOutNames(layer),
+    sources,
   };
 }
 
@@ -306,9 +339,14 @@ export function tradeAreas(layers: AgentLayer[]): TradeAreas | null {
   const layer = latestLayer(layers, isTradeAreaOutput);
   if (!layer) return null;
   const features = layerFeatures(layer);
-  const measures = inReadingOrder(tradeAreaFigureColumns(features).map(tradeAreaMeasure));
+  const sources = recordedSources(features);
+  const measures = withCompetitorWording(
+    inReadingOrder(tradeAreaFigureColumns(features).map(tradeAreaMeasure)),
+    sources.competitors,
+  );
   return {
     measures,
+    sources,
     leftOut: leftOutNames(layer),
     areas: features.map((feature) => {
       const properties = feature.properties ?? {};
@@ -317,7 +355,6 @@ export function tradeAreas(layers: AgentLayer[]): TradeAreas | null {
         position: sitePosition(feature),
         minutes: Number(properties.minutes),
         mode: String(properties.mode),
-        populationSource: String(properties.population_source),
         figures: Object.fromEntries(
           measures.map((measure) => [measure.key, finiteNumber(properties[measure.key])]),
         ),

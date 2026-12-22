@@ -52,6 +52,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-22: **The site report names its sources.** It has the census, GHS-POP or WorldPop as geolang recorded them, or
+  says the source is unknown, the type or the file of the competitors, and the date of the OpenStreetMap data.
+- 2026-12-22: **A click on a driving direction flies to where it starts.** itinera joins the steps along one road now, so
+  the viewer no longer does.
 - 2026-12-22: **The site report is a client document.** It has a title and client name you type, a light map with numbered
   sites, trade areas and a legend, the real figures beside each score, what each score counts, the data sources with
   dates and credits, and the limits. Its map no longer comes from the screen, so it works from the 2D tab.

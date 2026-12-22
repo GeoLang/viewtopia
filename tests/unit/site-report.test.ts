@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CompSale } from '../../src/components/tools/CompsPanel';
 import { scoreSitesMeasure, tradeAreaMeasure } from '../../src/features/siteRanking/siteMeasures';
-import type { RankedSite, SiteShortlist, TradeAreas } from '../../src/features/siteRanking/siteRanking';
+import type { RankedSite, RecordedSources, SiteShortlist, TradeAreas } from '../../src/features/siteRanking/siteRanking';
 import { type SiteReportInput, siteReport } from '../../src/plugins/real-estate/siteReport';
 import { siteReportPdf } from '../../src/plugins/real-estate/siteReportPdf';
 
@@ -24,6 +24,12 @@ const site = (rank: number, name: string, lng: number, total: number): RankedSit
 const JUNCTION = { ...site(1, 'Junction', -79.47, 75), alsoListedAs: ['Dundas & Keele'] };
 const KING_WEST = site(2, 'King West', -79.4, 25);
 
+const GHSL_SOURCES: RecordedSources = {
+  population: ['GHSL GHS-POP 2020 (zonal sum)'],
+  competitors: { type: 'cafes', file: null },
+  osmDate: null,
+};
+
 const SHORTLIST: SiteShortlist = {
   source: 'score_sites',
   travelTime: null,
@@ -34,17 +40,18 @@ const SHORTLIST: SiteShortlist = {
   weights: { population: 1, competition: 3 },
   sites: [JUNCTION, KING_WEST],
   leftOut: ['99999 Yonge St'],
+  sources: GHSL_SOURCES,
 };
 
 const TRADE_AREAS: TradeAreas = {
   measures: ['population', 'competitors', 'census_median_income_mean'].map(tradeAreaMeasure),
   leftOut: ['99999 Yonge St'],
+  sources: GHSL_SOURCES,
   areas: [KING_WEST, JUNCTION].map((place) => ({
     name: place.name,
     position: place.position,
     minutes: 10,
     mode: 'driving',
-    populationSource: 'GHSL GHS-POP 2020 (zonal sum)',
     figures: { population: 242182, competitors: 311, census_median_income_mean: 90000.4 },
     geometry: { type: 'Polygon', coordinates: [] },
   })),
@@ -134,6 +141,55 @@ describe('siteReport', () => {
     expect(sources.rows[1][3].text).toContain('© OpenStreetMap contributors');
     expect(limits.join(' ')).toContain('without live or typical traffic');
     expect(limits.join(' ')).toContain('It is not the median of the trade area.');
+  });
+
+  const reportWithSources = (sources: Partial<RecordedSources>) => {
+    const report = siteReport({
+      ...INPUT,
+      shortlist: { ...SHORTLIST, sources: { ...GHSL_SOURCES, ...sources } },
+      tradeAreas: null,
+    });
+    return { rows: texts(report.sources.rows), limits: report.limits.join(' ') };
+  };
+  const CENSUS = 'Adapted from Statistics Canada, 2021 Census of Population.';
+  const GHSL_NAME = 'GHS-POP population grid, about 1 km cells';
+  const WORLDPOP_NAME = 'WorldPop population grid, 100 m cells';
+
+  it.each([
+    [['WorldPop wpgpas 2020 (age-sex pyramid sum)'], [WORLDPOP_NAME], false, true],
+    [[CENSUS], ['Census population counts'], true, false],
+    [
+      [CENSUS, `${CENSUS}, and GHSL GHS-POP 2020 (zonal sum) for the 12% of the area outside it`],
+      ['Census population counts', GHSL_NAME],
+      true,
+      true,
+    ],
+    [
+      [`${CENSUS}, and WorldPop wpgpas 2020 (age-sex pyramid sum) for the 5% of the area outside it`],
+      ['Census population counts', WORLDPOP_NAME],
+      true,
+      true,
+    ],
+    [['unavailable'], [], false, false],
+    [[], ['Unknown population source'], false, false],
+  ])('names the population source geolang recorded as %j', (population, names, hasCensusLimit, hasGridLimit) => {
+    const { rows, limits } = reportWithSources({ population });
+    const populationRows = rows.filter(([, usedFor]) => usedFor === 'Population');
+
+    expect(populationRows.map(([name]) => name)).toEqual(names);
+    expect(populationRows.some(([, , , credit]) => credit === CENSUS)).toBe(hasCensusLimit);
+    expect(limits.includes('share of each census area')).toBe(hasCensusLimit);
+    expect(limits.includes('estimate for 2020')).toBe(hasGridLimit);
+  });
+
+  it('dates the OpenStreetMap data and lists the competitor file of the request', () => {
+    const { rows } = reportWithSources({
+      osmDate: '2026-09-18',
+      competitors: { type: null, file: 'rivals.gpkg' },
+    });
+
+    expect(rows.find(([name]) => name === 'OpenStreetMap')?.[2]).toBe('Data of September 18, 2026');
+    expect(rows.map(([name]) => name)).toContain('Competitor list "rivals.gpkg"');
   });
 
   it('explains an average of medians once when the trade areas are what is ranked', () => {

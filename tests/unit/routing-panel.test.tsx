@@ -19,6 +19,7 @@ import { route } from '../../src/services/route';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useFlythroughStore } from '../../src/store/flythrough';
+import { useSpaceTimeStore } from '../../src/features/spacetime/store';
 
 window.matchMedia = vi.fn().mockReturnValue({
   matches: false,
@@ -131,14 +132,14 @@ describe('RoutingPanel', () => {
     expect(screen.queryByRole('button', { name: 'Fly This Route' })).toBeNull();
   });
 
-  it('lists each step with its instruction and distance', async () => {
+  it('lists each step, and flies to one that has a location', async () => {
     vi.mocked(route).mockResolvedValue({
       distance: 1700,
       duration: 300,
       geometry: GEOMETRY,
       steps: [
-        { instruction: 'Head out on Via Roma', distance: 200 },
-        { instruction: 'Turn left onto Corso Italia', distance: 1500 },
+        { instruction: 'Head out on Via Roma', distance: 200, location: null },
+        { instruction: 'Turn left onto Corso Italia', distance: 1500, location: [10.01, 45.005] },
       ],
       source: 'itinera',
     });
@@ -150,6 +151,10 @@ describe('RoutingPanel', () => {
       'Head out on Via Roma 200 m',
       'Turn left onto Corso Italia 1.5 km',
     ]);
+    expect(within(directions).queryByRole('button', { name: 'Head out on Via Roma' })).toBeNull();
+
+    fireEvent.click(within(directions).getByRole('button', { name: 'Turn left onto Corso Italia' }));
+    expect(useSpaceTimeStore.getState().flyToTarget).toMatchObject({ lng: 10.01, lat: 45.005 });
   });
 
   it('shows no directions for a route that came without steps', async () => {

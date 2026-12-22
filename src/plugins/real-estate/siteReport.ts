@@ -4,7 +4,6 @@ import { figureText, isAverageOfMedians, type SiteMeasure, type TravelTime, trav
 import {
   type RankedSite,
   type SiteShortlist,
-  type TradeArea,
   type TradeAreas,
   tradeAreaOf,
 } from '../../features/siteRanking/siteRanking';
@@ -188,24 +187,70 @@ const WORLDPOP: Omit<DataSource, 'usedFor'> = {
   credit: 'WorldPop, University of Southampton. CC BY 4.0',
 };
 
-function populationSources(shortlist: SiteShortlist, areas: TradeArea[]): DataSource[] {
-  const isScored = shortlist.measures.some((measure) => measure.key === 'population');
-  const recorded = areas.map((area) => area.populationSource);
+// geolang writes this where the census areas cover part of the area it measured
+const CENSUS_AND_GRID = /^(.*), and ((?:GHSL|WorldPop) .*) for the \d+% of the area outside it$/;
+const NO_POPULATION_SOURCE = 'unavailable';
+
+interface PopulationSources {
+  censuses: string[];
+  usesGhsl: boolean;
+  usesWorldPop: boolean;
+  isUnknown: boolean;
+}
+
+function populationSources({ shortlist, tradeAreas }: SiteReportInput): PopulationSources {
+  const recorded = [...shortlist.sources.population, ...(tradeAreas?.sources.population ?? [])]
+    .flatMap((source) => CENSUS_AND_GRID.exec(source)?.slice(1) ?? source)
+    .filter((source) => source !== NO_POPULATION_SOURCE);
+  const isGhsl = (source: string) => source.startsWith('GHSL ');
+  const isWorldPop = (source: string) => source.startsWith('WorldPop ');
+  return {
+    censuses: [...new Set(recorded.filter((source) => !isGhsl(source) && !isWorldPop(source)))],
+    usesGhsl: recorded.some(isGhsl),
+    usesWorldPop: recorded.some(isWorldPop),
+    isUnknown:
+      shortlist.measures.some((measure) => measure.key === 'population') &&
+      shortlist.sources.population.length === 0,
+  };
+}
+
+function populationRows({ censuses, usesGhsl, usesWorldPop, isUnknown }: PopulationSources): DataSource[] {
   const usedFor = 'Population';
-  const sources = [
-    ...(recorded.some((source) => source.startsWith('GHSL')) ? [{ ...GHSL, usedFor }] : []),
-    ...(recorded.some((source) => source.startsWith('WorldPop')) ? [{ ...WORLDPOP, usedFor }] : []),
-  ];
-  if (sources.length > 0 || !isScored) return sources;
-  // score_sites leaves out which of the two grids it read
   return [
-    {
-      name: `${GHSL.name}, or WorldPop where it has no cover`,
+    ...censuses.map((credit) => ({
+      name: 'Census population counts',
       usedFor,
-      date: GHSL.date,
-      credit: `${GHSL.credit}. ${WORLDPOP.credit}`,
-    },
+      date: 'As stated in the credit',
+      credit,
+    })),
+    ...(usesGhsl ? [{ ...GHSL, usedFor }] : []),
+    ...(usesWorldPop ? [{ ...WORLDPOP, usedFor }] : []),
+    ...(isUnknown
+      ? [
+          {
+            name: 'Unknown population source',
+            usedFor,
+            date: 'Unknown',
+            credit: 'The scored sites do not name their population source',
+          },
+        ]
+      : []),
   ];
+}
+
+function longDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString('en-CA', { dateStyle: 'long', timeZone: 'UTC' });
+}
+
+function osmDateText({ shortlist, tradeAreas, createdOn }: SiteReportInput): string {
+  const dates = [shortlist.sources.osmDate, tradeAreas?.sources.osmDate].flatMap((date) => date ?? []);
+  if (dates.length === 0) return `Copy in use on ${createdOn}`;
+  return `Data of ${sentenceList([...new Set(dates)].sort().map(longDate))}`;
+}
+
+function competitorFiles({ shortlist, tradeAreas }: SiteReportInput): string[] {
+  const files = [shortlist, tradeAreas].flatMap((layer) => layer?.sources.competitors.file ?? []);
+  return [...new Set(files)];
 }
 
 function sourcesTable(input: SiteReportInput): ReportTable {
@@ -213,15 +258,21 @@ function sourcesTable(input: SiteReportInput): ReportTable {
   const measureKeys = shortlist.measures.map((measure) => measure.key);
   const tradeAreaKeys = input.tradeAreas?.measures.map((measure) => measure.key) ?? [];
   const saleDates = comps.map((comp) => comp.saleDate).sort();
-  const heldOn = `Copy in use on ${createdOn}`;
+  const files = competitorFiles(input);
   const sources: DataSource[] = [
-    ...populationSources(shortlist, input.tradeAreas?.areas ?? []),
+    ...populationRows(populationSources(input)),
     {
       name: 'OpenStreetMap',
-      usedFor: 'Roads and travel times, transit stops, businesses, unless the request named its own list',
-      date: heldOn,
+      usedFor: `Roads and travel times, transit stops, businesses${files.length > 0 ? ' other than the listed competitors' : ''}`,
+      date: osmDateText(input),
       credit: '© OpenStreetMap contributors. ODbL 1.0',
     },
+    ...files.map((file) => ({
+      name: `Competitor list "${file}"`,
+      usedFor: 'Competitors',
+      date: 'As stated by its publisher',
+      credit: 'As stated by its publisher',
+    })),
     ...(measureKeys.includes('flood_risk')
       ? [{ name: 'SRTM elevation, 90 m', usedFor: 'Ground elevation', date: '2000', credit: 'NASA, through OpenTopoData' }]
       : []),
@@ -245,7 +296,7 @@ function sourcesTable(input: SiteReportInput): ReportTable {
           },
         ]
       : []),
-    { name: basemap.name, usedFor: 'Map background', date: heldOn, credit: basemap.credit },
+    { name: basemap.name, usedFor: 'Map background', date: `Copy in use on ${createdOn}`, credit: basemap.credit },
   ];
   return {
     title: 'Data sources',
@@ -256,7 +307,12 @@ function sourcesTable(input: SiteReportInput): ReportTable {
   };
 }
 
-function limitTexts(shortlist: SiteShortlist, measures: SiteMeasure[], travelTimes: TravelTime[]): string[] {
+function limitTexts(
+  shortlist: SiteShortlist,
+  population: PopulationSources,
+  measures: SiteMeasure[],
+  travelTimes: TravelTime[],
+): string[] {
   // a ranking made from the trade areas lists the same measures again
   const medians = new Map(
     measures.filter((measure) => isAverageOfMedians(measure.key)).map((measure) => [measure.key, measure]),
@@ -271,9 +327,14 @@ function limitTexts(shortlist: SiteShortlist, measures: SiteMeasure[], travelTim
       ? ['Walking and cycling times use one speed for each road type, without hills or waits at crossings.']
       : []),
     ...(shortlist.source === 'score_sites' && !shortlist.travelTime ? ['Distances of 1 km and 2 km are straight lines, not routes.'] : []),
-    ...(measures.some((measure) => measure.key === 'population')
+    ...(population.censuses.length > 0
       ? [
-          'Population is a modelled estimate for 2020 on a coarse grid, not a count of current residents. Sites close together and small trade areas can show the same number.',
+          'Census population is counted by the share of each census area that is inside, as if people lived evenly across it.',
+        ]
+      : []),
+    ...(population.usesGhsl || population.usesWorldPop
+      ? [
+          'Population from a grid is a modelled estimate for 2020 on coarse cells, not a count of current residents. Sites close together and small trade areas can show the same number.',
         ]
       : []),
     'OpenStreetMap is kept by volunteers. A business can be missing, closed or listed twice, so check competitor counts on the ground.',
@@ -312,6 +373,7 @@ export function siteReport(input: SiteReportInput): SiteReport {
     sources: sourcesTable(input),
     limits: limitTexts(
       shortlist,
+      populationSources(input),
       hasTradeAreas && input.tradeAreas ? [...measures, ...input.tradeAreas.measures] : measures,
       shortlist.travelTime ? [shortlist.travelTime, ...drawnAreas] : drawnAreas,
     ),

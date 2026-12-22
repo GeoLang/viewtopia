@@ -139,6 +139,31 @@ describe('siteShortlist', () => {
     expect(measures.map((measure) => measure.meaning).join(' ')).not.toMatch(/ km|straight line/);
   });
 
+  it('reads the sources and names the competitors geolang counted', () => {
+    const recorded = {
+      population_source: 'GHSL GHS-POP 2020 (zonal sum)',
+      competition_type: 'cafes',
+      osm_date: '2026-09-18',
+    };
+    const scored = shortlistOf(scoreLayer(SCORE_SITES_ROWS.map((row) => ({ ...row, ...recorded }))));
+    const meaningOf = ({ measures }: Pick<SiteShortlist, 'measures'>, key: string) =>
+      measures.find((measure) => measure.key === key)?.meaning;
+
+    expect(scored.sources).toEqual({
+      population: ['GHSL GHS-POP 2020 (zonal sum)'],
+      competitors: { type: 'cafes', file: null },
+      osmDate: '2026-09-18',
+    });
+    expect(meaningOf(scored, 'competition')).toBe(
+      'Places tagged as "cafes" in OpenStreetMap, within 1 km of the site.',
+    );
+
+    const ownList = tradeAreaLayer(TRADE_AREA_ROWS.map((row) => ({ ...row, competitors_path: 'rivals.gpkg' })));
+    const expected = 'Places in the competitor list "rivals.gpkg", in the trade area.';
+    expect(meaningOf(shortlistOf(ownList), 'competitors')).toBe(expected);
+    expect(meaningOf(tradeAreas([ownList]) ?? { measures: [] }, 'competitors')).toBe(expected);
+  });
+
   it('lists the sites geolang left out', () => {
     const rows = SCORE_SITES_ROWS.map((row) => ({ ...row, sites_left_out: '["99999 Yonge St", "Plaza"]' }));
 
