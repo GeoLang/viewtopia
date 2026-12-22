@@ -73,6 +73,43 @@ describe('statistics of the Georgia counties', () => {
   });
 });
 
+const LOCAL_EDUCATION: StatisticsOptions = {
+  ...EDUCATION,
+  method: 'gwr',
+  kernel: 'bisquare',
+  bandwidth_kind: 'adaptive',
+  bandwidth: { given: 90 },
+};
+
+describe('a local regression of the Georgia counties', () => {
+  it('gives the values of mgwr at an entered bandwidth', () => {
+    const { geojson, report, columns } = layerStatistics(
+      collection(georgiaCounties()),
+      LOCAL_EDUCATION,
+    );
+    if (report.method !== 'gwr') throw new Error('not a gwr report');
+    expect(report.aicc).toBeCloseTo(896.702096, 5);
+    expect(report.bandwidth_search).toBeNull();
+    expect(report.variables.map((variable) => variable.significant_count)).toEqual([159, 159, 57, 3]);
+    expect(county(geojson, 13001)?.gwr_coefficient_PctPov).toBeCloseTo(-0.212145, 6);
+    expect(county(geojson, 13001)?.gwr_significant_PctPov).toBeNull();
+    expect(county(geojson, 13045)?.gwr_significant_PctPov).toBeCloseTo(-0.541309, 6);
+    expect(columns).toContain('gwr_local_r2');
+    for (const column of columns) expect(geojson.features[0].properties).toHaveProperty(column);
+  });
+
+  it('finds the bandwidth of mgwr', () => {
+    const { report } = layerStatistics(collection(georgiaCounties()), {
+      ...LOCAL_EDUCATION,
+      bandwidth: { search: 'aicc' },
+    });
+    expect(report).toMatchObject({
+      bandwidth: 92,
+      bandwidth_search: { criterion: 'aicc', rejected_count: 0, is_near_upper_limit: false },
+    });
+  });
+});
+
 describe('the rows of a layer', () => {
   it('keeps a feature with a missing value and gives it null results', () => {
     const counties = georgiaCounties();

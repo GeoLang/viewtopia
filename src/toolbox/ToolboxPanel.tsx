@@ -28,6 +28,7 @@ import { IconMap, IconPlayerPlay, IconVectorTriangle, IconX } from '@tabler/icon
 import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { TOOLS, TOOL_GROUPS, toolsInGroup, type ParamKey, type ToolId } from './catalog';
 import { runTool, type ToolOutput, type ToolParams } from './engine';
+import { shadeColumns } from './shadeColumns';
 import { StatisticsFields } from './StatisticsFields';
 import { StatisticsReportView } from './StatisticsReportView';
 import { bboxOf, frameFor, projectBbox, type Bbox } from './projection';
@@ -71,6 +72,11 @@ const DEFAULT_PARAMS: RawParams = {
   neighbourRule: 'nearest',
   neighbourCount: 8,
   neighbourDistance: 10000,
+  kernel: 'bisquare',
+  bandwidthKind: 'adaptive',
+  bandwidthChoice: 'aicc',
+  bandwidthCount: 100,
+  bandwidthDistance: 100000,
 };
 
 const MAX_GRID_CELLS = 200000;
@@ -194,7 +200,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
     try {
       const { a, output } = await execute({ tool, from, second, params }, outputs);
       setResult({ tool, output });
-      setShadeColumn(spec.shadeBy?.[0] ?? null);
+      setShadeColumn(shadeColumns(tool, output)[0] ?? null);
       setLastInput(a);
     } catch (err) {
       setError(message(err));
@@ -491,12 +497,14 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
                 {result.output.warning}
               </Text>
             )}
-            {result.output.statistics && <StatisticsReportView report={result.output.statistics} />}
-            {TOOLS[result.tool].shadeBy && (
+            {result.output.statistics && (
+              <StatisticsReportView report={result.output.statistics.report} />
+            )}
+            {shadeColumn && (
               <Select
                 label="Shade by"
                 size="xs"
-                data={[...(TOOLS[result.tool].shadeBy ?? [])]}
+                data={shadeColumns(result.tool, result.output)}
                 value={shadeColumn}
                 onChange={setShadeColumn}
                 allowDeselect={false}
@@ -610,7 +618,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
                           size="xs"
                           variant="subtle"
                           aria-label={`Add step ${i + 1} as layer`}
-                          onClick={() => addAsLayer(step.tool, out, TOOLS[step.tool].shadeBy?.[0] ?? null)}
+                          onClick={() => addAsLayer(step.tool, out, shadeColumns(step.tool, out)[0] ?? null)}
                         >
                           Add as layer
                         </Button>

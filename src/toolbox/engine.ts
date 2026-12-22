@@ -9,6 +9,9 @@ import type { ToolId } from './catalog';
 import { columnKinds } from './columns';
 import { bboxOf, distanceWarning, type Bbox } from './projection';
 import type {
+  BandwidthCriterion,
+  BandwidthKind,
+  KernelShape,
   NeighbourRule,
   StatisticsColumn,
   StatisticsOptions,
@@ -49,10 +52,21 @@ export interface ToolParams {
   neighbourCount: number;
   /** meters */
   neighbourDistance: number;
+  kernel: KernelShape;
+  bandwidthKind: BandwidthKind;
+  bandwidthChoice: BandwidthCriterion | 'given';
+  bandwidthCount: number;
+  /** meters */
+  bandwidthDistance: number;
 }
 
 export type ToolOutput =
-  | { kind: 'features'; geojson: Fc; warning?: string | null; statistics?: StatisticsReport }
+  | {
+      kind: 'features';
+      geojson: Fc;
+      warning?: string | null;
+      statistics?: { report: StatisticsReport; columns: string[] };
+    }
   | { kind: 'report'; report: ValidateReport };
 
 function need<T>(value: T | null, what: string): T {
@@ -76,11 +90,11 @@ function featureExtents(fc: Fc): Bbox[] {
 }
 
 async function statistics(input: Fc, options: StatisticsOptions): Promise<ToolOutput> {
-  const { geojson, report } = await call<StatisticsResult>('statistics', [
+  const { geojson, report, columns } = await call<StatisticsResult>('statistics', [
     withoutSimplestyle(input),
     options,
   ]);
-  return { kind: 'features', geojson, statistics: report };
+  return { kind: 'features', geojson, statistics: { report, columns } };
 }
 
 export async function runTool(
@@ -109,6 +123,12 @@ export async function runTool(
     const input = need(a, 'an input layer');
     const [value] = statisticsColumns(input, [need(p.value, 'a value column')]);
     return statistics(input, { method, neighbours, value });
+  };
+
+  const regressionInputs = () => {
+    const input = need(a, 'an input layer');
+    const [dependent] = statisticsColumns(input, [need(p.dependent, 'a dependent variable')]);
+    return { input, dependent, explanatory: statisticsColumns(input, p.explanatory) };
   };
 
   switch (tool) {
@@ -164,10 +184,21 @@ export async function runTool(
     case 'make-valid':
       return features('make-valid', [need(a, 'an input layer')]);
     case 'ols': {
-      const input = need(a, 'an input layer');
-      const [dependent] = statisticsColumns(input, [need(p.dependent, 'a dependent variable')]);
-      const explanatory = statisticsColumns(input, p.explanatory);
+      const { input, dependent, explanatory } = regressionInputs();
       return statistics(input, { method: 'ols', neighbours, dependent, explanatory });
+    }
+    case 'gwr': {
+      const { input, dependent, explanatory } = regressionInputs();
+      const given = p.bandwidthKind === 'adaptive' ? p.bandwidthCount : p.bandwidthDistance;
+      return statistics(input, {
+        method: 'gwr',
+        neighbours,
+        dependent,
+        explanatory,
+        kernel: p.kernel,
+        bandwidth_kind: p.bandwidthKind,
+        bandwidth: p.bandwidthChoice === 'given' ? { given } : { search: p.bandwidthChoice },
+      });
     }
     case 'morans-i':
       return valueStatistics('morans_i');

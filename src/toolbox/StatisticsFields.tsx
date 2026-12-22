@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Group, MultiSelect, NumberInput, Select } from '@mantine/core';
+import { Group, MultiSelect, NumberInput, Select, Text } from '@mantine/core';
 import type { ParamKey } from './catalog';
 import { columnKinds } from './columns';
 import type { ToolParams } from './engine';
@@ -14,6 +14,11 @@ type StatisticsParams = Pick<
   | 'neighbourRule'
   | 'neighbourCount'
   | 'neighbourDistance'
+  | 'kernel'
+  | 'bandwidthKind'
+  | 'bandwidthChoice'
+  | 'bandwidthCount'
+  | 'bandwidthDistance'
 >;
 
 export function StatisticsFields({
@@ -32,6 +37,10 @@ export function StatisticsFields({
   const columns = [...kinds.keys()];
   const numbers = columns.filter((name) => kinds.get(name) === 'number');
   const numericExplanatory = params.explanatory.filter((name) => kinds.get(name) === 'number');
+
+  const hasCategory = params.explanatory.some(
+    (name) => kinds.get(name) === 'category' || params.categories.includes(name),
+  );
 
   return (
     <>
@@ -84,6 +93,79 @@ export function StatisticsFields({
           onChange={(categories) => onChange({ categories })}
           placeholder="codes such as a zone number"
         />
+      )}
+      {shown.includes('bandwidth') && hasCategory && (
+        <Text size="xs" c="yellow">
+          Categories that cluster in space often fail in GWR.
+        </Text>
+      )}
+      {shown.includes('kernel') && (
+        <Select
+          label="Kernel"
+          size="xs"
+          data={[
+            { value: 'bisquare', label: 'Bisquare' },
+            { value: 'gaussian', label: 'Gaussian' },
+          ]}
+          value={params.kernel}
+          onChange={(kernel) => onChange({ kernel: kernel as StatisticsParams['kernel'] })}
+          allowDeselect={false}
+        />
+      )}
+      {shown.includes('bandwidth') && (
+        <>
+          <Select
+            label="Bandwidth"
+            size="xs"
+            data={[
+              { value: 'adaptive', label: 'A number of features' },
+              { value: 'fixed', label: 'A fixed distance' },
+            ]}
+            value={params.bandwidthKind}
+            onChange={(kind) =>
+              onChange({ bandwidthKind: kind as StatisticsParams['bandwidthKind'] })
+            }
+            allowDeselect={false}
+          />
+          <Group gap={8} wrap="nowrap" align="flex-end">
+            <Select
+              label="Bandwidth value"
+              size="xs"
+              style={{ flex: 1 }}
+              data={[
+                { value: 'aicc', label: 'Search by AICc' },
+                { value: 'cross_validation', label: 'Search by cross validation' },
+                { value: 'given', label: 'Enter a value' },
+              ]}
+              value={params.bandwidthChoice}
+              onChange={(choice) =>
+                onChange({ bandwidthChoice: choice as StatisticsParams['bandwidthChoice'] })
+              }
+              allowDeselect={false}
+            />
+            {params.bandwidthChoice === 'given' &&
+              (params.bandwidthKind === 'adaptive' ? (
+                <NumberInput
+                  label="Features in reach"
+                  size="xs"
+                  w={120}
+                  min={1}
+                  allowDecimal={false}
+                  value={params.bandwidthCount}
+                  onChange={(count) => onChange({ bandwidthCount: Number(count) })}
+                />
+              ) : (
+                <NumberInput
+                  label="Reach (m)"
+                  size="xs"
+                  w={120}
+                  min={1}
+                  value={params.bandwidthDistance}
+                  onChange={(distance) => onChange({ bandwidthDistance: Number(distance) })}
+                />
+              ))}
+          </Group>
+        </>
       )}
       {shown.includes('neighbours') && (
         <Group gap={8} wrap="nowrap" align="flex-end">

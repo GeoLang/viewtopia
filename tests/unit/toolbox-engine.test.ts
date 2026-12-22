@@ -22,6 +22,11 @@ const PARAMS: ToolParams = {
   neighbourRule: 'nearest',
   neighbourCount: 8,
   neighbourDistance: 10000,
+  kernel: 'bisquare',
+  bandwidthKind: 'adaptive',
+  bandwidthChoice: 'aicc',
+  bandwidthCount: 100,
+  bandwidthDistance: 100000,
 };
 
 const point = (longitude: number, latitude: number): GeoJSON.Feature => ({

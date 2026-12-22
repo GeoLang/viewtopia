@@ -11,12 +11,25 @@ export interface StatisticsColumn {
   kind: ColumnKind;
 }
 
+export type KernelShape = 'bisquare' | 'gaussian';
+export type BandwidthKind = 'adaptive' | 'fixed';
+export type BandwidthCriterion = 'aicc' | 'cross_validation';
+
 export type StatisticsOptions =
   | {
       method: 'ols';
       neighbours: NeighbourRule;
       dependent: StatisticsColumn;
       explanatory: StatisticsColumn[];
+    }
+  | {
+      method: 'gwr';
+      neighbours: NeighbourRule;
+      dependent: StatisticsColumn;
+      explanatory: StatisticsColumn[];
+      kernel: KernelShape;
+      bandwidth_kind: BandwidthKind;
+      bandwidth: { search: BandwidthCriterion } | { given: number };
     }
   | {
       method: 'morans_i' | 'local_morans_i' | 'getis_ord_gi_star';
@@ -36,6 +49,11 @@ interface FeatureCounts {
   left_out_count: number;
 }
 
+export interface CategoryReference {
+  column: string;
+  reference: string;
+}
+
 export interface OlsReport extends FeatureCounts {
   method: 'ols';
   dependent: string;
@@ -47,7 +65,7 @@ export interface OlsReport extends FeatureCounts {
     robust_p: number | null;
     vif: number | null;
   }[];
-  category_references: { column: string; reference: string }[];
+  category_references: CategoryReference[];
   r_squared: number;
   adjusted_r_squared: number;
   f: number;
@@ -57,6 +75,35 @@ export interface OlsReport extends FeatureCounts {
   jarque_bera_p: number;
   koenker: number;
   koenker_p: number;
+  residual_moran: MoranTest;
+}
+
+export interface GwrReport extends FeatureCounts {
+  method: 'gwr';
+  dependent: string;
+  kernel: KernelShape;
+  bandwidth_kind: BandwidthKind;
+  // a count of features, or meters when the kind is fixed
+  bandwidth: number;
+  bandwidth_search: {
+    criterion: BandwidthCriterion;
+    candidate_count: number;
+    rejected_count: number;
+    is_near_upper_limit: boolean;
+  } | null;
+  variables: {
+    name: string;
+    minimum_coefficient: number;
+    median_coefficient: number;
+    maximum_coefficient: number;
+    significant_count: number;
+  }[];
+  category_references: CategoryReference[];
+  r_squared: number;
+  aicc: number;
+  critical_t: number;
+  high_condition_number_count: number;
+  high_vif_count: number;
   residual_moran: MoranTest;
 }
 
@@ -84,11 +131,17 @@ export interface HotSpotReport extends FeatureCounts {
   cold_spot_count: number;
 }
 
-export type StatisticsReport = OlsReport | MoranReport | LocalMoranReport | HotSpotReport;
+export type StatisticsReport =
+  | OlsReport
+  | GwrReport
+  | MoranReport
+  | LocalMoranReport
+  | HotSpotReport;
 
 export interface StatisticsResult {
   geojson: Fc;
   report: StatisticsReport;
+  columns: string[];
 }
 
 function featureCoordinates(collection: Fc): (number[] | null)[] {
@@ -116,17 +169,16 @@ function requestColumn(collection: Fc, { name, kind }: StatisticsColumn) {
 
 export function layerStatistics(collection: Fc, options: StatisticsOptions): StatisticsResult {
   const columns =
-    options.method === 'ols'
-      ? {
+    'value' in options
+      ? { value: requestColumn(collection, options.value) }
+      : {
           dependent: requestColumn(collection, options.dependent),
           explanatory: options.explanatory.map((column) => requestColumn(collection, column)),
-        }
-      : { value: requestColumn(collection, options.value) };
+        };
   const response = JSON.parse(
     runStatistics(
       JSON.stringify({
-        method: options.method,
-        neighbours: options.neighbours,
+        ...options,
         locations: { coordinates: featureCoordinates(collection), distance: 'great_circle' },
         ...columns,
       }),
@@ -147,5 +199,6 @@ export function layerStatistics(collection: Fc, options: StatisticsOptions): Sta
       })),
     },
     report: response.report,
+    columns: response.columns.map(({ name }) => name),
   };
 }

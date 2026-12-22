@@ -1,5 +1,7 @@
 import { Stack, Table, Text } from '@mantine/core';
 import type {
+  CategoryReference,
+  GwrReport,
   HotSpotReport,
   LocalMoranReport,
   MoranReport,
@@ -10,21 +12,25 @@ import type {
 const SIGNIFICANCE_LEVEL = 0.05;
 // the limit in the Esri documentation for redundant variables
 const VIF_LIMIT = 7.5;
+const CONDITION_NUMBER_LIMIT = 30;
 
 const formatNumber = (value: number) => String(Number(value.toPrecision(4)));
 const formatP = (p: number) => (p < 0.001 ? '<0.001' : p.toFixed(3));
 const describeP = (p: number) => (p < 0.001 ? 'p <0.001' : `p ${p.toFixed(3)}`);
 
-function olsFindings(report: OlsReport): string[] {
-  const { residual_moran: moran } = report;
-  const findings = report.category_references.map(
+const describeReferences = (references: CategoryReference[]) =>
+  references.map(
     ({ column, reference }) => `The ${column} coefficients are differences from ${reference}.`,
   );
+
+function olsFindings(report: OlsReport): string[] {
+  const { residual_moran: moran } = report;
+  const findings = describeReferences(report.category_references);
   if (moran.p < SIGNIFICANCE_LEVEL) {
     const result = `(Moran's I ${moran.i.toFixed(3)}, ${describeP(moran.p)})`;
     findings.push(
       moran.z > 0
-        ? `Residuals are clustered ${result}. A variable is missing, or the relationship changes across the area.`
+        ? `Residuals are clustered ${result}. A variable is missing, or the relationship changes across the area. Try GWR.`
         : `Nearby residuals have opposite signs ${result}, so the p values are unreliable.`,
     );
   }
@@ -45,6 +51,79 @@ function olsFindings(report: OlsReport): string[] {
     );
   }
   return findings;
+}
+
+function gwrFindings(report: GwrReport): string[] {
+  const { residual_moran: moran, bandwidth_search: search } = report;
+  const findings = describeReferences(report.category_references);
+  if (search?.is_near_upper_limit) {
+    findings.push(
+      'The best bandwidth covers the whole area, so OLS describes this data as well as GWR.',
+    );
+  }
+  if (search && search.rejected_count > 0) {
+    findings.push(
+      `${search.rejected_count} of the ${search.candidate_count} bandwidths in the search gave no usable fit.`,
+    );
+  }
+  if (moran.p < SIGNIFICANCE_LEVEL) {
+    const result = `(Moran's I ${moran.i.toFixed(3)}, approximate ${describeP(moran.p)})`;
+    findings.push(
+      moran.z > 0
+        ? `Residuals are clustered ${result}. A variable is missing, or the bandwidth is too wide.`
+        : `Nearby residuals have opposite signs ${result}. The bandwidth may be too narrow.`,
+    );
+  }
+  if (report.high_condition_number_count > 0) {
+    findings.push(
+      `${report.high_condition_number_count} features have a condition number above ${CONDITION_NUMBER_LIMIT}, so their coefficients are unreliable.`,
+    );
+  }
+  if (report.high_vif_count > 0) {
+    findings.push(
+      `${report.high_vif_count} features have variables that repeat each other (VIF above ${VIF_LIMIT}). Remove one.`,
+    );
+  }
+  return findings;
+}
+
+function GwrTable({ report }: { report: GwrReport }) {
+  const reach =
+    report.bandwidth_kind === 'adaptive'
+      ? `${report.bandwidth} features`
+      : `${formatNumber(report.bandwidth / 1000)} km`;
+  return (
+    <>
+      <Table fz={10} horizontalSpacing={4} verticalSpacing={2} c="white" aria-label="Local coefficients">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Variable</Table.Th>
+            <Table.Th>Min</Table.Th>
+            <Table.Th>Median</Table.Th>
+            <Table.Th>Max</Table.Th>
+            <Table.Th>Significant</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {report.variables.map((variable) => (
+            <Table.Tr key={variable.name}>
+              <Table.Td>{variable.name}</Table.Td>
+              <Table.Td>{formatNumber(variable.minimum_coefficient)}</Table.Td>
+              <Table.Td>{formatNumber(variable.median_coefficient)}</Table.Td>
+              <Table.Td>{formatNumber(variable.maximum_coefficient)}</Table.Td>
+              <Table.Td>{variable.significant_count}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      <Text size="xs" c="white">
+        {`Bandwidth ${reach}, R² ${report.r_squared.toFixed(3)}, AICc ${report.aicc.toFixed(2)}`}
+      </Text>
+      <Text size="xs" c="white">
+        {`Significant is the number of features with |t| at or above ${report.critical_t.toFixed(2)}, corrected for testing every feature.`}
+      </Text>
+    </>
+  );
 }
 
 function OlsTable({ report }: { report: OlsReport }) {
@@ -106,6 +185,8 @@ function findingsOf(report: StatisticsReport): string[] {
   switch (report.method) {
     case 'ols':
       return olsFindings(report);
+    case 'gwr':
+      return gwrFindings(report);
     case 'morans_i':
       return [moranFinding(report)];
     case 'local_morans_i':
@@ -137,6 +218,7 @@ export function StatisticsReportView({ report }: { report: StatisticsReport }) {
   return (
     <Stack gap={4} my={4} data-testid="statistics-report">
       {report.method === 'ols' && <OlsTable report={report} />}
+      {report.method === 'gwr' && <GwrTable report={report} />}
       {findings.map((finding) => (
         <Text key={finding} size="xs" c="white">
           {finding}

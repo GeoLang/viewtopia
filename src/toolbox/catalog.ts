@@ -24,6 +24,7 @@ export type ToolId =
   | 'validate'
   | 'make-valid'
   | 'ols'
+  | 'gwr'
   | 'morans-i'
   | 'local-morans-i'
   | 'hot-spots';
@@ -42,7 +43,9 @@ export type ParamKey =
   | 'dependent'
   | 'explanatory'
   | 'value'
-  | 'neighbours';
+  | 'neighbours'
+  | 'kernel'
+  | 'bandwidth';
 
 export interface ToolSpec {
   label: string;
@@ -137,6 +140,12 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
     params: ['dependent', 'explanatory', 'neighbours'],
     hint: 'Fits one coefficient per variable for the whole layer. The neighbours are for the test of clustered residuals.',
     shadeBy: ['ols_standardized_residual', 'ols_residual', 'ols_predicted'],
+  },
+  gwr: {
+    label: 'Local regression (GWR)',
+    group: 'Statistics',
+    params: ['dependent', 'explanatory', 'kernel', 'bandwidth', 'neighbours'],
+    hint: 'Fits the regression again around every feature, so the coefficients can change across the area. The bandwidth is how far each fit reaches.',
   },
   'morans-i': {
     label: "Spatial autocorrelation (Moran's I)",

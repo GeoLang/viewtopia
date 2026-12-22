@@ -171,7 +171,7 @@ export function numericFields(layer: AgentLayer): string[] {
   );
 }
 
-function distinctValues(geojson: GeoJSON.FeatureCollection, field: string): (string | number)[] {
+export function distinctValues(geojson: GeoJSON.FeatureCollection, field: string): (string | number)[] {
   const counts = new Map<string | number, number>();
   for (const f of geojson.features) {
     const v = f.properties?.[field];

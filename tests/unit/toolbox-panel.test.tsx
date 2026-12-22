@@ -247,25 +247,28 @@ describe('a statistics run', () => {
       kind: 'features',
       geojson: { type: 'FeatureCollection', features: results },
       statistics: {
-        method: 'ols',
-        dependent: 'rate',
-        feature_count: 2,
-        left_out_count: 1,
-        variables: [
-          { name: 'intercept', coefficient: 23.8546, standard_error: 1.17, p: 1e-9, robust_p: 1e-9, vif: null },
-          { name: 'income', coefficient: -0.34578, standard_error: 0.07, p: 0.0474, robust_p: 0.1135, vif: 8 },
-        ],
-        category_references: [],
-        r_squared: 0.485,
-        adjusted_r_squared: 0.475,
-        f: 48.7,
-        f_p: 1e-9,
-        aicc: 908.319,
-        jarque_bera: 1,
-        jarque_bera_p: 0.6,
-        koenker: 11.1,
-        koenker_p: 0.011,
-        residual_moran: { i: 0.075, expected: -0.01, z: 2.5, p: 0.013 },
+        columns: ['ols_predicted', 'ols_residual', 'ols_standardized_residual'],
+        report: {
+          method: 'ols',
+          dependent: 'rate',
+          feature_count: 2,
+          left_out_count: 1,
+          variables: [
+            { name: 'intercept', coefficient: 23.8546, standard_error: 1.17, p: 1e-9, robust_p: 1e-9, vif: null },
+            { name: 'income', coefficient: -0.34578, standard_error: 0.07, p: 0.0474, robust_p: 0.1135, vif: 8 },
+          ],
+          category_references: [],
+          r_squared: 0.485,
+          adjusted_r_squared: 0.475,
+          f: 48.7,
+          f_p: 1e-9,
+          aicc: 908.319,
+          jarque_bera: 1,
+          jarque_bera_p: 0.6,
+          koenker: 11.1,
+          koenker_p: 0.011,
+          residual_moran: { i: 0.075, expected: -0.01, z: 2.5, p: 0.013 },
+        },
       },
     });
     openWithCounties('Linear regression (OLS)');
@@ -285,7 +288,7 @@ describe('a statistics run', () => {
     expect(row.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'income', '-0.3458', '0.07', '0.047', '0.114', '8.00',
     ]);
-    expect(report.getByText(/Residuals are clustered \(Moran's I 0.075, p 0.013\)/)).toBeInTheDocument();
+    expect(report.getByText(/Residuals are clustered \(Moran's I 0.075, p 0.013\).*Try GWR\./)).toBeInTheDocument();
     expect(report.getByText(/Koenker p 0.011/)).toBeInTheDocument();
     expect(report.getByText(/income repeat/)).toBeInTheDocument();
     expect(report.queryByText(/Jarque-Bera/)).toBeNull();
@@ -300,6 +303,106 @@ describe('a statistics run', () => {
       'rgb(202,0,32)',
       undefined,
     ]);
+  });
+
+  it('lists the local coefficients and shades the first variable with two significant values', async () => {
+    const LOCAL_COLUMNS = [
+      'gwr_significant_intercept',
+      'gwr_coefficient_income',
+      'gwr_significant_income',
+      'gwr_significant_age',
+      'gwr_standardized_residual',
+    ];
+    const results = [
+      [20, -2, -2, 1, 0.5],
+      [21, -3, -2, 4, -0.5],
+      [22, -1, null, null, 0.1],
+    ].map((values) => ({
+      ...COUNTY,
+      properties: {
+        ...COUNTY.properties,
+        ...Object.fromEntries(LOCAL_COLUMNS.map((name, index) => [name, values[index]])),
+      },
+    }));
+    const local = (name: string, significant_count: number) => ({
+      name,
+      minimum_coefficient: -3,
+      median_coefficient: -2,
+      maximum_coefficient: -1,
+      significant_count,
+    });
+    vi.mocked(runTool).mockResolvedValue({
+      kind: 'features',
+      geojson: { type: 'FeatureCollection', features: results },
+      statistics: {
+        columns: LOCAL_COLUMNS,
+        report: {
+          method: 'gwr',
+          dependent: 'rate',
+          feature_count: 3,
+          left_out_count: 0,
+          kernel: 'gaussian',
+          bandwidth_kind: 'fixed',
+          bandwidth: 211020,
+          bandwidth_search: {
+            criterion: 'aicc',
+            candidate_count: 20,
+            rejected_count: 4,
+            is_near_upper_limit: true,
+          },
+          variables: [local('intercept', 3), local('income', 2), local('age', 2)],
+          category_references: [],
+          r_squared: 0.592,
+          aicc: 896.702,
+          critical_t: 2.6022,
+          high_condition_number_count: 7,
+          high_vif_count: 0,
+          residual_moran: { i: 0.01, expected: -0.01, z: 0.5, p: 0.62 },
+        },
+      },
+    });
+    openWithCounties('Local regression (GWR)');
+    pick('Dependent variable', 'rate');
+    pick('Explanatory variables', 'income');
+    const warning = /Categories that cluster in space often fail in GWR/;
+    expect(screen.queryByText(warning)).toBeNull();
+    // the list of a multi select stays open after a pick
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Explanatory variables' })).getByText('name'));
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    pick('Kernel', 'Gaussian');
+    pick('Bandwidth', 'A fixed distance');
+    pick('Bandwidth value', 'Enter a value');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reach (m)' }), { target: { value: '211020' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));
+    });
+    expect(vi.mocked(runTool).mock.calls[0][0]).toBe('gwr');
+    expect(vi.mocked(runTool).mock.calls[0][2]).toMatchObject({
+      kernel: 'gaussian',
+      bandwidthKind: 'fixed',
+      bandwidthChoice: 'given',
+      bandwidthDistance: 211020,
+    });
+
+    const report = within(screen.getByTestId('statistics-report'));
+    const row = within(report.getByRole('row', { name: /income/ }));
+    expect(row.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['income', '-3', '-2', '-1', '2']);
+    expect(report.getByText('Bandwidth 211 km, R² 0.592, AICc 896.70')).toBeInTheDocument();
+    expect(report.getByText(/covers the whole area, so OLS describes/)).toBeInTheDocument();
+    expect(report.getByText(/^4 of the 20 bandwidths/)).toBeInTheDocument();
+    expect(report.getByText(/^7 features have a condition number above 30/)).toBeInTheDocument();
+    expect(report.queryByText(/VIF|Residuals are clustered/)).toBeNull();
+
+    // every significant income coefficient is -2, and one value cannot be shaded
+    expect(screen.getByRole('textbox', { name: 'Shade by' })).toHaveValue('gwr_significant_age');
+    fireEvent.click(screen.getByRole('button', { name: 'Add as layer' }));
+    const colors = useAgentLayerStore
+      .getState()
+      .layers.at(-1)
+      ?.geojson.features.map((f) => f.properties?.['marker-color']);
+    expect(colors?.[0]).toBeDefined();
+    expect(colors?.[1]).not.toBe(colors?.[0]);
+    expect(colors?.[2]).toBeUndefined();
   });
 
   it('offers only number columns as the value of a hot spot run', () => {
