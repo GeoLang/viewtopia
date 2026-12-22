@@ -7,7 +7,7 @@ mkdir -p "$bundle/scripts" "$bundle/data"
 cp docker-compose.platform.yml docker-compose.release.yml "$bundle/"
 cp -r deploy "$bundle/deploy"
 # seed-parcels.mjs imports ptolemy-seed.mjs and platform-token.mjs
-cp scripts/fetch-osm-extract.sh scripts/platform-token.mjs \
+cp scripts/fetch-osm-extract.sh scripts/fetch-gtfs.sh scripts/platform-token.mjs \
   scripts/ptolemy-seed.mjs scripts/seed-parcels.mjs "$bundle/scripts/"
 cp release-bundle/README.md release-bundle/.env.platform.example \
   release-bundle/geolang.env.example "$bundle/"

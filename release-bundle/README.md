@@ -73,6 +73,18 @@ import runs for minutes and the container reports unhealthy meanwhile.
    Geokode index built from the Monaco extract. If you downloaded another
    region, search for a place in that extract.
 
+## Public transit
+
+The Routing panel offers **Transit** once the stack has a GTFS timetable for the region. This one
+is Monaco's buses:
+
+```sh
+scripts/fetch-gtfs.sh https://www.data.gouv.fr/api/1/datasets/r/2f510784-2957-48e3-b01c-b0e4f9938da7
+```
+
+Each run replaces every timetable in `data/gtfs`, so give all the URLs at once. Itinera loads the
+change within a minute. Timetables expire, so run it again for newer ones.
+
 ## The agent
 
 Chat needs a model. Either put a cloud key in `geolang.env` beside this file:
@@ -122,6 +134,7 @@ separate Aavaaz checkout, so the bundle leaves that service out.
 - `geolang.env.example`, the model settings, see [The agent](#the-agent).
 - `scripts/fetch-osm-extract.sh`, a geofabrik download checked against the
   published md5.
+- `scripts/fetch-gtfs.sh`, a download of transit timetables, see [Public transit](#public-transit).
 - `scripts/seed-parcels.mjs`, an optional demo dataset of parcels and sales on
   your region: `node scripts/seed-parcels.mjs`. Node only, no install step.
   `ptolemy-seed.mjs` and `platform-token.mjs` beside it are what it imports.

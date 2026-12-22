@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 
 - 2026-12-22: **Reshape, orthogonalize, extend and trim in Advanced Sketching.** They change the drawn feature itself,
