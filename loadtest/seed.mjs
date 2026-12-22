@@ -330,6 +330,7 @@ async function seedExternal() {
     psql(`ANALYZE ${EXTERNAL_TABLE}`);
   }
   const datasetId = await ensureDataset(EXTERNAL_DATASET, {
+    geometry_type: 'point',
     external_table: `public.${EXTERNAL_TABLE}`,
     external_id_column: 'gid',
     external_geometry_column: 'geom',
@@ -397,6 +398,7 @@ async function seedTileset() {
 
   const form = new FormData();
   form.append('name', TILESET_ASSET);
+  form.append('crs', 'EPSG:4326');
   form.append('file', new Blob([plyFixture()]), 'cloud.ply');
   const created = await tiles('/assets', { method: 'POST', body: form });
   const asset = await waitForTiling(created.id);

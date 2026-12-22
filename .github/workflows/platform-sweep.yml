@@ -57,6 +57,9 @@ jobs:
       - name: Checkout itinera
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: GeoLang/itinera, path: itinera }
+      - name: Checkout agora
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: GeoLang/agora, path: agora }
 
       - name: Checkout geolang
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -81,11 +84,11 @@ jobs:
       # itinera and geokode before any third party, and both are built from this
       - uses: ./viewtopia/.github/actions/platform-stack-up
         with:
-          build-services: ptolemy tiletopia geokode itinera geodukt sibyl geolang-api viewtopia
-          start-services: ptolemy tiletopia geokode itinera geodukt sibyl geolang-api geolang-executor viewtopia
+          build-services: ptolemy tiletopia geokode itinera agora geodukt sibyl geolang-api viewtopia
+          start-services: ptolemy tiletopia geokode itinera agora geodukt sibyl geolang-api geolang-executor viewtopia
           # geolang-api only waits for the executor to start, not to be ready,
           # and every tool in the sweep runs there
-          health-services: ptolemy tiletopia geokode itinera geodukt sibyl geolang-api geolang-executor
+          health-services: ptolemy tiletopia geokode itinera agora geodukt sibyl geolang-api geolang-executor
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
