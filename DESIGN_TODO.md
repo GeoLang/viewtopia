@@ -84,11 +84,8 @@ The low findings are only in the reports.
 - [ ] tiletopia Ion uploads: several models in one upload are refused where Ion merges
   them, and the 100 to 1 unpack limit refuses mostly-nodata rasters that compress
   further. One constant value deflates about 1028 to 1, the same as a zip bomb.
-- [ ] agora, tiletopia and interiora check the length of the signing secret with their own
-  code and accept 32 or more spaces. Call platform-auth `check_signing_secret`, as the other
-  services do. itinera's change is being built.
-- [ ] twin rows from the element store insert and delete only. An element whose name,
-  storey or position changed keeps its old row.
+- [ ] tiletopia checks the length of the signing secret in its server's `auth.rs` and accepts
+  32 or more spaces. Call platform-auth `check_signing_secret`, as the other services do.
 - [ ] natural earth through `run_workflow`: geodukt `--caller-root` refuses the shared
   files, so the chat copies them and asks for a second approval. Reading them directly
   needs a read-only root for sources in geodukt, and the natural earth volume mounted on
@@ -156,11 +153,14 @@ any repo).
     PUBLIC connect on the `ptolemy` database is revoked.
   - the image does not pin pyogrio, and the `GPKG:` path prefix is tested on
     the GDAL that CI installs, not the image's. The nightly covers `GeoJSON:`.
-- [ ] later: sibyl message retention.
 
 ## Geokode planet index
 
-- [ ] no OSM diff updates: a refresh is a full 95 GB planet download and a
+- [ ] rebuild the planet index from geokode 5a3b4b7 or later on hercules, so "Mont Blanc"
+  finds the mountain. Then run `geokode-queries.sh` in `/home/aaron/geokode-data`.
+- [ ] no OSM diff updates. The index cannot be changed in place. Keep the planet PBF on
+  hercules, apply diffs with `osmium apply-changes`, then rebuild. Not tested. Today
+  a refresh is a full 95 GB planet download and a
   20 minute build on a box with 40 GB RAM and 110 GB disk (a spot
   `r6i.2xlarge`, the scripts are in `/home/aaron/geokode-data/`), then a
   new `geokode_index_version` and an apply.
@@ -297,12 +297,10 @@ for a ranking in plain English, and get a shared map and a report. Feature work 
 in the week of 2026-12-22.
 
 1. [ ] Finish the release: tag geolang and viewtopia, publish the self-host bundle.
-2. [ ] Load the full city of Toronto with `scripts/load-toronto.py`. Only a downtown bbox
-     has been loaded.
-3. [ ] Resume the hosted preview, after the F17 and F18 rollout and the secret rotation
+2. [ ] Resume the hosted preview, after the F17 and F18 rollout and the secret rotation
      under **Demo hardening**.
-4. [ ] Run the whole path on the preview with a real candidate list, and fix what stops it.
-5. [ ] Send five of the twenty emails under **First vertical: commercial site selection**,
+3. [ ] Run the whole path on the preview with a real candidate list, and fix what stops it.
+4. [ ] Send five of the twenty emails under **First vertical: commercial site selection**,
      each with a map of that consultant's market, and offer to run their next project free.
 
 What happens next depends on the replies. They return unprompted: charge for hosting. They
@@ -362,8 +360,7 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       and processed data, and a self-hosted install connects to one central marketplace, as
       with the plugin registry. No sellers or buyers exist yet. Starts when someone pays for
       one Toronto data product delivered by hand. In build order:
-  1. Enforced access. tiletopia tile URLs are public even for an unlisted asset, and
-     fenestra sends ptolemy no credentials, so it serves public datasets only.
+  1. Enforced access. tiletopia tile URLs are public even for an unlisted asset.
   2. A product record: seller, price, licence, coverage, sample, version. ptolemy's STAC
      output has the licence hardcoded as `proprietary`, and tiletopia's catalogue is a
      list in `catalog.rs`.
@@ -577,6 +574,13 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       clone, bind the input and a cudarc output buffer by device pointer and
       drop the copy. Check ort's issues before filing it.
 
+- [ ] **parcel split and merge in the parcel's CRS.** The real estate plugin cuts and joins in
+      EPSG:4326 and commits no native geometry, so the new parcels lose their surveyed
+      coordinates. A ptolemy route takes a parcel and a line, or several parcels, works on the
+      native geometry, commits in one step and records the source parcels. The chat gets a tool
+      for it. Design it after phase 3 of `projicio/docs/survey-plan.md`, which decides how
+      parcels and their course lines are stored.
+
 - [ ] **public transit routing.** `/transit/plan`, the Routing panel and the chat tool are built.
       The open phases are in `itinera/docs/transit-plan.md`.
 
@@ -696,8 +700,9 @@ first.
 
 `terravista/docs/ios-plan.md`. The library, the tests and the sample are in `terravista/ios`.
 
-- [ ] Fix what the first builds on GitHub's macOS runners report.
-- [ ] Run `android/tools/build-natives.sh`, then release 0.5.0 with the `iOS release` workflow.
+- [ ] Launch the sample artifact in the MacBook Air's iOS 16.2 simulator.
+- [ ] At the next Android library rebuild: `terravista_jni.c` includes `terravista.h`, and the
+  `description` fields in both `Cargo.toml` files name iOS.
 
 ### geoplumb across machines
 
@@ -993,9 +998,7 @@ geolang's `trade_area` and `score_sites`, viewtopia's `uploadToAgent.ts` and
 - [ ] whether Toronto keeps `PARCELID` stable across daily rebuilds.
 - [ ] the NL eval tests that upload a candidate sites CSV have not run against a
       live model.
-- [ ] `scripts/load-toronto.py` has run on a downtown bbox only (3,951 parcels, 89
-      areas, 102 s). The full city is an estimate of 4 to 6 minutes, and the hosted
-      preview has not been loaded.
+- [ ] the hosted preview has no Toronto data. Run `scripts/load-toronto.py` against it.
 
 Foot traffic, if it is ever wanted, in this order:
 
@@ -1036,11 +1039,6 @@ agora's README and DESIGN.md 2.0 describe what is built. Open:
       `ptolemy-api/src/delivery.rs`, tiletopia `webhooks.rs`). The URL check,
       address pinning and signature are shared in `platform-webhook`. Move the
       queue there too if a second agora event ever needs delivery.
-- [ ] **Nothing caps watches per document.** `MAX_WATCH_RUNS_PER_TICK` bounds
-      the work and the oldest-first order keeps it fair, so a document with
-      thousands of watches slows every other document's ticks. Same posture
-      the README takes on feeds. Add a per-document cap when a real deployment
-      shows the need.
 - [ ] Later, not now: sensors as a second source (fluvius over WebSocket into
       agora, its runner now connects out and checkpoints), a time-series
       watch over `/zonal/{layer}/series`, OGC SensorThings.
