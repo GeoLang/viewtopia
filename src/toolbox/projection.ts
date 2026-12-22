@@ -47,7 +47,7 @@ export function distanceWarning(extents: Bbox[]): string | null {
   return `East to west distances are up to ${Math.round(worst * 100)}% off, because the area spans too many degrees of latitude. Split it into smaller areas for exact distances.`;
 }
 
-function toMeters(frame: Frame, c: number[]): number[] {
+export function toMeters(frame: Frame, c: number[]): number[] {
   return [
     (c[0] - frame.lon0) * frame.mPerDegLon,
     (c[1] - frame.lat0) * frame.mPerDegLat,
@@ -55,7 +55,7 @@ function toMeters(frame: Frame, c: number[]): number[] {
   ];
 }
 
-function toDegrees(frame: Frame, c: number[]): number[] {
+export function toDegrees(frame: Frame, c: number[]): number[] {
   return [c[0] / frame.mPerDegLon + frame.lon0, c[1] / frame.mPerDegLat + frame.lat0, ...c.slice(2)];
 }
 

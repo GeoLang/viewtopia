@@ -41,7 +41,7 @@ export function featuresBounds(features: GeoJSON.Feature[]): LayerBounds | null 
   return bounds;
 }
 
-function forEachPosition(
+export function forEachPosition(
   geometry: GeoJSON.Geometry | null,
   fn: (pos: GeoJSON.Position) => void,
 ): void {

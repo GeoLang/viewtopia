@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { randomUuid } from '../lib/randomUuid';
+import { pluginSettingsKey } from '../plugins/pluginSettingsKey';
 
 export type DrawMode = 'point' | 'line' | 'polygon' | 'circle' | 'rectangle' | null;
 
@@ -14,11 +15,38 @@ export interface DrawnFeature {
   properties?: Record<string, string>;
 }
 
+export interface SnapKinds {
+  endpoint: boolean;
+  vertex: boolean;
+  intersection: boolean;
+  edge: boolean;
+}
+
+export interface SnapSettings {
+  enabled: boolean;
+  tolerancePx: number;
+  kinds: SnapKinds;
+}
+
+const DEFAULT_SNAPPING: SnapSettings = {
+  enabled: false,
+  tolerancePx: 10,
+  kinds: { endpoint: true, vertex: true, intersection: true, edge: true },
+};
+
+function savedSnapping(): SnapSettings {
+  const settings = JSON.parse(globalThis.localStorage?.getItem(pluginSettingsKey('sketching')) ?? '{}');
+  return settings.snapping ?? DEFAULT_SNAPPING;
+}
+
 interface DrawState {
   mode: DrawMode;
   color: string;
   lineWidth: number;
   features: DrawnFeature[];
+  editUndo: DrawnFeature[];
+  snapping: SnapSettings;
+  tooManySnapCandidates: boolean;
   /** Points being drawn for the current in-progress shape */
   pending: [number, number][];
   setMode: (m: DrawMode) => void;
@@ -28,11 +56,14 @@ interface DrawState {
   finishFeature: () => void;
   cancelPending: () => void;
   removeFeature: (id: string) => void;
+  replaceFeature: (id: string, coords: [number, number][]) => void;
+  undoEdit: () => void;
+  setSnapping: (snapping: SnapSettings) => void;
   /** Replace a feature's full attribute map (GeoJSON editor). */
   setFeatureProperties: (id: string, properties: Record<string, string>) => void;
   clearAll: () => void;
   /** The geometry whose vertices the map is currently letting the user drag. */
-  vertexEdit: { geometry: GeoJSON.Geometry } | null;
+  vertexEdit: { geometry: GeoJSON.Geometry; opened: GeoJSON.Geometry } | null;
   startVertexEdit: (geometry: GeoJSON.Geometry) => void;
   moveVertex: (path: number[], position: [number, number]) => void;
   stopVertexEdit: () => void;
@@ -133,11 +164,18 @@ export function geometryVertices(geometry: GeoJSON.Geometry): GeometryVertex[] {
   return found;
 }
 
+function samePosition(a: [number, number], b: [number, number]): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
 export const useDrawStore = create<DrawState>((set, get) => ({
   mode: null,
   color: '#a78bfa',
   lineWidth: 2,
   features: [],
+  editUndo: [],
+  snapping: savedSnapping(),
+  tooManySnapCandidates: false,
   pending: [],
   vertexEdit: null,
 
@@ -152,6 +190,12 @@ export const useDrawStore = create<DrawState>((set, get) => ({
     const { mode, pending, color, lineWidth, features } = get();
     if (!mode || pending.length === 0) return;
 
+    // browsers send two clicks before each double click, so the last vertex arrives twice
+    const vertices = pending.filter(
+      (position, i) => i === 0 || !samePosition(position, pending[i - 1]),
+    );
+    if (mode === 'polygon' && samePosition(vertices[0], vertices[vertices.length - 1])) vertices.pop();
+
     let feature: DrawnFeature | null = null;
 
     if (mode === 'point' && pending.length >= 1) {
@@ -162,19 +206,19 @@ export const useDrawStore = create<DrawState>((set, get) => ({
         color,
         lineWidth,
       };
-    } else if (mode === 'line' && pending.length >= 2) {
+    } else if (mode === 'line' && vertices.length >= 2) {
       feature = {
         id: randomUuid(),
         type: 'LineString',
-        coords: [...pending],
+        coords: vertices,
         color,
         lineWidth,
       };
-    } else if (mode === 'polygon' && pending.length >= 3) {
+    } else if (mode === 'polygon' && vertices.length >= 3) {
       feature = {
         id: randomUuid(),
         type: 'Polygon',
-        coords: [...pending],
+        coords: vertices,
         color,
         lineWidth,
       };
@@ -224,21 +268,54 @@ export const useDrawStore = create<DrawState>((set, get) => ({
   cancelPending: () => set({ pending: [] }),
 
   removeFeature: (id) =>
-    set((s) => ({ features: s.features.filter((f) => f.id !== id) })),
+    set((s) => ({
+      features: s.features.filter((f) => f.id !== id),
+      editUndo: s.editUndo.filter((f) => f.id !== id),
+    })),
+
+  replaceFeature: (id, coords) =>
+    set((s) => {
+      const previous = s.features.find((f) => f.id === id);
+      if (!previous) throw new Error('the edited feature is no longer drawn');
+      return {
+        features: s.features.map((f) => (f.id === id ? { ...f, coords } : f)),
+        editUndo: [...s.editUndo, previous],
+      };
+    }),
+
+  undoEdit: () =>
+    set((s) => {
+      const previous = s.editUndo.at(-1);
+      if (!previous) return {};
+      return {
+        features: s.features.map((f) =>
+          f.id === previous.id ? { ...f, coords: previous.coords } : f,
+        ),
+        editUndo: s.editUndo.slice(0, -1),
+      };
+    }),
+
+  setSnapping: (snapping) => set({ snapping }),
 
   setFeatureProperties: (id, properties) =>
     set((s) => ({
       features: s.features.map((f) => (f.id === id ? { ...f, properties } : f)),
     })),
 
-  clearAll: () => set({ features: [], pending: [] }),
+  clearAll: () => set({ features: [], editUndo: [], pending: [] }),
 
-  startVertexEdit: (geometry) => set({ vertexEdit: { geometry }, mode: null, pending: [] }),
+  startVertexEdit: (geometry) =>
+    set({ vertexEdit: { geometry, opened: geometry }, mode: null, pending: [] }),
 
   moveVertex: (path, position) =>
     set((s) => {
       if (!s.vertexEdit) return {};
-      return { vertexEdit: { geometry: geometryWithMovedVertex(s.vertexEdit.geometry, path, position) } };
+      return {
+        vertexEdit: {
+          ...s.vertexEdit,
+          geometry: geometryWithMovedVertex(s.vertexEdit.geometry, path, position),
+        },
+      };
     }),
 
   stopVertexEdit: () => set({ vertexEdit: null }),

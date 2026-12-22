@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useDrawStore } from '../../src/store/draw';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
+import { pluginSettingsKey } from '../../src/plugins/pluginSettingsKey';
+import { drawToolClicks, useDrawStore, type DrawnFeature } from '../../src/store/draw';
 
 const SQUARE: GeoJSON.Geometry = {
   type: 'Polygon',
@@ -17,7 +18,7 @@ function edited(): GeoJSON.Geometry {
 }
 
 beforeEach(() => {
-  useDrawStore.setState({ mode: null, features: [], pending: [], vertexEdit: null });
+  useDrawStore.setState({ mode: null, features: [], editUndo: [], pending: [], vertexEdit: null });
 });
 
 describe('dragging one vertex', () => {
@@ -127,5 +128,106 @@ describe('dragging one vertex', () => {
 
     useDrawStore.getState().stopVertexEdit();
     expect(useDrawStore.getState().vertexEdit).toBeNull();
+  });
+});
+
+function drawnLine(id: string, coords: [number, number][]): DrawnFeature {
+  return { id, type: 'LineString', coords, color: '#fff', lineWidth: 2 };
+}
+
+const coordsOf = (id: string) =>
+  useDrawStore.getState().features.find((feature) => feature.id === id)?.coords;
+
+describe('replacing a drawn feature', () => {
+  beforeEach(() => {
+    useDrawStore.setState({
+      features: [drawnLine('a', [[0, 0], [1, 0]]), drawnLine('b', [[5, 5], [6, 6]])],
+    });
+  });
+
+  it('takes two edits back in reverse order', () => {
+    const { replaceFeature, undoEdit } = useDrawStore.getState();
+    replaceFeature('a', [[0, 0], [2, 0]]);
+    replaceFeature('b', [[5, 5], [9, 9]]);
+
+    undoEdit();
+    expect(coordsOf('b')).toEqual([[5, 5], [6, 6]]);
+    expect(coordsOf('a')).toEqual([[0, 0], [2, 0]]);
+
+    undoEdit();
+    expect(coordsOf('a')).toEqual([[0, 0], [1, 0]]);
+    expect(useDrawStore.getState().editUndo).toEqual([]);
+  });
+
+  it('keeps attributes edited after the geometry', () => {
+    const { replaceFeature, setFeatureProperties, undoEdit } = useDrawStore.getState();
+    replaceFeature('a', [[0, 0], [2, 0]]);
+    setFeatureProperties('a', { name: 'fence' });
+    undoEdit();
+    expect(useDrawStore.getState().features[0]).toMatchObject({
+      coords: [[0, 0], [1, 0]],
+      properties: { name: 'fence' },
+    });
+  });
+
+  it('forgets the edits of a removed feature', () => {
+    const { replaceFeature, removeFeature, undoEdit, clearAll } = useDrawStore.getState();
+    replaceFeature('a', [[0, 0], [2, 0]]);
+    replaceFeature('b', [[5, 5], [9, 9]]);
+    removeFeature('b');
+
+    undoEdit();
+    expect(coordsOf('a')).toEqual([[0, 0], [1, 0]]);
+
+    replaceFeature('a', [[0, 0], [3, 0]]);
+    clearAll();
+    expect(useDrawStore.getState().editUndo).toEqual([]);
+  });
+});
+
+describe('finishing a shape by double click', () => {
+  function clickAndDoubleClick(mode: 'line' | 'polygon', clicks: [number, number][]): void {
+    useDrawStore.getState().setMode(mode);
+    for (const [lng, lat] of clicks) drawToolClicks.onClick(lng, lat);
+    const [lng, lat] = clicks[clicks.length - 1];
+    drawToolClicks.onClick(lng, lat);
+    drawToolClicks.onDoubleClick();
+  }
+
+  it('adds the last vertex once', () => {
+    clickAndDoubleClick('line', [[0, 0], [1, 1]]);
+    expect(useDrawStore.getState().features[0].coords).toEqual([[0, 0], [1, 1]]);
+  });
+
+  it('leaves the ring open when the last click lands on the first vertex', () => {
+    clickAndDoubleClick('polygon', [[0, 0], [1, 0], [1, 1], [0, 0]]);
+    expect(useDrawStore.getState().features[0].coords).toEqual([[0, 0], [1, 0], [1, 1]]);
+  });
+});
+
+describe('the snap settings a session starts with', () => {
+  afterEach(() => localStorage.clear());
+
+  async function initialSnapping() {
+    vi.resetModules();
+    return (await import('../../src/store/draw')).useDrawStore.getState().snapping;
+  }
+
+  it('are the saved ones', async () => {
+    const snapping = {
+      enabled: true,
+      tolerancePx: 25,
+      kinds: { endpoint: true, vertex: false, intersection: true, edge: false },
+    };
+    localStorage.setItem(pluginSettingsKey('sketching'), JSON.stringify({ snapping }));
+    expect(await initialSnapping()).toEqual(snapping);
+  });
+
+  it('are off with every kind enabled when none are saved', async () => {
+    expect(await initialSnapping()).toEqual({
+      enabled: false,
+      tolerancePx: 10,
+      kinds: { endpoint: true, vertex: true, intersection: true, edge: true },
+    });
   });
 });

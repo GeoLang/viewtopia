@@ -17,6 +17,7 @@ import {
   Badge,
   Accordion,
 } from '@mantine/core';
+import { pluginSettingsKey } from './pluginSettingsKey';
 import { getPlugins } from './registry';
 import type { PluginSettingField } from './sdk';
 
@@ -60,7 +61,7 @@ function persistedValues(values: Record<string, unknown>, fields: PluginSettingF
 }
 
 function PluginSettingsFields({ pluginId, fields }: { pluginId: string; fields: PluginSettingField[] }) {
-  const storageKey = `viewtopia-plugin-settings:${pluginId}`;
+  const storageKey = pluginSettingsKey(pluginId);
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     try {
       return JSON.parse(localStorage.getItem(storageKey) || '{}');

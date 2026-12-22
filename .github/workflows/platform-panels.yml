@@ -86,9 +86,9 @@ jobs:
         working-directory: viewtopia
         run: pnpm run test:e2e:panels
 
-      # the config has no html reporter, so this is the failure context and traces
-      - name: Upload failure context
-        if: failure()
+      # the config has no html reporter, so this is the failure context, traces and snap-index-build.json
+      - name: Upload test results
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: panels-test-results

@@ -51,6 +51,7 @@ export function DrawPanel({ onClose }: { onClose: () => void }) {
   const lineWidth = useDrawStore((s) => s.lineWidth);
   const features = useDrawStore((s) => s.features);
   const pending = useDrawStore((s) => s.pending);
+  const tooManySnapCandidates = useDrawStore((s) => s.tooManySnapCandidates);
   const setMode = useDrawStore((s) => s.setMode);
   const setColor = useDrawStore((s) => s.setColor);
   const setLineWidth = useDrawStore((s) => s.setLineWidth);
@@ -186,6 +187,12 @@ export function DrawPanel({ onClose }: { onClose: () => void }) {
             {mode === 'polygon' && `Click to add vertices (${pending.length} pts). Double-click to finish.`}
             {mode === 'circle' && (pending.length === 0 ? 'Click center, then click edge.' : 'Click to set radius.')}
             {mode === 'rectangle' && (pending.length === 0 ? 'Click first corner.' : 'Click opposite corner.')}
+          </Text>
+        )}
+
+        {mode && tooManySnapCandidates && (
+          <Text size="xs" c="yellow" ta="center">
+            Zoom in to snap
           </Text>
         )}
 

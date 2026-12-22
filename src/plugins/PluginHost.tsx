@@ -12,6 +12,7 @@ import { useMemo } from 'react';
 import { useAppStore } from '../store/app';
 import { addGeoJsonLayer, removeGeoJsonLayer } from '../lib/mapLayers';
 import { useSpaceTimeStore } from '../features/spacetime/store';
+import { pluginSettingsKey } from './pluginSettingsKey';
 import { getPlugin } from './registry';
 import type { PluginContext, PluginMapContext, PluginStoreContext, PluginApiContext, PluginSettingsContext } from './sdk';
 
@@ -68,7 +69,7 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
       baseUrl: store.settings.tiletopiaUrl || '/api/v1',
     };
 
-    const storageKey = `viewtopia-plugin-settings:${pluginId}`;
+    const storageKey = pluginSettingsKey(pluginId);
     const settingsCtx: PluginSettingsContext = {
       get: <T = unknown>(key: string, defaultValue?: T): T => {
         try {

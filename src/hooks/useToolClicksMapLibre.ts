@@ -18,10 +18,15 @@ interface MapToolListeners {
   doubleClick: (e: maplibregl.MapMouseEvent) => void;
 }
 
+function clickedLngLat(e: maplibregl.MapMouseEvent): [number, number] {
+  return [e.lngLat.lng, e.lngLat.lat];
+}
+
 export function useToolClicksMapLibre(
   mapRef: MutableRefObject<maplibregl.Map | null>,
   toolStore: ToolModeStore,
   clickHandlers: ToolClickHandlers,
+  locate: (e: maplibregl.MapMouseEvent) => [number, number] = clickedLngLat,
 ) {
   const listenersRef = useRef<MapToolListeners | null>(null);
   // renderer switches destroy and rebuild the map, which kills handlers on the old instance
@@ -37,7 +42,8 @@ export function useToolClicksMapLibre(
 
       if (state.mode && !listenersRef.current) {
         const click = (e: maplibregl.MapMouseEvent) => {
-          clickHandlers.onClick(e.lngLat.lng, e.lngLat.lat);
+          const [lng, lat] = locate(e);
+          clickHandlers.onClick(lng, lat);
         };
         const doubleClick = (e: maplibregl.MapMouseEvent) => {
           e.preventDefault();
@@ -71,5 +77,5 @@ export function useToolClicksMapLibre(
       }
       listenersRef.current = null;
     };
-  }, [mapRef, toolStore, clickHandlers, renderer, activeTab]);
+  }, [mapRef, toolStore, clickHandlers, locate, renderer, activeTab]);
 }

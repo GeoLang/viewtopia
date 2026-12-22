@@ -22,11 +22,15 @@ import {
   topoiClipRect,
   topoiConvexHull,
   topoiDissolve,
+  topoiExtendLine,
   topoiGrid,
   topoiMakeValid,
+  topoiOrthogonalize,
   topoiOverlay,
+  topoiReshape,
   topoiSimplify,
   topoiSpatialJoin,
+  topoiTrimLine,
   topoiValidate,
   topoiVoronoi,
 } from '../../src/toolbox/topoi';
@@ -563,5 +567,122 @@ describe('quality tools', () => {
       ]),
     ]);
     expect(() => topoiMakeValid(collapsed)).toThrow(/no area left/);
+  });
+});
+
+describe('sketch edits', () => {
+  const frame = frameFor([7, 45, 7, 45]);
+
+  function geographicLine(meters: [number, number][]): GeoJSON.FeatureCollection {
+    return unprojectFc(
+      fc([
+        { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: meters } },
+      ]),
+      frame,
+    );
+  }
+
+  function geographicPolygon(ring: [number, number][]): GeoJSON.FeatureCollection {
+    return unprojectFc(fc([polygon(ring, { name: 'plot' })]), frame);
+  }
+
+  function expectMeters(result: GeoJSON.FeatureCollection, expected: [number, number][]): void {
+    const actual = allCoords(projectFc(result, frame));
+    expect(actual).toEqual(expected.map(([x, y]) => [expect.closeTo(x, 5), expect.closeTo(y, 5)]));
+  }
+
+  it('reshapes a line along the sketch', () => {
+    const line = geographicLine([[0, 0], [10, 0]]);
+    const sketch = geographicLine([[2, -1], [2, 3], [6, 3], [6, -1]]);
+    expectMeters(topoiReshape(line, sketch, 0.01), [
+      [0, 0], [2, 0], [2, 3], [6, 3], [6, 0], [10, 0],
+    ]);
+  });
+
+  it('reshapes a polygon and keeps its properties', () => {
+    const square = geographicPolygon([[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]);
+    const sketch = geographicLine([[3, 1], [3, -4], [7, -4], [7, 1]]);
+    const reshaped = topoiReshape(square, sketch, 0.01);
+    expect(reshaped.features[0].properties).toEqual({ name: 'plot' });
+    expectMeters(reshaped, [
+      [0, 0], [3, 0], [3, -4], [7, -4], [7, 0], [10, 0], [10, 10], [0, 10], [0, 0],
+    ]);
+  });
+
+  it('throws the crossing count when the sketch crosses once', () => {
+    const line = geographicLine([[0, 0], [10, 0]]);
+    expect(() => topoiReshape(line, geographicLine([[2, -1], [2, 3]]), 0.01)).toThrow(/cross/);
+  });
+
+  it('extends the picked end of a line to the target', () => {
+    const line = geographicLine([[0, 0], [5, 0]]);
+    const target = geographicLine([[10, -5], [10, 5]]);
+    expectMeters(topoiExtendLine(line, 'end', target, 0.01), [[0, 0], [10, 0]]);
+    expect(() => topoiExtendLine(line, 'start', target, 0.01)).toThrow();
+  });
+
+  it('trims the picked end of a line at the target', () => {
+    const line = geographicLine([[0, 0], [10, 0]]);
+    const target = geographicLine([[7, -5], [7, 5]]);
+    expectMeters(topoiTrimLine(line, 'end', target, 0.01), [[0, 0], [7, 0]]);
+    expectMeters(topoiTrimLine(line, 'start', target, 0.01), [[7, 0], [10, 0]]);
+  });
+
+  it.each([10, 100])('edits an end already on the target only by a real move, at %i m', (size) => {
+    const tolerance = 0.01;
+    let extendedToNextWall = 0;
+    for (let i = 0; i < 200; i += 1) {
+      const local = frameFor([-179 + i * 1.79, 60, -179 + i * 1.79, 60]);
+      const lineIn = (meters: [number, number][]) =>
+        unprojectFc(
+          fc([
+            {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'LineString', coordinates: meters },
+            },
+          ]),
+          local,
+        );
+      const tilt = size * Math.sin(i) * 0.1;
+      const target = lineIn([
+        [size * 0.3 + tilt, -size],
+        [size * 0.3, size],
+        [size, size],
+        [size - tilt, -size],
+      ]);
+      const extended = topoiExtendLine(lineIn([[-size, tilt], [0, 0]]), 'end', target, tolerance);
+      const endOf = (line: GeoJSON.FeatureCollection) => allCoords(projectFc(line, local))[1];
+      const [endX, endY] = endOf(extended);
+
+      expect(() => topoiTrimLine(extended, 'end', target, tolerance)).toThrow();
+      const [againX, againY] = endOf(topoiExtendLine(extended, 'end', target, tolerance));
+      if (Math.hypot(againX - endX, againY - endY) > size * 0.3) extendedToNextWall += 1;
+    }
+    expect(extendedToNextWall).toBe(200);
+  });
+
+  it('squares the corners in meters, not in degrees', () => {
+    const north = frameFor([7, 60, 7, 60]);
+    const skewed = unprojectFc(
+      fc([polygon([[0, 0], [100, 3], [102, 100], [1, 98], [0, 0]])]),
+      north,
+    );
+    const worstCornerError = (ring: number[][]) => {
+      const open = ring.slice(0, -1);
+      const errors = open.map(([x, y], i) => {
+        const [beforeX, beforeY] = open.at(i - 1)!;
+        const [afterX, afterY] = open[(i + 1) % open.length];
+        const turn = Math.atan2(beforeY - y, beforeX - x) - Math.atan2(afterY - y, afterX - x);
+        const angle = Math.abs((turn * 180) / Math.PI);
+        return Math.abs(Math.min(angle, 360 - angle) - 90);
+      });
+      return Math.max(...errors);
+    };
+
+    const squared = topoiOrthogonalize(skewed, 15);
+    const inMeters = projectFc(squared, frameFor(bboxOf([skewed])));
+    expect(worstCornerError(allCoords(inMeters))).toBeLessThan(1e-6);
+    expect(worstCornerError(allCoords(squared))).toBeGreaterThan(0.1);
   });
 });

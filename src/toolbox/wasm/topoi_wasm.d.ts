@@ -1,6 +1,13 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export class SnapIndex {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(fc_json: string, kinds_json: string);
+    snap(x: number, y: number, tolerance: number, extra_lines_json: string): string | undefined;
+}
+
 /**
  * Compute the bounding box of a set of points.
  * Returns: {min_x, min_y, max_x, max_y}.
@@ -36,6 +43,8 @@ export function convexHull(points_js: any): any;
  * Returns: JsTriangulation with array of triangle vertex triples.
  */
 export function delaunayTriangulation(points_js: any): any;
+
+export function extendLine(line_json: string, end: string, target_json: string, touch_tolerance: number): string;
 
 /**
  * Buffer every feature of a GeoJSON FeatureCollection, keeping properties.
@@ -98,6 +107,8 @@ export function fcValidate(fc_json: string): string;
  */
 export function fcVoronoi(fc_json: string, min_x: number, min_y: number, max_x: number, max_y: number): string;
 
+export function orthogonalizeFeature(fc_json: string, angle_threshold_degrees: number): string;
+
 /**
  * Test if a point is inside a polygon.
  * Input: {x, y} point and JsPolygon.
@@ -138,6 +149,8 @@ export function polygonXor(subject_js: any, clip_js: any): any;
  */
 export function polygonsIntersect(a_js: any, b_js: any): boolean;
 
+export function reshapeFeature(target_json: string, sketch_json: string, touch_tolerance: number): string;
+
 /**
  * Simplify a polyline using Douglas-Peucker algorithm.
  * Input: JSON array of {x, y}, tolerance float.
@@ -152,15 +165,19 @@ export function simplifyLine(points_js: any, tolerance: number): any;
  */
 export function splitPolygon(polygon_js: any, line_js: any): any;
 
+export function trimLine(line_json: string, end: string, target_json: string, touch_tolerance: number): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_snapindex_free: (a: number, b: number) => void;
     readonly boundingBox: (a: any) => [number, number, number];
     readonly bufferPolygon: (a: any, b: number) => [number, number, number];
     readonly clipToRect: (a: any, b: number, c: number, d: number, e: number) => [number, number, number];
     readonly convexHull: (a: any) => [number, number, number];
     readonly delaunayTriangulation: (a: any) => [number, number, number];
+    readonly extendLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly fcBuffer: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly fcCentroid: (a: number, b: number) => [number, number, number, number];
     readonly fcClipRect: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
@@ -173,21 +190,26 @@ export interface InitOutput {
     readonly fcSpatialJoin: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly fcValidate: (a: number, b: number) => [number, number, number, number];
     readonly fcVoronoi: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly orthogonalizeFeature: (a: number, b: number, c: number) => [number, number, number, number];
     readonly pointInPolygon: (a: any, b: any) => [number, number, number];
     readonly polygonDifference: (a: any, b: any) => [number, number, number];
     readonly polygonIntersection: (a: any, b: any) => [number, number, number];
     readonly polygonUnion: (a: any, b: any) => [number, number, number];
     readonly polygonXor: (a: any, b: any) => [number, number, number];
     readonly polygonsIntersect: (a: any, b: any) => [number, number, number];
+    readonly reshapeFeature: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly simplifyLine: (a: any, b: number) => [number, number, number];
+    readonly snapindex_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly snapindex_snap: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly splitPolygon: (a: any, b: any) => [number, number, number];
+    readonly trimLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __externref_table_dealloc: (a: number) => void;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

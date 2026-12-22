@@ -6,9 +6,18 @@ import {
   useDrawStore,
   geometryVertices,
   geometryWithMovedVertex,
+  type DrawMode,
   type DrawnFeature,
 } from '../store/draw';
 import { useAppStore } from '../store/app';
+import {
+  draggedVertexSnapLines,
+  followSnapCandidates,
+  pendingSnapLines,
+  snapScreenPoint,
+  type LngLat,
+  type SnappedPosition,
+} from './drawSnap';
 import { lineWithVertexFeatures, setToolGeoJson } from './toolLayersMapLibre';
 import { useToolClicksMapLibre } from './useToolClicksMapLibre';
 
@@ -21,6 +30,7 @@ const PENDING_LINE = 'draw-pending-line';
 const PENDING_POINT = 'draw-pending-pts';
 const VERTEX_SRC = 'draw-vertex-edit';
 const VERTEX_LAYER = 'draw-vertex-handles';
+const SNAP_SRC = 'draw-snap-point';
 
 function featuresToGeoJSON(features: DrawnFeature[]): GeoJSON.FeatureCollection {
   const geoFeatures: GeoJSON.Feature[] = [];
@@ -64,10 +74,61 @@ function featuresToGeoJSON(features: DrawnFeature[]): GeoJSON.FeatureCollection 
   return { type: 'FeatureCollection', features: geoFeatures };
 }
 
+function snapPointer(
+  map: maplibregl.Map,
+  point: maplibregl.Point,
+  extraLines: GeoJSON.Position[][],
+): SnappedPosition | null {
+  const toLngLat = (x: number, y: number): LngLat => {
+    const { lng, lat } = map.unproject([x, y]);
+    return [lng, lat];
+  };
+  return snapScreenPoint(toLngLat, point, extraLines);
+}
+
+function snappedClick(e: maplibregl.MapMouseEvent): LngLat {
+  const snapped = snapPointer(e.target, e.point, pendingSnapLines());
+  return snapped?.position ?? [e.lngLat.lng, e.lngLat.lat];
+}
+
+function showSnapPoint(map: maplibregl.Map, snapped: SnappedPosition | null): void {
+  // addSource throws until a style has loaded, and getStyle is undefined until then
+  if (!map.getSource(SNAP_SRC) && !(snapped && map.getStyle())) return;
+  setToolGeoJson(
+    map,
+    SNAP_SRC,
+    {
+      type: 'FeatureCollection',
+      features: snapped
+        ? [
+            {
+              type: 'Feature',
+              properties: { kind: snapped.kind },
+              geometry: { type: 'Point', coordinates: snapped.position },
+            },
+          ]
+        : [],
+    },
+    [
+      {
+        id: SNAP_SRC,
+        type: 'circle',
+        source: SNAP_SRC,
+        paint: {
+          'circle-radius': 7,
+          'circle-color': 'rgba(0, 0, 0, 0)',
+          'circle-stroke-width': 3,
+          'circle-stroke-color': '#22d3ee',
+        },
+      },
+    ],
+  );
+}
+
 export function useDrawMapLibre(
   mapRef: MutableRefObject<maplibregl.Map | null>,
 ) {
-  useToolClicksMapLibre(mapRef, useDrawStore, drawToolClicks);
+  useToolClicksMapLibre(mapRef, useDrawStore, drawToolClicks, snappedClick);
   // renderer switches destroy and rebuild the map, which drops layers on the old instance
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
@@ -170,6 +231,8 @@ export function useDrawMapLibre(
     if (!map) return;
 
     let draggingPath: number[] | null = null;
+    let pointer: maplibregl.MapMouseEvent | null = null;
+    let pointerFrame: number | null = null;
     let disposed = false;
     let rendered: GeoJSON.Geometry | null = null;
 
@@ -219,7 +282,8 @@ export function useDrawMapLibre(
       if (map.getSource(VERTEX_SRC)) map.removeSource(VERTEX_SRC);
     };
 
-    const sync = (state: { vertexEdit: { geometry: GeoJSON.Geometry } | null }) => {
+    const sync = (state: { mode: DrawMode; vertexEdit: { geometry: GeoJSON.Geometry } | null }) => {
+      if (pointer && !state.mode && !state.vertexEdit) forgetPointer();
       const geometry = state.vertexEdit?.geometry ?? null;
       if (geometry === rendered) return;
       rendered = geometry;
@@ -236,13 +300,44 @@ export function useDrawMapLibre(
       map.dragPan.disable();
     };
 
-    // the drag preview moves the handles only, the store hears one move on release
-    const onMouseMove = (e: maplibregl.MapMouseEvent) => {
-      const edit = useDrawStore.getState().vertexEdit;
-      if (!draggingPath || !edit) return;
+    const snapDraggedVertex = (
+      e: maplibregl.MapMouseEvent,
+      geometry: GeoJSON.Geometry,
+      path: number[],
+    ) => {
+      const snapped = snapPointer(map, e.point, draggedVertexSnapLines(geometry, path));
+      const position: LngLat = snapped?.position ?? [e.lngLat.lng, e.lngLat.lat];
+      return { snapped, position };
+    };
+
+    const followPointer = () => {
+      pointerFrame = null;
+      if (!pointer) return;
+      const { mode, vertexEdit } = useDrawStore.getState();
+      if (!draggingPath || !vertexEdit) {
+        showSnapPoint(map, mode && snapPointer(map, pointer.point, pendingSnapLines()));
+        return;
+      }
+      const { snapped, position } = snapDraggedVertex(pointer, vertexEdit.geometry, draggingPath);
+      showSnapPoint(map, snapped);
+      // the drag preview moves the handles only, the store hears one move on release
       const src = map.getSource(VERTEX_SRC) as maplibregl.GeoJSONSource | undefined;
-      if (!src) return;
-      src.setData(handles(geometryWithMovedVertex(edit.geometry, draggingPath, [e.lngLat.lng, e.lngLat.lat])));
+      src?.setData(handles(geometryWithMovedVertex(vertexEdit.geometry, draggingPath, position)));
+    };
+
+    const onMouseMove = (e: maplibregl.MapMouseEvent) => {
+      const { mode, vertexEdit } = useDrawStore.getState();
+      if (!mode && !vertexEdit) return;
+      pointer = e;
+      pointerFrame ??= requestAnimationFrame(followPointer);
+    };
+
+    const forgetPointer = () => {
+      if (pointerFrame !== null) cancelAnimationFrame(pointerFrame);
+      pointerFrame = null;
+      pointer = null;
+      // getSource reads a style the map drops during a basemap swap and on remove
+      if (map.getStyle()) showSnapPoint(map, null);
     };
 
     const onMouseUp = (e: maplibregl.MapMouseEvent) => {
@@ -250,12 +345,20 @@ export function useDrawMapLibre(
       const path = draggingPath;
       draggingPath = null;
       map.dragPan.enable();
-      useDrawStore.getState().moveVertex(path, [e.lngLat.lng, e.lngLat.lat]);
+      forgetPointer();
+      const { vertexEdit, moveVertex } = useDrawStore.getState();
+      if (!vertexEdit) return;
+      moveVertex(path, snapDraggedVertex(e, vertexEdit.geometry, path).position);
     };
+
+    const snapCandidates = followSnapCandidates(() => map.getZoom());
+    const refreshSnapCandidates = () => void snapCandidates.refresh();
 
     map.on('mousedown', onMouseDown);
     map.on('mousemove', onMouseMove);
     map.on('mouseup', onMouseUp);
+    map.on('mouseout', forgetPointer);
+    map.on('moveend', refreshSnapCandidates);
     sync(useDrawStore.getState());
     const unsub = useDrawStore.subscribe(sync);
 
@@ -265,6 +368,10 @@ export function useDrawMapLibre(
       map.off('mousedown', onMouseDown);
       map.off('mousemove', onMouseMove);
       map.off('mouseup', onMouseUp);
+      map.off('mouseout', forgetPointer);
+      map.off('moveend', refreshSnapCandidates);
+      snapCandidates.stop();
+      forgetPointer();
       map.dragPan.enable();
       erase();
     };

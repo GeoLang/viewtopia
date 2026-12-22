@@ -65,6 +65,23 @@ The low findings are only in the reports.
   `UnknownFormat { magic: "itinera-graph-v3", rebuild_command: "itinera import" }` where
   the `Display` text says to rebuild it.
 
+## Sketch tools follow-ups
+
+- [ ] Set `MAX_SNAP_CANDIDATE_VERTICES` from `snap-index-build.json` in the panels workflow's
+  artifact: the largest count, rounded down to 10,000, whose median build is under 50 ms. It
+  is 100,000 now, which took 33 ms on spark1.
+- [ ] Dragging a vertex on the Cesium globe with snapping on has no automated test.
+
+## ptolemy reqwest 0.13 follow-ups
+
+- [ ] ptolemy-api creates tokens with jsonwebtoken 11 and platform-auth checks them with 12,
+  so both versions are in the binary. Move ptolemy to 12. `EncodingKey::from_secret` returns
+  a `Result` there, and `auth.rs` and `api_integration.rs` call it.
+- [ ] The `ptolemy` binary no longer links OpenSSL. Remove `libssl3` from the Dockerfile's
+  runtime image, then check that the image starts. `libssl-dev` in `Cross.toml` may be
+  removable too: reqwest 0.12 under `ptolemy-elasticsearch` still brings openssl-sys into
+  the workspace, so check what the cross build compiles first.
+
 ## projicio follow-ups
 
 - [ ] The build without the `registry` feature probably still embeds `esri_names.tsv`
@@ -454,12 +471,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       competes with the hosted flagship for attention. What is left to
       decide is whether to build the GPU backends at all.
 
-- [ ] **terravista has no iOS or macOS anything.** No `.swift`, `.h`, `.modulemap`,
-      `Package.swift` or podspec, no cbindgen config, no generated C header, no
-      iOS CI job, and "macOS" appears nowhere in the codebase. The README's
-      roadmap keeps a Metal backend and Swift Package Manager distribution as
-      planned, and Metal needs the iOS binding first.
-
 - [ ] **terravista's style engine is unreachable and does not parse Mapbox GL
       JSON.** The structs are snake_case serde derives with no renames, while real
       styles use `type`, `minzoom`, `paint["fill-color"]` and stop functions. No
@@ -581,18 +592,20 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       drop the copy. Check ort's issues before filing it.
 
 - [ ] **public transit routing.** itinera routes road networks only, and no repo reads GTFS.
+      Planned in `itinera/docs/transit-plan.md`, phase 1 is being built.
 
-- [ ] **SAR imagery.** The "After OTB lite" milestone in `geoplumb/docs/otb-lite-plan.md`:
-      a Sentinel-1 reader, `SARCalibration` with thermal noise removal, `Despeckle` with
-      `lee`, `frost`, `gammamap` and `kuan`, orthorectification through a SAR sensor model,
-      then SLC deburst. No request behind it.
+- [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Phases 1 and 2, ready-made
+      Sentinel-1 products and `despeckle`, are being built. The Level-1 phases wait for a
+      request.
 
-- [ ] **survey and GNSS.** No repo reads RINEX, computes precise positions, adjusts a
-      survey network by least squares or does coordinate geometry (COGO). No request
-      behind it.
+- [ ] **survey computation.** Planned in `projicio/docs/survey-plan.md`. Phase 2, deed entry,
+      is being built. Ground distances, saved parcels, legal descriptions and network
+      adjustment wait for a request.
 
-- [ ] **geographically weighted regression.** nubis computes Moran's I, and ptolemy and
-      geoplumb cluster, but no repo has GWR. No request behind it.
+- [ ] **regression and spatial statistics on vector layers.** Planned in
+      `nubis/docs/regression-plan.md`. nubis has ordinary regression, Moran's I, LISA and Gi*,
+      and the toolbox tools and the chat tool are being built. Geographically weighted
+      regression waits for a request.
 
 - [ ] **a WorldView or QuickBird sensor product.** The one open part of
       `geoplumb/docs/sensor-products-plan.md`. No free product was found.
@@ -693,34 +706,12 @@ first.
 
 ## Plans — too big to hand an agent cold
 
-### Ptolemy data rules
-
-`ptolemy/docs/data-rules-plan.md`, in five stages. Stage 1 is in ptolemy 2a04fef: every
-write checks the schema, domains, subtypes and geometry type, and `/api/v1/checks` runs edits
-through the checks without writing them.
-
-- [ ] Stage 4, Arcade FeatureSet functions, which read other features and other datasets.
-- [ ] Stage 5, validation rules and the error store.
-
-### Verne, ArcGIS rules into Ptolemy
-
-`verne/docs/rules-transfer-plan.md`. Verne carries attribute rules and geodatabase topology
-rules out of file geodatabases and feature services into Ptolemy. It starts once Ptolemy runs
-those rules on commits (stages 2 to 4 above). None of its parts is built.
-
-### topoi sketch tools
-
-`topoi/docs/sketch-tools-plan.md`. Reshape, orthogonalize, extend and trim, and snapping go
-in `topoi-core`, are bound in `topoi-wasm`, and replace the disabled tools in ViewTopia's
-Advanced Sketching plugin (`UNIMPLEMENTED` in `src/plugins/sketching/index.tsx`). It does not
-depend on Ptolemy. None of its parts is built.
-
 ### TerraVista iOS SDK
 
-`terravista/docs/ios-plan.md`. A UIKit `MapView` drawing the `terravista-ffi` output with
-Core Graphics, a SwiftUI wrapper, the Kotlin API names, and a Swift package whose binary
-target is an XCFramework zip on each GitHub release. GitHub's macOS runners build and test
-it. Local runs need the Apple silicon MacBook. None of its parts is built.
+`terravista/docs/ios-plan.md`. The library, the tests and the sample are in `terravista/ios`.
+
+- [ ] Fix what the first builds on GitHub's macOS runners report.
+- [ ] Run `android/tools/build-natives.sh`, then release 0.5.0 with the `iOS release` workflow.
 
 ### geoplumb across machines
 

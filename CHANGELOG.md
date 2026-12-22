@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-22: **Reshape, orthogonalize, extend and trim in Advanced Sketching.** They change the drawn feature itself,
+  and "Undo last edit" takes a change back. The panel no longer lists disabled tools.
+- 2026-12-22: **Snapping while drawing.** "Configure Snapping" turns it on and sets the tolerance in pixels. New vertices
+  and dragged vertices snap to endpoints, vertices, intersections and edges of the drawn features and visible layers,
+  on MapLibre and Cesium.
+
 ### Changed
 
 - 2026-12-22: **zod is 4.6.7 and minimatch is 11.0.19**, which fixes GHSA-mrhx-c7xc-m3w5, GHSA-g3hv-75wg-m249 and
@@ -18,6 +26,7 @@ All notable changes to this project will be documented in this file.
 
 - 2026-12-22: **The Routing panel draws its route on the map.** It showed only the distance and the directions. The line
   is removed when the panel closes.
+- 2026-12-22: **Double-clicking to finish a line or polygon adds its last vertex once.** It was added twice.
 - 2026-12-17: **The Dataset Editor no longer conflicts with your own edit.** Changing the same attribute or dragging a
   vertex again, after the first change had synced by itself, opened the conflict dialog. After a conflict is
   resolved, the panel shows the version that was picked.

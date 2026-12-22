@@ -267,6 +267,7 @@ describe('the dataset editor edits a ptolemy branch', () => {
     fireEvent.click(await screen.findByTestId('dataset-editor-edit-vertices'));
     expect(useDrawStore.getState().vertexEdit).toEqual({
       geometry: { type: 'Point', coordinates: [1, 2] },
+      opened: { type: 'Point', coordinates: [1, 2] },
     });
     // a redraw cannot start while the handles are up
     expect(screen.queryByTestId('dataset-editor-redraw')).toBeNull();

@@ -1,15 +1,15 @@
 /**
  * Vector ops backed by topoi compiled to WASM (src/toolbox/wasm/), the same
  * geometry engine the platform runs server-side. The module must be initialized
- * before any call: the worker does it with the bundled .wasm URL, tests with
- * initSync over the file bytes.
+ * before any call: the app does it with loadTopoi, tests with initSync over the
+ * file bytes.
  *
  * Collections cross the boundary as GeoJSON text and every op runs in meters,
  * so each wrapper projects its inputs into one shared frame and unprojects the
- * result. Buffer and simplify give each feature a frame of its own. Distances,
+ * result. Buffer, simplify and orthogonalize give each feature a frame of its own. Distances,
  * tolerances and cell sizes are therefore meters.
  */
-import * as wasm from './wasm/topoi_wasm';
+import initializeWasm, * as wasm from './wasm/topoi_wasm';
 import {
   bboxOf,
   frameFor,
@@ -25,6 +25,7 @@ type Fc = GeoJSON.FeatureCollection;
 export type OverlayOp = 'intersection' | 'difference' | 'clip';
 export type JoinPredicate = 'intersects' | 'within' | 'nearest';
 export type GridKind = 'square' | 'hex';
+export type LineEnd = 'start' | 'end';
 
 export interface ValidationIssue {
   kind: string;
@@ -34,6 +35,15 @@ export interface ValidationIssue {
 export interface ValidateReport {
   valid: boolean;
   invalid: { feature: number; issues: ValidationIssue[] }[];
+}
+
+let initialization: ReturnType<typeof initializeWasm> | null = null;
+
+export async function loadTopoi(): Promise<void> {
+  initialization ??= initializeWasm({
+    module_or_path: new URL('./wasm/topoi_wasm_bg.wasm', import.meta.url),
+  });
+  await initialization;
 }
 
 function planar(fc: Fc, frame: Frame): string {
@@ -116,6 +126,34 @@ export function topoiSpatialJoin(
 export function topoiMakeValid(fc: Fc): Fc {
   const frame = frameFor(bboxOf([fc]));
   return geographic(wasm.fcMakeValid(planar(fc, frame)), frame);
+}
+
+export function topoiReshape(target: Fc, sketch: Fc, touchTolerance: number): Fc {
+  const frame = frameFor(bboxOf([target, sketch]));
+  return geographic(
+    wasm.reshapeFeature(planar(target, frame), planar(sketch, frame), touchTolerance),
+    frame,
+  );
+}
+
+export function topoiOrthogonalize(fc: Fc, angleThresholdDegrees: number): Fc {
+  return eachInItsOwnFrame(fc, (json) => wasm.orthogonalizeFeature(json, angleThresholdDegrees));
+}
+
+export function topoiExtendLine(line: Fc, end: LineEnd, target: Fc, touchTolerance: number): Fc {
+  const frame = frameFor(bboxOf([line, target]));
+  return geographic(
+    wasm.extendLine(planar(line, frame), end, planar(target, frame), touchTolerance),
+    frame,
+  );
+}
+
+export function topoiTrimLine(line: Fc, end: LineEnd, target: Fc, touchTolerance: number): Fc {
+  const frame = frameFor(bboxOf([line, target]));
+  return geographic(
+    wasm.trimLine(planar(line, frame), end, planar(target, frame), touchTolerance),
+    frame,
+  );
 }
 
 /** A report rather than a collection, so nothing comes back to unproject. */

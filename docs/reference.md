@@ -139,7 +139,7 @@ Eleven widely used QGIS plugins have an equivalent here:
 | **KML Tools** | KML Tools | Import KML, KMZ and GPX, export KML |
 | **Shape Tools** | Shape Tools | Geodesic circles, ellipses, sectors, arcs, lines of bearing, stars, regular polygons |
 | **Point Sampling** | Point Sampling Tool | Sample several layers at points, export CSV |
-| **Advanced Sketching** | Sketching Tools | Split, merge, offset, smooth, densify, simplify. Reshape, orthogonalize, extend/trim and snap are shown disabled |
+| **Advanced Sketching** | Sketching Tools | Split, merge, offset, smooth, densify, simplify. Reshape, orthogonalize and extend/trim replace the drawn feature, with undo. Snapping to endpoints, vertices, intersections and edges while drawing or dragging a vertex |
 
 Terrain and extruded buildings, which Qgis2threejs covers in QGIS, are the
 Terrain and Buildings panels here rather than a plugin. The vector geoprocessing
