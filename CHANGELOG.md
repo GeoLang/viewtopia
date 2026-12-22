@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: **Regression and spatial statistics in the Geoprocessing panel.** Linear regression (OLS) has its
   diagnostics, and Moran's I, clusters and outliers (LISA) and hot spots (Getis-Ord Gi*) read any number column. The
   result is a layer shaded by the column you pick.
+- 2026-12-22: **The Routing panel plans trips by public transit.** Transit appears next to Drive when itinera has a GTFS
+  feed. Pick a departure time, and the chosen trip is drawn with each line in its route colour. `platform-up.sh`
+  downloads the Monaco bus timetable, and `GTFS_URLS` sets other feeds.
 
 ### Changed
 

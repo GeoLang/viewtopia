@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # one-command bring-up of the full GeoLang platform stack, including data prep.
-# usage: scripts/platform-up.sh [geofabrik-extract-url]
+# usage: [GTFS_URLS='url ...'] scripts/platform-up.sh [geofabrik-extract-url]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PBF_URL="${1:-https://download.geofabrik.de/europe/monaco-260101.osm.pbf}"
+MONACO_PBF_URL=https://download.geofabrik.de/europe/monaco-260101.osm.pbf
+PBF_URL="${1:-$MONACO_PBF_URL}"
+if [ "$PBF_URL" = "$MONACO_PBF_URL" ]; then
+  : "${GTFS_URLS:=https://www.data.gouv.fr/api/1/datasets/r/2f510784-2957-48e3-b01c-b0e4f9938da7}"
+fi
 
 if [ ! -d ../geolang ]; then
   echo "missing sibling repos; run scripts/clone-geolang.sh first" >&2
@@ -68,11 +72,17 @@ if [ "$(cat "$REGION_MARKER" 2>/dev/null || true)" != "$PBF_URL" ] || [ ! -f dat
   echo "region changed -> downloading OSM extract: $PBF_URL"
   curl -fL "$PBF_URL" -o data/region.osm.pbf.tmp
   mv -f data/region.osm.pbf.tmp data/region.osm.pbf
-  rm -f data/graph.bin
+  rm -rf data/graph.bin data/gtfs
   printf '%s\n' "$PBF_URL" > "$REGION_MARKER"
   REGION_CHANGED=1
 else
   echo "region unchanged ($PBF_URL); reusing data/region.osm.pbf and graph.bin"
+fi
+
+if [ -n "${GTFS_URLS:-}" ]; then
+  read -ra GTFS_URL_LIST <<< "$GTFS_URLS"
+  scripts/fetch-gtfs.sh "${GTFS_URL_LIST[@]}" ||
+    echo "timetables not updated, the Routing panel uses the ones in data/gtfs, if any" >&2
 fi
 
 # containers left over from an earlier (or renamed) project keep stale network

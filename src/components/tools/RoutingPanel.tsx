@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Text,
   Stack,
@@ -8,6 +8,8 @@ import {
   Badge,
   List,
   ScrollArea,
+  SegmentedControl,
+  Alert,
 } from '@mantine/core';
 import { IconRoute, IconMapPin, IconMovie } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
@@ -15,18 +17,75 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { PanelSkeleton } from '../PanelStates';
 import { geocode } from '../../services/geocode';
 import { route, type RouteResult } from '../../services/route';
-import { useAgentLayerStore } from '../../store/agentLayers';
+import {
+  localTimeIn,
+  planTransit,
+  transitService,
+  withoutLateArrivals,
+  type TransitJourney,
+  type TransitService,
+} from '../../lib/transit';
+import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import { useAppStore } from '../../store/app';
 import { useFlythroughStore } from '../../store/flythrough';
+import { TransitJourneys } from './TransitJourneys';
+import { distanceLabel } from './distanceLabel';
 
 const ROUTE_LAYER = 'routing-route';
 
 const routingFailed = (message: string) =>
   notifications.show({ title: 'Routing failed', message, color: 'red' });
 
-function stepDistanceLabel(meters: number): string {
-  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
-  return `${Math.round(meters)} m`;
+const ROUTE_COLOR = '#7950f2';
+const WALK_COLOR = '#868e96';
+
+type Mode = 'drive' | 'transit';
+
+interface TransitPlan {
+  journeys: TransitJourney[];
+  leftOut: number;
+  requestedDate: string;
+}
+
+function lineLayer(name: string, features: GeoJSON.Feature[]): AgentLayer {
+  return {
+    id: ROUTE_LAYER,
+    name,
+    color: ROUTE_COLOR,
+    geojson: { type: 'FeatureCollection', features },
+    style: { filled: false, stroked: true, lineWidth: 4 },
+  };
+}
+
+function lineFeature(
+  coordinates: GeoJSON.Position[],
+  properties: GeoJSON.GeoJsonProperties,
+): GeoJSON.Feature {
+  return { type: 'Feature', geometry: { type: 'LineString', coordinates }, properties };
+}
+
+function driveLayer(result: RouteResult): AgentLayer {
+  return lineLayer('Route', [
+    lineFeature(result.geometry, { distance_m: result.distance, duration_s: result.duration }),
+  ]);
+}
+
+function journeyLayer(journey: TransitJourney): AgentLayer {
+  return lineLayer(
+    'Transit trip',
+    journey.legs.map((leg) => {
+      const times = { departure: leg.departure, arrival: leg.arrival };
+      if (leg.kind === 'walk') {
+        return lineFeature(leg.geometry, { leg: 'walk', ...times, stroke: WALK_COLOR });
+      }
+      const { short_name, long_name, color } = leg.route;
+      return lineFeature(leg.geometry, {
+        leg: short_name ?? long_name,
+        ...times,
+        stroke: color ? `#${color}` : ROUTE_COLOR,
+      });
+    }),
+  );
 }
 
 export function RoutingPanel({ onClose }: { onClose: () => void }) {
@@ -36,33 +95,52 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const [destination, setDestination] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResult | null>(null);
+  const [mode, setMode] = useState<Mode>('drive');
+  const [transit, setTransit] = useState<TransitService | null>(null);
+  const [departure, setDeparture] = useState('');
+  const [plan, setPlan] = useState<TransitPlan | null>(null);
+  const [journey, setJourney] = useState<TransitJourney | null>(null);
+
+  const timeZone = transit?.timeZone;
+  const transitProblem = mode === 'transit' ? transit?.problem : null;
 
   useEffect(() => {
-    if (!result) return;
+    void transitService().then(setTransit);
+  }, []);
+
+  useEffect(() => {
+    if (timeZone) setDeparture(localTimeIn(timeZone));
+  }, [timeZone]);
+
+  const layer = useMemo(() => {
+    if (mode === 'transit') return journey && journeyLayer(journey);
+    return result && driveLayer(result);
+  }, [mode, journey, result]);
+
+  useEffect(() => {
+    if (!layer) return;
     const { addLayer, removeLayer } = useAgentLayerStore.getState();
-    addLayer({
-      id: ROUTE_LAYER,
-      name: 'Route',
-      color: '#7950f2',
-      geojson: {
-        type: 'FeatureCollection',
-        features: [
-          {
-            type: 'Feature',
-            geometry: { type: 'LineString', coordinates: result.geometry },
-            properties: { distance_m: result.distance, duration_s: result.duration },
-          },
-        ],
-      },
-      style: { filled: false, stroked: true, lineWidth: 4 },
-    });
+    addLayer(layer);
     return () => removeLayer(ROUTE_LAYER);
-  }, [result]);
+  }, [layer]);
+
+  const chooseMode = async (chosen: Mode) => {
+    setMode(chosen);
+    if (chosen === 'transit' && transit?.problem) {
+      setTransit((await transitService()) ?? transit);
+    }
+  };
+
+  const canSearch =
+    Boolean(origin.trim() && destination.trim()) &&
+    (mode === 'drive' || Boolean(timeZone && departure));
 
   const handleRoute = async () => {
-    if (!origin.trim() || !destination.trim()) return;
+    if (!canSearch) return;
     setLoading(true);
     setResult(null);
+    setPlan(null);
+    setJourney(null);
 
     try {
       const [[orig], [dest]] = await Promise.all([
@@ -71,6 +149,18 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
       ]);
       if (!orig || !dest) {
         routingFailed('Could not geocode one or both locations');
+        return;
+      }
+
+      if (mode === 'transit') {
+        const found = await planTransit(orig, dest, departure);
+        const journeys = withoutLateArrivals(found);
+        setPlan({
+          journeys,
+          leftOut: found.length - journeys.length,
+          requestedDate: departure.split('T')[0],
+        });
+        setJourney(journeys[0]);
         return;
       }
 
@@ -96,6 +186,24 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
       />
 
       <Stack gap="xs">
+        {transit && (
+          <SegmentedControl
+            size="xs"
+            fullWidth
+            aria-label="Travel mode"
+            value={mode}
+            onChange={(value) => void chooseMode(value as Mode)}
+            data={[
+              { value: 'drive', label: 'Drive' },
+              { value: 'transit', label: 'Transit' },
+            ]}
+          />
+        )}
+        {transitProblem && (
+          <Alert color="red" title="Transit is unavailable" p="xs">
+            <Text size="xs">{transitProblem}</Text>
+          </Alert>
+        )}
         <TextInput
           size="xs"
           placeholder="Origin (address or place)"
@@ -111,19 +219,34 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
           leftSection={<IconMapPin size={12} />}
           onKeyDown={(e) => e.key === 'Enter' && handleRoute()}
         />
+        {mode === 'transit' && timeZone && (
+          <TextInput
+            size="xs"
+            type="datetime-local"
+            label={`Leave at (${timeZone})`}
+            value={departure}
+            onChange={(e) => setDeparture(e.currentTarget.value)}
+          />
+        )}
         <Button
           size="xs"
           color="violet"
           onClick={handleRoute}
           loading={loading}
-          disabled={!origin.trim() || !destination.trim()}
+          disabled={!canSearch}
         >
           Find Route
         </Button>
 
         {loading && <PanelSkeleton rows={2} />}
 
-        {result && (
+        {mode === 'transit' && plan && journey && (
+          <ScrollArea.Autosize mah={320}>
+            <TransitJourneys {...plan} chosen={journey} onChoose={setJourney} />
+          </ScrollArea.Autosize>
+        )}
+
+        {mode === 'drive' && result && (
           <Stack gap={4}>
             <Group gap="xs">
               <Badge size="xs" color="violet">
@@ -159,7 +282,7 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
                       {step.instruction}{' '}
                       {step.distance > 0 && (
                         <Text span size="xs" c="dimmed">
-                          {stepDistanceLabel(step.distance)}
+                          {distanceLabel(step.distance)}
                         </Text>
                       )}
                     </List.Item>

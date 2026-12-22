@@ -32,6 +32,12 @@ runs:
           https://download.geofabrik.de/europe/monaco-260101.osm.pbf \
           data/region.osm.pbf
 
+    # timetables cover about two weeks, so a cached feed would run out of service dates
+    - name: Download the Monaco timetable
+      shell: bash
+      working-directory: viewtopia
+      run: scripts/fetch-gtfs.sh https://www.data.gouv.fr/api/1/datasets/r/2f510784-2957-48e3-b01c-b0e4f9938da7
+
     - name: Build platform images
       shell: bash
       working-directory: viewtopia

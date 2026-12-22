@@ -16,6 +16,7 @@ ifc/public/samples/*.ifc
 # ~50 MB per duckdb-wasm bump, refetched by scripts/fetch-duckdb-extensions.mjs
 public/duckdb-extensions/
 data/graph.bin
+data/gtfs/
 data/.region-url
 # ~1.9 GB of Toronto and StatCan source files, refetched by scripts/load-toronto.py
 data/toronto/

@@ -49,7 +49,7 @@ async function failure(res: Response): Promise<TravelTimeError> {
   return new TravelTimeError(res.status, message);
 }
 
-async function request(url: string, init?: RequestInit): Promise<unknown> {
+export async function request(url: string, init?: RequestInit): Promise<unknown> {
   const res = await fetch(url, { ...init, headers: apiHeaders(init?.headers) }).catch(() => null);
   if (!res) throw new TravelTimeError(0, 'The routing service is unreachable.');
   if (!res.ok) {
@@ -59,7 +59,7 @@ async function request(url: string, init?: RequestInit): Promise<unknown> {
   return res.json();
 }
 
-function latLonPairs(value: unknown): GeoJSON.Position[] {
+export function latLonPairs(value: unknown): GeoJSON.Position[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((pair) =>
     Array.isArray(pair) && typeof pair[0] === 'number' && typeof pair[1] === 'number'

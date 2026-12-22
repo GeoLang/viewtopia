@@ -10,6 +10,9 @@ vi.mock('../../src/services/route', () => ({
   route: vi.fn(),
 }));
 
+vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
+
+import { notifications } from '@mantine/notifications';
 import { RoutingPanel } from '../../src/components/tools/RoutingPanel';
 import { geocode } from '../../src/services/geocode';
 import { route } from '../../src/services/route';
@@ -37,12 +40,30 @@ const GEOMETRY: [number, number][] = [
 const type = (placeholder: string, value: string) =>
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
 
-async function findRoute() {
+const NO_FEEDS = { timezone: null, load_error: null, feeds: [] };
+const TORONTO_FEEDS = { timezone: 'America/Toronto', load_error: null, feeds: [{ file: 'ttc.zip' }] };
+
+function answerTransit(answers: { feeds: unknown; plan?: unknown; status?: number }) {
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.startsWith('/api/transit/feeds')) return Response.json(answers.feeds);
+    if (url.startsWith('/api/transit/plan')) {
+      return Response.json(answers.plan, { status: answers.status ?? 200 });
+    }
+    throw new Error(`unexpected request to ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+const renderPanel = () =>
   render(
     <MantineProvider>
       <RoutingPanel onClose={() => {}} />
     </MantineProvider>,
   );
+
+async function findRoute() {
+  renderPanel();
   type('Origin (address or place)', 'here');
   type('Destination', 'there');
   fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
@@ -52,6 +73,7 @@ async function findRoute() {
 beforeEach(() => {
   cleanup();
   vi.clearAllMocks();
+  answerTransit({ feeds: NO_FEEDS });
   useAgentLayerStore.getState().clear();
   useAppStore.setState({ activePanel: 'routing' });
   useFlythroughStore.setState({ routeGeometry: null });
@@ -140,5 +162,175 @@ describe('RoutingPanel', () => {
     await findRoute();
 
     expect(screen.queryByRole('list', { name: 'Directions' })).toBeNull();
+  });
+});
+
+const stop = (name: string | null, lon: number) => ({ name, lat: 43.65, lon });
+
+const ride = (route: string, color: string | null, departure: string, arrival: string) => ({
+  kind: 'ride',
+  departure,
+  arrival,
+  route: { short_name: route, long_name: 'Line', type: 3, color, agency: 'TTC' },
+  headsign: `${route} eastbound`,
+  headway_s: null,
+  from: { ...stop('First St', -79.4), pickup_type: 0 },
+  to: { ...stop('Last St', -79.3), drop_off_type: 0 },
+  stops_between: [stop('Middle St', -79.35)],
+  geometry: [
+    [43.65, -79.4],
+    [43.66, -79.3],
+  ],
+});
+
+const FASTEST = {
+  departure: '2026-12-22T21:17:43-05:00',
+  arrival: '2026-12-22T22:27:22-05:00',
+  duration_s: 4179,
+  rides: 2,
+  walk_s: 180,
+  legs: [
+    ride('929', 'DA251D', '2026-12-22T21:22:23-05:00', '2026-12-22T21:32:55-05:00'),
+    {
+      kind: 'walk',
+      departure: '2026-12-22T21:32:55-05:00',
+      arrival: '2026-12-22T21:35:26-05:00',
+      distance_m: 210,
+      from: stop('Last St', -79.3),
+      to: stop('Warden Station', -79.29),
+      geometry: [
+        [43.66, -79.3],
+        [43.66, -79.29],
+      ],
+    },
+    ride('16', null, '2026-12-22T22:17:09-05:00', '2026-12-22T22:23:46-05:00'),
+  ],
+};
+const TWENTY_MINUTES_LATER = {
+  departure: '2026-12-22T21:40:00-05:00',
+  arrival: '2026-12-22T22:47:22-05:00',
+  duration_s: 4042,
+  rides: 1,
+  walk_s: 0,
+  legs: [ride('300', '0054A6', '2026-12-22T21:40:00-05:00', '2026-12-22T22:47:22-05:00')],
+};
+const HOURS_LATER = {
+  ...TWENTY_MINUTES_LATER,
+  departure: '2026-12-22T21:17:43-05:00',
+  arrival: '2026-12-23T02:42:49-05:00',
+  duration_s: 19506,
+};
+
+async function planTrip() {
+  renderPanel();
+  fireEvent.click(await screen.findByRole('radio', { name: 'Transit' }));
+  type('Origin (address or place)', 'here');
+  type('Destination', 'there');
+  fireEvent.change(await screen.findByLabelText('Leave at (America/Toronto)'), {
+    target: { value: '2026-12-22T21:16' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
+}
+
+const strokes = () =>
+  useAgentLayerStore
+    .getState()
+    .layers.flatMap((layer) => layer.geojson.features.map((f) => f.properties?.stroke));
+
+describe('RoutingPanel transit', () => {
+  it('offers only driving without a feed', async () => {
+    const fetchMock = answerTransit({ feeds: NO_FEEDS });
+    renderPanel();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(screen.queryByRole('radio', { name: 'Transit' })).toBeNull();
+  });
+
+  it('draws the chosen trip in its route colours until the panel closes', async () => {
+    const fetchMock = answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: { journeys: [FASTEST, TWENTY_MINUTES_LATER] },
+    });
+    await planTrip();
+
+    const second = await screen.findByRole('button', { name: /21:40 to 22:47, 67 min, no change/ });
+    expect(screen.getByRole('button', { name: /21:17 to 22:27, 70 min, 1 change/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(strokes()).toEqual(['#DA251D', '#868e96', '#7950f2']);
+    expect(routeLines()[0]).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [-79.4, 43.65],
+        [-79.3, 43.66],
+      ],
+    });
+    const legs = within(screen.getByRole('list', { name: 'Trip legs' })).getAllByRole('listitem');
+    expect(legs[0]).toHaveTextContent(
+      '929 Line from First St to Last St, 21:22 to 21:32, 2 stops',
+    );
+    expect(legs[1]).toHaveTextContent('Walk 210 m to Warden Station, 21:32 to 21:35');
+    expect(screen.getByText('Timetable: TTC')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      '/api/transit/plan?from=45%2C10&to=45%2C10&departure=2026-12-22T21%3A16',
+    );
+
+    fireEvent.click(second);
+    await waitFor(() => expect(strokes()).toEqual(['#0054A6']));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Drive' }));
+    await waitFor(() => expect(strokes()).toEqual([]));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Transit' }));
+    await waitFor(() => expect(strokes()).toEqual(['#0054A6']));
+    cleanup();
+    expect(strokes()).toEqual([]);
+  });
+
+  it('leaves out a trip that arrives hours after the first one and says so', async () => {
+    answerTransit({ feeds: TORONTO_FEEDS, plan: { journeys: [FASTEST, HOURS_LATER] } });
+    await planTrip();
+
+    await screen.findByText('1 trip left out, arriving over an hour later');
+    expect(screen.queryByRole('button', { name: /02:42/ })).toBeNull();
+  });
+
+  it('never asks for a driving route when a trip is not found', async () => {
+    const fetchMock = answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: { error: 'no service on 2026-12-22' },
+      status: 400,
+    });
+    await planTrip();
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url.startsWith('/api/transit/plan'))).toBe(true),
+    );
+    await waitFor(() =>
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'no service on 2026-12-22' }),
+      ),
+    );
+    expect(route).not.toHaveBeenCalled();
+    expect(strokes()).toEqual([]);
+  });
+
+  it('shows why the feeds did not load, and asks again when Transit is chosen', async () => {
+    const problem = 'broken.zip: trips.txt is missing';
+    answerTransit({ feeds: { timezone: null, load_error: problem, feeds: [] } });
+    renderPanel();
+    const transit = await screen.findByRole('radio', { name: 'Transit' });
+
+    fireEvent.click(transit);
+    expect(await screen.findByText(problem)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find Route' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Drive' }));
+    answerTransit({ feeds: TORONTO_FEEDS });
+    fireEvent.click(transit);
+    expect(await screen.findByLabelText('Leave at (America/Toronto)')).toBeInTheDocument();
+    expect(screen.queryByText(problem)).toBeNull();
   });
 });

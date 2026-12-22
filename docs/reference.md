@@ -63,7 +63,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Terrain Profile** | Cross-section elevation profiles |
 | **Shadow Analysis** | Cesium shadow display with time controls. This is not a sun-position analysis engine |
 | **Viewshed** | Line-of-sight visibility analysis |
-| **Routing** | itinera point-to-point directions (public OSRM demo fallback) |
+| **Routing** | itinera point-to-point directions by car (public OSRM demo fallback), and trips by bus, tram, train and ferry leaving at a chosen time when itinera has a GTFS feed. A trip that arrives over an hour after the earliest one is left out, and the panel says how many were |
 | **Travel Time** | itinera service-area bands from a point, and OD matrices between two point layers |
 | **Charts** | Bar or histogram, line, and pie over a layer's attributes |
 | **Simulate** | Weather and wind from open-meteo, flood level over terrain, lighting, solar irradiance, and traffic tiles from your own provider key or a labelled demo mode |
@@ -492,6 +492,11 @@ and reuses them after, fetches the extract to
 `data/region.osm.pbf`, builds, waits for geokode and itinera to answer (itinera
 builds its routing graph on first start), and seeds the real-estate demo.
 
+`platform-up.sh` downloads the Monaco bus timetable with the Monaco extract. For
+another region, set `GTFS_URLS` to one or more GTFS feeds separated by spaces, see
+[data/README.md](../data/README.md#public-transit). Without a feed the Routing panel
+offers driving only.
+
 Run it again with a different extract URL and it downloads the new pbf, deletes
 `data/graph.bin` so itinera rebuilds it, rebuilds the geokode index, and moves
 the demo parcels to the new region. The same URL again skips the download, the
@@ -542,7 +547,7 @@ bash scripts/platform-up.sh       # from the viewtopia/ checkout
 | PostGIS | 5432, localhost only | PostgreSQL + PostGIS |
 | Ptolemy | 3000 | Versioned feature store |
 | Geokode | 3001 | Geocoder, serves the index that the one-shot `geokode-index` builds from `data/region.osm.pbf` |
-| Itinera | 3002 | Router and isochrones, builds `data/graph.bin` from `data/region.osm.pbf` |
+| Itinera | 3002 | Router, isochrones and public transit, builds `data/graph.bin` from `data/region.osm.pbf` and loads the timetables in `data/gtfs/` |
 | Fenestra | 3003 | WMS, WFS, WMTS and WCS gateway |
 | TileTopia | 3100, localhost only | 3D Tiles, terrain, assets, auth, portal, terrain analysis, realtime rooms |
 | GeoLang API | 8080 | Agent API. Tool code runs in `geolang-executor`, which has no host port |
@@ -564,7 +569,7 @@ The app only talks to nginx on 5174, same-origin. Routes:
 | `/api/v1/auth/`, `/api/v1/portal/`, `/api/v1/realtime/` | TileTopia |
 | `/tiles/` (including `/tiles/v1/analysis`), `/martin/` | TileTopia |
 | `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |
-| `/api/route`, `/api/isochrone`, `/api/network/`, `/api/delivery/` | Itinera |
+| `/api/route`, `/api/transit/`, `/api/isochrone`, `/api/network/`, `/api/delivery/` | Itinera |
 | `/api/geocode/` | Geokode |
 | `/agent/` | GeoLang API |
 | `/api/pipeline/runs` | GeoDukt run history. Its `/run` is not proxied |
