@@ -84,11 +84,9 @@ The low findings are only in the reports.
 - [ ] tiletopia Ion uploads: several models in one upload are refused where Ion merges
   them, and the 100 to 1 unpack limit refuses mostly-nodata rasters that compress
   further. One constant value deflates about 1028 to 1, the same as a zip bomb.
-- [ ] platform-auth `check_signing_secret` has no caller, and each service checks its
-  secret differently. collecta, geodukt, sibyl, fenestra, geokode and itinera accept a
-  secret under 32 bytes. geodukt, fenestra, geokode and itinera start with auth off
-  when it is unset. A blank secret lets nobody in, since `decode_token` refuses it. The
-  table per service is in the audit report `ptolemy-agora.md`.
+- [ ] agora, tiletopia and interiora check the length of the signing secret with their own
+  code and accept 32 or more spaces. Call platform-auth `check_signing_secret`, as the other
+  services do. itinera's change is being built.
 - [ ] twin rows from the element store insert and delete only. An element whose name,
   storey or position changed keeps its old row.
 - [ ] natural earth through `run_workflow`: geodukt `--caller-root` refuses the shared
