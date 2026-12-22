@@ -1,0 +1,70 @@
+name: Release bundle start
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: docker-compose.platform.yml:docker-compose.release.yml
+      COMPOSE_ENV_FILES: .env.platform
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Unpack the bundle outside the checkout
+        run: |
+          scripts/package-release-bundle.sh check
+          tar xzf geolang-platform-check.tar.gz -C "$RUNNER_TEMP"
+
+      # geofabrik is unreachable from runners at times, and a dated extract never changes
+      - name: Restore OSM extract
+        id: osm-extract
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: data/region.osm.pbf
+          key: osm-extract-monaco-260101
+      - name: Download OSM extract
+        if: steps.osm-extract.outputs.cache-hit != 'true'
+        run: |
+          scripts/fetch-osm-extract.sh \
+            https://download.geofabrik.de/europe/monaco-260101.osm.pbf data/region.osm.pbf
+
+      - name: Start the bundle
+        run: |
+          cp data/region.osm.pbf "$RUNNER_TEMP/geolang-platform-check/data/"
+          cd "$RUNNER_TEMP/geolang-platform-check"
+          printf 'PLATFORM_JWT_SECRET=%s\nGEOLANG_EXECUTOR_SECRET=%s\nTILETOPIA_ION_BASE_URL=%s\n' \
+            "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" http://localhost:5174 > .env.platform
+          docker compose up -d --quiet-pull
+
+      - name: Wait for every service
+        run: |
+          cd "$RUNNER_TEMP/geolang-platform-check"
+          deadline=$((SECONDS + 900))
+          while :; do
+            states=$(docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}} {{.Health}}')
+            failed=$(awk '$2 == "exited" && $3 != 0' <<< "$states")
+            [ -z "$failed" ] || { echo "$failed"; exit 1; }
+            pending=$(awk '$2 != "exited" && ($2 != "running" || ($4 != "" && $4 != "healthy"))' <<< "$states")
+            [ -n "$pending" ] || break
+            [ "$SECONDS" -lt "$deadline" ] || { echo "$pending"; exit 1; }
+            sleep 5
+          done
+          echo "$states"
+
+      - name: Load the viewer and search for Monte Carlo
+        run: |
+          curl -sSf http://localhost:5174/ | grep -qF '<title>ViewTopia</title>'
+          curl -sSf 'http://localhost:5174/api/geocode/forward?q=Monte%20Carlo' | tee /dev/stderr | grep -qi 'monte'
+
+      - name: Dump service logs on failure
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP/geolang-platform-check"
+          docker compose ps -a
+          docker compose logs --no-color --tail=100

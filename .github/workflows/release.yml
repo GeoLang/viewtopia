@@ -28,18 +28,7 @@ jobs:
           name: viewtopia-dist
           path: viewtopia-${{ github.ref_name }}.tar.gz
       - name: Package platform bundle
-        run: |
-          set -eu
-          staging=geolang-platform-${{ github.ref_name }}
-          mkdir -p "$staging/scripts" "$staging/data"
-          cp docker-compose.platform.yml docker-compose.release.yml "$staging/"
-          cp -r deploy "$staging/deploy"
-          # ptolemy-seed.mjs and platform-token.mjs are what seed-parcels.mjs imports
-          cp scripts/fetch-osm-extract.sh scripts/platform-token.mjs \
-             scripts/ptolemy-seed.mjs scripts/seed-parcels.mjs "$staging/scripts/"
-          cp release-bundle/README.md release-bundle/.env.platform.example \
-             release-bundle/geolang.env.example "$staging/"
-          tar czf "$staging.tar.gz" "$staging"
+        run: scripts/package-release-bundle.sh ${{ github.ref_name }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: geolang-platform-bundle
@@ -65,8 +54,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  bundle:
+    needs: [docker]
+    uses: ./.github/workflows/release-bundle.yml
+
   release:
-    needs: [build]
+    needs: [build, bundle]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
