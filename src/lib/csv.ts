@@ -69,3 +69,12 @@ export function skippedRowsNote(skippedRowCount: number): string {
   if (skippedRowCount === 0) return '';
   return `, ${skippedRowCount} ${skippedRowCount === 1 ? 'row' : 'rows'} skipped`;
 }
+
+function csvCell(value: string | number): string {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+export function csvOf(rows: (string | number)[][]): string {
+  return rows.map((row) => `${row.map(csvCell).join(',')}\r\n`).join('');
+}

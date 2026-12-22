@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import {
+  absolute,
+  BRANCH_LAYER_MINIMUM_ZOOM,
   useOgcLayerStore,
   rasterTileTemplate,
   pmtilesStyleUrl,
@@ -9,8 +11,10 @@ import {
   ogcLayerVisible,
   type OGCLayer,
 } from '../store/ogcLayers';
+import { AGENT_LAYER_SOURCE_PREFIX } from '../store/agentLayerNames';
 import { useAppStore } from '../store/app';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
+import { PTOLEMY_SOURCE_LAYER } from '../lib/datasetStyle';
 import { addPmtilesLayers, addVectorTileStyleLayers } from '../features/pmtiles/mapLayers';
 
 const PREFIX = 'ogc-layer-';
@@ -63,7 +67,31 @@ function addTilesetLayers(map: maplibregl.Map, layer: OGCLayer, id: string): voi
     // past the archive's top zoom MapLibre would ask for tiles nothing holds
     ...(maxZoom === undefined ? {} : { maxzoom: maxZoom }),
   });
-  addVectorTileStyleLayers(map, id, layers, ogcLayerOpacity(layer), ogcLayerVisible(layer));
+  addVectorTileStyleLayers(map, id, {
+    sourceLayers: layers,
+    opacity: ogcLayerOpacity(layer),
+    visible: ogcLayerVisible(layer),
+  });
+}
+
+// MapLibre magnifies this tile past it
+const BRANCH_LAYER_MAXIMUM_ZOOM = 16;
+
+function addBranchLayers(map: maplibregl.Map, layer: OGCLayer, id: string): void {
+  map.addSource(id, {
+    type: 'vector',
+    tiles: [absolute(layer.url)],
+    minzoom: BRANCH_LAYER_MINIMUM_ZOOM,
+    maxzoom: BRANCH_LAYER_MAXIMUM_ZOOM,
+  });
+  addVectorTileStyleLayers(map, id, {
+    sourceLayers: [PTOLEMY_SOURCE_LAYER],
+    opacity: ogcLayerOpacity(layer),
+    visible: ogcLayerVisible(layer),
+    // a city lot is a few pixels wide at zoom 13, and full lines cover it
+    lineWidth: ['interpolate', ['linear'], ['zoom'], 13, 0.3, 16, 1.5],
+    beneath: map.getStyle().layers.find(({ id: drawn }) => drawn.startsWith(AGENT_LAYER_SOURCE_PREFIX))?.id,
+  });
 }
 
 /** Draws the user's OGC/XYZ services on MapLibre as raster sources. */
@@ -101,6 +129,10 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
         }
         if (layer.type === 'tileset') {
           addTilesetLayers(map, layer, id);
+          continue;
+        }
+        if (layer.type === 'branch') {
+          addBranchLayers(map, layer, id);
           continue;
         }
         map.addSource(id, {

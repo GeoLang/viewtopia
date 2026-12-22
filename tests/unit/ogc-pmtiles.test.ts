@@ -19,8 +19,9 @@ function fakeMap() {
     removeSource: (id: string) => {
       delete sources[id];
     },
-    addLayer: (layer: { id: string }) => {
-      layers.push(layer);
+    addLayer: (layer: { id: string }, beneath?: string) => {
+      const index = layers.findIndex((l) => l.id === beneath);
+      layers.splice(index < 0 ? layers.length : index, 0, layer);
     },
     removeLayer: (id: string) => {
       layers.splice(
@@ -69,6 +70,25 @@ describe('PMTiles OGC layers on MapLibre', () => {
         expect(added?.['source-layer']).toBe(sourceLayer);
       }
     }
+  });
+
+  it('draws a ptolemy branch from zoom 13, where its tiles are small enough', () => {
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1');
+    const map = fakeMap();
+    map.addLayer({ id: 'basemap' });
+    map.addLayer({ id: 'agent-layer-trade-areas-fill' });
+    mount(map);
+
+    const id = 'ogc-layer-ptolemy-branch-b-1';
+    expect(map.source(id)).toMatchObject({
+      type: 'vector',
+      tiles: [`${window.location.origin}/api/v1/branches/b-1/tiles/{z}/{x}/{y}`],
+      minzoom: 13,
+    });
+    expect(map.layer(`${id}-features-fill`)?.['source-layer']).toBe('features');
+    const order = map.getStyle().layers.map((layer) => layer.id);
+    expect(order.at(0)).toBe('basemap');
+    expect(order.at(-1)).toBe('agent-layer-trade-areas-fill');
   });
 
   it('draws a raster archive as a raster source', () => {

@@ -67,6 +67,10 @@ services:
     build: !reset null
     image: ghcr.io/geolang/geolang:v0.2.0
 
+  geolang-osm-init:
+    build: !reset null
+    image: ghcr.io/geolang/geolang:v0.1.12
+
   geolang-executor:
     build: !reset null
     image: ghcr.io/geolang/geolang:v0.2.0

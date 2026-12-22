@@ -106,7 +106,7 @@ function ShortlistWeights({ shortlist, comps }: { shortlist: SiteShortlist; comp
           </Table.Thead>
           <Table.Tbody>
             {ranked.map((site) => (
-              <Table.Tr key={site.name}>
+              <Table.Tr key={site.rank}>
                 <Table.Td>{site.rank}</Table.Td>
                 <Table.Td>{site.name}</Table.Td>
                 <Table.Td fw={600}>{site.total.toFixed(1)}</Table.Td>

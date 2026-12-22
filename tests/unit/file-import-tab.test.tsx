@@ -116,10 +116,9 @@ describe('FileImportTab routing', () => {
     expect(importVectorFiles).not.toHaveBeenCalled();
   });
 
-  it('sends an imported file to the agent and stays green when that upload fails', async () => {
+  it('keeps the imported layer and says the chat cannot use it when that upload fails', async () => {
     useAuthStore.setState({ loggedIn: true, token: 'jwt-abc', user: null, error: null });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const onImport = setup();
     drop([new File([JSON.stringify(point)], 'shapes.geojson')]);
 
@@ -127,7 +126,7 @@ describe('FileImportTab routing', () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/agent/upload');
     expect(onImport).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('import-status')).toHaveTextContent('1 features');
-    expect(notify.mock.calls.map((c) => c[0].color)).toEqual(['green']);
+    await waitFor(() => expect(notify.mock.calls.map((c) => c[0].color)).toEqual(['green', 'yellow']));
   });
 
   it('rejects a format neither path handles', async () => {

@@ -95,6 +95,18 @@ describe('live OGC layers', () => {
     expect(useAppStore.getState().layers.map((layer) => layer.id)).toEqual([id]);
   });
 
+  it('gives a guest everything a ptolemy branch layer needs to draw', () => {
+    goLive();
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1');
+    const [published] = useOgcLayerStore.getState().layers;
+    const entry = entryFor(published.id);
+    if (!entry) throw new Error('the branch layer was not published');
+
+    server.applyFromPeer('ada', 'layers/theirs', { ...entry, layerId: 'theirs' });
+
+    expect(ogcLayer('theirs')).toEqual({ ...published, id: 'theirs', visible: true, opacity: 1 });
+  });
+
   it('publishes a remote archive under the kind it holds', () => {
     goLive();
     const id = addLocally('Parcels', ARCHIVE_URL, 'pmtiles');

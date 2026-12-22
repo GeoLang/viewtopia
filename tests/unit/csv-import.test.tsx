@@ -73,14 +73,16 @@ describe('CSV imports', () => {
   });
 
   it('shows the skipped rows and hands on plain GeoJSON', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"results":[[]]}')));
     const statuses: ImportStatus[] = [];
     const onImport = vi.fn();
     await importFiles([new File([SITES], 'sites.csv')], onImport, (status) => statuses.push(status));
 
     expect(statuses).toEqual([
-      { text: 'sites.csv: 2 features, 2 rows skipped', failed: false },
+      { text: 'sites.csv: 2 features, 2 rows skipped, address not found: 2 Main St', failed: false },
     ]);
     expect(Object.keys(onImport.mock.calls[0][1]).sort()).toEqual(['features', 'type']);
+    vi.unstubAllGlobals();
   });
 
   it('reads a track the same way', () => {

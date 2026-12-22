@@ -45,13 +45,16 @@ export function useOgcLayersCesium(viewerRef: MutableRefObject<Viewer | null>) {
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || viewer.isDestroyed()) return;
-    // WFS is vector (drawn from the agent layers), and PMTiles and the
-    // server-built tilesets are vector tiles Cesium has no imagery provider
+    // WFS is vector (drawn from the agent layers), and PMTiles, the
+    // server-built tilesets and ptolemy branches are vector tiles Cesium has no imagery provider
     // for, so none of them is draped here
     const added = layers
       .filter(
         (layer) =>
-          layer.type !== 'wfs' && layer.type !== 'pmtiles' && layer.type !== 'tileset',
+          layer.type !== 'wfs' &&
+          layer.type !== 'pmtiles' &&
+          layer.type !== 'tileset' &&
+          layer.type !== 'branch',
       )
       .map((layer) => {
         const imagery = viewer.imageryLayers.addImageryProvider(imageryProvider(layer));

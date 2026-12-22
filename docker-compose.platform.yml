@@ -373,6 +373,22 @@ services:
         python -m zipfile -e "$${name}_V1_0.zip" .
         mv "$${name}_V1_0.tif" /app/geolang/population/ghsl_pop.tif
 
+  # the tools count shops, stops and parks from this instead of the public Overpass server
+  geolang-osm-init:
+    build:
+      context: ../geolang
+      dockerfile: Dockerfile
+    image: geolang-platform:latest
+    user: "0:0"
+    volumes:
+      - ./data:/data:ro
+      - geolang-osm:/app/geolang/osm
+    command:
+      - python
+      - -m
+      - src.core.osm_extract
+      - /data/region.osm.pbf
+
   geodukt:
     build:
       context: ../geodukt
@@ -415,8 +431,11 @@ services:
       - geolang-live-data:/app/geolang/live_data
       - geolang-natural-earth:/app/geolang/natural_earth
       - geolang-population:/app/geolang/population:ro
+      - geolang-osm:/app/geolang/osm:ro
     depends_on:
       geolang-data-init:
+        condition: service_completed_successfully
+      geolang-osm-init:
         condition: service_completed_successfully
     environment:
       TOOL_EXEC_DIR: "/app/geolang"
@@ -603,6 +622,7 @@ volumes:
   geolang-live-data:
   geolang-natural-earth:
   geolang-population:
+  geolang-osm:
   sibyl-data:
   interiora-data:
   geoplumb-cache:

@@ -120,11 +120,16 @@ export function branchIdOfLayer(layerId: string): string | null {
 
 // ptolemy lowers a larger limit to 10,000
 const FEATURES_PER_PAGE = 10_000;
-const MAX_BRANCH_FEATURES = 50_000;
+export const MAX_BRANCH_FEATURES = 50_000;
 
 export const BRANCH_TRUNCATED_NOTE =
   `The branch has over ${MAX_BRANCH_FEATURES.toLocaleString('en')} features, ` +
   `and only ${MAX_BRANCH_FEATURES.toLocaleString('en')} of them are loaded.`;
+
+export async function fetchBranchFeatureCount(branchId: string): Promise<number> {
+  const res = await requestOk(`/branches/${branchId}/features/count`);
+  return ((await res.json()) as { count: number }).count;
+}
 
 export interface BranchFeatures {
   features: BranchFeature[];

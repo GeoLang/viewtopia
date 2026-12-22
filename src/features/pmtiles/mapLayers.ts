@@ -12,6 +12,15 @@ export interface PmtilesDraw {
   visible: boolean;
 }
 
+export interface VectorTileStyle {
+  sourceLayers: string[];
+  opacity: number;
+  visible: boolean;
+  lineWidth?: maplibregl.DataDrivenPropertyValueSpecification<number>;
+  /** the map layer to draw beneath, unset draws on top */
+  beneath?: string;
+}
+
 /**
  * A vector tile source says nothing about how to draw itself, so each source
  * layer gets one colour across the three geometry kinds, like an agent layer
@@ -21,9 +30,7 @@ export interface PmtilesDraw {
 export function addVectorTileStyleLayers(
   map: maplibregl.Map,
   id: string,
-  sourceLayers: string[],
-  opacity: number,
-  visible: boolean,
+  { sourceLayers, opacity, visible, lineWidth = 1.5, beneath }: VectorTileStyle,
 ): void {
   const visibility = visible ? 'visible' : 'none';
   sourceLayers.forEach((sourceLayer, i) => {
@@ -36,15 +43,15 @@ export function addVectorTileStyleLayers(
       filter: ['==', '$type', 'Polygon'],
       layout: { visibility },
       paint: { 'fill-color': color, 'fill-opacity': 0.3 * opacity },
-    });
+    }, beneath);
     map.addLayer({
       id: `${id}-${sourceLayer}-line`,
       type: 'line',
       source: id,
       'source-layer': sourceLayer,
       layout: { visibility },
-      paint: { 'line-color': color, 'line-width': 1.5, 'line-opacity': opacity },
-    });
+      paint: { 'line-color': color, 'line-width': lineWidth, 'line-opacity': opacity },
+    }, beneath);
     map.addLayer({
       id: `${id}-${sourceLayer}-circle`,
       type: 'circle',
@@ -53,7 +60,7 @@ export function addVectorTileStyleLayers(
       filter: ['==', '$type', 'Point'],
       layout: { visibility },
       paint: { 'circle-color': color, 'circle-radius': 4, 'circle-opacity': opacity },
-    });
+    }, beneath);
   });
 }
 
@@ -71,7 +78,11 @@ export function addPmtilesLayers(map: maplibregl.Map, draw: PmtilesDraw): void {
     return;
   }
   map.addSource(id, { type: 'vector', url });
-  addVectorTileStyleLayers(map, id, info.vectorLayers, opacity, draw.visible);
+  addVectorTileStyleLayers(map, id, {
+    sourceLayers: info.vectorLayers,
+    opacity,
+    visible: draw.visible,
+  });
 }
 
 /** Take one archive's source and every layer drawn from it back off the map. */

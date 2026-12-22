@@ -64,15 +64,17 @@ uv run scripts/load-toronto.py                                  # the whole city
 uv run scripts/load-toronto.py --bbox -79.40,43.64,-79.37,43.66 # one neighbourhood
 ```
 
-Parcels get `apn` (the city's PARCELID), `address` from the lowest-numbered
-address point inside the polygon and `address_count` for how many fell in it,
+Parcels get `apn` (the city's PARCELID), `address` with every address point inside
+the polygon in number order, separated by "; ", `address_count` for how many fell in it,
 `zoning` and `zone_category` from by-law 569-2013, the three floor-space ratios,
 `land_use`, `area_sqm`, `sqft`, `acres`, `lat`, `lng` and `source`. Dissemination areas get `population`,
 the three age bands, `median_income` and `median_household_income`.
 
-The first run downloads several GB of source files into `data/toronto/`, most
-of it the StatCan census profile. Files already there are kept, so later runs
-download nothing. A second run refuses to write over a dataset that already has
+The first run downloads 440 MB of source files into `data/toronto/`. Files already
+there are kept, so delete one to get the city's newer copy. The census figures are
+fetched from StatCan's web service on every run and take about two minutes. The whole
+city is 498,569 parcels and 3,743 dissemination areas: 80 seconds for the parcels,
+three minutes for the census, and 450 MB in the database. A second run refuses to write over a dataset that already has
 features unless you pass `--replace`. `--skip-parcels` and `--skip-census` load
 one half only, `--data-dir` moves the download directory, and `--ptolemy-url`
 points at a ptolemy other than `http://localhost:3000`.
@@ -114,6 +116,9 @@ the name lookup is skipped.
 - Lot area and building square footage
 - FEMA flood zone designation when the data carries one
 - Click to fly to parcel on map
+- **Show parcels on the map** draws every parcel from ptolemy's vector tiles, from zoom
+  13 up. The layer is in the Layers panel and travels with a shared live map. MapLibre
+  only
 
 ### Comparable Sales (CompsPanel)
 - Search sales within configurable radius (0.1–3 miles)
@@ -162,6 +167,9 @@ the name lookup is skipped.
   and the sales the Comps tab last found. Everything is built in the browser.
   The Leaflet 2D map cannot be read back, so on that tab the report goes out
   without the map
+- Rows of a candidate sites CSV that have an address and no coordinates are placed with
+  geokode on import. Only an exact address match is used, and the import message lists
+  what was placed and what was not found
 
 ### Additional Tools
 - **Geocoding**: address search powered by geokode (self-hosted, no API keys)

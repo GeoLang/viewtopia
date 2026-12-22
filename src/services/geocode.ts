@@ -71,3 +71,35 @@ export async function geocode(query: string, limit = 1): Promise<GeoHit[]> {
     return [];
   }
 }
+
+// geokode refuses a longer batch
+const MAXIMUM_BATCH_QUERIES = 100;
+
+export interface AddressPosition {
+  lat: number;
+  lng: number;
+}
+
+/** One position per address, null where geokode has no exact match for it. */
+export async function geocodeAddresses(addresses: string[]): Promise<(AddressPosition | null)[]> {
+  const positions: (AddressPosition | null)[] = [];
+  for (let start = 0; start < addresses.length; start += MAXIMUM_BATCH_QUERIES) {
+    const response = await fetch('/api/geocode/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        queries: addresses.slice(start, start + MAXIMUM_BATCH_QUERIES),
+        limit: 1,
+      }),
+    });
+    if (!response.ok) throw new Error(`address lookup answered HTTP ${response.status}`);
+    const { results } = (await response.json()) as { results: GeokodeResult[][] };
+    for (const [hit] of results) {
+      // a fuzzy match is another house number, and a street or a city is not the site
+      const isTheAddress =
+        hit?.match_type === 'exact' && (hit.kind === 'address' || hit.kind === 'poi');
+      positions.push(isTheAddress ? { lat: hit.lat, lng: hit.lon } : null);
+    }
+  }
+  return positions;
+}

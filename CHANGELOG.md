@@ -4,12 +4,36 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-22
-
 ### Added
 
 - 2026-12-22: **A load test for chat.** `loadtest/chat.sh` runs simulated users against geolang, its tool executor and
   sibyl with a scripted model server, and reports the time to the first event, the time to the answer and failed answers.
+
+### Changed
+
+- 2026-12-22: **An uploaded asset is private, and a layer's url has the key that opens it.** Guests of a live map and saved
+  projects still show it. The lock in the Assets panel makes an asset public or private, and the key button replaces the
+  key, which breaks the maps already shared with it. It needs the tiletopia of the same date.
+- 2026-12-22: **The nginx access log leaves out the query string.** It has tile keys, API keys and share links in it. The
+  tile locations log nginx errors at `crit` only, because an error line has the query string too.
+- 2026-12-22: **A vector tileset in a live map draws for every member.** Only the member who added it saw it.
+- 2026-12-22: **Candidate sites are placed by address.** A CSV row with an address and no coordinates is looked up in
+  geokode on import, and a CSV of addresses alone can be imported. Only exact matches are used.
+- 2026-12-22: **A file the chat cannot use says so.** Importing while signed out, or a refused upload, left the layer on
+  the map and only a console warning.
+- 2026-12-22: **Parcels can be shown on the map.** The Real Estate panel has a switch that draws the whole parcels dataset
+  from vector tiles, shared live maps included. The chat draws a branch over 50,000 features the same way instead of
+  its first 50,000. Parcel search starts on the address.
+- 2026-12-22: `load-toronto.py` loads the whole city again. ptolemy refused its geometry type, StatCan blocks scripted
+  downloads of the files it read, and a newer city file was appended to the older copy. It now uses StatCan's web
+  services, 2.4 GB less to download, and stores every address of a parcel instead of the lowest.
+- 2026-12-22: The platform stack prepares the OSM extract for the agent's tools (`geolang-osm-init`), nginx compresses
+  JSON, scripts and vector tiles, and the site report credits OpenStreetMap.
+
+## [0.3.0] - 2026-12-22
+
+### Added
+
 - 2026-12-22: **Reshape, orthogonalize, extend and trim in Advanced Sketching.** They change the drawn feature itself,
   and "Undo last edit" takes a change back. The panel no longer lists disabled tools.
 - 2026-12-22: **Snapping while drawing.** "Configure Snapping" turns it on and sets the tolerance in pixels. New vertices
@@ -31,12 +55,6 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- 2026-12-22: **An uploaded asset is private, and a layer's url has the key that opens it.** Guests of a live map and saved
-  projects still show it. The lock in the Assets panel makes an asset public or private, and the key button replaces the
-  key, which breaks the maps already shared with it. It needs the tiletopia of the same date.
-- 2026-12-22: **The nginx access log leaves out the query string.** It has tile keys, API keys and share links in it. The
-  tile locations log nginx errors at `crit` only, because an error line has the query string too.
-- 2026-12-22: **A vector tileset in a live map draws for every member.** Only the member who added it saw it.
 - 2026-12-22: **Columns with values on both sides of zero are shaded blue to red, centred on zero.** They were shaded
   with viridis over their range. The break method "Centred on zero" and the `burd` ramp are in the layer's style menu.
 - 2026-12-22: **zod is 4.6.7 and minimatch is 11.0.19**, which fixes GHSA-mrhx-c7xc-m3w5, GHSA-g3hv-75wg-m249 and

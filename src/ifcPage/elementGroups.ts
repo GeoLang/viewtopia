@@ -1,3 +1,4 @@
+import { csvOf } from '../lib/csv';
 import { CATEGORY_PALETTE } from '../features/symbology/symbology';
 import { isRoom, type IfcElement } from './ifcElements';
 
@@ -122,15 +123,6 @@ export function matchingElements(
 
 export function elementsWithout(elements: IfcElement[], key: string): IfcElement[] {
   return elements.filter((element) => !element.properties[key]?.displayValue.trim());
-}
-
-function csvCell(value: string | number): string {
-  const text = String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
-
-export function csvOf(rows: (string | number)[][]): string {
-  return rows.map((row) => `${row.map(csvCell).join(',')}\r\n`).join('');
 }
 
 export function groupsCsv(

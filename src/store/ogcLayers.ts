@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useAgentLayerStore, toFeatureCollection } from './agentLayers';
 import { addRemotePmtiles, type PmtilesInfo } from '../features/pmtiles/source';
+import { branchLayerId } from '../lib/branchFeatures';
 import { randomUuid } from '../lib/randomUuid';
 
 /**
@@ -9,9 +10,13 @@ import { randomUuid } from '../lib/randomUuid';
  * keeps them on screen. WFS is vector: its features go into the agent layers,
  * which every renderer already draws, and the entry here is the handle for them.
  * PMTiles archives also live here, but only MapLibre can draw them, and so do
- * the server-built tilesets tiletopia serves under /martin.
+ * the server-built tilesets tiletopia serves under /martin and a ptolemy branch's
+ * vector tiles.
  */
-export type OGCType = 'wms' | 'wmts' | 'wfs' | 'xyz' | 'pmtiles' | 'tileset';
+export type OGCType = 'wms' | 'wmts' | 'wfs' | 'xyz' | 'pmtiles' | 'tileset' | 'branch';
+
+// a z12 tile of the Toronto parcels is 14 MB, a z13 one 2.7 MB
+export const BRANCH_LAYER_MINIMUM_ZOOM = 13;
 
 /** A server-built archive as the map needs to know it. */
 export interface TilesetSource {
@@ -47,6 +52,8 @@ interface OGCLayerState {
   addLayer: (name: string, url: string, type: OGCType) => OGCLayer;
   /** Add an XYZ layer, or return the one already drawing the same tile URL. */
   addXyzLayer: (name: string, url: string) => OGCLayer;
+  /** Draw a ptolemy branch from its vector tiles, for one with too many features to fetch. */
+  addBranchLayer: (name: string, branchId: string) => void;
   /** Put a layer in under its own id; a known id replaces that layer. */
   putLayer: (layer: OGCLayer) => void;
   removeLayer: (id: string) => void;
@@ -66,7 +73,7 @@ export function ogcLayerOpacity(layer: OGCLayer): number {
 }
 
 /** Root-relative service URLs need an origin before a worker can request them. */
-function absolute(url: string): string {
+export function absolute(url: string): string {
   return url.startsWith('/') ? `${window.location.origin}${url}` : url;
 }
 
@@ -204,6 +211,13 @@ export const useOgcLayerStore = create<OGCLayerState>((set, get) => ({
     const existing = get().layers.find((l) => rasterTileTemplate(l) === template);
     return existing ?? get().addLayer(name, url, 'xyz');
   },
+  addBranchLayer: (name, branchId) =>
+    get().putLayer({
+      id: branchLayerId(branchId),
+      name,
+      type: 'branch',
+      url: `/api/v1/branches/${branchId}/tiles/{z}/{x}/{y}`,
+    }),
   putLayer: (layer) =>
     set((s) => ({
       layers: s.layers.some((l) => l.id === layer.id)

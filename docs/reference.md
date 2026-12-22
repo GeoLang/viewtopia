@@ -612,6 +612,11 @@ raster, 322 MB, into the `geolang-population` volume:
 docker compose -f docker-compose.platform.yml --env-file .env.platform run --rm geolang-population-init
 ```
 
+The `geolang-osm-init` service turns `data/region.osm.pbf` into a file the tools read
+shops, stops, parks and roads from, in 20 seconds and 280 MB for Toronto. It runs again
+when the extract is newer. Outside the extract, and for building footprints, the tools
+ask the public Overpass server, which can take minutes or refuse.
+
 Global terrain is optional. `/tiles/v1/terrain/global/` answers 503 and the Global
 Terrain panel shows the message until `.env.platform` sets these three:
 

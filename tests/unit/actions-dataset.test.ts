@@ -3,11 +3,14 @@ import '../../src/actions/dataset';
 import { ActionError, runAction } from '../../src/actions/registry';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
-import { MAIN_BRANCH, SCENARIO_BRANCH, asked, fakePtolemy } from './stubs/fakePtolemy';
+import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import { MAIN_BRANCH, SCENARIO_BRANCH, asked, branchSize, fakePtolemy } from './stubs/fakePtolemy';
 
 describe('dataset actions', () => {
   beforeEach(() => {
     asked.length = 0;
+    branchSize.count = 2;
+    useOgcLayerStore.setState({ layers: [] });
     vi.stubGlobal('fetch', vi.fn(fakePtolemy));
     useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });
     useAppStore.setState({ layers: [] });
@@ -29,6 +32,18 @@ describe('dataset actions', () => {
       `ptolemy-branch-${MAIN_BRANCH.id}`,
     ]);
     expect(result.text).toBe('Drew 2 features from main of twin-assets.');
+  });
+
+  it('draws a branch too large to fetch from its tiles', async () => {
+    branchSize.count = 498_569;
+    const result = await runAction('dataset.draw_branch', { dataset: 'twin-assets' });
+
+    expect(useAgentLayerStore.getState().layers).toEqual([]);
+    expect(useOgcLayerStore.getState().layers).toMatchObject([
+      { name: 'twin-assets', type: 'branch', url: `/api/v1/branches/${MAIN_BRANCH.id}/tiles/{z}/{x}/{y}` },
+    ]);
+    expect(asked.some((path) => path.includes('/features?'))).toBe(false);
+    expect(result.text).toContain('498569 features');
   });
 
   it('draws a named branch at a past moment', async () => {

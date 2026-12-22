@@ -89,6 +89,7 @@ describe('siteReportPdf', () => {
     expect(content).toContain('(Site report)');
     expect(content).toContain('(Candidate 60)');
     expect(content).toContain('(12 Dundas St W)');
+    expect(content).toContain('OpenStreetMap contributors');
     expect(doc.getNumberOfPages()).toBeGreaterThan(1);
   });
 

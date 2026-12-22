@@ -210,7 +210,7 @@ describe('vertical plugin map callbacks', () => {
     renderPlugin('real-estate');
     // let the panel's branch discovery settle before searching
     await act(async () => {});
-    fireEvent.change(screen.getByPlaceholderText('123-456-789'), { target: { value: '12' } });
+    fireEvent.change(screen.getByPlaceholderText('123 Main St'), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: /search/i }));
 
     await waitFor(() => expect(layer('real-estate-parcel')).toBeDefined());

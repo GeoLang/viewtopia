@@ -22,6 +22,7 @@ export interface MapImage {
 const MISSING_VALUE = 'n/a';
 const FIGURE_DECIMALS = 2;
 const TOTAL_DECIMALS = 1;
+const MAP_DATA_CREDIT = 'Map, roads and places © OpenStreetMap contributors';
 const MARGIN_MM = 12;
 const TITLE_FONT_SIZE = 16;
 const HEADING_FONT_SIZE = 12;
@@ -165,6 +166,8 @@ export function siteReportPdf(report: SiteReport, mapImage: MapImage | null, cre
     }
     y += SECTION_GAP_MM;
   }
+  makeRoom(LINE_HEIGHT_MM);
+  writeLine(MAP_DATA_CREDIT, BODY_FONT_SIZE);
 
   return doc;
 }

@@ -43,14 +43,17 @@ function parseKml(text: string): TrackPoint[] {
   return points;
 }
 
+export const LONGITUDE_COLUMNS = ['lon', 'lng', 'longitude', 'x'];
+export const LATITUDE_COLUMNS = ['lat', 'latitude', 'y'];
+
 /** Column positions of the coordinate fields in a lower-cased CSV header. */
 export function csvCoordColumns(header: string[]): {
   lonIdx: number;
   latIdx: number;
   eleIdx: number;
 } {
-  const lonIdx = header.findIndex((h) => ['lon', 'lng', 'longitude', 'x'].includes(h));
-  const latIdx = header.findIndex((h) => ['lat', 'latitude', 'y'].includes(h));
+  const lonIdx = header.findIndex((h) => LONGITUDE_COLUMNS.includes(h));
+  const latIdx = header.findIndex((h) => LATITUDE_COLUMNS.includes(h));
   if (lonIdx < 0 || latIdx < 0) throw new Error('CSV needs a longitude and a latitude column');
   return {
     lonIdx,

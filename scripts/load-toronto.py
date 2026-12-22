@@ -16,7 +16,6 @@ import json
 import os
 import re
 import time
-import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -33,10 +32,12 @@ ADDRESS_POINTS_FILE = "address-points-4326.gpkg"
 ADDRESS_POINTS_URL = "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/abedd8bc-e3dd-4d45-8e69-79165a76e4fa/resource/f9557b4f-724f-47ff-9326-c9d55050f648/download/address-points-4326.gpkg"
 ZONING_AREAS_FILE = "zoning-area-4326.geojson"
 ZONING_AREAS_URL = "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/34927e44-fc11-4336-a8aa-a0dfb27658b7/resource/d75fa1ed-cd04-4a0b-bb6d-2b928ffffa6e/download/zoning-area-4326.geojson"
-DISSEMINATION_AREA_BOUNDARIES_FILE = "lda_000b21a_e.zip"
-DISSEMINATION_AREA_BOUNDARIES_URL = "https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/files-fichiers/lda_000b21a_e.zip"
-CENSUS_PROFILE_FILE = "census-profile-da-2021.zip"
-CENSUS_PROFILE_URL = "https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/details/download-telecharger/comp/GetFile.cfm?Lang=E&FILETYPE=CSV&GEONO=006"
+DISSEMINATION_AREA_BOUNDARIES_FILE = "dissemination-areas-toronto-2021.geojson"
+# dissemination area ids starting 3520 are in the Toronto census division
+DISSEMINATION_AREA_BOUNDARIES_URL = "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer/12/query?where=DAUID+LIKE+'3520%25'&outFields=DAUID,DGUID&outSR=4326&f=geojson"
+CENSUS_PROFILE_URL = (
+    "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,DF_DA"
+)
 
 PARCEL_DOWNLOADS = [
     (PROPERTY_BOUNDARIES_FILE, PROPERTY_BOUNDARIES_URL),
@@ -44,8 +45,7 @@ PARCEL_DOWNLOADS = [
     (ZONING_AREAS_FILE, ZONING_AREAS_URL),
 ]
 CENSUS_DOWNLOADS = [
-    (DISSEMINATION_AREA_BOUNDARIES_FILE, DISSEMINATION_AREA_BOUNDARIES_URL),
-    (CENSUS_PROFILE_FILE, CENSUS_PROFILE_URL),
+    (DISSEMINATION_AREA_BOUNDARIES_FILE, DISSEMINATION_AREA_BOUNDARIES_URL)
 ]
 
 PARCELS_DATASET = "parcels"
@@ -73,8 +73,6 @@ FEATURE_PAGE_SIZE = 10_000
 HTTP_TIMEOUT_SECONDS = 120
 IMPORT_TIMEOUT_SECONDS = 900
 DOWNLOAD_CHUNK_BYTES = 1024 * 1024
-PARTIAL_CONTENT_STATUS = 206
-CONTENT_RANGE_TOTAL_PATTERN = re.compile(r"/(\d+)\s*$")
 
 PLATFORM_SECRET_VARIABLE = "PLATFORM_JWT_SECRET"
 PLATFORM_ENV_FILE = ".env.platform"
@@ -85,35 +83,24 @@ TOKEN_SUBJECT = "load-toronto"
 TOKEN_ROLE = "editor"
 TOKEN_LIFETIME_SECONDS = 3600
 
-TORONTO_CENSUS_DIVISION = "3520"
 DISSEMINATION_AREA_ID_COLUMN = "DAUID"
 DISSEMINATION_GUID_COLUMN = "DGUID"
-# the zip holds one CSV per region, Toronto is only in the Ontario one
-CENSUS_PROFILE_MEMBER = "98-401-X2021006_English_CSV_data_Ontario.csv"
-CENSUS_GEO_CODE_COLUMN = "ALT_GEO_CODE"
-CENSUS_CHARACTERISTIC_ID_COLUMN = "CHARACTERISTIC_ID"
-CENSUS_CHARACTERISTIC_NAME_COLUMN = "CHARACTERISTIC_NAME"
-CENSUS_VALUE_COLUMN = "C1_COUNT_TOTAL"
 
-# characteristic id -> output column and the label StatCan prints for it
+# statcan numbers these differently in the profile csv download, where 229 is 243
 CENSUS_CHARACTERISTICS = {
-    "1": ("population", "Population, 2021"),
-    "9": ("age_0_14", "0 to 14 years"),
-    "13": ("age_15_64", "15 to 64 years"),
-    "24": ("age_65_plus", "65 years and over"),
-    "113": ("median_income", "Median total income in 2020 among recipients ($)"),
-    "243": (
-        "median_household_income",
-        "Median total income of household in 2020 ($)",
-    ),
+    "1": "population",
+    "9": "age_0_14",
+    "13": "age_15_64",
+    "24": "age_65_plus",
+    "113": "median_income",
+    "229": "median_household_income",
 }
-CENSUS_COLUMNS = [column for column, _ in CENSUS_CHARACTERISTICS.values()]
+AREAS_PER_CENSUS_REQUEST = 200
 
 # -1, -2 and -3 in the PRCNT_ columns mean the zone sets no ratio
 SMALLEST_REAL_ZONING_RATIO = 0.0
 
 STATED_AREA_PATTERN = re.compile(r"[0-9]*\.?[0-9]+")
-CENSUS_NUMBER_PATTERN = re.compile(r"[-+]?[0-9]*\.?[0-9]+")
 
 
 @contextmanager
@@ -163,49 +150,20 @@ def auth_headers():
     return {"Authorization": f"Bearer {signing_input}.{signature}"}
 
 
-# HEAD on statcan.gc.ca answers with a redirect loop
-def remote_total_bytes(url, local_bytes):
-    last_byte = local_bytes - 1
-    with requests.get(
-        url,
-        headers={"Range": f"bytes={last_byte}-{last_byte}"},
-        stream=True,
-        timeout=HTTP_TIMEOUT_SECONDS,
-    ) as response:
-        if response.status_code != PARTIAL_CONTENT_STATUS:
-            return None
-        match = CONTENT_RANGE_TOTAL_PATTERN.search(
-            response.headers.get("Content-Range", "")
-        )
-        return int(match.group(1)) if match else None
-
-
 def download(url, destination):
-    local_bytes = destination.stat().st_size if destination.exists() else 0
-    if local_bytes:
-        total_bytes = remote_total_bytes(url, local_bytes)
-        # the census endpoint ignores Range, so a refetch costs the whole 2.2 GB
-        if total_bytes is None:
-            print(f"have {destination.name}, {local_bytes} bytes, length unconfirmed")
-            return 0
-        if total_bytes == local_bytes:
-            print(f"have {destination.name}, {local_bytes} bytes")
-            return 0
+    if destination.exists():
+        print(f"have {destination.name}, {destination.stat().st_size} bytes")
+        return 0
 
-    request_headers = {"Range": f"bytes={local_bytes}-"} if local_bytes else {}
-    mode = "ab" if local_bytes else "wb"
-    with requests.get(
-        url, headers=request_headers, stream=True, timeout=HTTP_TIMEOUT_SECONDS
-    ) as response:
+    unfinished = destination.with_name(f"{destination.name}.part")
+    with requests.get(url, stream=True, timeout=HTTP_TIMEOUT_SECONDS) as response:
         if not response.ok:
             raise RuntimeError(f"GET {url} -> {response.status_code}")
-        if mode == "ab" and response.status_code != PARTIAL_CONTENT_STATUS:
-            mode = "wb"
-        fetched = 0
-        with destination.open(mode) as handle:
+        with unfinished.open("wb") as handle:
             for chunk in response.iter_content(DOWNLOAD_CHUNK_BYTES):
                 handle.write(chunk)
-                fetched += len(chunk)
+    unfinished.replace(destination)
+    fetched = destination.stat().st_size
     print(f"downloaded {destination.name}, {fetched} bytes")
     return fetched
 
@@ -237,7 +195,7 @@ class Ptolemy:
         return response.json() if response.text else None
 
 
-def ensure_dataset(ptolemy, name, geometry_type):
+def ensure_dataset(ptolemy, name):
     for dataset in ptolemy.get("/datasets"):
         if dataset["name"] == name:
             return dataset["id"]
@@ -245,7 +203,7 @@ def ensure_dataset(ptolemy, name, geometry_type):
         "/datasets",
         {
             "name": name,
-            "geometry_type": geometry_type,
+            "geometry_type": "multipolygon",
             "srid": 4326,
             "created_by": IMPORT_AUTHOR,
         },
@@ -287,8 +245,8 @@ def delete_all_features(ptolemy, branch_id):
             deleted += len(chunk)
 
 
-def prepare_branch(ptolemy, dataset_name, geometry_type, replace):
-    dataset_id = ensure_dataset(ptolemy, dataset_name, geometry_type)
+def prepare_branch(ptolemy, dataset_name, replace):
+    dataset_id = ensure_dataset(ptolemy, dataset_name)
     branch_id = ensure_branch(ptolemy, dataset_id, MAIN_BRANCH)
     existing = ptolemy.get(f"/branches/{branch_id}/features/count")["count"]
     if existing and not replace:
@@ -378,7 +336,7 @@ def parse_stated_area(value):
 
 
 def load_parcels(ptolemy, data_dir, bbox, replace):
-    branch_id = prepare_branch(ptolemy, PARCELS_DATASET, "POLYGON", replace)
+    branch_id = prepare_branch(ptolemy, PARCELS_DATASET, replace)
     if branch_id is None:
         return
 
@@ -419,7 +377,11 @@ def load_parcels(ptolemy, data_dir, bbox, replace):
         )
         address_join = address_join.sort_values("address_number")
         address_counts = address_join.groupby("index_right").size()
-        lowest_address = address_join.groupby("index_right")["ADDRESS_FULL"].first()
+        addresses_by_parcel = (
+            address_join.drop_duplicates(["index_right", "ADDRESS_FULL"])
+            .groupby("index_right")["ADDRESS_FULL"]
+            .agg("; ".join)
+        )
 
     representative_points = geopandas.GeoDataFrame(
         geometry=parcels.geometry.representative_point(), crs=parcels.crs
@@ -445,7 +407,7 @@ def load_parcels(ptolemy, data_dir, bbox, replace):
     attributes = pandas.DataFrame(
         {
             "apn": parcels["PARCELID"].astype(str),
-            "address": lowest_address.reindex(parcels.index),
+            "address": addresses_by_parcel.reindex(parcels.index),
             "address_count": address_counts.reindex(parcels.index)
             .fillna(0)
             .astype(int),
@@ -477,20 +439,7 @@ def load_parcels(ptolemy, data_dir, bbox, replace):
 
 
 def read_dissemination_areas(path, bbox):
-    with zipfile.ZipFile(path) as archive:
-        shapefile = next(
-            name for name in archive.namelist() if name.lower().endswith(".shp")
-        )
-    areas = geopandas.read_file(
-        f"/vsizip/{path}/{shapefile}",
-        engine="pyogrio",
-        columns=[DISSEMINATION_AREA_ID_COLUMN, DISSEMINATION_GUID_COLUMN],
-    )
-    print(f"census: boundary file is {areas.crs.name}, {len(areas)} areas in Canada")
-    areas = areas[
-        areas[DISSEMINATION_AREA_ID_COLUMN].str.startswith(TORONTO_CENSUS_DIVISION)
-    ]
-    areas = areas.to_crs(WGS84)
+    areas = geopandas.read_file(path, engine="pyogrio")
     if bbox is not None:
         minimum_longitude, minimum_latitude, maximum_longitude, maximum_latitude = bbox
         areas = areas.cx[
@@ -499,42 +448,29 @@ def read_dissemination_areas(path, bbox):
     return areas.reset_index(drop=True)
 
 
-def census_number(text):
-    cleaned = text.strip().replace(",", "")
-    if not CENSUS_NUMBER_PATTERN.fullmatch(cleaned):
-        return None
-    return float(cleaned)
-
-
-def read_census_profile(path, wanted_dauids):
+def fetch_census_profile(geography_ids):
+    characteristics = "+".join(CENSUS_CHARACTERISTICS)
     values = {}
-    with (
-        zipfile.ZipFile(path) as archive,
-        archive.open(CENSUS_PROFILE_MEMBER) as raw,
-    ):
-        reader = csv.reader(io.TextIOWrapper(raw, encoding="latin-1"))
-        header = next(reader)
-        geo_code = header.index(CENSUS_GEO_CODE_COLUMN)
-        characteristic_id = header.index(CENSUS_CHARACTERISTIC_ID_COLUMN)
-        characteristic_name = header.index(CENSUS_CHARACTERISTIC_NAME_COLUMN)
-        value = header.index(CENSUS_VALUE_COLUMN)
-        for row in reader:
-            wanted = CENSUS_CHARACTERISTICS.get(row[characteristic_id])
-            if wanted is None or row[geo_code] not in wanted_dauids:
-                continue
-            column, expected_label = wanted
-            actual_label = row[characteristic_name].strip()
-            if actual_label != expected_label:
-                raise RuntimeError(
-                    f"characteristic {row[characteristic_id]} is now "
-                    f"'{actual_label}', expected '{expected_label}'"
-                )
-            values.setdefault(row[geo_code], {})[column] = census_number(row[value])
+    for start in range(0, len(geography_ids), AREAS_PER_CENSUS_REQUEST):
+        areas = "+".join(geography_ids[start : start + AREAS_PER_CENSUS_REQUEST])
+        # A5 is every five years, and the 1s are both genders and counts
+        response = requests.get(
+            f"{CENSUS_PROFILE_URL}/A5.{areas}.1.{characteristics}.1",
+            headers={"Accept": "application/vnd.sdmx.data+csv"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        if not response.ok:
+            raise RuntimeError(f"census profile -> {response.status_code}")
+        for row in csv.DictReader(io.StringIO(response.text)):
+            column = CENSUS_CHARACTERISTICS[row["CHARACTERISTIC"]]
+            # statcan leaves the value of a suppressed figure empty
+            if row["OBS_VALUE"]:
+                values.setdefault(row["REF_AREA"], {})[column] = float(row["OBS_VALUE"])
     return values
 
 
 def load_census(ptolemy, data_dir, bbox, replace):
-    branch_id = prepare_branch(ptolemy, CENSUS_DATASET, "POLYGON", replace)
+    branch_id = prepare_branch(ptolemy, CENSUS_DATASET, replace)
     if branch_id is None:
         return
 
@@ -547,9 +483,8 @@ def load_census(ptolemy, data_dir, bbox, replace):
         print("census: nothing in the bbox")
         return
 
-    wanted_dauids = set(areas[DISSEMINATION_AREA_ID_COLUMN])
-    with timed("scan census profile csv"):
-        profile = read_census_profile(data_dir / CENSUS_PROFILE_FILE, wanted_dauids)
+    with timed("fetch census profile"):
+        profile = fetch_census_profile(list(areas[DISSEMINATION_GUID_COLUMN]))
     print(f"census: profile rows found for {len(profile)} of {len(areas)} areas")
 
     attributes = pandas.DataFrame(
@@ -558,10 +493,10 @@ def load_census(ptolemy, data_dir, bbox, replace):
             "dguid": areas[DISSEMINATION_GUID_COLUMN],
             **{
                 column: [
-                    profile.get(dauid, {}).get(column)
-                    for dauid in areas[DISSEMINATION_AREA_ID_COLUMN]
+                    profile.get(geography_id, {}).get(column)
+                    for geography_id in areas[DISSEMINATION_GUID_COLUMN]
                 ]
-                for column in CENSUS_COLUMNS
+                for column in CENSUS_CHARACTERISTICS.values()
             },
         }
     )

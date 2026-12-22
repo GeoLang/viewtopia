@@ -32,6 +32,9 @@ function answer(body: unknown): Response {
   });
 }
 
+/** What ptolemy counts in every branch. */
+export const branchSize = { count: 2 };
+
 /** Every path the fake was asked for, newest last. */
 export const asked: string[] = [];
 
@@ -42,6 +45,7 @@ export function fakePtolemy(input: RequestInfo | URL): Promise<Response> {
   if (url.includes('/datasets/') && url.endsWith('/branches')) {
     return Promise.resolve(answer([MAIN_BRANCH, SCENARIO_BRANCH]));
   }
+  if (url.endsWith('/features/count')) return Promise.resolve(answer(branchSize));
   const features = /\/branches\/([^/]+)\/features(\/at)?\?/.exec(url);
   if (features) {
     return Promise.resolve(answer({ features: [feature(`${features[1]}-a`), feature(`${features[1]}-b`)] }));

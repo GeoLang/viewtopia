@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
+
+import { notifications } from '@mantine/notifications';
 import { uploadFileToAgent } from '../../src/features/dataSources/uploadToAgent';
 import { useAuthStore } from '../../src/features/auth/store';
 import { useChatStore } from '../../src/store/chat';
@@ -19,12 +23,17 @@ function openSession(backendId?: string) {
   });
 }
 
+function shownMessages(): string[] {
+  return vi.mocked(notifications.show).mock.calls.map(([shown]) => String(shown.message));
+}
+
 function sentBody(): FormData {
   const [, init] = vi.mocked(fetch).mock.calls[0];
   return init?.body as FormData;
 }
 
 beforeEach(() => {
+  vi.mocked(notifications.show).mockClear();
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
   useAuthStore.setState({ loggedIn: false, token: null, user: null, error: null });
   useChatStore.setState({ sessions: [], activeSessionId: null });
@@ -61,12 +70,13 @@ describe('uploadFileToAgent', () => {
     expect(sentBody().has('thread_id')).toBe(false);
   });
 
-  it('sends nothing without a token', async () => {
+  it('asks for a sign in instead of sending without a token', async () => {
     openSession(BACKEND_ID);
 
     await uploadFileToAgent(new File(['{}'], 'sites.geojson'));
 
     expect(fetch).not.toHaveBeenCalled();
+    expect(shownMessages()).toEqual([expect.stringMatching(/sites\.geojson.*sign in/)]);
   });
 
   it('sends nothing for a format the upload route cannot read', async () => {
@@ -78,18 +88,17 @@ describe('uploadFileToAgent', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('warns instead of throwing when the route answers 500', async () => {
+  it('shows the reason the route gives for a refusal', async () => {
     signIn();
     openSession(BACKEND_ID);
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })));
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"detail":"too many layers"}', { status: 400 })));
 
     await expect(uploadFileToAgent(new File(['{}'], 'sites.geojson'))).resolves.toBeUndefined();
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('500'));
+    expect(shownMessages()).toEqual([expect.stringContaining('too many layers')]);
   });
 
-  it('warns instead of throwing when the request never lands', async () => {
+  it('says so when the request never lands', async () => {
     signIn();
     openSession(BACKEND_ID);
     vi.stubGlobal(
@@ -98,10 +107,9 @@ describe('uploadFileToAgent', () => {
         throw new Error('offline');
       }),
     );
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(uploadFileToAgent(new File(['{}'], 'sites.geojson'))).resolves.toBeUndefined();
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('sites.geojson'));
+    expect(shownMessages()).toEqual([expect.stringContaining('sites.geojson')]);
   });
 });

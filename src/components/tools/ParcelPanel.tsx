@@ -14,6 +14,7 @@ import {
   Select,
   ColorSwatch,
   UnstyledButton,
+  Switch,
 } from '@mantine/core';
 import {
   IconSearch,
@@ -30,6 +31,8 @@ import {
   PARCELS_DATASET_NAMES,
   type ParcelRecord,
 } from '../../lib/realEstate';
+import { branchLayerId } from '../../lib/branchFeatures';
+import { useOgcLayerStore } from '../../store/ogcLayers';
 import { missingDatasetMessage } from '../../lib/verticals';
 
 interface ParcelInfo {
@@ -83,7 +86,9 @@ function exactMatchFirst(
 ): ParcelRecord[] {
   const typed = query.toLowerCase();
   const isExact = (parcel: ParcelRecord) =>
-    (searchType === 'address' ? parcel.address : parcel.apn).toLowerCase() === typed;
+    (searchType === 'address' ? parcel.address.split('; ') : [parcel.apn]).some(
+      (value) => value.toLowerCase() === typed,
+    );
   return [...results].sort((a, b) => Number(isExact(b)) - Number(isExact(a)));
 }
 
@@ -95,13 +100,17 @@ export function ParcelPanel({
   onSubjectFound,
   onAddToSelection,
 }: ParcelPanelProps) {
-  const [searchType, setSearchType] = useState<string | null>('apn');
+  const [searchType, setSearchType] = useState<string | null>('address');
   const [query, setQuery] = useState('');
   const [parcel, setParcel] = useState<ParcelInfo | null>(null);
   const [record, setRecord] = useState<ParcelRecord | null>(null);
   const [matches, setMatches] = useState<ParcelRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isDrawn = useOgcLayerStore((s) =>
+    s.layers.some((layer) => branchId !== null && layer.id === branchLayerId(branchId)),
+  );
 
   const showParcel = (r: ParcelRecord) => {
     const props = r.properties;
@@ -235,6 +244,20 @@ export function ParcelPanel({
             Search
           </Button>
         </Group>
+
+        {branchId && (
+          <Switch
+            size="xs"
+            label="Show parcels on the map"
+            description="The outlines appear once you zoom in to a neighbourhood. The 2D tab and Cesium cannot draw them."
+            checked={isDrawn}
+            onChange={(event) => {
+              const store = useOgcLayerStore.getState();
+              if (event.currentTarget.checked) store.addBranchLayer('Parcels', branchId);
+              else store.removeLayer(branchLayerId(branchId));
+            }}
+          />
+        )}
 
         {error && (
           <Text size="xs" c="red">

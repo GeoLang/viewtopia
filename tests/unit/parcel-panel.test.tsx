@@ -24,6 +24,7 @@ vi.mock('../../src/lib/realEstate', async (importOriginal) => ({
   searchParcels: network.searchParcels,
 }));
 
+import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { ParcelPanel } from '../../src/components/tools/ParcelPanel';
 
 const BRANCH_ID = '11111111-1111-1111-1111-111111111111';
@@ -70,7 +71,7 @@ const renderPanel = () =>
   );
 
 const search = (text: string) => {
-  fireEvent.change(screen.getByPlaceholderText('123-456-789'), { target: { value: text } });
+  fireEvent.change(screen.getByPlaceholderText('123 Main St'), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 };
 
@@ -106,22 +107,40 @@ describe('ParcelPanel', () => {
 
   it('asks for ten results and puts an exact match of the typed query first', async () => {
     network.searchParcels.mockResolvedValue([
-      parcel({ apn: '1234567890-1', address: '102 Queen St W' }),
-      parcel({ apn: '1234567890', address: '100 Queen St W' }),
-      parcel({ apn: '1234567890-2', address: '104 Queen St W' }),
+      parcel({ apn: '1', address: '2100 Queen St W' }),
+      parcel({ apn: '2', address: '98 Queen St W; 100 Queen St W' }),
+      parcel({ apn: '3', address: '1100 Queen St W' }),
     ]);
     renderPanel();
-    search('1234567890');
+    search('100 queen st w');
 
     await screen.findByText('3 parcels match');
-    expect(network.searchParcels).toHaveBeenCalledWith(BRANCH_ID, 'apn', '1234567890', 10);
+    expect(network.searchParcels).toHaveBeenCalledWith(
+      BRANCH_ID,
+      'address',
+      '100 queen st w',
+      10,
+    );
 
     const rows = screen
       .getAllByRole('button')
       .map((button) => button.textContent ?? '')
       .filter((text) => text.includes('Queen'));
-    expect(rows[0]).toContain('100 Queen St W');
-    expect(rows[1]).toContain('102 Queen St W');
+    expect(rows[0]).toContain('98 Queen St W; 100 Queen St W');
+    expect(rows[1]).toContain('2100 Queen St W');
+  });
+
+  it('puts the parcel outlines on the map and takes them off again', () => {
+    renderPanel();
+    const drawn = () => useOgcLayerStore.getState().layers.map(({ name, url }) => ({ name, url }));
+
+    fireEvent.click(screen.getByRole('switch', { name: /Show parcels on the map/ }));
+    expect(drawn()).toEqual([
+      { name: 'Parcels', url: `/api/v1/branches/${BRANCH_ID}/tiles/{z}/{x}/{y}` },
+    ]);
+
+    fireEvent.click(screen.getByRole('switch', { name: /Show parcels on the map/ }));
+    expect(drawn()).toEqual([]);
   });
 
   it('shows a single hit directly, with no flood zone when the data has none', async () => {

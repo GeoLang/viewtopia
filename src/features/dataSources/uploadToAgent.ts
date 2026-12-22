@@ -1,3 +1,4 @@
+import { notifications } from '@mantine/notifications';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { useChatStore } from '../../store/chat';
 
@@ -8,11 +9,26 @@ const AGENT_UPLOAD_FORMATS = ['.geojson', '.json', '.gpkg', '.zip', '.csv'];
 
 const extensionOf = (name: string) => `.${name.split('.').pop()?.toLowerCase()}`;
 
-// the browser import already drew the layer, so a refusal here only warns
+function showNotInChat(fileName: string, reason: string): void {
+  notifications.show({
+    title: 'Not available in chat',
+    message: `${fileName} is on the map, but the chat cannot use it: ${reason}`,
+    color: 'yellow',
+  });
+}
+
+async function refusalReason(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+  return typeof body?.detail === 'string' ? body.detail : `HTTP ${response.status}`;
+}
+
 export async function uploadFileToAgent(file: File): Promise<void> {
   if (!AGENT_UPLOAD_FORMATS.includes(extensionOf(file.name))) return;
   const headers = authHeaders();
-  if (!headers.Authorization) return;
+  if (!headers.Authorization) {
+    showNotInChat(file.name, 'sign in, then import it again.');
+    return;
+  }
 
   const body = new FormData();
   body.append('file', file);
@@ -21,9 +37,9 @@ export async function uploadFileToAgent(file: File): Promise<void> {
 
   const response = await fetch(UPLOAD_URL, { method: 'POST', headers, body }).catch(() => null);
   if (!response) {
-    console.warn(`[agent-upload] ${file.name} got no reply`);
+    showNotInChat(file.name, 'the upload got no reply.');
     return;
   }
   noticeRefusal(response.status);
-  if (!response.ok) console.warn(`[agent-upload] ${file.name} answered HTTP ${response.status}`);
+  if (!response.ok) showNotInChat(file.name, await refusalReason(response));
 }

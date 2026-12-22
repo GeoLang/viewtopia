@@ -1,4 +1,11 @@
-import { BRANCH_TRUNCATED_NOTE, fetchBranches, fetchDatasets } from '../lib/branchFeatures';
+import {
+  BRANCH_TRUNCATED_NOTE,
+  MAX_BRANCH_FEATURES,
+  fetchBranchFeatureCount,
+  fetchBranches,
+  fetchDatasets,
+} from '../lib/branchFeatures';
+import { BRANCH_LAYER_MINIMUM_ZOOM, useOgcLayerStore } from '../store/ogcLayers';
 import { drawBranchLayer } from '../features/scenario/branchLayer';
 import {
   DATASET_ARGUMENT_DESCRIPTION,
@@ -39,6 +46,17 @@ registerAction({
     const dataset = await resolveDataset(args.dataset as string);
     const branch = await resolveBranch(dataset.id, (args.branch as string) ?? DEFAULT_BRANCH_NAME);
     const at = args.at === undefined ? null : isoMoment('at', args.at as string);
+    if (!at) {
+      const count = await fetchBranchFeatureCount(branch.id);
+      if (count > MAX_BRANCH_FEATURES) {
+        useOgcLayerStore.getState().addBranchLayer(dataset.name, branch.id);
+        return {
+          text:
+            `Added all ${count} features from ${branch.name} of ${dataset.name} as map tiles. ` +
+            `They appear from zoom ${BRANCH_LAYER_MINIMUM_ZOOM}, in the MapLibre renderer only.`,
+        };
+      }
+    }
     const { featureCount, isTruncated } = await drawBranchLayer(branch.id, at);
     const when = at ? ` as it stood at ${at}` : '';
     const note = isTruncated ? ` ${BRANCH_TRUNCATED_NOTE}` : '';

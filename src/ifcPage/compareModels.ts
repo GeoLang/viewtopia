@@ -1,5 +1,5 @@
 import type { ElementProperty } from '../features/elements/elementService';
-import { csvOf } from './elementGroups';
+import { csvOf } from '../lib/csv';
 import type { ElementShape, IfcElement } from './ifcElements';
 
 export interface PropertyChange {

@@ -11,7 +11,7 @@ import {
 import { assetUrlWithTileKey } from '../../lib/tiletopiaAssets';
 
 /** A tileset comes from the server's own builder, so nobody adds one by URL. */
-export type AddableServiceType = Exclude<OGCType, 'tileset'>;
+export type AddableServiceType = Exclude<OGCType, 'tileset' | 'branch'>;
 
 export const SERVICE_TYPE_LABELS: Record<AddableServiceType, string> = {
   wms: 'WMS',

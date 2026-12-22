@@ -5,6 +5,7 @@ import {
   parseImport,
 } from './importGeoJson';
 import { skippedRowsNote } from './csv';
+import { placeCsvRows, placedRowsNote } from './placeCsvRows';
 import { leftOutNote, lonLatFeatures } from './lonLatFeatures';
 import { importVectorFiles } from '../duckdb/importVector';
 import { timedImport, loadTimedImport } from './importTime';
@@ -189,14 +190,15 @@ async function runImport(files: File[], onImport: ImportHandler, onStatus: Statu
         });
         continue;
       }
-      const { skippedRowCount, ...parsed } = parseImport(file.name, text);
+      const placed = ext === '.csv' ? await placeCsvRows(text) : null;
+      const { skippedRowCount, ...parsed } = parseImport(file.name, placed?.text ?? text);
       const { geojson: collection, leftOutCount } = await lonLatFeatures(parsed);
-      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount)}${leftOutNote(leftOutCount)}`;
+      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount + (placed?.droppedRowCount ?? 0))}${leftOutNote(leftOutCount)}${placed ? placedRowsNote(placed) : ''}`;
       onImport(file.name, collection);
       // timestamped data goes in as CZML too, so the Cesium clock can play it
       const timed = timedImport(collection);
       const onTimeline = timed ? await loadTimedImport(file.name, timed) : false;
-      void uploadFileToAgent(file);
+      void uploadFileToAgent(placed ? new File([placed.text], file.name, { type: file.type }) : file);
       const summary = onTimeline
         ? `${count}, ${timed?.features.length} on the timeline`
         : timed
