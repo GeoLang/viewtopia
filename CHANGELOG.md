@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-22: geoplumb starts on a machine with no AWS credentials. It reads the public Copernicus elevation bucket
+  unsigned, where it exited at startup.
+
 ### Added
 
 - 2026-12-22: **A load test for chat.** `loadtest/chat.sh` runs simulated users against geolang, its tool executor and
