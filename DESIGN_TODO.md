@@ -594,13 +594,13 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 - [ ] **public transit routing.** itinera routes road networks only, and no repo reads GTFS.
       Planned in `itinera/docs/transit-plan.md`, phase 1 is being built.
 
-- [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Phases 1 and 2, ready-made
-      Sentinel-1 products and `despeckle`, are being built. The Level-1 phases wait for a
-      request.
+- [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Ready-made Sentinel-1 products
+      and `despeckle` are built, and `despeckle` has yet to be compared with OTB. The Level-1
+      phases wait for a request.
 
-- [ ] **survey computation.** Planned in `projicio/docs/survey-plan.md`. Phase 2, deed entry,
-      is being built. Ground distances, saved parcels, legal descriptions and network
-      adjustment wait for a request.
+- [ ] **survey computation.** Planned in `projicio/docs/survey-plan.md`. Deed entry is built.
+      Ground distances, saved parcels, legal descriptions and network adjustment wait for a
+      request.
 
 - [ ] **regression and spatial statistics on vector layers.** Planned in
       `nubis/docs/regression-plan.md`. nubis has ordinary regression, Moran's I, LISA and Gi*,

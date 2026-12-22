@@ -27,7 +27,7 @@ that exercises it.
   [agent reference](reference.md#ai-agent) covers accepted URL formats.
 - Dropped GeoJSON, JSON, GeoPackage, zip and CSV files are also uploaded to the
   agent when the user is signed in.
-- Build-time plugin discovery with 20 built-in plugins, and runtime install
+- Build-time plugin discovery with 21 built-in plugins, and runtime install
   from a registry document whose bundles are checked against a mandatory
   sha-256.
 - Portal item requests with an API path and local fallback.

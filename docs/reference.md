@@ -15,7 +15,7 @@ This reference describes the current source checkout. The Compose files in a
 [release archive](https://github.com/GeoLang/viewtopia/releases) specify the
 versions provided by that release.
 
-The viewer, local raster and geometry tools, DuckDB SQL, notebooks, 20 built-in
+The viewer, local raster and geometry tools, DuckDB SQL, notebooks, 21 built-in
 plugins, IndexedDB stores, and live maps on agora are implemented.
 Project and workspace metadata is server-backed through authenticated `/api/v1`
 calls. Several surfaces are local-only or depend on configured services:
@@ -95,7 +95,7 @@ classification/RBAC.
 | **Auto-discovery** | Build-time discovery of folders in `src/plugins/`, followed by runtime loading |
 | **Plugin SDK** | Map control, store access, API proxy and per-plugin settings, see [Plugin Context API](#plugin-context-api) |
 | **Settings UI** | Each plugin declares settings schema, rendered in Settings panel |
-| **20 built-in plugins** | Seven industry verticals, eleven QGIS-equivalent tools, Panoramax street-level imagery, and one example plugin (see below) |
+| **21 built-in plugins** | Seven industry verticals, eleven QGIS-equivalent tools, Panoramax street-level imagery, Survey, and one example plugin (see below) |
 | **Runtime install** | More, Plugin Manager installs a plugin from a registry document, checked against a mandatory sha-256. A runtime plugin can never claim a built-in id |
 | **Hot reload** | Vite HMR during development |
 
@@ -146,9 +146,26 @@ Terrain and Buildings panels here rather than a plugin. The vector geoprocessing
 ops are the Geoprocessing panel, described under
 [Geoprocessing](#geoprocessing).
 
-Panoramax is the twentieth built-in plugin: open street-level imagery from the
-federated catalog at api.panoramax.xyz, no API key, with each picture's author
-and CC-BY-SA licence shown.
+Panoramax shows open street-level imagery from the federated catalog at
+api.panoramax.xyz, no API key, with each picture's author and CC-BY-SA licence
+shown.
+
+Survey plots a deed from its courses. Pick the deed's unit, type a projected CRS
+such as `EPSG:26850`, and type the start point or pick it on the map. A course is
+a line, a tangent curve or a curve with a chord direction:
+
+- **Directions** are quadrant bearings (`S 0°16'00" W`, `N45-30-40W`) or azimuths
+  (`123-40-28`, `123.6744`, `137.4160g`). A switch reads `45.3040` as 45°30'40".
+- **Curves** need two of radius, central angle, arc, chord, tangent and degree of
+  curve. Further ones are checked, and a value that disagrees by more than its last
+  written digit is an error with both numbers.
+
+The panel shows the misclosure, closure ratio, perimeter and area, and draws the
+closing gap in red. The compass and transit rules spread the misclosure over the
+courses. A boundary that crosses itself has no area, and the panel says which courses
+cross. Add to map makes the parcel a drawn feature. Distances are taken as grid
+distances, no scale factor is applied to ground distances. The computation is
+projicio's, in the browser.
 
 ### Data & Layers
 | Feature | Description |

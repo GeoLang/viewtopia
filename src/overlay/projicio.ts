@@ -1,5 +1,6 @@
 import { GridsUnavailableError, registerFirstLoadableGrid } from './grids';
 import init, {
+  compute_traverse,
   missing_grids_at,
   register_grid,
   transform_coordinates,
@@ -27,30 +28,87 @@ export async function registerDroppedGrid(name: string, bytes: Uint8Array): Prom
   register_grid(name, bytes);
 }
 
-async function toLonLatPreferringGrids(
-  projectionWkt: string,
+async function convertPreferringGrids(
+  from: string,
+  to: string,
   flat: Float64Array,
+  missingGrids: () => string[],
 ): Promise<Float64Array> {
   try {
-    return transform_coordinates_without_ballpark(projectionWkt, 'EPSG:4326', flat);
+    return transform_coordinates_without_ballpark(from, to, flat);
   } catch (withoutBallpark) {
-    const missing = missing_grids_at(projectionWkt, flat);
+    const missing = missingGrids();
     if (missing.length === 0) {
-      return transform_coordinates(projectionWkt, 'EPSG:4326', flat);
+      return transform_coordinates(from, to, flat);
     }
     await registerFirstLoadableGrid(missing, withoutBallpark);
-    return transform_coordinates_without_ballpark(projectionWkt, 'EPSG:4326', flat);
+    return transform_coordinates_without_ballpark(from, to, flat);
   }
 }
 
 export async function coordinatesToLonLat(crs: string, flat: Float64Array): Promise<Float64Array> {
   await projicioReady();
-  return toLonLatPreferringGrids(crs, flat);
+  return convertPreferringGrids(crs, 'EPSG:4326', flat, () => missing_grids_at(crs, flat));
+}
+
+export async function coordinatesFromLonLat(
+  crs: string,
+  flat: Float64Array,
+): Promise<Float64Array> {
+  await projicioReady();
+  return convertPreferringGrids('EPSG:4326', crs, flat, () =>
+    missing_grids_at(crs, transform_coordinates('EPSG:4326', crs, flat)),
+  );
+}
+
+export interface CurveElements {
+  radius?: string;
+  centralAngle?: string;
+  arc?: string;
+  chord?: string;
+  tangent?: string;
+  degreeOfCurve?: { definition: 'arc' | 'chord'; angle: string };
+}
+
+export type TraverseCourse =
+  | { type: 'line'; direction: string; distance: string }
+  | { type: 'tangentCurve'; turn: 'left' | 'right'; elements: CurveElements }
+  | {
+      type: 'curve';
+      turn: 'left' | 'right';
+      elements: CurveElements;
+      chordDirection: string;
+    };
+
+export interface TraverseInput {
+  crs: string;
+  unit: string;
+  start: [number, number];
+  azimuthsFrom: 'north' | 'south';
+  packedAngles: boolean;
+  courses: TraverseCourse[];
+  adjustment?: 'compass' | 'transit';
+}
+
+export interface TraverseResult {
+  // projicio returns points in the CRS's units and the rest in the input's unit
+  points: [number, number][];
+  drawnLine: [number, number][];
+  misclosure: { easting: number; northing: number; length: number; direction: string | null };
+  closureRatio: number | null;
+  perimeter: number;
+  closes: boolean;
+  area: { squareUnits: number; acres: number; squareMetres: number } | { noAreaBecause: string };
+}
+
+export async function computeTraverse(input: TraverseInput): Promise<TraverseResult> {
+  await projicioReady();
+  return JSON.parse(compute_traverse(JSON.stringify(input)));
 }
 
 async function toLonLat(projectionWkt: string, flat: Float64Array): Promise<Float64Array> {
   try {
-    return await toLonLatPreferringGrids(projectionWkt, flat);
+    return await coordinatesToLonLat(projectionWkt, flat);
   } catch (err) {
     if (err instanceof GridsUnavailableError) {
       throw err;
@@ -76,7 +134,6 @@ export async function cornersToLonLat(
     }
     return corners;
   }
-  await projicioReady();
   const flat = await toLonLat(projectionWkt, new Float64Array(corners.flat()));
   return [
     [flat[0], flat[1]],

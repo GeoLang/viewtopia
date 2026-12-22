@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: **Snapping while drawing.** "Configure Snapping" turns it on and sets the tolerance in pixels. New vertices
   and dragged vertices snap to endpoints, vertices, intersections and edges of the drawn features and visible layers,
   on MapLibre and Cesium.
+- 2026-12-22: **The Survey plugin plots a deed and checks that it closes.** Type the bearings, distances and curves, and it
+  shows the misclosure, closure ratio and area, with the closing gap in red. Add to map makes the parcel a drawn feature.
 
 ### Changed
 
