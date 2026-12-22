@@ -66,15 +66,7 @@ The low findings are only in the reports.
 
 ## projicio follow-ups
 
-- [ ] The build without the `registry` feature probably still embeds `esri_names.tsv`
-  (1.3 MB).
-- [ ] Saved transforms repeat each CRS in every operation, 81 KB for EPSG:4326 to
-  EPSG:32618.
-- [ ] A BoundCRS with a geographic base and a geocentric hub ignores its transformation.
-- [ ] `StepParameter` records parameter reads through `Arc<AtomicBool>`. Step setup could
-  return the set of keys it read instead.
 - [ ] Approximation grid lookup speed has not been measured against `convert`.
-- [ ] `candidate_operations_batch` parses `@` epochs itself.
 - [ ] `tools/proj-bench` repeats the timing loop of `projicio_run`.
 - [ ] At the next PROJ update, pull the items in GeoLang/projicio#52.
 - [ ] The licence choice is on hold.
