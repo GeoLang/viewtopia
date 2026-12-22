@@ -1,6 +1,6 @@
 import { authHeaders, noticeRefusal } from './apiAuth';
 
-const TOKEN_PATHS = ['/martin/', '/ogc/'];
+const TOKEN_PATHS = [/^\/martin\//, /^\/ogc\//, /^\/api\/v1\/branches\/[^/]+\/tiles\//];
 
 // nginx decodes percent escapes before it picks a location, and URL reads a backslash as a slash
 export const ENCODED_PATH_SYNTAX = /\\|%(25)*(2e|2f|5c)/i;
@@ -11,11 +11,13 @@ export function absolute(url: string): string {
 
 export function takesPlatformToken(url: string): boolean {
   const address = absolute(url);
-  return TOKEN_PATHS.some((path) => {
-    if (!address.startsWith(`${window.location.origin}${path}`)) return false;
-    const { pathname } = new URL(address);
-    return pathname.startsWith(path) && !ENCODED_PATH_SYNTAX.test(pathname);
-  });
+  const { origin } = window.location;
+  if (!address.startsWith(origin)) return false;
+  const writtenPath = address.slice(origin.length);
+  const tokenPath = TOKEN_PATHS.find((path) => path.test(writtenPath));
+  if (!tokenPath) return false;
+  const { pathname } = new URL(address);
+  return tokenPath.test(pathname) && !ENCODED_PATH_SYNTAX.test(pathname);
 }
 
 export function platformTileRequest(url: string): {

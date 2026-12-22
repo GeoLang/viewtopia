@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
   any other address gets no token.
 - 2026-12-22: geoplumb starts on a machine with no AWS credentials. It reads the public Copernicus elevation bucket
   unsigned, where it exited at startup.
+- 2026-12-22: **Layers of private ptolemy datasets draw on MapLibre.** Branch tile requests carry the signed-in user's
+  token.
+- 2026-12-22: **The seed and load scripts ask ptolemy for public datasets.** ptolemy now makes a new dataset private
+  unless the request says public.
 
 ### Added
 

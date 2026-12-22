@@ -206,6 +206,7 @@ def ensure_dataset(ptolemy, name):
             "geometry_type": "multipolygon",
             "srid": 4326,
             "created_by": IMPORT_AUTHOR,
+            "visibility": "public",
         },
     )
     return created["id"]

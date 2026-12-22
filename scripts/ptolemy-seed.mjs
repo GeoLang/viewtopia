@@ -154,7 +154,13 @@ export async function ensureDataset(api, name, geometryType) {
   if (found) return found.id;
   const created = await api('/datasets', {
     method: 'POST',
-    body: JSON.stringify({ name, geometry_type: geometryType, srid: 4326, created_by: 'seed' }),
+    body: JSON.stringify({
+      name,
+      geometry_type: geometryType,
+      srid: 4326,
+      created_by: 'seed',
+      visibility: 'public',
+    }),
   });
   return created.id;
 }

@@ -121,7 +121,7 @@ async function ensureDataset(name, body, headers = {}) {
   const created = await api('/datasets', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ name, srid: 4326, created_by: 'loadtest', ...body }),
+    body: JSON.stringify({ name, srid: 4326, created_by: 'loadtest', visibility: 'public', ...body }),
   });
   return created.id;
 }

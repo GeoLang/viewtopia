@@ -86,6 +86,7 @@ test.describe('a project holds the datasets its members reach', () => {
         srid: 4326,
         geometry_type: 'point',
         created_by: BROWSER_USER,
+        visibility: 'public',
       }),
     });
     expect(dataset.status, dataset.text).toBe(201);

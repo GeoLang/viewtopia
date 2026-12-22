@@ -33,12 +33,24 @@ const THIRD_PARTY_URLS = [
   `${ORIGIN}@ows.example/ogc/wms`,
   `https://${HOST}@ows.example/ogc/wms`,
   `https://ows.example\\@${HOST}/ogc/wms`,
+  'https://ows.example/api/v1/branches/b-1/tiles/1/2/3',
+  `${ORIGIN}.ows.example/api/v1/branches/b-1/tiles/1/2/3`,
+  `${ORIGIN}@ows.example/api/v1/branches/b-1/tiles/1/2/3`,
   'http:/ogc/wms',
   'http://ogc/wms',
 ];
 
 const OTHER_PLATFORM_URLS = [
   '/api/v1/datasets',
+  '/api/v1/branches/b-1',
+  '/api/v1/branches/b-1/features',
+  '/api/v1/branches/b-1/tilesx/1/2/3',
+  '/api/v1/branches/b-1/export/tiles/1/2/3',
+  '/api/v1/branches/b-1/tiles/../export/geojson',
+  '/api/v1/branches/../tiles/1/2/3',
+  '/api/v1/branches/b-1/tiles/%2e%2e/export/geojson',
+  '/api/v1/branches/b-1/tiles/..%2Fexport/geojson',
+  '/x/api/v1/branches/b-1/tiles/1/2/3',
   '/ogcx/wms',
   '/x/ogc/wms',
   '/ogc/../jupyter/lab',
@@ -124,7 +136,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('which urls take the platform token', () => {
-  it.each(['/ogc/wms', `${ORIGIN}/ogc/ogc/collections/sites/items?limit=5`, '/martin/ts-1/3/4/5'])(
+  it.each(['/ogc/wms', `${ORIGIN}/ogc/ogc/collections/sites/items?limit=5`, '/martin/ts-1/3/4/5', '/api/v1/branches/b-1/tiles/3/4/5'])(
     '%s does',
     (url) => expect(takesPlatformToken(url)).toBe(true),
   );
@@ -156,6 +168,18 @@ describe('a MapLibre tile request', () => {
 
   it('goes to the platform without a header for a signed-out user', () => {
     expect(platformTileRequest('/ogc/wms')).toEqual({ url: `${ORIGIN}/ogc/wms`, headers: {} });
+  });
+
+  it('carries the token to the tiles of a branch layer', () => {
+    signIn(JWT);
+    useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1');
+    const { addSource } = mountMapLibre();
+    const [template] = addSource.mock.calls[0][1].tiles;
+    const url = template.replace('{z}', '3').replace('{x}', '4').replace('{y}', '5');
+    expect(platformTileRequest(url)).toEqual({
+      url: `${ORIGIN}/api/v1/branches/b-1/tiles/3/4/5`,
+      headers: { Authorization: `Bearer ${JWT}` },
+    });
   });
 
   function mountMapLibre() {

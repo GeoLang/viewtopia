@@ -595,6 +595,9 @@ anywhere but `localhost:5174` needs `FENESTRA_PUBLIC_URL=<origin>/ogc`.
 A private dataset draws as a WMS, WMTS or WFS layer for a signed-in user who may
 read it, when the layer's address is `/ogc/` on the viewer's origin. The viewer
 sends its token to no other OGC address, the published `:3003` port included.
+A branch layer of a private dataset draws on MapLibre for the same users. Anyone
+else, a guest of a shared map included, gets the layer's name in the list and
+nothing on the map.
 
 TileTopia's WMTS and TMS documents, Ion answers and Ion upload location carry
 absolute URLs too, so set `TILETOPIA_ION_BASE_URL=<origin>` in `.env.platform`,
