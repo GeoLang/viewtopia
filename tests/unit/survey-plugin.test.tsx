@@ -4,13 +4,17 @@ import '@testing-library/jest-dom/vitest';
 import { MantineProvider } from '@mantine/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as turf from '@turf/turf';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { coordinatesFromLonLat, coordinatesToLonLat } from '../../src/overlay/projicio';
 import { initSync } from '../../src/overlay/wasm/projicio_wasm';
 import { PluginPanel } from '../../src/plugins/PluginHost';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { featuresToGeoJSON, useDrawStore } from '../../src/store/draw';
+import { blankCourse, type Deed, GRID_DISTANCES, plotDeed } from '../../src/plugins/survey/deed';
+import { fetchSavedParcels, openParcel, saveParcel } from '../../src/plugins/survey/savedParcels';
+import { useProjectsStore } from '../../src/projects/projectsStore';
+import { wkbHexToGeojson } from '../../src/lib/wkb';
 
 window.matchMedia = vi.fn().mockReturnValue({
   matches: false,
@@ -26,6 +30,7 @@ window.ResizeObserver = class {
 
 Element.prototype.scrollIntoView = vi.fn();
 
+const DESCRIPTION = readFileSync(join(process.cwd(), 'tests/fixtures/blm_deed_with_a_curve.txt'), 'utf8');
 const MINNESOTA_CENTRAL_FEET = 'EPSG:26850';
 
 // BLM, Specifications for Descriptions of Land, chapter III
@@ -193,6 +198,406 @@ describe('the survey plugin', () => {
     unmount();
     expect(useAgentLayerStore.getState().layers).toEqual([]);
     expect(useAppStore.getState().layers).toEqual([]);
+  });
+});
+
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const fieldValue = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+const deedLine = () => {
+  const geometry = layer('survey-deed')?.geojson.features[0].geometry;
+  if (geometry?.type !== 'LineString') throw new Error('the deed is not on the map');
+  return geometry.coordinates;
+};
+
+describe('ground distances', () => {
+  it('scale the plotted line and leave the numbers of the deed', async () => {
+    typeDeed();
+    await report();
+    await waitFor(() => expect(layer('survey-deed')).toBeDefined());
+    const onGrid = deedLine();
+    fireEvent.click(screen.getByLabelText('Ground distances'));
+    expect(screen.getByText('Enter the height above sea level.')).toBeInTheDocument();
+    pick('Factor from', 'Project factor');
+    type('Project factor', '0.999');
+    await waitFor(async () => expect(await report()).toHaveTextContent('0.9990000 on course 1'));
+    expect(await report()).toHaveTextContent('17.642 acres');
+    expect(await report()).toHaveTextContent('Perimeter4149.89 US ft');
+    await waitFor(() => expect(deedLine()).not.toEqual(onGrid));
+    const length = (line: GeoJSON.Position[]) => turf.length(turf.lineString(line));
+    expect(length(deedLine()) / length(onGrid)).toBeCloseTo(0.999, 6);
+  });
+
+  it('take the factor from the heights and the CRS', async () => {
+    typeDeed();
+    fireEvent.click(screen.getByLabelText('Ground distances'));
+    type('Above sea level', '1000');
+    type('Geoid height', '-90');
+    expect(screen.getByText('Pick the unit of the heights.')).toBeInTheDocument();
+    pick('Height unit', 'US survey foot');
+    // 910 feet over a mean radius of 20.92 million
+    await waitFor(async () => expect(await report()).toHaveTextContent('Elevation factor0.99995'));
+    expect(await report()).toHaveTextContent(/Convergence-?0\.0000/);
+  });
+});
+
+describe('a legal description', () => {
+  beforeEach(() => click('Legal description'));
+  const paste = async (text: string) => {
+    type('Paste description', text);
+    click('Read description');
+    await waitFor(() => expect(fieldValue('Course 1 direction')).not.toBe(''));
+  };
+  const typeSettings = () => {
+    pick('Deed unit', 'US survey foot');
+    type('Projected CRS', MINNESOTA_CENTRAL_FEET);
+    type('Start easting', '2624666');
+    type('Start northing', '656166');
+  };
+
+  it('fills the table, plots, and lists the clauses that are not courses', async () => {
+    typeSettings();
+    await paste(DESCRIPTION);
+    expect(await report()).toHaveTextContent('17.642 acres');
+    expect(fieldValue('Course 1 direction')).toBe('S 0°16\'00" W');
+    expect(fieldValue('Course 1 distance')).toBe('450.78');
+    expect(fieldValue('Course 5 arc')).toBe('314.42');
+    expect(screen.queryByLabelText('Course 8 distance')).toBeNull();
+    const passedOver = screen.getByTestId('survey-passed-over');
+    expect(passedOver).toHaveTextContent('COMMENCING at the corner of sections 15');
+    expect(passedOver).toHaveTextContent('point of beginning: THENCE');
+    expect(passedOver).toHaveTextContent('a distance of 867.90 feet');
+    expect(passedOver).toHaveTextContent('BASIS OF BEARINGS');
+  });
+
+  it('marks a clause it did not read, and does not plot until it is filled in', async () => {
+    typeSettings();
+    await paste(DESCRIPTION.replace('North 70° 20\' 02" East, a distance of 447.26 feet', 'along the fence'));
+    expect(screen.getByTestId('course-7-clause')).toHaveTextContent('Not read: it has no direction');
+    expect(screen.getByTestId('course-7-clause')).toHaveTextContent('along the fence to a 1/2 inch');
+    expect(screen.getByText(/Fill in course 7 or remove it/)).toBeInTheDocument();
+    expect(screen.queryByTestId('survey-report')).toBeNull();
+    type('Course 7 direction', 'N 70°20\'02" E');
+    type('Course 7 distance', '447.26');
+    expect(await report()).toHaveTextContent('17.642 acres');
+    expect(screen.getByTestId('course-7-clause')).not.toHaveTextContent('Not read');
+  });
+
+  it('is copied from the table with its closure', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    typeDeed();
+    await report();
+    click('Copy description');
+    await screen.findByRole('button', { name: 'Copied' });
+    const [text] = writeText.mock.calls[0] as unknown as [string];
+    expect(text).toContain('THENCE South 00°16\'00" West, a distance of 450.78 feet;');
+    expect(text).toContain('containing 17.64 acres.');
+    expect(text).toContain('one part in 1,143,525.');
+  });
+
+  it('can be written for a drawn polygon', async () => {
+    typeSettings();
+    const corners = new Float64Array([2624666, 656166, 2624766, 656166, 2624766, 656366]);
+    const flat = await coordinatesToLonLat(MINNESOTA_CENTRAL_FEET, corners);
+    const coords: [number, number][] = [0, 2, 4].map((at) => [flat[at], flat[at + 1]]);
+    act(() =>
+      useDrawStore.setState({
+        features: [{ id: 'drawn', type: 'Polygon', coords, color: '#000000', lineWidth: 2 }],
+      }),
+    );
+    click('Take drawn polygon');
+    await waitFor(() => expect(fieldValue('Course 2 distance')).toBe('200.00'));
+    expect(fieldValue('Course 1 distance')).toBe('100.00');
+    expect(fieldValue('Course 2 direction')).toMatch(/^[NS] 0°00'00" [EW]$/);
+    expect(await report()).toHaveTextContent('10000.0 square US ft');
+  });
+});
+
+describe('the intersect row', () => {
+  // Ghilani and Wolf, problem 11.13
+  const typeLoci = (distance: string) => {
+    click('Intersect');
+    pick('Deed unit', 'US survey foot');
+    type('Projected CRS', MINNESOTA_CENTRAL_FEET);
+    type('Intersect 1 easting', '1248.16');
+    type('Intersect 1 northing', '3133.35');
+    type('Intersect 1 direction', '98-25-00');
+    pick('Intersect 2 by', 'Distance');
+    type('Intersect 2 easting', '1509.15');
+    type('Intersect 2 northing', '1101.89');
+    type('Intersect 2 distance', distance);
+    click('Find crossings');
+  };
+
+  it('finds both points and starts the deed at the one picked', async () => {
+    typeLoci('2657.45');
+    const points = await screen.findAllByTestId('survey-intersection');
+    expect(points).toHaveLength(2);
+    expect(points[1]).toHaveTextContent('3560.560, 2791.197');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start here' })[1]);
+    expect(Number(fieldValue('Start easting'))).toBeCloseTo(3560.56, 2);
+    expect(Number(fieldValue('Start northing'))).toBeCloseTo(2791.197, 2);
+  });
+
+  it('says when the two do not meet', async () => {
+    typeLoci('100');
+    expect(await screen.findByText('They do not meet.')).toBeInTheDocument();
+  });
+});
+
+const PROJECT_ID = 'project-1';
+
+interface StoredFeature {
+  id: string;
+  geometryHex: string;
+  properties: Record<string, unknown>;
+  nativeHex: string;
+  nativeSrid: number;
+}
+
+interface StoredDataset {
+  id: string;
+  name: string;
+  geometry_type: string;
+  project_id: string | null;
+  fields: { name: string; field_type: string }[];
+  branches: { id: string; name: string }[];
+  features: StoredFeature[];
+}
+
+const bytesOf = (hex: string) => [...Buffer.from(hex, 'hex')];
+
+function serveInMemoryPtolemy() {
+  const datasets: StoredDataset[] = [];
+  const answer = (json: unknown, status = 200) => new Response(JSON.stringify(json), { status });
+  const respond = async (url: string, init?: RequestInit): Promise<Response> => {
+    const { pathname, searchParams } = new URL(url, 'http://viewer');
+    const path = pathname.replace('/api/v1', '');
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    if (path === '/datasets' && body) {
+      const id = `dataset-${datasets.length + 1}`;
+      const dataset = { ...body, id, project_id: null, fields: [], branches: [], features: [] };
+      datasets.push(dataset);
+      return answer(dataset, 201);
+    }
+    if (path === '/datasets') return answer(datasets);
+    const [, collection, id, resource, featureId] = path.split('/');
+    if (collection === 'datasets') {
+      const dataset = datasets.find((candidate) => candidate.id === id);
+      if (!dataset) return answer('no such dataset', 404);
+      if (resource === 'schema') dataset.fields = body.fields;
+      if (resource === 'project') dataset.project_id = body.project_id;
+      if (resource === 'branches' && body) {
+        dataset.branches.push({ id: `${id}-main`, name: body.name });
+        return answer(dataset.branches[0], 201);
+      }
+      return answer(resource === 'branches' ? dataset.branches : { dataset_id: id, ...body });
+    }
+    const dataset = datasets.find(({ branches }) => branches.some((branch) => branch.id === id));
+    if (collection !== 'branches' || !dataset) return answer('no such branch', 404);
+    if (resource === 'commit') {
+      for (const operation of body.operations) {
+        dataset.features.push({
+          id: operation.feature_id,
+          geometryHex: operation.geometry_wkb_hex,
+          properties: operation.properties,
+          nativeHex: operation.native_geometry_wkb_hex,
+          nativeSrid: operation.native_srid,
+        });
+      }
+      return answer({}, 201);
+    }
+    const listed = dataset.features.map((feature) => ({
+      id: feature.id,
+      geometry_wkb: bytesOf(feature.geometryHex),
+      properties: feature.properties,
+    }));
+    if (featureId === 'bbox') {
+      expect(Number(searchParams.get('min_x'))).toBeLessThan(Number(searchParams.get('max_x')));
+      return answer(listed.reverse());
+    }
+    if (featureId) {
+      const feature = dataset.features.find((candidate) => candidate.id === featureId);
+      return answer({
+        feature_id: featureId,
+        native_geometry_wkb_hex: feature?.nativeHex ?? null,
+        native_srid: feature?.nativeSrid ?? null,
+      });
+    }
+    return answer({ features: listed, next_cursor: null });
+  };
+  vi.stubGlobal('fetch', vi.fn(respond));
+  const named = (name: string) => datasets.find((dataset) => dataset.name === name)!;
+  return { datasets, named };
+}
+
+function openProject(role: 'owner' | 'viewer') {
+  const project = {
+    id: PROJECT_ID,
+    workspaceId: 'workspace-1',
+    name: 'Sherburne',
+    createdAt: '',
+    updatedAt: '',
+    createdBy: 'surveyor',
+    role,
+  };
+  act(() => useProjectsStore.setState({ items: [project], activeProjectId: PROJECT_ID }));
+}
+
+describe('saved parcels', () => {
+  afterEach(() => {
+    act(() => useProjectsStore.setState({ items: [], activeProjectId: null }));
+    vi.unstubAllGlobals();
+  });
+
+  it('are saved in the open project with their measurements and open as the same deed', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    openProject('owner');
+    click('Saved parcels');
+    typeDeed();
+    type('Rotate bearings right', '0°12\'34.5"');
+    fireEvent.click(screen.getByLabelText('Ground distances'));
+    pick('Factor from', 'Project factor');
+    type('Project factor', '0.99991');
+    await waitFor(async () => expect(await report()).toHaveTextContent('0.9999100 on course 1'));
+    type('Parcel name', 'Lot 4');
+    await waitFor(() => expect(deedLine()).toHaveLength(93));
+    const saved = deedLine();
+    click('Save parcel');
+    expect(await screen.findByTestId('survey-saved')).toHaveTextContent('Saved in Sherburne');
+
+    const parcels = ptolemy.named('Survey parcels');
+    const lines = ptolemy.named('Survey parcel lines');
+    for (const dataset of [parcels, lines]) expect(dataset.project_id).toBe(PROJECT_ID);
+    expect(lines.fields).toContainEqual({ name: 'Radius', field_type: 'float', required: false });
+    expect(parcels.features).toHaveLength(1);
+    expect(parcels.features[0].properties).toMatchObject({
+      name: 'Lot 4',
+      course_count: 7,
+      unit: 'us-survey-foot',
+      crs: MINNESOTA_CENTRAL_FEET,
+    });
+    expect(lines.features.map(({ nativeSrid }) => nativeSrid)).toEqual(Array(7).fill(26850));
+    expect(lines.features[0].properties).toMatchObject({
+      Radius: null,
+      ArcLength: null,
+      Radius2: null,
+      is_ground: 1,
+      scale: 0.99991,
+      course: 1,
+      parcel_id: parcels.features[0].id,
+    });
+    expect(lines.features[0].properties.Distance).toBeCloseTo(450.78, 9);
+    expect(lines.features[0].properties.Direction).toBeCloseTo(180.266667, 6);
+    expect(lines.features[0].properties.rotation).toBeCloseTo(0.2095833, 6);
+    expect(lines.features[4].properties).toMatchObject({ Distance: null });
+    expect(lines.features[4].properties.Radius).toBeCloseTo(419.43, 9);
+    expect(lines.features[4].properties.ArcLength).toBeCloseTo(314.4127, 4);
+
+    fireEvent.change(screen.getByLabelText('Course 1 distance'), { target: { value: '1' } });
+    pick('Saved parcel', 'Lot 4');
+    click('Open deed');
+    await waitFor(() => expect(fieldValue('Course 1 distance')).toBe('450.78'));
+    expect(fieldValue('Course 1 direction')).toBe('S 0°16\'00" W');
+    expect(fieldValue('Course 5 radius')).toBe('419.43');
+    expect(fieldValue('Course 5 central angle')).toBe('42°57\'00"');
+    expect(fieldValue('Project factor')).toBe('0.99991');
+    const start = wkbHexToGeojson(lines.features[0].nativeHex) as GeoJSON.LineString;
+    expect([Number(fieldValue('Start easting')), Number(fieldValue('Start northing'))]).toEqual(
+      start.coordinates[0],
+    );
+    await waitFor(() => expect(deedLine()).toEqual(saved));
+
+    click('Save parcel');
+    expect(
+      await screen.findByText('the project has a parcel named "Lot 4" already'),
+    ).toBeInTheDocument();
+    expect(parcels.features).toHaveLength(1);
+    expect(ptolemy.datasets).toHaveLength(2);
+  });
+
+  it('need a project, and an editor in it', async () => {
+    expect(screen.getByText(/Open a project to save parcels/)).toBeInTheDocument();
+    serveInMemoryPtolemy();
+    openProject('viewer');
+    click('Saved parcels');
+    typeDeed();
+    await report();
+    type('Parcel name', 'Lot 4');
+    expect(screen.getByRole('button', { name: 'Save parcel' })).toBeDisabled();
+  });
+
+  it('have native coordinates equal bit for bit and a negative radius to the left', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    const line = (direction: string, distance: string) => ({
+      ...blankCourse(),
+      direction,
+      distance,
+    });
+    const deed: Deed = {
+      crs: 'EPSG:26992',
+      unit: 'foot',
+      varaMetres: '',
+      easting: '800000.1234567',
+      northing: '200000.7654321',
+      azimuthsFrom: 'north',
+      packedAngles: false,
+      rotation: '',
+      ground: GRID_DISTANCES,
+      adjustment: 'none',
+      courses: [
+        line('90', '100'),
+        line('0', '100'),
+        line('270', '100'),
+        { ...blankCourse(), type: 'curve', turn: 'left', direction: '180', radius: '80', chord: '100' },
+      ],
+    };
+    const plotted = await plotDeed(deed);
+    await saveParcel(PROJECT_ID, 'Bay', plotted);
+    const lines = ptolemy.named('Survey parcel lines').features;
+    expect(lines[3].properties.Radius).toBeCloseTo(-80 * 0.3048, 9);
+    expect(lines[3].properties.Radius).toBeLessThan(0);
+
+    const nativeOf = ({ nativeHex }: StoredFeature) =>
+      wkbHexToGeojson(nativeHex) as GeoJSON.LineString;
+    const positions = lines.flatMap((feature, index) =>
+      nativeOf(feature).coordinates.slice(index === 0 ? 0 : 1),
+    );
+    expect(positions).toEqual(plotted.traverse.drawnLine);
+    expect(positions[0]).toEqual([800000.1234567, 200000.7654321]);
+
+    const [parcel] = await fetchSavedParcels(PROJECT_ID);
+    const opened = await plotDeed(await openParcel(PROJECT_ID, parcel));
+    expect(opened.traverse.drawnLine[0]).toEqual(plotted.traverse.drawnLine[0]);
+    opened.traverse.drawnLine.forEach(([easting, northing], index) => {
+      expect(easting).toBeCloseTo(plotted.traverse.drawnLine[index][0], 8);
+      expect(northing).toBeCloseTo(plotted.traverse.drawnLine[index][1], 8);
+    });
+
+    lines.pop();
+    await expect(openParcel(PROJECT_ID, parcel)).rejects.toThrow('4 courses and 3 saved lines');
+  });
+
+  it('are not saved in a CRS without an EPSG code', async () => {
+    serveInMemoryPtolemy();
+    const plotted = await plotDeed({
+      crs: 'ESRI:102100',
+      unit: 'metre',
+      varaMetres: '',
+      easting: '0',
+      northing: '0',
+      azimuthsFrom: 'north',
+      packedAngles: false,
+      rotation: '',
+      ground: GRID_DISTANCES,
+      adjustment: 'none',
+      courses: [
+        { ...blankCourse(), direction: '0', distance: '100' },
+        { ...blankCourse(), direction: '120', distance: '100' },
+        { ...blankCourse(), direction: '240', distance: '100' },
+      ],
+    });
+    await expect(saveParcel(PROJECT_ID, 'Sphere', plotted)).rejects.toThrow('not one');
   });
 });
 

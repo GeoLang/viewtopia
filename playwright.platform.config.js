@@ -22,6 +22,7 @@ export default defineConfig({
     'analysis-smoke.spec.js',
     'project-map-state.spec.js',
     'project-datasets.spec.js',
+    'survey-parcels.spec.js',
     'tileset-import.spec.js',
     'assets-rows.spec.js',
     'digital-twin.spec.js',

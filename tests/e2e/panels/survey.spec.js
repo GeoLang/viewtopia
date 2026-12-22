@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '../console-guard';
 import { MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+
+const DESCRIPTION = readFileSync(
+  new URL('../../fixtures/blm_deed_with_a_curve.txt', import.meta.url),
+  'utf8',
+);
 
 // BLM, Specifications for Descriptions of Land, chapter III
 const DEED = [
@@ -69,6 +75,14 @@ test('a typed deed shows its area and is added to the drawn features', async ({ 
     })
     .toEqual(['Polygon']);
   await page.screenshot({ path: 'test-results/survey.png' });
+
+  await panel.getByRole('button', { name: 'Legal description' }).click();
+  await panel.getByLabel('Paste description').fill(DESCRIPTION);
+  await panel.getByRole('button', { name: 'Read description' }).click();
+  await expect(panel.getByTestId('survey-passed-over')).toContainText('867.90 feet');
+  await expect(panel.getByLabel('Course 7 distance')).toHaveValue('447.26');
+  await expect(panel.getByTestId('survey-report')).toContainText('17.64');
+  await page.screenshot({ path: 'test-results/survey-description.png', fullPage: true });
 
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);

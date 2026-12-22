@@ -41,6 +41,12 @@ All notable changes to this project will be documented in this file.
   access" on a layer of a private dataset in the layer list, where the layer was empty with no message.
 - 2026-12-22: **Travel Time draws how far public transit gets** from a point, leaving at a given time, when itinera has
   a GTFS feed. The chat has the same as `analysis.travel_time` with the `transit` profile and a `departure`.
+- 2026-12-22: **The Survey plugin takes ground distances and saves parcels.** The factor to the grid comes from the
+  heights or is typed in, and bearings can be rotated. "Save parcel" writes the parcel and one line per course to the open
+  project, with ArcGIS's COGO fields and the grid coordinates, and "Open deed" fills the table from them.
+- 2026-12-22: **The Survey plugin reads and writes legal descriptions.** A pasted description fills the table, and each
+  clause that was not read is marked with the reason. "Copy description" writes one for the table, which can come from a
+  drawn polygon. "Intersect" finds where two directions or distances meet.
 - 2026-12-22: **Data > Datasets searches the published datasets** by words and by map view. Each result has its licence,
   version, date and feature count. Selecting one draws its coverage and shows ten sample rows, and "Add to map" draws it.
   The chat has the same search as `dataset.search`.

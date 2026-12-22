@@ -61,9 +61,17 @@ export class SkippedOperation {
 
 export function compute_traverse(input: string): string;
 
+export function courses_between_points(input: string): string;
+
+export function courses_from_cogo_fields(input: string): string;
+
 export function explain_operation(from: string, to: string, x: number, y: number): OperationChoice;
 
+export function intersect_loci(input: string): string;
+
 export function missing_grids_at(spec: string, coordinates: Float64Array | number[]): string[];
+
+export function read_description(input: string): string;
 
 export function register_grid(name: string, bytes: Uint8Array | number[]): void;
 
@@ -78,6 +86,8 @@ export function transform_coordinates(from: string, to: string, coordinates: Flo
 export function transform_coordinates_without_ballpark(from: string, to: string, coordinates: Float64Array | number[]): Float64Array;
 
 export function transform_jacobians(from: string, to: string, coordinates: Float64Array | number[]): Float64Array;
+
+export function write_description(input: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -121,8 +131,12 @@ export interface InitOutput {
     readonly approximationgrid_convert_coordinates: (a: number, b: number, c: number) => [number, number, number, number];
     readonly approximationgrid_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
     readonly compute_traverse: (a: number, b: number) => [number, number, number, number];
+    readonly courses_between_points: (a: number, b: number) => [number, number, number, number];
+    readonly courses_from_cogo_fields: (a: number, b: number) => [number, number, number, number];
     readonly explain_operation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly intersect_loci: (a: number, b: number) => [number, number, number, number];
     readonly missing_grids_at: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly read_description: (a: number, b: number) => [number, number, number, number];
     readonly register_grid: (a: number, b: number, c: number, d: number) => [number, number];
     readonly registered_grids: () => [number, number];
     readonly savedtransform_convert_columns: (a: number, b: number, c: number, d: any, e: number, f: number, g: any) => [number, number];
@@ -133,6 +147,7 @@ export interface InitOutput {
     readonly transform_coordinates: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly transform_coordinates_without_ballpark: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly transform_jacobians: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly write_description: (a: number, b: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

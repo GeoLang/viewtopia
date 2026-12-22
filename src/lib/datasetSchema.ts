@@ -4,6 +4,7 @@
 // ptolemy's FieldDef key for key.
 
 import { apiHeaders, noticeRefusal } from './apiAuth';
+import { requestOk } from './branchFeatures';
 
 export type DatasetFieldType =
   | 'string'
@@ -81,4 +82,14 @@ export async function fetchDatasetFields(datasetId: string): Promise<DatasetFiel
     console.debug(`dataset schema ${datasetId} failed, showing column names`, err);
     return [];
   }
+}
+
+export async function setDatasetFields(
+  datasetId: string,
+  fields: { name: string; field_type: DatasetFieldType; required: boolean }[],
+): Promise<void> {
+  await requestOk(`/datasets/${encodeURIComponent(datasetId)}/schema`, {
+    method: 'PUT',
+    body: JSON.stringify({ fields }),
+  });
 }

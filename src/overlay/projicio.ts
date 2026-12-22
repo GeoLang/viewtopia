@@ -1,10 +1,15 @@
 import { GridsUnavailableError, registerFirstLoadableGrid } from './grids';
 import init, {
   compute_traverse,
+  courses_between_points,
+  courses_from_cogo_fields,
+  intersect_loci,
   missing_grids_at,
+  read_description,
   register_grid,
   transform_coordinates,
   transform_coordinates_without_ballpark,
+  write_description,
 } from './wasm/projicio_wasm';
 import type { Corners } from './georeference';
 
@@ -80,20 +85,41 @@ export type TraverseCourse =
       chordDirection: string;
     };
 
-export interface TraverseInput {
+export type GroundDistances =
+  | { type: 'projectFactor'; factor: number }
+  | { type: 'heights'; aboveGeoid: number; geoid: number; unit: string };
+
+export interface SurveySettings {
   crs: string;
   unit: string;
-  start: [number, number];
   azimuthsFrom: 'north' | 'south';
   packedAngles: boolean;
+  rotation?: string;
+  groundDistances?: GroundDistances;
+}
+
+export interface TraverseInput {
+  settings: SurveySettings;
+  start: [number, number];
   courses: TraverseCourse[];
   adjustment?: 'compass' | 'transit';
+}
+
+export interface CogoLine {
+  // projicio measures these lengths in the CRS's unit
+  direction: number;
+  distance: number | null;
+  radius: number | null;
+  arcLength: number | null;
 }
 
 export interface TraverseResult {
   // projicio returns points in the CRS's units and the rest in the input's unit
   points: [number, number][];
   drawnLine: [number, number][];
+  courses: (CogoLine & { scale: number; drawnEnd: number })[];
+  rotationDegrees: number;
+  startFactors: { gridScale: number; elevation: number; convergenceDegrees: number } | null;
   misclosure: { easting: number; northing: number; length: number; direction: string | null };
   closureRatio: number | null;
   perimeter: number;
@@ -104,6 +130,53 @@ export interface TraverseResult {
 export async function computeTraverse(input: TraverseInput): Promise<TraverseResult> {
   await projicioReady();
   return JSON.parse(compute_traverse(JSON.stringify(input)));
+}
+
+export type DescriptionClause = { text: string } & (
+  | { reading: 'introduction' | 'tieCourse' | 'listHeading' | 'remark' }
+  | { reading: 'course'; course: TraverseCourse }
+  | { reading: 'unread'; reason: string }
+);
+
+export async function readDescription(text: string, unit: string): Promise<DescriptionClause[]> {
+  await projicioReady();
+  return JSON.parse(read_description(JSON.stringify({ text, unit })));
+}
+
+export async function writeDescription(input: TraverseInput): Promise<string> {
+  await projicioReady();
+  return write_description(JSON.stringify(input));
+}
+
+export async function coursesFromCogoFields(
+  crs: string,
+  unit: string,
+  lines: (CogoLine & { radius2: number | null })[],
+): Promise<TraverseCourse[]> {
+  await projicioReady();
+  return JSON.parse(courses_from_cogo_fields(JSON.stringify({ crs, unit, lines })));
+}
+
+export async function coursesBetweenPoints(
+  crs: string,
+  unit: string,
+  points: [number, number][],
+): Promise<TraverseCourse[]> {
+  await projicioReady();
+  return JSON.parse(courses_between_points(JSON.stringify({ crs, unit, points })));
+}
+
+export type Locus =
+  | { type: 'line'; through: [number, number]; direction: string }
+  | { type: 'circle'; center: [number, number]; radius: string };
+
+export async function intersectLoci(
+  settings: SurveySettings,
+  first: Locus,
+  second: Locus,
+): Promise<[number, number][]> {
+  await projicioReady();
+  return JSON.parse(intersect_loci(JSON.stringify({ settings, first, second })));
 }
 
 async function toLonLat(projectionWkt: string, flat: Float64Array): Promise<Float64Array> {

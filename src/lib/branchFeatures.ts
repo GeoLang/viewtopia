@@ -99,6 +99,14 @@ export async function fetchDatasets(): Promise<DatasetRecord[]> {
   return (await res.json()) as DatasetRecord[];
 }
 
+export async function createDataset(name: string, geometryType: string): Promise<DatasetRecord> {
+  const res = await requestOk('/datasets', {
+    method: 'POST',
+    body: JSON.stringify({ name, geometry_type: geometryType, created_by: BRANCH_AUTHOR }),
+  });
+  return (await res.json()) as DatasetRecord;
+}
+
 export async function fetchBranches(datasetId: string): Promise<NamedRecord[]> {
   const res = await requestOk(`/datasets/${datasetId}/branches`);
   return (await res.json()) as NamedRecord[];
@@ -191,6 +199,17 @@ export async function fetchBranchSample(branchId: string, limit: number): Promis
   return page.features.map(toBranchFeature);
 }
 
+export async function fetchBranchFeaturesInBounds(
+  branchId: string,
+  [west, south, east, north]: [number, number, number, number],
+): Promise<BranchFeatures> {
+  const response = await requestOk(
+    `/branches/${branchId}/features/bbox?min_x=${west}&min_y=${south}&max_x=${east}&max_y=${north}&limit=${FEATURES_PER_PAGE}`,
+  );
+  const features = ((await response.json()) as RawFeature[]).map(toBranchFeature);
+  return { features, isTruncated: features.length === FEATURES_PER_PAGE };
+}
+
 /** The branch as it stood at an RFC 3339 moment, rather than at its head. */
 export function fetchBranchFeaturesAt(branchId: string, at: string): Promise<BranchFeatures> {
   return fetchFeaturePages(
@@ -199,11 +218,11 @@ export function fetchBranchFeaturesAt(branchId: string, at: string): Promise<Bra
   );
 }
 
-/** A new branch of the dataset, forked from an existing one. */
+/** A new branch of the dataset, empty or forked from an existing one. */
 export async function createBranch(
   datasetId: string,
   name: string,
-  forkFromBranchId: string,
+  forkFromBranchId?: string,
 ): Promise<NamedRecord> {
   const res = await requestOk(`/datasets/${datasetId}/branches`, {
     method: 'POST',
@@ -289,11 +308,33 @@ export async function fetchBranchFeature(
   };
 }
 
+export interface NativeGeometry {
+  /** in the projected coordinates of `srid`, not longitude and latitude */
+  geometry: GeoJSON.Geometry;
+  srid: number;
+}
+
+export async function fetchNativeGeometry(
+  branchId: string,
+  featureId: string,
+): Promise<NativeGeometry> {
+  const response = await requestOk(`/branches/${branchId}/features/${featureId}/native`);
+  const body = (await response.json()) as {
+    native_geometry_wkb_hex: string | null;
+    native_srid: number | null;
+  };
+  if (body.native_geometry_wkb_hex === null || body.native_srid === null) {
+    throw new Error(`feature ${featureId} has no coordinates in an EPSG projected CRS`);
+  }
+  return { geometry: wkbHexToGeojson(body.native_geometry_wkb_hex), srid: body.native_srid };
+}
+
 export interface FeatureInsert {
   /** client-minted uuid, so the caller can find the feature again */
   id: string;
   properties: Record<string, unknown>;
   geometry: GeoJSON.Geometry;
+  native?: NativeGeometry;
 }
 
 /** Commit new features to the branch head, one insert per shape. */
@@ -312,6 +353,10 @@ export async function commitFeatureInserts(
         feature_id: insert.id,
         geometry_wkb_hex: geojsonToWkbHex(insert.geometry),
         properties: insert.properties,
+        ...(insert.native && {
+          native_geometry_wkb_hex: geojsonToWkbHex(insert.native.geometry),
+          native_srid: insert.native.srid,
+        }),
       })),
     }),
   });

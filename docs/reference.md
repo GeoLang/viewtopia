@@ -160,9 +160,26 @@ a line, a tangent curve or a curve with a chord direction:
 The panel shows the misclosure, closure ratio, perimeter and area, and draws the
 closing gap in red. The compass and transit rules spread the misclosure over the
 courses. A boundary that crosses itself has no area, and the panel says which courses
-cross. Add to map makes the parcel a drawn feature. Distances are taken as grid
-distances, no scale factor is applied to ground distances. The computation is
+cross. Add to map makes the parcel a drawn feature. The computation is
 projicio's, in the browser.
+
+- **Ground distances** are multiplied by the grid scale and the elevation factor of each
+  course, or by one project factor. The heights are the height above sea level and the
+  geoid height, which is negative in the conterminous United States. The misclosure,
+  perimeter and area stay those of the deed. The CRS must be conformal, as UTM and the
+  state plane CRSs are.
+- **Rotate bearings right** turns every bearing, for a deed whose north is not grid north.
+- **Legal description** fills the table from pasted English text. A clause that was not
+  read has its text and the reason in the table, and the deed does not plot until it is
+  filled in or removed. Text that is not a course is listed under Not plotted. Copy
+  description writes the table as text, in whole seconds and hundredths, with the closure
+  of the rounded courses. Take drawn polygon fills the table from the last polygon drawn.
+- **Intersect** finds where two directions, two distances or one of each meet.
+- **Saved parcels** are in the open project, in the datasets `Survey parcels` and
+  `Survey parcel lines`, which the first save makes. Each course is a line with ArcGIS's
+  `Direction`, `Distance`, `Radius`, `ArcLength` and `Radius2`, plus `is_ground`, `scale`
+  and `rotation`. Lengths are in the CRS's unit, and a negative radius curves left. The
+  CRS needs an EPSG code. Open deed fills the table from the lines.
 
 ### Data & Layers
 | Feature | Description |

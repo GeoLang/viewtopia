@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
+  Accordion,
   ActionIcon,
   Alert,
   Button,
@@ -8,25 +9,38 @@ import {
   Select,
   SimpleGrid,
   Stack,
-  Switch,
   Table,
   Text,
   TextInput,
 } from '@mantine/core';
 import { IconMapPin, IconPlus, IconRulerMeasure, IconTrash } from '@tabler/icons-react';
-import { coordinatesFromLonLat } from '../../overlay/projicio';
+import {
+  coordinatesFromLonLat,
+  coordinatesToLonLat,
+  coursesBetweenPoints,
+} from '../../overlay/projicio';
 import { randomUuid } from '../../lib/randomUuid';
-import { useDrawStore } from '../../store/draw';
+import { type DrawnFeature, useDrawStore } from '../../store/draw';
 import type { PluginContext, PluginDefinition } from '../sdk';
 import {
+  blankCourse,
   type CourseRow,
   type Deed,
+  GRID_DISTANCES,
+  isBlank,
   missingFromDeed,
   type Parcel,
   parcelOf,
   type PlottedDeed,
   plotDeed,
+  rowOfCourse,
+  unitText,
 } from './deed';
+import { DescriptionFields } from './DescriptionFields';
+import { IntersectFields } from './IntersectFields';
+import { ParcelFields } from './ParcelFields';
+import { SettingsFields } from './SettingsFields';
+import { errorText, useAction } from './useAction';
 
 const DEED_LAYER = 'survey-deed';
 const GAP_LAYER = 'survey-closing-gap';
@@ -55,29 +69,8 @@ const CURVE_FIELDS = [
   { field: 'degreeOfCurve', label: 'Degree of curve' },
 ] as const;
 
-function blankCourse(): CourseRow {
-  return {
-    id: randomUuid(),
-    type: 'line',
-    direction: '',
-    distance: '',
-    turn: 'right',
-    radius: '',
-    centralAngle: '',
-    arc: '',
-    chord: '',
-    tangent: '',
-    degreeOfCurve: '',
-    degreeDefinition: 'arc',
-  };
-}
-
 function lineFeature(coordinates: [number, number][]): GeoJSON.Feature {
   return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } };
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 interface CourseFieldsProps {
@@ -89,6 +82,7 @@ interface CourseFieldsProps {
 
 function CourseFields({ course, number, onChange, onRemove }: CourseFieldsProps) {
   const isLine = course.type === 'line';
+  const unreadBecause = isBlank(course) ? course.clause?.unreadBecause : null;
   return (
     <Fragment>
       <Table.Tr>
@@ -184,12 +178,32 @@ function CourseFields({ course, number, onChange, onRemove }: CourseFieldsProps)
           </Table.Td>
         </Table.Tr>
       )}
+      {course.clause && (
+        <Table.Tr data-testid={`course-${number}-clause`}>
+          <Table.Td />
+          <Table.Td colSpan={4}>
+            {unreadBecause && (
+              <Text size="xs" c="orange" fw={600}>
+                Not read: {unreadBecause}
+              </Text>
+            )}
+            <Text
+              size="xs"
+              c="dimmed"
+              lineClamp={unreadBecause ? undefined : 2}
+              title={course.clause.text}
+            >
+              {course.clause.text}
+            </Text>
+          </Table.Td>
+        </Table.Tr>
+      )}
     </Fragment>
   );
 }
 
 function ClosureReport({ plotted, unit }: { plotted: PlottedDeed; unit: string }) {
-  const { misclosure, closureRatio, perimeter, area } = plotted.traverse;
+  const { misclosure, closureRatio, perimeter, area, courses, startFactors } = plotted.traverse;
   const areaRows =
     'noAreaBecause' in area
       ? [['Area', `No area: ${area.noAreaBecause}`]]
@@ -205,6 +219,16 @@ function ClosureReport({ plotted, unit }: { plotted: PlottedDeed; unit: string }
     ],
     ['Perimeter', `${perimeter.toFixed(2)} ${unit}`],
     ...areaRows,
+    ...(plotted.deed.ground.distances === 'grid'
+      ? []
+      : [['Ground to grid', `${courses[0].scale.toFixed(7)} on course 1`]]),
+    ...(startFactors
+      ? [
+          ['Grid scale', startFactors.gridScale.toFixed(7)],
+          ['Elevation factor', startFactors.elevation.toFixed(7)],
+          ['Convergence', `${startFactors.convergenceDegrees.toFixed(5)}°`],
+        ]
+      : []),
   ];
   return (
     <Table withRowBorders={false} verticalSpacing={2} data-testid="survey-report">
@@ -236,6 +260,8 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
     northing: '',
     azimuthsFrom: 'north',
     packedAngles: false,
+    rotation: '',
+    ground: GRID_DISTANCES,
     adjustment: 'none',
     courses: [blankCourse()],
   }));
@@ -333,6 +359,36 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
     const feature = { id: randomUuid(), type: 'Polygon' as const, color, lineWidth, ...added };
     useDrawStore.setState((state) => ({ features: [...state.features, feature] }));
   };
+  const addPointToMap = async (point: [number, number]) => {
+    const [longitude, latitude] = await coordinatesToLonLat(
+      deed.crs.trim(),
+      new Float64Array(point),
+    );
+    const { color, lineWidth } = useDrawStore.getState();
+    const coords: [number, number][] = [[longitude, latitude]];
+    const feature = { id: randomUuid(), type: 'Point' as const, color, lineWidth, coords };
+    useDrawStore.setState((state) => ({ features: [...state.features, feature] }));
+  };
+
+  const drawnPolygon = useDrawStore(({ features }) =>
+    features.filter(({ type }) => type === 'Polygon').at(-1),
+  );
+  const takingPolygon = useAction();
+  const takeDrawnPolygon = async (polygon: DrawnFeature) => {
+    const crs = deed.crs.trim();
+    const ring = [...polygon.coords, polygon.coords[0]];
+    const flat = await coordinatesFromLonLat(crs, new Float64Array(ring.flat()));
+    const corners = ring.map((_, index): [number, number] => [flat[2 * index], flat[2 * index + 1]]);
+    const courses = await coursesBetweenPoints(crs, unitText(deed), corners);
+    change({
+      easting: corners[0][0].toFixed(3),
+      northing: corners[0][1].toFixed(3),
+      packedAngles: false,
+      rotation: '',
+      ground: GRID_DISTANCES,
+      courses: courses.map(rowOfCourse),
+    });
+  };
 
   const unit = UNITS.find(({ value }) => value === deed.unit);
 
@@ -419,50 +475,29 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
           </Table.Tbody>
         </Table>
 
-        <Button
-          size="xs"
-          variant="light"
-          leftSection={<IconPlus size={14} />}
-          onClick={() => change({ courses: [...deed.courses, blankCourse()] })}
-        >
-          Add course
-        </Button>
-
-        <Group grow align="flex-end">
-          <Select
+        <Group grow>
+          <Button
             size="xs"
-            label="Azimuths from"
-            data={[
-              { value: 'north', label: 'North' },
-              { value: 'south', label: 'South' },
-            ]}
-            value={deed.azimuthsFrom}
-            allowDeselect={false}
-            onChange={(value) => change({ azimuthsFrom: value as Deed['azimuthsFrom'] })}
-          />
-          <Select
+            variant="light"
+            leftSection={<IconPlus size={14} />}
+            onClick={() => change({ courses: [...deed.courses, blankCourse()] })}
+          >
+            Add course
+          </Button>
+          <Button
             size="xs"
-            label="Adjust"
-            data={[
-              { value: 'none', label: 'Not adjusted' },
-              { value: 'compass', label: 'Compass rule' },
-              { value: 'transit', label: 'Transit rule' },
-            ]}
-            value={deed.adjustment}
-            allowDeselect={false}
-            onChange={(value) => change({ adjustment: value as Deed['adjustment'] })}
-          />
+            variant="light"
+            disabled={!drawnPolygon || !deed.unit || !deed.crs.trim()}
+            onClick={() =>
+              drawnPolygon && void takingPolygon.run(() => takeDrawnPolygon(drawnPolygon))
+            }
+          >
+            Take drawn polygon
+          </Button>
         </Group>
-        <Switch
-          size="xs"
-          label="45.3040 is 45°30'40&quot;"
-          checked={deed.packedAngles}
-          onChange={(event) => change({ packedAngles: event.currentTarget.checked })}
-        />
+        {takingPolygon.failure}
 
-        <Text size="xs" c="dimmed">
-          Distances are taken as grid distances. No scale factor is applied to ground distances.
-        </Text>
+        <SettingsFields deed={deed} onChange={change} />
 
         {missing && !error && (
           <Text size="xs" c="dimmed">
@@ -483,6 +518,50 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
         >
           Add to map
         </Button>
+
+        <Accordion variant="contained" multiple chevronSize={14}>
+          <Accordion.Item value="description">
+            <Accordion.Control>
+              <Text size="xs">Legal description</Text>
+            </Accordion.Control>
+            <Accordion.Panel>
+              <DescriptionFields
+                deed={deed}
+                plotted={plotted}
+                onRead={(courses) => change({ courses, packedAngles: false })}
+              />
+            </Accordion.Panel>
+          </Accordion.Item>
+          <Accordion.Item value="intersect">
+            <Accordion.Control>
+              <Text size="xs">Intersect</Text>
+            </Accordion.Control>
+            <Accordion.Panel>
+              <Stack gap="xs">
+                <IntersectFields
+                  deed={deed}
+                  onStartHere={([easting, northing]) =>
+                    change({ easting: String(easting), northing: String(northing) })
+                  }
+                  onAddToMap={addPointToMap}
+                />
+              </Stack>
+            </Accordion.Panel>
+          </Accordion.Item>
+          <Accordion.Item value="parcels">
+            <Accordion.Control>
+              <Text size="xs">Saved parcels</Text>
+            </Accordion.Control>
+            <Accordion.Panel>
+              <Stack gap="xs">
+                <ParcelFields
+                  plotted={parcel ? plotted : null}
+                  onOpen={setDeed}
+                />
+              </Stack>
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
       </Stack>
     </Paper>
   );
