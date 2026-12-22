@@ -68,6 +68,8 @@ async function findRoute() {
   type('Destination', 'there');
   fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
   await screen.findByRole('button', { name: 'Fly This Route' });
+  // react runs the effect that adds the layer after the button is in the page
+  await waitFor(() => expect(routeLines()).not.toEqual([]));
 }
 
 beforeEach(() => {
@@ -259,7 +261,7 @@ describe('RoutingPanel transit', () => {
       'aria-pressed',
       'true',
     );
-    expect(strokes()).toEqual(['#DA251D', '#868e96', '#7950f2']);
+    await waitFor(() => expect(strokes()).toEqual(['#DA251D', '#868e96', '#7950f2']));
     expect(routeLines()[0]).toEqual({
       type: 'LineString',
       coordinates: [

@@ -16,6 +16,7 @@ const CANDIDATES = [
 
 const HITS: Record<string, object[]> = {
   '45 Overlea Blvd, East York': [{ lat: 43.705, lon: -79.35, kind: 'address', match_type: 'exact' }],
+  '220 Yonge St, Toronto': [{ lat: 43.654, lon: -79.381, kind: 'address', match_type: 'exact' }],
   '99999 Yonge St, Toronto': [{ lat: 43.789, lon: -79.418, kind: 'address', match_type: 'fuzzy' }],
   'Bloor St, Toronto': [{ lat: 43.6, lon: -79.5, kind: 'street', match_type: 'exact' }],
 };
@@ -77,6 +78,19 @@ describe('CSV rows with an address and no coordinates', () => {
 
     expect(geojson.features).toHaveLength(1);
     expect(geojson.features[0].properties).toEqual({ Address: '45 Overlea Blvd', City: 'East York' });
+  });
+
+  it('looks up an address behind a suite number and keeps the city it is in', async () => {
+    const { status, geojson } = await importCsv(
+      'Address,City\n"Suite 200, 220 Yonge St",Toronto\n"Unit 5, 220 Yonge St, Toronto",\n',
+    );
+
+    expect(geojson.features.map((feature) => feature.geometry)).toEqual([
+      { type: 'Point', coordinates: [-79.381, 43.654] },
+      { type: 'Point', coordinates: [-79.381, 43.654] },
+    ]);
+    expect(geojson.features[0].properties?.Address).toBe('Suite 200, 220 Yonge St');
+    expect(status.text).toContain('placed by address: Suite 200, 220 Yonge St');
   });
 
   it('refuses a file when none of its addresses is found', async () => {

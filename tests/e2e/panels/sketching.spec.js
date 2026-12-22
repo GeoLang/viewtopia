@@ -214,6 +214,126 @@ test('drawing on the Cesium globe snaps to a polygon vertex', async ({ page }) =
   expect(point).toEqual(corner);
 });
 
+const PARCEL_BRANCH = '/api/v1/branches/parcel-branch';
+
+function polygonWkb(ring) {
+  const bytes = Buffer.alloc(13 + ring.length * 16);
+  bytes.writeUInt8(1, 0);
+  bytes.writeUInt32LE(3, 1);
+  bytes.writeUInt32LE(1, 5);
+  bytes.writeUInt32LE(ring.length, 9);
+  ring.flat().forEach((ordinate, i) => bytes.writeDoubleLE(ordinate, 13 + i * 8));
+  return bytes;
+}
+
+async function serveParcel(page, ring) {
+  let geometry = polygonWkb(ring);
+  const properties = { name: 'corner lot' };
+  const answers = {
+    '/api/v1/datasets': () => [{ id: 'parcels', name: 'parcels' }],
+    '/api/v1/datasets/parcels/branches': () => [{ id: 'parcel-branch', name: 'main' }],
+    [`${PARCEL_BRANCH}/features`]: () => ({
+      features: [{ id: 'lot', geometry_wkb: [...geometry], properties }],
+    }),
+    [`${PARCEL_BRANCH}/features/lot`]: () => ({
+      feature_id: 'lot',
+      geometry_wkb_hex: geometry.toString('hex'),
+      properties,
+    }),
+    [`${PARCEL_BRANCH}/commit`]: (request) => {
+      geometry = Buffer.from(request.postDataJSON().operations[0].geometry_wkb_hex, 'hex');
+      return {};
+    },
+  };
+  await page.route(
+    (url) => url.pathname in answers,
+    (route) => route.fulfill({ json: answers[new URL(route.request().url()).pathname](route.request()) }),
+  );
+  return {
+    vertex: (index) => [geometry.readDoubleLE(13 + index * 16), geometry.readDoubleLE(21 + index * 16)],
+  };
+}
+
+test('a vertex dragged on the Cesium globe snaps to a drawn vertex', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate((v) => {
+    const { camera, scene } = window.__viewtopiaViewer;
+    camera.setView({
+      destination: scene.globe.ellipsoid.cartographicToCartesian({
+        longitude: (v.lon * Math.PI) / 180,
+        latitude: (v.lat * Math.PI) / 180,
+        height: 2000,
+      }),
+    });
+  }, VIEW);
+  await armDraw(page, 'Polygon');
+  await clickThrough(page, 'cesium', SQUARE);
+  await enableSnapping(page);
+
+  const parcelCorners = [
+    { x: 150, y: 480 },
+    { x: 240, y: 480 },
+    { x: 240, y: 560 },
+  ];
+  const parcel = await page.evaluate((corners) => {
+    const { camera, scene } = window.__viewtopiaViewer;
+    return corners.map((corner) => {
+      const { ellipsoid } = scene.globe;
+      const { longitude, latitude } = ellipsoid.cartesianToCartographic(camera.pickEllipsoid(corner, ellipsoid));
+      return [(longitude * 180) / Math.PI, (latitude * 180) / Math.PI];
+    });
+  }, parcelCorners);
+  const saved = await serveParcel(page, [...parcel, parcel[0]]);
+
+  await page.getByRole('button', { name: 'Actions' }).click();
+  await page.locator(MENU_ITEM).filter({ hasText: 'Dataset Editor' }).first().click();
+  await page.getByPlaceholder('Pick a dataset').click();
+  await page.getByRole('option', { name: 'parcels' }).click();
+  await page.getByTestId('dataset-editor-feature').click();
+  await page.getByTestId('dataset-editor-edit-vertices').click();
+
+  const positions = () =>
+    page.evaluate(() => {
+      const { entities, clock } = window.__viewtopiaViewer;
+      const xyz = ({ x, y, z }) => [x, y, z];
+      const dragged = entities.getById('draw-vertex-[0,1]');
+      const square = entities.values.find((entity) => /^draw-[0-9a-f]{8}-/.test(entity.id) && entity.polygon);
+      return {
+        dragged: dragged && xyz(dragged.position.getValue(clock.currentTime)),
+        corner: xyz(square.polygon.hierarchy.getValue(clock.currentTime).positions[0]),
+        isSnapped: Boolean(entities.getById('draw-snap-point')),
+      };
+    });
+  await expect.poll(async () => Boolean((await positions()).dragged)).toBe(true);
+
+  const besideCorner = { x: SQUARE[0].x - 4, y: SQUARE[0].y };
+  await expect(async () => {
+    await hover(page, 'cesium', parcelCorners[1]);
+    await page.mouse.down();
+    await hover(page, 'cesium', { x: besideCorner.x - 40, y: besideCorner.y });
+    await hover(page, 'cesium', besideCorner);
+    await expect.poll(async () => (await positions()).isSnapped, { timeout: 2000 }).toBe(true);
+  }).toPass({ timeout: 60000 });
+  await page.mouse.up();
+
+  await expect.poll(async () => (await positions()).isSnapped).toBe(false);
+  const { dragged, corner } = await positions();
+  expect(dragged).toEqual(corner);
+
+  await page.getByTestId('dataset-editor-commit').click();
+  await expect(page.getByTestId('dataset-editor-commit')).toBeDisabled();
+  const savedCorner = await page.evaluate(([longitude, latitude]) => {
+    const { x, y, z } = window.__viewtopiaViewer.scene.globe.ellipsoid.cartographicToCartesian({
+      longitude: (longitude * Math.PI) / 180,
+      latitude: (latitude * Math.PI) / 180,
+      height: 0,
+    });
+    return [x, y, z];
+  }, saved.vertex(1));
+  expect(savedCorner).toEqual(corner.map((ordinate) => expect.closeTo(ordinate, 5)));
+  expect(saved.vertex(0)).toEqual(parcel[0]);
+});
+
 test('the snap index builds within its time limit at the vertex limit', async ({ page }, testInfo) => {
   await openApp(page);
   await useMapLibre(page);

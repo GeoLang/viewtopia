@@ -58,9 +58,13 @@ function streetSpellings(address: string): string[] {
   return directions.flatMap((direction) => types.map((type) => `${name} ${type} ${direction}`));
 }
 
+export function withoutLeadingSuite(address: string): string {
+  return address.trim().replace(LEADING_SUITE, '');
+}
+
 export function addressSearchTexts(typed: string): string[] {
   const address = typed.trim();
-  const withoutSuite = address.replace(LEADING_SUITE, '');
+  const withoutSuite = withoutLeadingSuite(address);
   const withoutUnit = withoutSuite.replace(LEADING_UNIT_NUMBER, '');
   return [
     ...new Set([

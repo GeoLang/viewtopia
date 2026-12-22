@@ -51,7 +51,7 @@ export default defineConfig({
         // DEM lookup is stubbed in panels-smoke, and chromium resolves them
         // unreliably here. Anything that slips past a stub fails outright
         // instead of flaking or quietly reaching the real service.
-        '--host-resolver-rules=MAP tiles.openfreemap.org ~NOTFOUND, MAP basemaps.cartocdn.com ~NOTFOUND, MAP server.arcgisonline.com ~NOTFOUND, MAP api.open-elevation.com ~NOTFOUND',
+        '--host-resolver-rules=MAP tiles.openfreemap.org ~NOTFOUND, MAP basemaps.cartocdn.com ~NOTFOUND, MAP tile.openstreetmap.org ~NOTFOUND, MAP server.arcgisonline.com ~NOTFOUND, MAP api.open-elevation.com ~NOTFOUND',
       ],
     },
   },

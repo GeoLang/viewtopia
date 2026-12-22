@@ -10,11 +10,10 @@ import type { StyleSpecification } from 'maplibre-gl';
 import { layers, namedFlavor } from '@protomaps/basemaps';
 import { cachedTileUrl } from '../offline/tileProtocol';
 
-// keyless carto rasters carry an "API KEY REQUIRED" watermark from about zoom 13
-export function cartoTiles(style: string): string {
-  const url = `https://basemaps.cartocdn.com/${style}/{z}/{x}/{y}.png`;
+// carto draws "API KEY REQUIRED" over keyless tiles from about zoom 13
+export function cartoTiles(style: string): string | null {
   const key = import.meta.env.VITE_CARTO_API_KEY;
-  return key ? `${url}?key=${key}` : url;
+  return key ? `https://basemaps.cartocdn.com/${style}/{z}/{x}/{y}.png?key=${key}` : null;
 }
 
 export type Basemap =
@@ -62,33 +61,23 @@ export const BASEMAP_TILES: Record<string, BasemapTiles> = {
   },
 };
 
+function cartoOrOpenStreetMap(style: string): BasemapTiles {
+  const url = cartoTiles(style);
+  return url ? { url, attr: '© CARTO © OpenStreetMap' } : BASEMAP_TILES.osm;
+}
+
 /**
- * Cesium and deck.gl can't render vector styles, so when a vector basemap is
- * selected they show the raster below that looks closest to it, keeping all
- * three renderers approximately the same. Carto voyager/light/dark are global,
- * key-free XYZ rasters. 'selfhosted' pmtiles renders with the dark flavor.
+ * Cesium, Leaflet and the exported pages can't render vector styles, so a
+ * vector basemap shows as the raster below there: the closest Carto style with
+ * a Carto key, OpenStreetMap without one. 'selfhosted' pmtiles renders with the
+ * dark flavor.
  */
 export const VECTOR_APPROX_RASTER: Record<string, BasemapTiles> = {
-  liberty: {
-    url: cartoTiles('rastertiles/voyager'),
-    attr: '© CARTO © OpenStreetMap',
-  },
-  bright: {
-    url: cartoTiles('rastertiles/voyager'),
-    attr: '© CARTO © OpenStreetMap',
-  },
-  positron: {
-    url: cartoTiles('light_all'),
-    attr: '© CARTO © OpenStreetMap',
-  },
-  dark: {
-    url: cartoTiles('dark_all'),
-    attr: '© CARTO © OpenStreetMap',
-  },
-  selfhosted: {
-    url: cartoTiles('dark_all'),
-    attr: '© CARTO © OpenStreetMap',
-  },
+  liberty: cartoOrOpenStreetMap('rastertiles/voyager'),
+  bright: cartoOrOpenStreetMap('rastertiles/voyager'),
+  positron: cartoOrOpenStreetMap('light_all'),
+  dark: cartoOrOpenStreetMap('dark_all'),
+  selfhosted: cartoOrOpenStreetMap('dark_all'),
 };
 
 /**

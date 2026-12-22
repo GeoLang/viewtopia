@@ -99,7 +99,7 @@ function drawSites(context: CanvasRenderingContext2D, map: MapLibreMap, ranked: 
 }
 
 function drawScaleAndCredit(context: CanvasRenderingContext2D, map: MapLibreMap, credit: string, area: { width: number; height: number }): void {
-  const bar = niceScaleBar(metersPerCssPixel(map.getCenter().lat, map.getZoom() + 1), SCALE_BAR_LENGTH);
+  const bar = niceScaleBar(metersPerCssPixel(map.getCenter().lat, map.getZoom()), SCALE_BAR_LENGTH);
   const baseline = area.height - 10;
   context.fillStyle = 'rgba(255,255,255,0.85)';
   context.fillRect(6, baseline - 18, bar.length + 12, 24);

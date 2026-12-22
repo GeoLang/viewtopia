@@ -303,7 +303,7 @@ test.describe('basemap.set', () => {
     await runAction(page, 'basemap.set', { basemap: 'positron' });
     await expect
       .poll(() => leafletTileTemplate(page), { timeout: SETTLE_TIMEOUT })
-      .toContain('basemaps.cartocdn.com');
+      .toContain('tile.openstreetmap.org');
   });
 });
 

@@ -53,8 +53,10 @@ export async function serveBasemapsLocally(page) {
     });
   });
 
-  // the raster basemaps Cesium and deck.gl substitute for a vector selection
+  // the raster basemaps Cesium and Leaflet substitute for a vector selection,
+  // carto with a key and openstreetmap without one
   await page.route('https://basemaps.cartocdn.com/**', png);
+  await page.route('https://tile.openstreetmap.org/**', png);
 
   // Esri World Imagery, behind the Satellite raster basemap. Every path under
   // this host is an XYZ tile, and no test reads what the imagery shows.

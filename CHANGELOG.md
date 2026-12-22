@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 
 - 2026-12-22: **A flythrough video has the attribution of the datasets on the map**, and so does every layer a plugin
   draws from a ptolemy dataset: comparable sales, fields, surveys, towers, incidents and published field data.
+- 2026-12-22: **The scale bar in Print Layout and Export Map has the right distance on MapLibre.** Its label was twice the
+  ground the bar covered.
+- 2026-12-22: **No Carto tiles without a Carto key.** The Cesium globe and the 2D tab drew keyless Carto tiles, which say
+  "API KEY REQUIRED" from about zoom 13. Without `VITE_CARTO_API_KEY` they draw OpenStreetMap in place of the vector
+  basemaps, and the Basemap Catalog has no Carto entries. The dashboard map widget draws the OpenFreeMap dark style.
+- 2026-12-22: CSV import places an address with a suite in front, such as "Suite 200, 220 Yonge St".
 - 2026-12-22: **Private datasets draw as OGC layers.** WMS, WMTS, WFS and OGC API requests to the platform's `/ogc/`
   carry the signed-in user's token, on the globe and on MapLibre. Signing in or out redraws the layers. A service at
   any other address gets no token.

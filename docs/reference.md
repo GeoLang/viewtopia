@@ -369,7 +369,7 @@ No GPU is needed, except for dictation.
 
 | Variable | What it does |
 |----------|--------------|
-| `VITE_CARTO_API_KEY` | Key for the Carto raster basemaps. The Cesium globe and the Leaflet Map tab draw Carto rasters in place of the Dark, Liberty, Bright and Positron vector styles, and the Basemap Catalog lists three Carto entries. Without a key those tiles carry an "API KEY REQUIRED" watermark from about zoom 13. Request one at [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey). Put it in `viewtopia/.env` for `pnpm run dev` and in `.env.platform` for the compose build |
+| `VITE_CARTO_API_KEY` | Key for the Carto raster basemaps. The Cesium globe and the Leaflet Map tab draw Carto rasters in place of the Dark, Liberty, Bright and Positron vector styles, and the Basemap Catalog lists three Carto entries. Without a key OpenStreetMap is drawn instead and the catalog has no Carto entries, because keyless Carto tiles have an "API KEY REQUIRED" watermark from about zoom 13. Request one at [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey). Put it in `viewtopia/.env` for `pnpm run dev` and in `.env.platform` for the compose build |
 | `VITE_PLUGIN_REGISTRY_URL` | Default registry document for More, Plugin Manager, see [docs/plugins.md](../docs/plugins.md#runtime-plugins) |
 
 ## Developing on Windows

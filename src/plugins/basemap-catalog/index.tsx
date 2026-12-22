@@ -24,13 +24,22 @@ interface BasemapSource {
 // configure-a-key state instead of previewing or selecting them
 const JAWG_AUTH = { setting: 'jawgAccessToken', param: 'access-token' };
 
+const CARTO_STYLES: (Pick<BasemapSource, 'id' | 'name' | 'category'> & { style: string })[] = [
+  { id: 'carto-voyager', name: 'Carto Voyager', style: 'rastertiles/voyager', category: 'streets' },
+  { id: 'carto-positron', name: 'Carto Positron', style: 'light_all', category: 'light' },
+  { id: 'carto-dark', name: 'Carto Dark Matter', style: 'dark_all', category: 'dark' },
+];
+
+const CARTO_BASEMAPS = CARTO_STYLES.flatMap(({ style, ...source }): BasemapSource[] => {
+  const url = cartoTiles(style);
+  return url ? [{ ...source, url, attribution: '© Carto, © OSM contributors' }] : [];
+});
+
 const BASEMAPS: BasemapSource[] = [
   // Streets
   { id: 'osm-standard', name: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', category: 'streets' },
   { id: 'osm-hot', name: 'OSM Humanitarian', url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors, HOT', category: 'streets' },
-  { id: 'carto-voyager', name: 'Carto Voyager', url: cartoTiles('rastertiles/voyager'), attribution: '© Carto, © OSM contributors', category: 'streets' },
-  { id: 'carto-positron', name: 'Carto Positron', url: cartoTiles('light_all'), attribution: '© Carto, © OSM contributors', category: 'light' },
-  { id: 'carto-dark', name: 'Carto Dark Matter', url: cartoTiles('dark_all'), attribution: '© Carto, © OSM contributors', category: 'dark' },
+  ...CARTO_BASEMAPS,
   // Satellite
   { id: 'esri-world-imagery', name: 'Esri World Imagery', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '© Esri', category: 'satellite' },
   { id: 'esri-clarity', name: 'Esri Clarity', url: 'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '© Esri', category: 'satellite' },

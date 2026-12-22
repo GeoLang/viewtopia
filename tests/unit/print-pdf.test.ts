@@ -82,7 +82,7 @@ describe('buildPdf', () => {
     expect(drawn).toContain('Parcels');
     expect(drawn).toContain('low');
     expect(drawn).toContain('N');
-    expect(drawn).toContain('50 km');
+    expect(drawn).toContain('20 km');
     expect(doc.triangle).toHaveBeenCalledTimes(1);
     // the swatch colour reaches the document as channels, not as a css string
     expect(doc.setFillColor).toHaveBeenCalledWith(255, 136, 0);

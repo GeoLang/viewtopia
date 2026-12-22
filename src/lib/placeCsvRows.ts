@@ -1,3 +1,4 @@
+import { withoutLeadingSuite } from './addressSearchTexts';
 import { csvNumber, csvOf, parseCsv } from './csv';
 import { LATITUDE_COLUMNS, LONGITUDE_COLUMNS } from './trackParsers';
 import { geocodeAddresses } from '../services/geocode';
@@ -22,7 +23,7 @@ export async function placeCsvRows(text: string): Promise<PlacedCsv> {
   const longitudeIndex = columnIn(LONGITUDE_COLUMNS);
   const latitudeIndex = columnIn(LATITUDE_COLUMNS);
   const addressIndex = columnIn(ADDRESS_COLUMNS);
-  const queryIndexes = [addressIndex, columnIn(LOCALITY_COLUMNS), columnIn(REGION_COLUMNS)];
+  const areaIndexes = [columnIn(LOCALITY_COLUMNS), columnIn(REGION_COLUMNS)];
 
   const rowsToPlace = rows.filter(
     (row) =>
@@ -40,8 +41,7 @@ export async function placeCsvRows(text: string): Promise<PlacedCsv> {
   }
 
   const queries = rowsToPlace.map((row) =>
-    queryIndexes
-      .map((index) => row[index])
+    [withoutLeadingSuite(row[addressIndex]), ...areaIndexes.map((index) => row[index])]
       .filter(Boolean)
       .join(', '),
   );

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { Stack, Group, NumberInput } from '@mantine/core';
-import { maplibreRasterStyle, VECTOR_APPROX_RASTER } from '../../hooks/basemapTiles';
+import { maplibreStyle } from '../../hooks/basemapTiles';
 import { registerMapLibreWorker } from '../../lib/maplibreWorkerUrl';
 import { useDashboardsStore } from './store';
 import type { DashboardWidget } from './types';
@@ -16,7 +16,7 @@ export function MapView({ center, zoom }: { center: [number, number]; zoom: numb
     registerMapLibreWorker();
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: maplibreRasterStyle(VECTOR_APPROX_RASTER.dark),
+      style: maplibreStyle('dark'),
       center,
       zoom,
       attributionControl: false,

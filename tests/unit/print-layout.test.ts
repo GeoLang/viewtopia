@@ -149,9 +149,9 @@ describe('composePage', () => {
 
   it('sizes the scale bar from the zoom and the width the map prints at', () => {
     const bar = pick(composePage(A4_LANDSCAPE, content({ scaleBar: true })), 'scaleBar');
-    // 1000 css px at zoom 10 on the equator is ~153 km across 277 mm of paper
-    expect(bar?.label).toBe('50 km');
-    expect(bar?.rect.width).toBeCloseTo(90.6, 1);
+    // 1000 css px at zoom 10 on the equator is ~76 km across 277 mm of paper
+    expect(bar?.label).toBe('20 km');
+    expect(bar?.rect.width).toBeCloseTo(72.5, 1);
     expect(bar?.rect.x).toBe(15);
   });
 

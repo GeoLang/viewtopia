@@ -1,7 +1,6 @@
-/** Web mercator ground metres per pixel at the equator, zoom 0. */
-const EQUATOR_METERS_PER_PIXEL = 156_543.03392;
+// maplibre zoom 0 draws the world 512 pixels wide
+const EQUATOR_METERS_PER_PIXEL = 78_271.51696;
 
-/** Ground metres one CSS pixel covers at this latitude and zoom. */
 export function metersPerCssPixel(latitude: number, zoom: number): number {
   return (EQUATOR_METERS_PER_PIXEL * Math.cos((latitude * Math.PI) / 180)) / 2 ** zoom;
 }
