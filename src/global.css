@@ -60,6 +60,14 @@
   background: transparent;
 }
 
+.mantine-ScrollArea-scrollbar {
+  cursor: grab;
+}
+
+.mantine-ScrollArea-scrollbar:active {
+  cursor: grabbing;
+}
+
 /* MapLibre controls on the dark chrome. The ctrl icons are dark SVG
    background-images: invert lightens them, hue-rotate keeps the compass red */
 .maplibregl-ctrl-group {

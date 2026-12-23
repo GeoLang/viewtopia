@@ -104,6 +104,17 @@ test.describe('React shell smoke', () => {
     await page.getByTestId('ribbon-tools').hover();
     await page.mouse.wheel(3000, 0);
     await expect(lastTool).toBeInViewport({ ratio: 1 });
+
+    await page.mouse.wheel(-3000, 0);
+    await expect(lastTool).not.toBeInViewport({ ratio: 1 });
+    const scrollbar = page.getByTestId('ribbon-tools').locator('.mantine-ScrollArea-scrollbar');
+    await scrollbar.hover({ position: { x: 20, y: 5 } });
+    await expect(scrollbar).toHaveCSS('cursor', 'grab');
+    await page.mouse.down();
+    await expect(scrollbar).toHaveCSS('cursor', 'grabbing');
+    await page.mouse.move(800, 400);
+    await expect(lastTool).toBeInViewport({ ratio: 1 });
+    await page.mouse.up();
   });
 
   test('Map only hides the toolbars and has a button that brings them back', async ({ page }) => {

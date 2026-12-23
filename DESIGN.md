@@ -737,7 +737,7 @@ scores the viewer action catalogue.
 **Shell layout.** The header is a ribbon: brand, project switcher and the live map's name left, the tabs of the
 tool groups (Map, Actions, Analysis, Simulate, Tools, Data, Plugins) in the middle, people, comments, Share, chat,
 settings, preferences and the account right, and under them the labelled tools of the open tab,
-in one 50px row that scrolls sideways when they do not fit. Folded, it is one 48px row, and the open tab is in localStorage. The Map tab has measure, inspect, 2D/3D and fly-to. `Header` measures
+in one 54px row that scrolls sideways when they do not fit. Folded, it is one 48px row, and the open tab is in localStorage. The Map tab has measure, inspect, 2D/3D and fly-to. `Header` measures
 the three groups, and the tabs move to a second row when they are wider than the window. Theme, tour, plugin
 manager and chat-only mode are in the preferences menu. The chat sidebar starts closed and the
 chat panel owns session management. The renderer and basemap selects live in a popover behind a

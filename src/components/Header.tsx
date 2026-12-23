@@ -59,7 +59,7 @@ import { TOOL_MENU_GROUPS, type ToolMenuItem } from './toolMenus';
 import { RendererTabs, SiteRankingButton } from './PhoneToolbar';
 
 export const HEADER_ROW_HEIGHT = 48;
-const TOOL_ROW_HEIGHT = 50;
+const TOOL_ROW_HEIGHT = 54;
 const HEADER_GAP = 12;
 
 interface HeaderTool {
@@ -326,7 +326,7 @@ function RibbonHeader() {
       </Box>
       {open && (
         <Group h={TOOL_ROW_HEIGHT} px="md" gap="sm" wrap="nowrap" bg="dark.7">
-          <ScrollArea key={open.name} type="auto" scrollbars="x" scrollbarSize={6} flex={1} miw={0} data-testid="ribbon-tools">
+          <ScrollArea key={open.name} type="auto" scrollbars="x" scrollbarSize={10} flex={1} miw={0} data-testid="ribbon-tools">
             <Group h={TOOL_ROW_HEIGHT} gap={2} wrap="nowrap">
               {open.tools.map((tool) => (
                 <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
