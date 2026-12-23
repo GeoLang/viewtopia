@@ -17,6 +17,8 @@ import {
   clearBrowsingCache,
   countTilesForArea,
   evictTilesForArea,
+  forbidsTileDownloads,
+  OPENSTREETMAP_DOWNLOAD_REFUSAL,
   pinnedCacheBytes,
   TILE_CACHE_BUDGET_BYTES,
 } from '../../offline/cache';
@@ -66,6 +68,7 @@ export function OfflinePanel({ onClose }: { onClose: () => void }) {
   }, [load]);
 
   const tile = rasterTiles(basemap, customBasemap);
+  const isDownloadForbidden = tile !== null && forbidsTileDownloads(tile.url);
 
   const handleCache = async () => {
     if (!tile) return;
@@ -168,7 +171,7 @@ export function OfflinePanel({ onClose }: { onClose: () => void }) {
           color="violet"
           leftSection={<IconDownload size={14} />}
           onClick={handleCache}
-          disabled={caching || !tile}
+          disabled={caching || !tile || isDownloadForbidden}
           fullWidth
         >
           {caching ? `Caching... ${done}/${total}` : 'Cache Current View'}
@@ -180,7 +183,14 @@ export function OfflinePanel({ onClose }: { onClose: () => void }) {
           </Text>
         )}
 
-        {tile && isVectorBasemap(basemap) && (
+        {isDownloadForbidden && (
+          <Text size="xs" c="yellow" data-testid="offline-openstreetmap-notice">
+            {OPENSTREETMAP_DOWNLOAD_REFUSAL} Pick another basemap, or open a .pmtiles archive from
+            this machine.
+          </Text>
+        )}
+
+        {tile && !isDownloadForbidden && isVectorBasemap(basemap) && (
           <Text size="xs" c="dimmed" data-testid="offline-raster-notice">
             Vector basemap, so the closest raster tiles are cached instead.
           </Text>

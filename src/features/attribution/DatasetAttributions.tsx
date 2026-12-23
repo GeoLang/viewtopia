@@ -1,20 +1,26 @@
 import { Paper, Text } from '@mantine/core';
 import { useAgentLayerStore } from '../../store/agentLayers';
+import type { Renderer } from '../../store/app';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { usePaneHiddenLayerIds } from '../../store/splitView';
-import { visibleAttributions } from './attributions';
+import { useVectorTileSourceStore } from '../../store/vectorTileSources';
+import { creditedServices, visibleAttributions } from './attributions';
 
 interface DatasetAttributionsProps {
   paneIndex: number;
-  drawsServices: boolean;
+  servicesRenderer: Renderer | null;
 }
 
-export function DatasetAttributions({ paneIndex, drawsServices }: DatasetAttributionsProps) {
+export function DatasetAttributions({ paneIndex, servicesRenderer }: DatasetAttributionsProps) {
   const layers = useAgentLayerStore((s) => s.layers);
   const services = useOgcLayerStore((s) => s.layers);
+  const vectorTileSources = useVectorTileSourceStore((s) => s.sources);
   const hiddenLayerIds = usePaneHiddenLayerIds(paneIndex);
   const drawn = layers.filter((layer) => !hiddenLayerIds.includes(layer.id));
-  const attributions = visibleAttributions([...drawn, ...(drawsServices ? services : [])]);
+  const attributions = visibleAttributions([
+    ...drawn,
+    ...creditedServices(servicesRenderer, services, vectorTileSources),
+  ]);
   if (attributions.length === 0) return null;
   return (
     <Paper

@@ -33,7 +33,7 @@ describe('mapFrameMm', () => {
     const elements = composePage(A4_LANDSCAPE, {
       ...content,
       camera: null,
-      scaleBar: false,
+      metersPerCssPixel: null,
       northArrow: false,
       mapSize: { width: 1000, height: 500 },
     });

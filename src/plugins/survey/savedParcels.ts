@@ -3,12 +3,15 @@ import {
   commitFeatureInserts,
   createBranch,
   createDataset,
+  type DatasetRecord,
   type FeatureInsert,
   fetchBranches,
+  fetchBranchFeatureCount,
   fetchBranchFeatures,
   fetchBranchFeaturesInBounds,
   fetchDatasets,
   fetchNativeGeometry,
+  isCreatedByViewer,
 } from '../../lib/branchFeatures';
 import { type DatasetFieldType, setDatasetFields } from '../../lib/datasetSchema';
 import { randomUuid } from '../../lib/randomUuid';
@@ -96,36 +99,58 @@ function datasetName(projectId: string, dataset: SurveyDataset): string {
   return `${dataset.name} ${projectId}`;
 }
 
-async function findBranch(projectId: string, dataset: SurveyDataset): Promise<string | null> {
-  const datasets = await fetchDatasets();
-  const found = datasets.find(
+async function fetchMainBranchId({ id }: DatasetRecord): Promise<string | undefined> {
+  return (await fetchBranches(id)).find(({ name }) => name === MAIN_BRANCH)?.id;
+}
+
+async function findBranches(projectId: string, dataset: SurveyDataset): Promise<string[]> {
+  // ptolemy accepts the same name from each user, so members who first save together make two
+  const attached = (await fetchDatasets()).filter(
     ({ name, project_id }) =>
       name === datasetName(projectId, dataset) && project_id === projectId,
   );
-  if (!found) return null;
-  const branch = (await fetchBranches(found.id)).find(({ name }) => name === MAIN_BRANCH);
-  if (!branch) throw new Error(`the dataset "${dataset.name}" has no branch ${MAIN_BRANCH}`);
-  return branch.id;
+  return Promise.all(
+    attached.map(async (record) => {
+      const branchId = await fetchMainBranchId(record);
+      if (!branchId) throw new Error(`the dataset "${dataset.name}" has no branch ${MAIN_BRANCH}`);
+      return branchId;
+    }),
+  );
+}
+
+async function findUnattached(
+  projectId: string,
+  dataset: SurveyDataset,
+): Promise<DatasetRecord | undefined> {
+  return (await fetchDatasets()).find(
+    (record) =>
+      record.name === datasetName(projectId, dataset) &&
+      record.project_id === null &&
+      isCreatedByViewer(record),
+  );
 }
 
 async function findOrCreateBranch(projectId: string, dataset: SurveyDataset): Promise<string> {
-  const existing = await findBranch(projectId, dataset);
-  if (existing) return existing;
-  const created = await createDataset(
-    datasetName(projectId, dataset),
-    dataset.geometryType,
-  );
+  const [attachedBranchId] = await findBranches(projectId, dataset);
+  if (attachedBranchId) return attachedBranchId;
+  const record =
+    (await findUnattached(projectId, dataset)) ??
+    (await createDataset(datasetName(projectId, dataset), dataset.geometryType));
+  const existingBranchId = await fetchMainBranchId(record);
+  if (existingBranchId && (await fetchBranchFeatureCount(existingBranchId)) > 0) {
+    throw new Error(`the dataset "${record.name}" was detached from the project, attach it again`);
+  }
   await setDatasetFields(
-    created.id,
+    record.id,
     Object.entries(dataset.fields).map(([name, field_type]) => ({
       name,
       field_type,
       required: false,
     })),
   );
-  const branch = await createBranch(created.id, MAIN_BRANCH);
-  await attachDataset(created.id, projectId);
-  return branch.id;
+  const branchId = existingBranchId ?? (await createBranch(record.id, MAIN_BRANCH)).id;
+  await attachDataset(record.id, projectId);
+  return branchId;
 }
 
 function epsgCode(crs: string): number {
@@ -148,11 +173,15 @@ function propertiesOf(parcel: SavedParcel): ParcelProperties {
 }
 
 export async function fetchSavedParcels(projectId: string): Promise<SavedParcel[]> {
-  const branchId = await findBranch(projectId, PARCELS);
-  if (!branchId) return [];
-  const { features, isTruncated } = await fetchBranchFeatures(branchId);
-  if (isTruncated) throw new Error('the project has too many saved parcels to list');
-  return features.map((feature) => ({ feature, name: String(feature.properties.name) }));
+  const branches = await Promise.all(
+    (await findBranches(projectId, PARCELS)).map(fetchBranchFeatures),
+  );
+  if (branches.some(({ isTruncated }) => isTruncated)) {
+    throw new Error('the project has too many saved parcels to list');
+  }
+  return branches
+    .flatMap(({ features }) => features)
+    .map((feature) => ({ feature, name: String(feature.properties.name) }));
 }
 
 export async function saveParcel(
@@ -236,7 +265,12 @@ function boundsOf(feature: BranchFeature): [number, number, number, number] {
   ];
 }
 
-async function fetchLines(branchId: string, parcel: SavedParcel): Promise<BranchFeature[]> {
+interface SavedLines {
+  branchId: string;
+  lines: BranchFeature[];
+}
+
+async function fetchLinesInBranch(branchId: string, parcel: SavedParcel): Promise<SavedLines> {
   const { features, isTruncated } = await fetchBranchFeaturesInBounds(
     branchId,
     boundsOf(parcel.feature),
@@ -245,6 +279,17 @@ async function fetchLines(branchId: string, parcel: SavedParcel): Promise<Branch
   const lines = features
     .filter(({ properties }) => properties.parcel_id === parcel.feature.id)
     .sort((first, second) => Number(first.properties.course) - Number(second.properties.course));
+  return { branchId, lines };
+}
+
+async function fetchLines(projectId: string, parcel: SavedParcel): Promise<SavedLines> {
+  const branchIds = await findBranches(projectId, PARCEL_LINES);
+  const branches = await Promise.all(
+    branchIds.map((branchId) => fetchLinesInBranch(branchId, parcel)),
+  );
+  const saved = branches.find(({ lines }) => lines.length > 0);
+  if (!saved) throw new Error(`"${parcel.name}" has no saved lines in the project`);
+  const { lines } = saved;
   const { course_count: courseCount } = propertiesOf(parcel);
   const isComplete =
     lines.length === courseCount &&
@@ -252,14 +297,12 @@ async function fetchLines(branchId: string, parcel: SavedParcel): Promise<Branch
   if (!isComplete) {
     throw new Error(`"${parcel.name}" has ${courseCount} courses and ${lines.length} saved lines`);
   }
-  return lines;
+  return saved;
 }
 
 export async function openParcel(projectId: string, parcel: SavedParcel): Promise<Deed> {
-  const lineBranch = await findBranch(projectId, PARCEL_LINES);
-  if (!lineBranch) throw new Error(`the project has no dataset "${PARCEL_LINES.name}"`);
   const saved = propertiesOf(parcel);
-  const lines = await fetchLines(lineBranch, parcel);
+  const { branchId, lines } = await fetchLines(projectId, parcel);
   const cogoLines = lines.map((line): CogoLine & { radius2: number | null } => {
     const properties = line.properties as unknown as LineProperties;
     return {
@@ -272,7 +315,7 @@ export async function openParcel(projectId: string, parcel: SavedParcel): Promis
   });
   const [courses, firstLine] = await Promise.all([
     coursesFromCogoFields(saved.crs, saved.unit, cogoLines),
-    fetchNativeGeometry(lineBranch, lines[0].id),
+    fetchNativeGeometry(branchId, lines[0].id),
   ]);
   if (firstLine.geometry.type !== 'LineString' || firstLine.srid !== epsgCode(saved.crs)) {
     throw new Error(`the first line of "${parcel.name}" is not a line in ${saved.crs}`);

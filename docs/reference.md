@@ -170,13 +170,15 @@ projicio's, in the browser.
   state plane CRSs are.
 - **Rotate bearings right** turns every bearing, for a deed whose north is not grid north.
 - **Legal description** fills the table from pasted English text. A clause that was not
-  read has its text and the reason in the table, and the deed does not plot until it is
-  filled in or removed. Text that is not a course is listed under Not plotted. Copy
+  read, such as a new curve without its radius or turn, has its text and the reason in
+  the table, and the deed does not plot until it is filled in or removed. Text that is
+  not a course is listed under Not plotted. Copy
   description writes the table as text, in whole seconds and hundredths, with the closure
   of the rounded courses. Take drawn polygon fills the table from the last polygon drawn.
 - **Intersect** finds where two directions, two distances or one of each meet.
 - **Saved parcels** are in the open project, in the datasets `Survey parcels` and
   `Survey parcel lines`, each followed by the project id, which the first save makes.
+  When two members make their first save together there are two of each, and all are read.
   Each course is a line with ArcGIS's `Direction`, `Distance`, `Radius`, `ArcLength` and `Radius2`, plus `is_ground`, `scale`
   and `rotation`. Lengths are in the CRS's unit, and a negative radius curves left. The
   CRS needs an EPSG code. Open deed fills the table from the lines.
@@ -199,7 +201,7 @@ projicio's, in the browser.
 | **Layer Manager** | Reorder, toggle visibility, opacity, remove |
 | **GeoJSON Editor** | Edit the properties of shapes drawn in this browser |
 | **Datasets** | Search the datasets published in Ptolemy by words and by map view, with the licence, version and size of each. Selecting one draws its coverage rectangle and lists ten sample rows. One with over 50,000 features is drawn as tiles, from zoom 13 and in MapLibre only |
-| **Dataset attribution** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos |
+| **Layer credits** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos. That includes Ptolemy data added by hand through Fenestra's `/ogc/` addresses or the Vector Tiles panel. Another service's credit comes from its WMS capabilities, or from the TileJSON at a tile template without its `/{z}/{x}/{y}`. When the request fails, the panel shows the reason and the layer is added without a credit |
 | **Dataset Editor** | Pick a Ptolemy dataset and branch, edit a feature's properties, redraw its geometry or drag single vertices, and commit to the branch |
 | **Scenario** | Draw a base branch and a scenario branch one per split-view pane, with each side's buffered coverage area and the difference between them |
 
@@ -225,7 +227,8 @@ projicio's, in the browser.
 | **Coordinate Readout** | Live lat/lon/height under cursor |
 | **Right-Click Menu** | Context actions at any location |
 | **Minimap** | Overview map with viewport rectangle |
-| **Export Map** | PNG or JPEG of the view with an optional title, scale bar and north arrow (the Export Map plugin) |
+| **Export PNG** | Actions menu: the map as it is on screen, the 2D tab included |
+| **Export Map** | PNG or JPEG of the 3D tab's view with an optional title, scale bar and north arrow (the Export Map plugin) |
 | **Print Layout** | Compose a page at a chosen size and margin with a title, scale bar, north arrow and layer legend, and save it as PDF. PNG and JPEG export the map image alone. Atlas mode writes one PDF page per feature of a coverage layer |
 | **Tour** | 7-step onboarding walkthrough |
 | **Stories** | Guided fly-through presentations, with a second presenter window |
@@ -240,7 +243,7 @@ projicio's, in the browser.
 | **Operation queue** | A Dataset Editor feature edit queues locally and commits to its Ptolemy branch on sync. Other resources have no server path and are not queued |
 | **Auto-sync** | Attempts to push queued operations when the browser reconnects. A sync that got no response, a 429 or a 5xx runs again after 2 seconds, doubling, five attempts in all |
 | **API response cache** | GET responses cached with TTL for offline fallback |
-| **Offline areas** | The Offline panel downloads basemap tiles for the current view, from the current zoom a few levels deeper. Tiles are capped at 200 MB, and only tiles outside a saved area are dropped to get under it |
+| **Offline areas** | The Offline panel downloads basemap tiles for the current view, from the current zoom a few levels deeper. Tiles are capped at 200 MB, and only tiles outside a saved area are dropped to get under it. Basemaps drawn from `tile.openstreetmap.org` cannot be downloaded, because its [usage policy](https://operations.osmfoundation.org/policies/tiles/) forbids it. Without a Carto key that includes Dark, Liberty, Bright, Positron and Self-hosted |
 | **Sync indicator** | Real-time UI showing pending/synced/offline status |
 | **Three-way merge** | On sync the branch head is read and merged against what the branch held when the feature was opened, then committed as one `update` operation |
 | **Column-level resolution** | Changes to different properties merge without asking. Same-property changes on both sides open the resolver from the sync indicator, where you pick a side per property or in bulk |
@@ -794,6 +797,10 @@ mode, and toggling either way rewrites the URL, so a reload stays where it was.
 The rest of the URL scheme: `?live=TOKEN` opens a live map from a share link,
 `?invite=TOKEN` joins the project the invite names once you are signed in, and
 `?presenter=1` is the second window Stories opens for the presenter view.
+`?prompt=TEXT` opens the chat with the text in the message box. The user has to
+send it. Whitespace is collapsed, the text is cut at 500 characters, and the
+parameter is removed from the address bar on load. It is ignored with `embed`,
+`live` or `doc`, where the chat can be hidden.
 `#cam=lng,lat,height,heading,pitch&renderer=...` lands a reader at a fixed view.
 
 The iframe offers its host page a postMessage API. Messages the embed accepts

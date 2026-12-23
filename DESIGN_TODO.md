@@ -52,11 +52,6 @@ The low findings are only in the reports.
 `/home/aaron/tmp/geolang-fix/scratch/deny-survey.sh <log dir>`, summarized by
 `scratch/deny-summary.sh <log dir>`.
 
-- [ ] tiletopia's plugin registry routes store and enable plugin manifests, but nothing
-  runs a plugin: `PluginRegistry::load_dylib` in tiletopia-core plugin.rs has no caller.
-  README's route table says plugin routes are admin-only "because a plugin runs
-  server-wide". Wire a runner or delete the routes and the `plugin-dylib` feature.
-
 ## Sketch tools follow-ups
 
 - [ ] Set `MAX_SNAP_CANDIDATE_VERTICES` from `snap-index-build.json` in the panels workflow's
@@ -73,23 +68,10 @@ The low findings are only in the reports.
 
 ## Open bugs from the 2026-11 audit
 
-- [ ] hosted stack, before Ion uploads go live: `complete_multipart_upload` joins
-  parts before it answers, and on EFS a large upload may outlast the CloudFront
-  origin and ALB timeouts. Set `origin_read_timeout` and `idle_timeout`, or answer
-  before the join. Unmeasured.
 - [ ] tiletopia `deploy/terraform`: its CloudFront forwards only `Authorization`
   and `Origin`, so Ion upload signatures covering `Host` fail through that origin.
   `ion_base_url` also has no value on a first apply when it is the CloudFront
   domain. From reading the config, not tested.
-- [ ] tiletopia Ion uploads: several models in one upload are refused where Ion merges
-  them, and the 100 to 1 unpack limit refuses mostly-nodata rasters that compress
-  further. One constant value deflates about 1028 to 1, the same as a zip bomb.
-- [ ] tiletopia checks the length of the signing secret in its server's `auth.rs` and accepts
-  32 or more spaces. Call platform-auth `check_signing_secret`, as the other services do.
-- [ ] natural earth through `run_workflow`: geodukt `--caller-root` refuses the shared
-  files, so the chat copies them and asks for a second approval. Reading them directly
-  needs a read-only root for sources in geodukt, and the natural earth volume mounted on
-  geodukt in `docker-compose.platform.yml` and the AWS terraform.
 
 ## Follow-ups from the 2026-12-03 documentation audit
 
@@ -193,10 +175,7 @@ Decisions:
   stem merges with the old files, which needs a decision.
 - [ ] the demo wake function URL is public and CORS stops only browsers, so a
   script posting every thirty minutes keeps the preview up at about 5.50 USD
-  a day. The landing prompt names Toronto parcels that are not loaded on the
-  preview, and the page copies it to the clipboard. `queuePrompt` in
-  `src/store/chat.ts` fills the prompt already, only a URL parameter that
-  calls it is missing.
+  a day.
 - [ ] a deal is invisible to agora live-link guests, who have no project.
   Covering them means a `deals` namespace in agora synced through
   `documentBridge`, about the size of the feature again.
@@ -838,9 +817,7 @@ which needs `CESIUM_ION_TOKEN`.
 - [ ] **Catalog add.** `POST /api/v1/catalog/{id}/add` queues a job whose input
   is the dataset URL. The job queue reads local files, so the job fails. A
   re-tile of that asset answers 404 naming the missing input.
-- [ ] **Ion upload leftovers.** A source is one zip, or the single file whose
-  extension the source type takes, so several models in one asset are refused
-  where Ion merges them.
+- [ ] **Ion upload leftovers.**
   `DATA_ERROR` is never reported. `access_token` on the query string stays
   unread. Roadmap section 2's Need line for the Ion contract.
 

@@ -15,6 +15,11 @@ export function jwtClaims(token: string): Record<string, unknown> | null {
   }
 }
 
+export function jwtSubject(token: string): string | null {
+  const sub = jwtClaims(token)?.sub;
+  return typeof sub === 'string' && sub ? sub : null;
+}
+
 /** Whether a token says it has already expired. An API key is not a JWT and never has. */
 export function jwtExpired(token: string): boolean {
   const exp = sessionExpiry(token);

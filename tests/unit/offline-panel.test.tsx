@@ -57,7 +57,7 @@ vi.mock('../../src/offline/db', () => ({
 }));
 
 import { OfflinePanel } from '../../src/components/tools/OfflinePanel';
-import { TILE_CACHE_BUDGET_BYTES, tileKeysForArea } from '../../src/offline/cache';
+import { TILE_CACHE_BUDGET_BYTES, cacheTilesForArea, tileKeysForArea } from '../../src/offline/cache';
 import { cachedRegions, tileCache, type CachedRegion } from '../../src/offline/db';
 import { useAppStore } from '../../src/store/app';
 import { setSharedCamera } from '../../src/hooks/sharedCamera';
@@ -106,7 +106,7 @@ describe('OfflinePanel', () => {
     vi.clearAllMocks();
     db.regions = [];
     db.tiles.clear();
-    useAppStore.setState({ renderer: 'maplibre', basemap: 'osm', customBasemap: null });
+    useAppStore.setState({ renderer: 'maplibre', basemap: 'topo', customBasemap: null });
     setSharedCamera({ zoom: 10 });
   });
 
@@ -127,6 +127,33 @@ describe('OfflinePanel', () => {
     expect(names).toEqual(['Rhone', 'Alps']);
   });
 
+  it.each<{ name: string; state: Partial<ReturnType<typeof useAppStore.getState>> }>([
+    { name: 'OSM', state: { basemap: 'osm' } },
+    { name: 'Dark without a Carto key', state: { basemap: 'dark' } },
+    {
+      name: 'the OpenStreetMap catalog entry',
+      state: {
+        basemap: 'custom',
+        customBasemap: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '© OSM' },
+      },
+    },
+  ])('does not download OpenStreetMap tiles for $name', async ({ state }) => {
+    const fetchMock = vi.fn(async () => tileResponse());
+    vi.stubGlobal('fetch', fetchMock);
+    useAppStore.setState(state);
+    renderPanel();
+
+    expect(await screen.findByTestId('offline-openstreetmap-notice')).toHaveTextContent(
+      'OpenStreetMap does not allow downloading them for offline use',
+    );
+    const button = screen.getByRole('button', { name: /cache current view/i });
+    expect(button).toBeDisabled();
+    await expect(
+      cacheTilesForArea('https://tile.openstreetmap.org/{z}/{x}/{y}.png', VIEW, { min: 1, max: 1 }),
+    ).rejects.toThrow('OpenStreetMap does not allow');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('downloads the basemap tiles over the current view and records the region', async () => {
     const fetchMock = vi.fn(async () => tileResponse());
     vi.stubGlobal('fetch', fetchMock);
@@ -142,7 +169,7 @@ describe('OfflinePanel', () => {
 
     expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
     for (const [url] of fetchMock.mock.calls as unknown as [string][]) {
-      expect(url).toMatch(/^https:\/\/tile\.openstreetmap\.org\/1[012]\/\d+\/\d+\.png$/);
+      expect(url).toMatch(/^https:\/\/tile\.opentopomap\.org\/1[012]\/\d+\/\d+\.png$/);
     }
     expect(tileCache.put).toHaveBeenCalledTimes(fetchMock.mock.calls.length);
 
@@ -152,7 +179,7 @@ describe('OfflinePanel', () => {
       name: 'Test area',
       minZoom: 10,
       maxZoom: 12,
-      tileUrlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      tileUrlTemplate: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
       tiles: fetchMock.mock.calls.length,
       bytes: fetchMock.mock.calls.length * 1024,
     });

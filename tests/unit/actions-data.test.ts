@@ -187,13 +187,13 @@ describe('data.import_url', () => {
 describe('data.add_service', () => {
   it('adds a tile service without asking it anything', async () => {
     const result = await runAction('data.add_service', {
-      type: 'wms',
-      url: 'https://example.org/wms',
+      type: 'xyz',
+      url: 'https://example.org/{z}/{x}/{y}.png',
       layer_name: 'Imagery',
     });
 
     const layers = useOgcLayerStore.getState().layers;
-    expect(layers.map((layer) => [layer.name, layer.type])).toEqual([['Imagery', 'wms']]);
+    expect(layers.map((layer) => [layer.name, layer.type])).toEqual([['Imagery', 'xyz']]);
     expect(result.text).toBe('Added Imagery');
     expect(fetchMock).not.toHaveBeenCalled();
   });

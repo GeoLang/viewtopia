@@ -4,7 +4,11 @@ import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/re
 import { MantineProvider } from '@mantine/core';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { VectorTilesPanel } from '../../src/components/tools/VectorTilesPanel';
+import { viewerAttributions } from '../../src/features/attribution/attributions';
+import { useAppStore } from '../../src/store/app';
+import { useVectorTileSourceStore } from '../../src/store/vectorTileSources';
 import { setActiveMapLibre } from '../../src/viewer/registry';
+import { ATTRIBUTION, DATASET, fakePtolemy } from './stubs/fakePtolemy';
 
 // the real decode needs a canvas, which jsdom has no backend for
 vi.mock('../../src/lib/styleImages', async (importOriginal) => ({
@@ -35,7 +39,15 @@ function fakeMap() {
   const layers = new Map<string, { id: string }>();
   const images = new Map<string, unknown>();
   const calls: string[] = [];
+  const listeners = new Map<string, Set<() => void>>();
   return {
+    on: (event: string, listener: () => void) => {
+      listeners.set(event, (listeners.get(event) ?? new Set()).add(listener));
+    },
+    off: (event: string, listener: () => void) => listeners.get(event)?.delete(listener),
+    fire: (event: string) => {
+      for (const listener of [...(listeners.get(event) ?? [])]) listener();
+    },
     sources,
     layers,
     images,
@@ -106,6 +118,8 @@ describe('VectorTilesPanel', () => {
     // vitest globals are off, so testing-library's auto cleanup doesn't run
     cleanup();
     map = fakeMap();
+    useVectorTileSourceStore.setState({ sources: [] });
+    useAppStore.setState({ renderer: 'maplibre', activeTab: 'globe' });
     setActiveMapLibre(map as unknown as MapLibreMap);
   });
 
@@ -115,13 +129,11 @@ describe('VectorTilesPanel', () => {
   });
 
   it('draws the default violet styling when no dataset id is given', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', vi.fn(fakePtolemy));
     renderPanel();
     addSource('parcels');
 
-    await waitFor(() => expect(status()).toHaveTextContent('Added parcels'));
-    expect(fetchMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(status().textContent).toBe('Added parcels'));
     const sourceId = [...map.sources.keys()][0];
     expect([...map.layers.keys()]).toEqual([`${sourceId}-fill`, `${sourceId}-line`]);
     expect(map.layers.get(`${sourceId}-fill`)).toMatchObject({
@@ -201,5 +213,31 @@ describe('VectorTilesPanel', () => {
     const sourceId = [...map.sources.keys()][0];
     expect([...map.layers.keys()]).toEqual([`${sourceId}-fill`, `${sourceId}-line`]);
     expect(map.layers.get(`${sourceId}-fill`)).toMatchObject({ 'source-layer': 'features' });
+  });
+
+  it.each([
+    { given: 'a branch tile url', datasetId: undefined },
+    { given: 'a dataset id', datasetId: DATASET.id },
+  ])('credits the ptolemy dataset of $given until the row is removed', async ({ datasetId }) => {
+    vi.stubGlobal('fetch', vi.fn(fakePtolemy));
+    renderPanel();
+    addSource('parcels', datasetId);
+    await waitFor(() => expect(viewerAttributions()).toEqual([ATTRIBUTION]));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove vector tile source' }));
+    expect(viewerAttributions()).toEqual([]);
+  });
+
+  it('drops the credit when a basemap change drops the source', async () => {
+    vi.stubGlobal('fetch', vi.fn(fakePtolemy));
+    renderPanel();
+    addSource('parcels');
+    await waitFor(() => expect(viewerAttributions()).toEqual([ATTRIBUTION]));
+
+    map.fire('styledata');
+    expect(viewerAttributions()).toEqual([ATTRIBUTION]);
+    map.sources.clear();
+    map.fire('styledata');
+    expect(viewerAttributions()).toEqual([]);
   });
 });

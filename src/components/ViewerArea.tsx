@@ -370,7 +370,7 @@ export function ViewerArea() {
 
         <DatasetAttributions
           paneIndex={VIEWER_PANE}
-          drawsServices={activeTab === 'globe' && renderer === 'maplibre'}
+          servicesRenderer={activeTab === 'globe' ? renderer : null}
         />
 
         {splitActive && activePane === VIEWER_PANE && <ActivePaneFrame />}

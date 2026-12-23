@@ -1,5 +1,5 @@
 import type { SharedCamera } from '../../hooks/sharedCamera';
-import { metersPerCssPixel, niceScaleBar } from '../../lib/scaleBar';
+import { niceScaleBar } from '../../lib/scaleBar';
 import type { LegendEntry } from '../symbology/symbology';
 
 /**
@@ -69,7 +69,8 @@ export interface PageContent {
   title: string;
   legend: LegendGroup[];
   camera: SharedCamera | null;
-  scaleBar: boolean;
+  /** null leaves the scale bar off */
+  metersPerCssPixel: number | null;
   northArrow: boolean;
   /** the captured map image in CSS pixels, which sets both its aspect and the page scale */
   mapSize: { width: number; height: number } | null;
@@ -206,9 +207,8 @@ export function composePage(setup: PageSetup, content: PageContent): PageElement
     });
   }
 
-  if (content.scaleBar && content.camera && content.mapSize) {
-    const groundMeters =
-      metersPerCssPixel(content.camera.latitude, content.camera.zoom) * content.mapSize.width;
+  if (content.metersPerCssPixel !== null && content.mapSize) {
+    const groundMeters = content.metersPerCssPixel * content.mapSize.width;
     const bar = niceScaleBar(groundMeters / map.width, SCALE_BAR_TARGET_MM);
     if (bar.length > 0) {
       elements.push({

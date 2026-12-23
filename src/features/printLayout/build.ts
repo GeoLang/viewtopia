@@ -47,7 +47,7 @@ function pageFor(capture: MapCapture, options: PrintOptions, title: string): Pdf
     title,
     legend: options.legend,
     camera: capture.camera(),
-    scaleBar: options.scaleBar,
+    metersPerCssPixel: options.scaleBar ? capture.metersPerCssPixel() : null,
     northArrow: options.northArrow,
     mapSize: captureSize(capture),
   });

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useAppStore } from './app';
 import { getAuthToken } from '../features/auth/store';
 import { BEARER_SUBPROTOCOL } from '../lib/apiAuth';
-import { jwtClaims } from '../lib/jwt';
+import { jwtSubject } from '../lib/jwt';
 
 /**
  * Chat client for tiletopia's /api/v1/realtime/{room} socket. Cursors and
@@ -103,12 +103,6 @@ function send(msg: Record<string, unknown>) {
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(msg));
   }
-}
-
-/** `sub` out of a JWT, which is the id the server will stamp on our frames. */
-function jwtSubject(token: string): string | null {
-  const sub = jwtClaims(token)?.sub;
-  return typeof sub === 'string' && sub ? sub : null;
 }
 
 export const useCollabStore = create<CollabState>()((set, get) => ({

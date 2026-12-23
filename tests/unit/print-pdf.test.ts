@@ -28,6 +28,7 @@ const { doc, jsPDF } = vi.hoisted(() => {
 vi.mock('jspdf', () => ({ jsPDF }));
 
 import { composePage, type PageSetup } from '../../src/features/printLayout/page';
+import { metersPerCssPixel } from '../../src/lib/scaleBar';
 import { buildPdf, downloadPdf, type PdfPage } from '../../src/features/printLayout/pdf';
 
 const SETUP: PageSetup = { size: 'a4', orientation: 'landscape', marginMm: 10 };
@@ -39,7 +40,7 @@ function page(title: string): PdfPage {
       title,
       legend: [{ name: 'Parcels', entries: [{ color: '#ff8800', label: 'low' }] }],
       camera: { longitude: 0, latitude: 0, zoom: 10, pitch: 0, bearing: 30 },
-      scaleBar: true,
+      metersPerCssPixel: metersPerCssPixel(0, 10),
       northArrow: true,
       mapSize: { width: 1000, height: 500 },
     }),

@@ -5,9 +5,10 @@ import { MantineProvider } from '@mantine/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as turf from '@turf/turf';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { coordinatesFromLonLat, coordinatesToLonLat } from '../../src/overlay/projicio';
+import { coordinatesFromLonLat, coordinatesToLonLat, readDescription } from '../../src/overlay/projicio';
 import { initSync } from '../../src/overlay/wasm/projicio_wasm';
 import { PluginPanel } from '../../src/plugins/PluginHost';
+import { useAuthStore } from '../../src/features/auth/store';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { featuresToGeoJSON, useDrawStore } from '../../src/store/draw';
@@ -282,6 +283,23 @@ describe('a legal description', () => {
     expect(screen.getByTestId('course-7-clause')).not.toHaveTextContent('Not read');
   });
 
+  it('marks a new curve without a radius or a turn after another curve', async () => {
+    const clauses = await readDescription(
+      'Beginning at a pipe; thence along a curve to the left with a radius of 50 feet and an arc of 20 feet; ' +
+        'thence along a curve to the right with an arc of 30 feet; ' +
+        'thence along a curve with a radius of 60 feet and an arc of 30 feet; ' +
+        'thence continuing along said curve, an arc distance of 10 feet',
+      'us-survey-foot',
+    );
+    expect(clauses.map(({ reading }) => reading)).toEqual([
+      'introduction',
+      'course',
+      'unread',
+      'unread',
+      'unread',
+    ]);
+  });
+
   it('is copied from the table with its closure', async () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -360,6 +378,7 @@ interface StoredDataset {
   name: string;
   geometry_type: string;
   project_id: string | null;
+  created_by: string;
   fields: { name: string; field_type: string }[];
   branches: { id: string; name: string }[];
   features: StoredFeature[];
@@ -367,17 +386,35 @@ interface StoredDataset {
 
 const bytesOf = (hex: string) => [...Buffer.from(hex, 'hex')];
 
+function tokenOf(user: string): string {
+  return `header.${btoa(JSON.stringify({ sub: user }))}.signature`;
+}
+
+function signIn(user: string) {
+  act(() => useAuthStore.setState({ token: tokenOf(user) }));
+}
+
 function serveInMemoryPtolemy() {
   const datasets: StoredDataset[] = [];
+  const failures = { nextWriteTo: null as string | null };
   const answer = (json: unknown, status = 200) => new Response(JSON.stringify(json), { status });
   const respond = async (url: string, init?: RequestInit): Promise<Response> => {
     const { pathname, searchParams } = new URL(url, 'http://viewer');
     const path = pathname.replace('/api/v1', '');
     const body = init?.body ? JSON.parse(String(init.body)) : null;
+    if (body && failures.nextWriteTo && path.endsWith(`/${failures.nextWriteTo}`)) {
+      failures.nextWriteTo = null;
+      return answer('the write failed', 500);
+    }
     if (path === '/datasets' && body) {
-      if (datasets.some(({ name }) => name === body.name)) return answer('name is used', 409);
+      const token = new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '');
+      const created_by = token ? JSON.parse(atob(token.split('.')[1])).sub : body.created_by;
+      const isUsed = datasets.some(
+        (dataset) => dataset.name === body.name && dataset.created_by === created_by,
+      );
+      if (isUsed) return answer('name is used', 409);
       const id = `dataset-${datasets.length + 1}`;
-      const dataset = { ...body, id, project_id: null, fields: [], branches: [], features: [] };
+      const dataset = { ...body, id, created_by, project_id: null, fields: [], branches: [], features: [] };
       datasets.push(dataset);
       return answer(dataset, 201);
     }
@@ -413,6 +450,7 @@ function serveInMemoryPtolemy() {
       geometry_wkb: bytesOf(feature.geometryHex),
       properties: feature.properties,
     }));
+    if (featureId === 'count') return answer({ count: listed.length });
     if (featureId === 'bbox') {
       expect(Number(searchParams.get('min_x'))).toBeLessThan(Number(searchParams.get('max_x')));
       return answer(listed.reverse());
@@ -429,7 +467,7 @@ function serveInMemoryPtolemy() {
   };
   vi.stubGlobal('fetch', vi.fn(respond));
   const named = (name: string) => datasets.find((dataset) => dataset.name === name)!;
-  return { datasets, named };
+  return { datasets, named, failures };
 }
 
 function openProject(role: 'owner' | 'viewer') {
@@ -445,8 +483,27 @@ function openProject(role: 'owner' | 'viewer') {
   act(() => useProjectsStore.setState({ items: [project], activeProjectId: PROJECT_ID }));
 }
 
+const TRIANGLE: Deed = {
+  crs: 'EPSG:32630',
+  unit: 'metre',
+  varaMetres: '',
+  easting: '500000',
+  northing: '5700000',
+  azimuthsFrom: 'north',
+  packedAngles: false,
+  rotation: '',
+  ground: GRID_DISTANCES,
+  adjustment: 'none',
+  courses: [
+    { ...blankCourse(), direction: '0', distance: '100' },
+    { ...blankCourse(), direction: '120', distance: '100' },
+    { ...blankCourse(), direction: '240', distance: '100' },
+  ],
+};
+
 describe('saved parcels', () => {
   afterEach(() => {
+    act(() => useAuthStore.setState({ token: null }));
     act(() => useProjectsStore.setState({ items: [], activeProjectId: null }));
     vi.unstubAllGlobals();
   });
@@ -581,29 +638,83 @@ describe('saved parcels', () => {
 
   it('are saved in two projects of the same user', async () => {
     serveInMemoryPtolemy();
-    const plotted = await plotDeed({
-      crs: 'EPSG:32630',
-      unit: 'metre',
-      varaMetres: '',
-      easting: '500000',
-      northing: '5700000',
-      azimuthsFrom: 'north',
-      packedAngles: false,
-      rotation: '',
-      ground: GRID_DISTANCES,
-      adjustment: 'none',
-      courses: [
-        { ...blankCourse(), direction: '0', distance: '100' },
-        { ...blankCourse(), direction: '120', distance: '100' },
-        { ...blankCourse(), direction: '240', distance: '100' },
-      ],
-    });
+    const plotted = await plotDeed(TRIANGLE);
     for (const projectId of [PROJECT_ID, 'project-2']) {
       await saveParcel(projectId, 'Triangle', plotted);
       const parcels = await fetchSavedParcels(projectId);
       expect(parcels.map(({ name }) => name)).toEqual(['Triangle']);
       expect((await openParcel(projectId, parcels[0])).courses).toHaveLength(3);
     }
+  });
+
+  it.each(['schema', 'branches', 'project'])(
+    'are saved after an earlier save failed at the %s of the new dataset',
+    async (resource) => {
+      const ptolemy = serveInMemoryPtolemy();
+      signIn('surveyor');
+      const plotted = await plotDeed(TRIANGLE);
+      ptolemy.failures.nextWriteTo = resource;
+      await expect(saveParcel(PROJECT_ID, 'Triangle', plotted)).rejects.toThrow('500');
+      expect(ptolemy.datasets.map(({ project_id }) => project_id)).toEqual([null]);
+
+      await saveParcel(PROJECT_ID, 'Triangle', plotted);
+      expect(ptolemy.datasets).toHaveLength(2);
+      for (const dataset of ptolemy.datasets) {
+        expect(dataset.project_id).toBe(PROJECT_ID);
+        expect(dataset.fields).not.toEqual([]);
+        expect(dataset.branches).toHaveLength(1);
+      }
+      const [parcel] = await fetchSavedParcels(PROJECT_ID);
+      expect((await openParcel(PROJECT_ID, parcel)).courses).toHaveLength(3);
+    },
+  );
+
+  it('are not saved in a dataset of the same name that someone else made', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    const plotted = await plotDeed(TRIANGLE);
+    signIn('someone else');
+    ptolemy.failures.nextWriteTo = 'project';
+    await expect(saveParcel(PROJECT_ID, 'Theirs', plotted)).rejects.toThrow('500');
+
+    signIn('surveyor');
+    await saveParcel(PROJECT_ID, 'Triangle', plotted);
+    const [theirs, ...own] = ptolemy.datasets;
+    expect(theirs).toMatchObject({ created_by: 'someone else', project_id: null, features: [] });
+    expect(own.map(({ created_by }) => created_by)).toEqual(['surveyor', 'surveyor']);
+  });
+
+  it('are listed and opened from the datasets of two members', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    const plotted = await plotDeed(TRIANGLE);
+    signIn('first member');
+    await saveParcel(PROJECT_ID, 'First', plotted);
+    const ofSecondMember = ptolemy.datasets.map((dataset) => ({
+      ...dataset,
+      id: `second-${dataset.id}`,
+      created_by: 'second member',
+      branches: [{ id: `second-${dataset.id}-main`, name: 'main' }],
+      features: [],
+    }));
+    ptolemy.datasets.unshift(...ofSecondMember);
+
+    signIn('second member');
+    await saveParcel(PROJECT_ID, 'Second', plotted);
+    expect(ptolemy.datasets.map(({ features }) => features.length)).toEqual([3, 1, 3, 1]);
+    const parcels = await fetchSavedParcels(PROJECT_ID);
+    expect(parcels.map(({ name }) => name).sort()).toEqual(['First', 'Second']);
+    for (const parcel of parcels) {
+      expect((await openParcel(PROJECT_ID, parcel)).courses).toHaveLength(3);
+    }
+  });
+
+  it('are not shared again by a save after their dataset was detached', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    signIn('surveyor');
+    const plotted = await plotDeed(TRIANGLE);
+    await saveParcel(PROJECT_ID, 'Triangle', plotted);
+    for (const dataset of ptolemy.datasets) dataset.project_id = null;
+    await expect(saveParcel(PROJECT_ID, 'Second', plotted)).rejects.toThrow('was detached');
+    expect(ptolemy.datasets.map(({ project_id }) => project_id)).toEqual([null, null]);
   });
 
   it('are not saved in a CRS without an EPSG code', async () => {

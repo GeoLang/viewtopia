@@ -81,7 +81,7 @@ export function SplitPane({
           zIndex: 0,
         }}
       />
-      <DatasetAttributions paneIndex={index} drawsServices={false} />
+      <DatasetAttributions paneIndex={index} servicesRenderer={null} />
     </>
   );
 }

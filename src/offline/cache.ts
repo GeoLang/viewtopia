@@ -215,6 +215,16 @@ export async function loadTile(
   throw new Error(`tile not cached: ${key}`);
 }
 
+const OPENSTREETMAP_TILES = /^https?:\/\/([a-z]\.)?tile\.openstreetmap\.org\//i;
+
+export const OPENSTREETMAP_DOWNLOAD_REFUSAL =
+  'This basemap draws OpenStreetMap tiles, and OpenStreetMap does not allow downloading them for offline use.';
+
+export function forbidsTileDownloads(tileUrlTemplate: string): boolean {
+  // https://operations.osmfoundation.org/policies/tiles/ forbids "download for offline" buttons
+  return OPENSTREETMAP_TILES.test(tileUrlTemplate);
+}
+
 /**
  * Cache map tiles for a given bounding box and zoom range.
  * This downloads and stores tiles for offline map viewing.
@@ -225,6 +235,7 @@ export async function cacheTilesForArea(
   zoomRange: ZoomRange,
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ cached: number; total: number; bytes: number }> {
+  if (forbidsTileDownloads(tileUrlTemplate)) throw new Error(OPENSTREETMAP_DOWNLOAD_REFUSAL);
   const tiles = getTilesInBounds(bounds, zoomRange);
   let cached = 0;
   let bytes = 0;

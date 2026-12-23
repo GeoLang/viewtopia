@@ -7,7 +7,7 @@ import { mapImageDataUrl } from '../../src/features/printLayout/imageExport';
 import { buildPdfPages } from '../../src/features/printLayout/build';
 import type { MapCapture } from '../../src/features/printLayout/capture';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
-import { useAppStore } from '../../src/store/app';
+import { useAppStore, type Renderer } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { VIEWER_PANE, useSplitViewStore } from '../../src/store/splitView';
 
@@ -31,10 +31,10 @@ function layer(overrides: Partial<AgentLayer>): AgentLayer {
   };
 }
 
-function renderCredits(drawsServices: boolean) {
+function renderCredits(servicesRenderer: Renderer | null) {
   render(
     <MantineProvider>
-      <DatasetAttributions paneIndex={VIEWER_PANE} drawsServices={drawsServices} />
+      <DatasetAttributions paneIndex={VIEWER_PANE} servicesRenderer={servicesRenderer} />
     </MantineProvider>,
   );
   return screen.queryByTestId('dataset-attributions');
@@ -52,7 +52,7 @@ describe('dataset credits on the map', () => {
     useAgentLayerStore.setState({ layers: [layer({ attribution: HOSTILE })] });
     useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', { datasetId: 'd-1', attribution: HOSTILE });
 
-    const credits = renderCredits(true);
+    const credits = renderCredits('maplibre');
 
     expect(credits).toHaveTextContent(HOSTILE);
     expect(credits?.textContent).toBe(HOSTILE);
@@ -61,13 +61,29 @@ describe('dataset credits on the map', () => {
 
   it('leaves out a hidden layer', () => {
     useAgentLayerStore.setState({ layers: [layer({ attribution: 'Toronto', visible: false })] });
-    expect(renderCredits(true)).toBeNull();
+    expect(renderCredits('maplibre')).toBeNull();
   });
 
   it('credits branch tiles only where they are drawn', () => {
     useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', { datasetId: 'd-1', attribution: 'Toronto' });
-    expect(renderCredits(false)).toBeNull();
-    expect(renderCredits(true)).toHaveTextContent('Toronto');
+    expect(renderCredits(null)).toBeNull();
+    expect(renderCredits('cesium')).toBeNull();
+    expect(renderCredits('maplibre')).toHaveTextContent('Toronto');
+  });
+});
+
+describe('service credits', () => {
+  const service = { id: 'w-1', name: 'Zoning', url: 'https://maps.example/wms', attribution: 'City Maps' };
+
+  it('are on Cesium too, which drapes WMS and XYZ layers', () => {
+    useOgcLayerStore.setState({ layers: [{ ...service, type: 'wms' }] });
+    expect(renderCredits('cesium')).toHaveTextContent('City Maps');
+  });
+
+  it('leave a WFS layer to the agent layer that draws its features', () => {
+    useOgcLayerStore.setState({ layers: [{ ...service, type: 'wfs' }] });
+    useAgentLayerStore.setState({ layers: [layer({ attribution: 'City Maps', visible: false })] });
+    expect(renderCredits('maplibre')).toBeNull();
   });
 });
 
@@ -87,6 +103,7 @@ describe('dataset credits in exports', () => {
     settle: async () => {},
     canvas: () => map,
     camera: () => ({ longitude: 0, latitude: 0, zoom: 10, pitch: 0, bearing: 0 }),
+    metersPerCssPixel: () => 1,
     saveView: () => async () => {},
     showBounds: async () => {},
   };

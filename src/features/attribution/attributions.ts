@@ -1,6 +1,7 @@
 import { useAgentLayerStore } from '../../store/agentLayers';
-import { useAppStore } from '../../store/app';
-import { useOgcLayerStore } from '../../store/ogcLayers';
+import { useAppStore, type Renderer } from '../../store/app';
+import { isDrawnOnCesium, useOgcLayerStore, type OGCLayer } from '../../store/ogcLayers';
+import { useVectorTileSourceStore, type VectorTileSource } from '../../store/vectorTileSources';
 
 interface CreditedLayer {
   attribution?: string;
@@ -14,12 +15,26 @@ export function visibleAttributions(layers: CreditedLayer[]): string[] {
   return [...new Set(shown)];
 }
 
+export function creditedServices(
+  servicesRenderer: Renderer | null,
+  services: OGCLayer[],
+  vectorTileSources: VectorTileSource[],
+): CreditedLayer[] {
+  if (servicesRenderer === null) return [];
+  if (servicesRenderer === 'cesium') return services.filter(isDrawnOnCesium);
+  // WFS features are agent layers, which have the credit and the visibility
+  return [...services.filter(({ type }) => type !== 'wfs'), ...vectorTileSources];
+}
+
 export function viewerAttributions(): string[] {
   const { activeTab, renderer } = useAppStore.getState();
-  const drawsServices = activeTab === 'globe' && renderer === 'maplibre';
   return visibleAttributions([
     ...useAgentLayerStore.getState().layers,
-    ...(drawsServices ? useOgcLayerStore.getState().layers : []),
+    ...creditedServices(
+      activeTab === 'globe' ? renderer : null,
+      useOgcLayerStore.getState().layers,
+      useVectorTileSourceStore.getState().sources,
+    ),
   ]);
 }
 

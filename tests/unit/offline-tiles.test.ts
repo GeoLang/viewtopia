@@ -32,7 +32,7 @@ import { cachedTileUrl, loadCachedTile } from '../../src/offline/tileProtocol';
 import { CachedImageryProvider } from '../../src/offline/cachedImageryProvider';
 import { CachedTileLayer } from '../../src/offline/cachedTileLayer';
 
-const TEMPLATE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TEMPLATE = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
 const SATELLITE_TEMPLATE = 'https://example.test/tile/{z}/{y}/{x}';
 const TILE = { z: 10, x: 5, y: 7 };
 const KEY = `${TILE.z}/${TILE.x}/${TILE.y}@${TEMPLATE}`;
@@ -201,7 +201,7 @@ describe('offline tile cache across renderers', () => {
     await cesiumTile(TEMPLATE, TILE.z, TILE.x, TILE.y);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://tile.openstreetmap.org/10/5/7.png',
+      'https://tile.opentopomap.org/10/5/7.png',
       expect.anything(),
     );
     expect(new Uint8Array(store.get(KEY)?.blob as ArrayBuffer)).toEqual(new Uint8Array(bytes));

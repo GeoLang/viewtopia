@@ -1,7 +1,13 @@
 import { Rectangle, type Viewer } from 'cesium';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { applyCesiumCamera, readCesiumCamera, readMapLibreCamera } from '../../hooks/cameraSync';
+import {
+  applyCesiumCamera,
+  cesiumMetersPerCssPixel,
+  readCesiumCamera,
+  readMapLibreCamera,
+} from '../../hooks/cameraSync';
 import { getSharedCamera, type SharedCamera } from '../../hooks/sharedCamera';
+import { metersPerCssPixel } from '../../lib/scaleBar';
 import type { Bbox } from '../../lib/terrainAnalysis';
 import { useAppStore } from '../../store/app';
 import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
@@ -19,6 +25,7 @@ export interface MapCapture {
   settle(): Promise<void>;
   canvas(): HTMLCanvasElement;
   camera(): SharedCamera;
+  metersPerCssPixel(): number;
   /** snapshot the camera, handing back the call that puts it where it was */
   saveView(): () => Promise<void>;
   showBounds(bounds: Bbox): Promise<void>;
@@ -61,6 +68,9 @@ export function maplibreCapture(map: MapLibreMap): MapCapture {
     },
     camera() {
       return readMapLibreCamera(map);
+    },
+    metersPerCssPixel() {
+      return metersPerCssPixel(map.getCenter().lat, map.getZoom());
     },
     saveView() {
       const view = readMapLibreCamera(map);
@@ -107,6 +117,9 @@ function cesiumCapture(viewer: Viewer): MapCapture {
     },
     camera() {
       return readCesiumCamera(viewer) ?? getSharedCamera();
+    },
+    metersPerCssPixel() {
+      return cesiumMetersPerCssPixel(viewer.scene);
     },
     saveView() {
       const view = readCesiumCamera(viewer) ?? getSharedCamera();

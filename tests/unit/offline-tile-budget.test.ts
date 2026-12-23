@@ -37,7 +37,7 @@ vi.mock('../../src/offline/db', () => ({
 }));
 
 const MEGABYTE = 1024 * 1024;
-const TEMPLATE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TEMPLATE = 'https://tile.opentopomap.org/{z}/{x}/{y}.png';
 const REGION_BOUNDS = { west: 10, south: 50, east: 10.05, north: 50.05 };
 const REGION_ZOOM = { min: 10, max: 10 };
 const BROWSED_TILE = { z: 3, x: 4, y: 5 };

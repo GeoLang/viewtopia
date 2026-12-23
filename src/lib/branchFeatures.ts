@@ -6,7 +6,9 @@
 // to draw a row joins it back from /branches/{id}/features on the same feature id.
 
 import { PtolemyRequestError } from '../projects/api';
+import { getAuthToken } from '../features/auth/store';
 import { apiHeaders, noticeRefusal } from './apiAuth';
+import { jwtSubject } from './jwt';
 import { geojsonToWkbHex, wkbHexToGeojson } from './wkb';
 
 const API = '/api/v1';
@@ -92,11 +94,18 @@ export interface NamedRecord {
 export interface DatasetRecord extends NamedRecord {
   project_id: string | null;
   visibility: 'public' | 'private';
+  created_by: string;
 }
 
 export async function fetchDatasets(): Promise<DatasetRecord[]> {
   const res = await requestOk('/datasets');
   return (await res.json()) as DatasetRecord[];
+}
+
+export function isCreatedByViewer(dataset: DatasetRecord): boolean {
+  const token = getAuthToken();
+  // ptolemy records the token's subject as the creator, and created_by only when there is no token
+  return dataset.created_by === ((token && jwtSubject(token)) ?? BRANCH_AUTHOR);
 }
 
 export async function createDataset(name: string, geometryType: string): Promise<DatasetRecord> {

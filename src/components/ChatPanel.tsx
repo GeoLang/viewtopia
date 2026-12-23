@@ -35,7 +35,7 @@ function replayMessage(msg: Message) {
   if (msg.mapSpec) void renderUISpec(msg.mapSpec);
 }
 
-export function ChatPanel() {
+export function ChatPanel({ initialInput = '' }: { initialInput?: string }) {
   const {
     sessions,
     activeSessionId,
@@ -47,7 +47,7 @@ export function ChatPanel() {
   } = useChatStore();
   const messages = activeMessages();
   const { send, abort } = useSSE();
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialInput);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Prompts already sent in this session, most recent first. -1 means the input

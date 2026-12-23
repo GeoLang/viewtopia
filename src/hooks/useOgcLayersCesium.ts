@@ -15,6 +15,7 @@ import {
   wmsLayerNames,
   ogcLayerOpacity,
   ogcLayerVisible,
+  isDrawnOnCesium,
   type OGCLayer,
 } from '../store/ogcLayers';
 import { useAppStore } from '../store/app';
@@ -61,13 +62,7 @@ export function useOgcLayersCesium(viewerRef: MutableRefObject<Viewer | null>) {
     // server-built tilesets and ptolemy branches are vector tiles Cesium has no imagery provider
     // for, so none of them is draped here
     const added = layers
-      .filter(
-        (layer) =>
-          layer.type !== 'wfs' &&
-          layer.type !== 'pmtiles' &&
-          layer.type !== 'tileset' &&
-          layer.type !== 'branch',
-      )
+      .filter(isDrawnOnCesium)
       .map((layer) => {
         const provider = imageryProvider(layer);
         if (takesPlatformToken(layer.url)) {

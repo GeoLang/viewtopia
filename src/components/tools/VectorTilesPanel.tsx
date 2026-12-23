@@ -10,23 +10,19 @@ import {
 } from '@mantine/core';
 import { IconVectorTriangle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
-import type { LayerSpecification } from 'maplibre-gl';
+import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
 import { getActiveMapLibre } from '../../viewer/registry';
 import { fetchDatasetStyle, PTOLEMY_SOURCE_LAYER } from '../../lib/datasetStyle';
 import { fetchDatasetFields } from '../../lib/datasetSchema';
 import { useDatasetSchemaStore } from '../../store/datasetSchemas';
 import { decodeStyleImage, decodeStyleImages } from '../../lib/styleImages';
 import { randomUuid } from '../../lib/randomUuid';
-
-interface VTSource {
-  id: string;
-  name: string;
-  url: string;
-  sourceLayer: string;
-  datasetId: string;
-  layerIds: string[];
-  imageIds: string[];
-}
+import { fetchDatasetAttribution } from '../../lib/branchFeatures';
+import {
+  fetchServiceAttribution,
+  settledAttribution,
+} from '../../features/attribution/serviceAttribution';
+import { useVectorTileSourceStore, type VectorTileSource } from '../../store/vectorTileSources';
 
 // ptolemy MVT endpoint shape, works when the platform stack runs
 const URL_PLACEHOLDER = '/api/v1/branches/{id}/tiles/{z}/{x}/{y}';
@@ -60,8 +56,33 @@ function defaultLayers(id: string, sourceLayer: string): LayerSpecification[] {
   ];
 }
 
+function forgetSource({ id, datasetId }: VectorTileSource): void {
+  const store = useVectorTileSourceStore.getState();
+  store.removeSource(id);
+  const isDatasetStillDrawn = store.sources.some(
+    (other) => other.id !== id && other.datasetId === datasetId,
+  );
+  if (datasetId && !isDatasetStillDrawn) {
+    useDatasetSchemaStore.getState().forgetDataset(datasetId);
+  }
+}
+
+function forgetSourceWithMap(map: MapLibreMap, source: VectorTileSource): void {
+  const forget = () => {
+    map.off('styledata', forgetIfDropped);
+    map.off('remove', forget);
+    forgetSource(source);
+  };
+  const forgetIfDropped = () => {
+    // setStyle drops every added source when the basemap changes
+    if (!map.getSource(source.id)) forget();
+  };
+  map.on('styledata', forgetIfDropped);
+  map.on('remove', forget);
+}
+
 export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
-  const [sources, setSources] = useState<VTSource[]>([]);
+  const sources = useVectorTileSourceStore((s) => s.sources);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [datasetId, setDatasetId] = useState('');
@@ -77,6 +98,11 @@ export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
     const layer = dataset ? PTOLEMY_SOURCE_LAYER : sourceLayer.trim() || 'default';
     const style = dataset ? await fetchDatasetStyle(dataset, id, layer) : null;
     const fields = dataset ? await fetchDatasetFields(dataset) : [];
+    const { attribution, problem } = await settledAttribution(
+      dataset
+        ? fetchDatasetAttribution(dataset)
+        : fetchServiceAttribution({ id, name: name.trim(), url: url.trim(), type: 'xyz' }),
+    );
     // decode the sprites before touching the map, so all the waiting happens here
     const images = style ? await decodeStyleImages(style.images, decodeStyleImage) : [];
     // re-read the map: the style request gave the user time to switch renderer
@@ -96,46 +122,40 @@ export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
     const layers = style?.layers ?? defaultLayers(id, layer);
     for (const spec of layers) map.addLayer(spec);
     if (dataset) useDatasetSchemaStore.getState().setDatasetFields(dataset, fields);
-    setSources((prev) => [
-      ...prev,
-      {
-        id,
-        name: name.trim(),
-        url: tileUrl,
-        sourceLayer: layer,
-        datasetId: dataset,
-        layerIds: layers.map((l) => l.id),
-        imageIds: images.map((i) => i.name),
-      },
-    ]);
+    const source: VectorTileSource = {
+      id,
+      name: name.trim(),
+      url: tileUrl,
+      sourceLayer: layer,
+      datasetId: dataset,
+      layerIds: layers.map((l) => l.id),
+      imageIds: images.map((i) => i.name),
+      ...(attribution ? { attribution } : {}),
+    };
+    useVectorTileSourceStore.getState().addSource(source);
+    forgetSourceWithMap(map, source);
     if (style?.losses.length) console.debug(`dataset ${dataset} style losses`, style.losses);
-    setStatus(
-      style
-        ? `Added ${name.trim()}, dataset style (${style.layers.length} layers, ${style.losses.length} dropped)`
-        : `Added ${name.trim()}`,
-    );
+    const added = style
+      ? `Added ${name.trim()}, dataset style (${style.layers.length} layers, ${style.losses.length} dropped)`
+      : `Added ${name.trim()}`;
+    setStatus(problem ? `${added}. ${problem}` : added);
     setName('');
     setUrl('');
     setDatasetId('');
   };
 
-  const handleRemove = (id: string) => {
-    const source = sources.find((x) => x.id === id);
+  const handleRemove = (source: VectorTileSource) => {
     const map = getActiveMapLibre();
     if (map) {
-      for (const layerId of source?.layerIds ?? []) {
+      for (const layerId of source.layerIds) {
         if (map.getLayer(layerId)) map.removeLayer(layerId);
       }
-      for (const imageId of source?.imageIds ?? []) {
+      for (const imageId of source.imageIds) {
         if (map.hasImage(imageId)) map.removeImage(imageId);
       }
-      if (map.getSource(id)) map.removeSource(id);
+      if (map.getSource(source.id)) map.removeSource(source.id);
     }
-    const remaining = sources.filter((x) => x.id !== id);
-    if (source?.datasetId && !remaining.some((x) => x.datasetId === source.datasetId)) {
-      useDatasetSchemaStore.getState().forgetDataset(source.datasetId);
-    }
-    setSources(remaining);
+    forgetSource(source);
   };
 
   return (
@@ -204,7 +224,7 @@ export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
               <Text size="xs" c="white" lineClamp={1}>
                 {s.name}
               </Text>
-              <ActionIcon title="Remove vector tile source" aria-label="Remove vector tile source" size="xs" variant="subtle" color="red" onClick={() => handleRemove(s.id)}>
+              <ActionIcon title="Remove vector tile source" aria-label="Remove vector tile source" size="xs" variant="subtle" color="red" onClick={() => handleRemove(s)}>
                 <IconTrash size={12} />
               </ActionIcon>
             </Group>

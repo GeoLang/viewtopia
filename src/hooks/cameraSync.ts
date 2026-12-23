@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Cartesian3, Math as CesiumMath, type Viewer } from 'cesium';
+import { Cartesian2, Cartesian3, Math as CesiumMath, type Scene, type Viewer } from 'cesium';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
   getSharedCamera,
@@ -29,6 +29,21 @@ export function readCesiumCamera(viewer: Viewer): SharedCamera | null {
     pitch: 90 + CesiumMath.toDegrees(viewer.camera.pitch),
     bearing: CesiumMath.toDegrees(viewer.camera.heading) || 0,
   };
+}
+
+export function cesiumMetersPerCssPixel(scene: Scene): number {
+  const { camera, globe } = scene;
+  const { clientWidth, clientHeight } = scene.canvas;
+  const viewCenter = new Cartesian2(clientWidth / 2, clientHeight / 2);
+  const ray = camera.getPickRay(viewCenter);
+  // Globe.pick misses until terrain tiles have loaded
+  const ground =
+    (ray && globe.pick(ray, scene)) ?? camera.pickEllipsoid(viewCenter, globe.ellipsoid);
+  if (!ground) {
+    throw new Error('The middle of the view is not on the ground, so it has no scale. Tilt the view down or turn the scale bar off.');
+  }
+  const distance = Cartesian3.distance(camera.positionWC, ground);
+  return camera.frustum.getPixelDimensions(clientWidth, clientHeight, distance, 1, new Cartesian2()).x;
 }
 
 export function applyCesiumCamera(viewer: Viewer, c: SharedCamera) {

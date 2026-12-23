@@ -17,18 +17,12 @@ import {
 } from '../../hooks/basemapTiles';
 import { getSharedCamera } from '../../hooks/sharedCamera';
 import { MAPLIBRE_CDN } from '../../lib/maplibreCdn';
-import { metersPerCssPixel, niceScaleBar } from '../../lib/scaleBar';
+import { activeMapCapture } from '../../features/printLayout/capture';
+import { niceScaleBar } from '../../lib/scaleBar';
 
 type ExportFormat = 'png' | 'jpeg' | 'html-embed' | 'html-full';
 
-/** Container the active renderer draws into, matching ViewerArea's visibility rules. */
-function activeCanvas(activeTab: string, renderer: string): HTMLCanvasElement | null {
-  const containerId =
-    activeTab === 'map' ? 'leaflet-container' : renderer === 'maplibre' ? 'maplibre-container' : 'cesium-container';
-  return document.getElementById(containerId)?.querySelector('canvas') ?? null;
-}
-
-// reads the live app store rather than ctx, so a basemap or renderer switch re-renders the panel
+// reads the live app store rather than ctx, so a basemap switch re-renders the panel
 function ExportMapPanel(_props: { ctx: PluginContext }) {
   const [format, setFormat] = useState<ExportFormat>('png');
   const [width, setWidth] = useState(1920);
@@ -40,8 +34,6 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
   const [embedCode, setEmbedCode] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
-  const activeTab = useAppStore((s) => s.activeTab);
-  const renderer = useAppStore((s) => s.renderer);
   const basemap = useAppStore((s) => s.basemap);
   const customBasemap = useAppStore((s) => s.customBasemap);
 
@@ -65,11 +57,14 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
 
     // For image formats, capture the canvas of the renderer currently on screen
     try {
-      const mapCanvas = activeCanvas(activeTab, renderer);
-      if (!mapCanvas) {
+      const capture = activeMapCapture();
+      if (!capture) {
         setStatus('No map canvas found — Leaflet draws tiles as images, so switch to MapLibre or Cesium.');
         return;
       }
+
+      capture.renderFrame();
+      const mapCanvas = capture.canvas();
 
       // Create export canvas with decorations
       const canvas = document.createElement('canvas');
@@ -102,10 +97,10 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
         { width, height, outputPixelsPerCssPixel: width / (mapCanvas.clientWidth || width) },
       );
 
-      // Add scale bar, sized from the current zoom and latitude
+      // Add scale bar
       if (includeScaleBar) {
         const cssWidth = mapCanvas.clientWidth || width;
-        const mpp = (metersPerCssPixel(camera.latitude, camera.zoom) * cssWidth) / width;
+        const mpp = (capture.metersPerCssPixel() * cssWidth) / width;
         const bar = niceScaleBar(mpp, 100);
         exportCtx.fillStyle = '#333';
         exportCtx.fillRect(20, height - 40, bar.length, 4);

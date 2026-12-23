@@ -42,6 +42,7 @@ import { OverlayCornerHandles } from './overlay/OverlayCornerHandles';
 import { EmbedBadge } from './components/EmbedBadge';
 import { isEmbedRequested } from './lib/embedMode';
 import { useEmbedMessaging } from './lib/embedMessaging';
+import { readLinkedPrompt, removeLinkedPromptFromUrl } from './lib/promptLink';
 
 const MOBILE_SHEET_HEIGHT = '45vh';
 
@@ -62,14 +63,20 @@ export function App() {
   const isMobile = useMediaQuery(MOBILE_QUERY, false, {
     getInitialValueInEffect: false,
   });
+  const [linkedPrompt] = useState(readLinkedPrompt);
   // phones get their own chat flag so the persisted desktop width and open
   // state don't leave the map as a sliver on first load
-  const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const [mobileChatOpen, setMobileChatOpen] = useState(linkedPrompt !== '');
   const chatOpen = isMobile ? mobileChatOpen : navOpened;
   const toggleChat = useCallback(() => {
     if (isMobile) setMobileChatOpen((o) => !o);
     else toggleNav();
   }, [isMobile, toggleNav]);
+
+  useEffect(() => {
+    removeLinkedPromptFromUrl();
+    if (linkedPrompt && !useAppStore.getState().navOpened) toggleNav();
+  }, [linkedPrompt, toggleNav]);
 
   // Initialize offline-first system
   useEffect(() => {
@@ -200,7 +207,7 @@ export function App() {
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               />
             )}
-            <ChatPanel />
+            <ChatPanel initialInput={linkedPrompt} />
           </AppShell.Aside>
 
           {/* Floating chat toggle: phones only, desktop has the header icon */}

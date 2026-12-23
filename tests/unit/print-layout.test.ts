@@ -21,6 +21,7 @@ import {
   pageSizeMm,
 } from '../../src/features/printLayout/page';
 import type { SharedCamera } from '../../src/hooks/sharedCamera';
+import { metersPerCssPixel } from '../../src/lib/scaleBar';
 
 const A4_LANDSCAPE: PageSetup = { size: 'a4', orientation: 'landscape', marginMm: 10 };
 
@@ -31,7 +32,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     title: '',
     legend: [],
     camera: CAMERA,
-    scaleBar: false,
+    metersPerCssPixel: null,
     northArrow: false,
     mapSize: { width: 1000, height: 500 },
     ...overrides,
@@ -148,17 +149,17 @@ describe('composePage', () => {
   });
 
   it('sizes the scale bar from the zoom and the width the map prints at', () => {
-    const bar = pick(composePage(A4_LANDSCAPE, content({ scaleBar: true })), 'scaleBar');
+    const bar = pick(composePage(A4_LANDSCAPE, content({ metersPerCssPixel: metersPerCssPixel(0, 10) })), 'scaleBar');
     // 1000 css px at zoom 10 on the equator is ~76 km across 277 mm of paper
     expect(bar?.label).toBe('20 km');
     expect(bar?.rect.width).toBeCloseTo(72.5, 1);
     expect(bar?.rect.x).toBe(15);
   });
 
-  it('leaves the scale bar and north arrow off without a camera', () => {
+  it('leaves the scale bar off without a scale and the north arrow off without a camera', () => {
     const elements = composePage(
       A4_LANDSCAPE,
-      content({ camera: null, scaleBar: true, northArrow: true }),
+      content({ camera: null, northArrow: true }),
     );
     expect(pick(elements, 'scaleBar')).toBeUndefined();
     expect(pick(elements, 'northArrow')).toBeUndefined();
@@ -265,6 +266,7 @@ describe('buildPdfPages', () => {
       settle: vi.fn(async () => {}),
       canvas: () => canvas,
       camera: () => CAMERA,
+      metersPerCssPixel: () => metersPerCssPixel(CAMERA.latitude, CAMERA.zoom),
       saveView: vi.fn(() => restore),
       showBounds: vi.fn(async () => {}),
     };

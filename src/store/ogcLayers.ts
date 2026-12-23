@@ -71,6 +71,10 @@ export function ogcLayerVisible(layer: OGCLayer): boolean {
   return layer.visible !== false;
 }
 
+export function isDrawnOnCesium({ type }: OGCLayer): boolean {
+  return type === 'wms' || type === 'wmts' || type === 'xyz';
+}
+
 /** How opaque to draw a layer, whether or not anyone chose. */
 export function ogcLayerOpacity(layer: OGCLayer): number {
   return layer.opacity ?? 1;
@@ -86,7 +90,7 @@ function urlParam(url: string, names: string[]): string | null {
 }
 
 /** Set a query parameter, replacing it whatever case the url spelled it in. */
-function setParam(params: URLSearchParams, key: string, value: string): void {
+export function setParam(params: URLSearchParams, key: string, value: string): void {
   for (const existing of [...params.keys()]) {
     if (existing.toLowerCase() === key) params.delete(existing);
   }
@@ -194,7 +198,15 @@ export async function loadWfsLayer(layer: OGCLayer): Promise<number> {
   }
   useAgentLayerStore
     .getState()
-    .addLayer({ id: wfsAgentLayerId(layer), name: layer.name, geojson: collection }, true);
+    .addLayer(
+      {
+        id: wfsAgentLayerId(layer),
+        name: layer.name,
+        geojson: collection,
+        ...(layer.attribution ? { attribution: layer.attribution } : {}),
+      },
+      true,
+    );
   return collection.features.length;
 }
 

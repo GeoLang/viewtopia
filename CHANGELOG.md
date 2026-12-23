@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-22: **`?prompt=TEXT` opens the chat with the text in the message box**, for the user to send. It is cut at 500
+  characters, removed from the address bar on load, and ignored with `embed`, `live` or `doc`.
+- 2026-12-22: **Export PNG works on the 2D tab**, with the layers, labels and credits. A failed export shows why.
+
+### Changed
+
+- 2026-12-22: **Layers added by hand have their credit.** ptolemy data added as WMS, WMTS, WFS, XYZ or vector tiles has
+  its dataset's attribution, and other services have the one in their WMS capabilities or TileJSON. WMS, WMTS and XYZ
+  credits are on Cesium too.
+- 2026-12-22: **The Offline panel does not download OpenStreetMap tiles**, which their usage policy forbids. Without a
+  Carto key that includes Dark, Liberty, Bright, Positron and Self-hosted.
+- 2026-12-22: The platform compose file mounts the natural earth volume read-only on geodukt and passes
+  `--shared-source-root natural_earth`, so a chat workflow reads those files without a copy or a second approval.
+
+### Fixed
+
+- 2026-12-22: **The scale bar is right on the Cesium globe.** It was 47% off at Toronto in a 1200 pixel wide view. It is
+  measured at the ground in the middle of the view.
+- 2026-12-22: Saving a survey parcel works again after an earlier save failed while making the project's survey datasets.
+  Parcels are listed and opened from the datasets of every member, when two made their first save together.
+- 2026-12-22: A legal description with a new curve that leaves out its turn or radius is marked as not read. It took them
+  from the curve before it and plotted a wrong curve.
+
 ## [0.4.0] - 2026-12-22
 
 ### Changed
