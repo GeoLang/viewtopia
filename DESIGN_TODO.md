@@ -716,21 +716,38 @@ Wait for demand: 4D schedules, clash detection, bSDD, and `rvt-rs` as a Revit pr
 
 ### Cesium Ion, what is left
 
-Owner call 2026-11-13. RVT, DWG and DGN stay out.
-4D schedules, clash detection, bSDD and the IFC ingest-budget rewrite stay out.
-Placement against a real Ion asset is the blocked `ion-compare.sh` item above,
-which needs `CESIUM_ION_TOKEN`.
+Owner call 2026-11-13: RVT, DWG and DGN stay out, and so do 4D schedules, clash detection, bSDD and
+the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
+Each item is one track in tiletopia, worktree `.worktrees/tiletopia-ion-<track>`, rules in
+`~/tmp/geolang-fix/ion-wave-rules.md`, reports in `~/tmp/geolang-fix/build-day-reports/ion-<track>.md`.
+An item is deleted when its track is pushed.
 
-- [ ] **Coarse DEM for global terrain levels 0 to 6.** The route samples
-  `TILETOPIA_GLOBAL_TERRAIN_COARSE_URL` there. The worldwide file is not built.
-  No vertex normals and no water mask. Roadmap 2.2.
-- [ ] **Global buildings, failed tiles.** A tile answers 503 when overpass-api.de fails
-  twice, and CesiumJS does not request it again. The page that loads the layer can: set
-  `retryAttempts` and a `retryCallback` that waits on a 503 and returns true on the
-  tileset's `Resource`, and set `resource.request.throttle` and `throttleByServer` to
-  false. Read in the CesiumJS source, not run. viewtopia does not load this layer.
-- [ ] **Gaussian splats still short of Ion.** SPZ uploads, and merged or enlarged splats
-  at coarser levels. Roadmap 2.6.
+First, side by side:
+
+- [ ] `terrain`: vertex normals and water mask on global terrain, and a builder for the coarse world
+  elevation file of levels 0 to 6, with sea floor.
+- [ ] `buildings`: building parts, multipolygons and roof shapes, from a local OpenStreetMap extract as
+  well as Overpass. A tile answers 503 when Overpass fails twice, and CesiumJS does not ask again.
+- [ ] `largemesh`: meshes larger than one job's memory, with texture atlases.
+- [ ] `inputs`: Shapefile, file geodatabase, KMZ, Erdas Imagine, ASCII grid and FLT uploads, KML and
+  GeoJSON hosted as uploaded.
+- [ ] `cad`: binary DXF, DXF colours, entities extruded by a thickness.
+- [ ] `splats`: SPZ uploads, merged splats at coarser levels.
+- [ ] `voxels`: NetCDF to 3D Tiles voxels.
+- [ ] `tokens`: ion's token, account, label and coordinate system routes, allowed URLs, use per token.
+- [ ] `archives`: ion's archives, exports to S3, uploads from S3, clips of an asset.
+- [ ] `jobs`: progress, cancelling, several workers, several point clouds, rasters or vector files in one asset.
+- [ ] `mcp`: a Model Context Protocol server.
+- [ ] `signin`: single sign-on through OpenID Connect, password reset, ending sessions.
+- [ ] `stories`: a story editor and embed page in the dashboard, use and job status for admins.
+
+After those, since they change the same files: element snap and property values, `clampToTerrain` and the
+other upload options that answer 400, tiles in object storage, 3D Tiles 2.0 once OGC adopts it.
+
+Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
+
+Placement against a real Ion asset is the blocked `ion-compare.sh` item above, which needs
+`CESIUM_ION_TOKEN`.
 
 ### Chat-only viewer mode
 
