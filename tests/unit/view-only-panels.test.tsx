@@ -54,6 +54,34 @@ function drawViewer() {
   );
 }
 
+describe('the owner of a map', () => {
+  beforeEach(() => {
+    useAppStore.setState({ activePanel: null });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]', { status: 200 })));
+  });
+
+  afterEach(() => {
+    cleanup();
+    useAgentLayerStore.getState().clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the ranking with its weights and the report from the toolbar', async () => {
+    showScoredSites();
+    drawViewer();
+    fireEvent.click(screen.getByRole('button', { name: 'Site ranking' }));
+
+    expect(await screen.findByRole('button', { name: 'Site report' })).toBeVisible();
+    expect(screen.getByRole('slider')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Sites' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('has no ranking button before any site is scored', () => {
+    drawViewer();
+    expect(screen.queryByRole('button', { name: 'Site ranking' })).not.toBeInTheDocument();
+  });
+});
+
 describe('a guest on a view only map', () => {
   beforeEach(() => {
     useLiveStore.setState({ documentId: 'doc-1', role: 'view', guest: true });

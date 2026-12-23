@@ -111,13 +111,13 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
   const inspectIcon = (
     <Tooltip label="Inspect"><ActionIcon aria-label="Inspect" size="sm" variant="subtle" color="gray" onClick={toggleInspectPanel}><IconClick size={14} /></ActionIcon></Tooltip>
   );
-  const hasRankedSites = useAgentLayerStore((s) => viewOnly && siteShortlist(s.layers) !== null);
+  const hasRankedSites = useAgentLayerStore((s) => siteShortlist(s.layers) !== null);
   const siteRankingButton = hasRankedSites && (
     <Button
       size="xs"
       variant="light"
       leftSection={<IconListNumbers size={14} />}
-      onClick={() => togglePanel('siteRanking')}
+      onClick={() => togglePanel(viewOnly ? 'siteRanking' : 'real-estate')}
       style={{ flexShrink: 0 }}
     >
       Site ranking
@@ -201,6 +201,7 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
     return (
       <Group gap={6} style={{ flex: 1, minWidth: 0, overflowX: 'auto' }} wrap="nowrap">
         {rendererTabs}
+        {siteRankingButton}
         <FlyToSearch />
         {viewOnly ? (
           <>
@@ -208,7 +209,6 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
             {layersIcon}
             {legendIcon}
             {inspectIcon}
-            {siteRankingButton}
             {viewOnlyBadge}
           </>
         ) : (
@@ -283,6 +283,7 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
       {rendererTabs}
 
       <Group gap={6} wrap="nowrap">
+        {siteRankingButton}
         <FlyToSearch />
 
         {measureIcon}
@@ -290,7 +291,6 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
         {legendIcon}
         {inspectIcon}
 
-        {siteRankingButton}
         {viewOnly && viewOnlyBadge}
 
         {!viewOnly && (

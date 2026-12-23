@@ -200,8 +200,8 @@ the name lookup is skipped.
   basemap is used when one is selected, otherwise OpenFreeMap has to be reachable
 - A census column averaged over areas, such as median household income, is labelled as an
   average of census areas and explained under the limits
-- A guest of a view only live map opens the same ranking with **Site ranking** in the
-  toolbar, read only
+- **Site ranking** in the toolbar opens all of this once the map has scored sites. A guest
+  of a view only live map gets the same button, and the ranking read only
 - Rows of a candidate sites CSV that have an address and no coordinates are placed with
   geokode on import. Only an exact address match is used, and the import message lists
   what was placed and what was not found

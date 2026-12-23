@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-23: **Site ranking in the toolbar opens the ranking, its weights and the PDF report** on a map with scored
+  sites. Only guests of a view only map had the button.
 - 2026-12-23: **The 3D tab says when the browser cannot draw it**, with a button to the 2D map, where it was black.
 - 2026-12-22: **`?prompt=TEXT` opens the chat with the text in the message box**, for the user to send. It is cut at 500
   characters, removed from the address bar on load, and ignored with `embed`, `live` or `doc`.

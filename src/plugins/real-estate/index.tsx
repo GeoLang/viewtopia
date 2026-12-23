@@ -18,6 +18,8 @@ import {
   type ParcelRecord,
 } from '../../lib/realEstate';
 import { fetchBranchDataset, type CreditedBranch } from '../../lib/branchFeatures';
+import { siteShortlist } from '../../features/siteRanking/siteRanking';
+import { useAgentLayerStore } from '../../store/agentLayers';
 import { SiteWeightsPanel } from './SiteWeightsPanel';
 
 const PARCEL_LAYER = 'real-estate-parcel';
@@ -36,6 +38,9 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
   const [subject, setSubject] = useState<{ lat: number; lng: number } | null>(null);
   const [selected, setSelected] = useState<ParcelRecord[]>([]);
   const [comps, setComps] = useState<CompSale[]>([]);
+  const [firstTab] = useState(() =>
+    siteShortlist(useAgentLayerStore.getState().layers) ? 'sites' : 'parcels',
+  );
 
   // the plugin context is rebuilt on every app-store change, so map calls made
   // outside render go through a ref instead of an effect dependency
@@ -187,7 +192,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
 
   // fixed width so the panel doesn't resize when switching tabs
   return (
-    <Tabs defaultValue="parcels" w={400}>
+    <Tabs defaultValue={firstTab} w={400}>
       <Tabs.List>
         <Tabs.Tab value="parcels" size="xs">Parcels</Tabs.Tab>
         <Tabs.Tab value="comps" size="xs">Comps</Tabs.Tab>

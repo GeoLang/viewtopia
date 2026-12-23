@@ -106,7 +106,8 @@ export type ToolPanel =
   | 'printExport'
   | 'notebooks'
   | 'pluginManager'
-  | 'siteRanking';
+  | 'siteRanking'
+  | 'real-estate';
 
 /** minimizing and dragging last only as long as the panel that was minimized or dragged */
 export interface PanelPlacement {
