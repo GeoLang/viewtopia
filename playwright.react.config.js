@@ -29,6 +29,7 @@ export default defineConfig({
     'flythrough-credit.spec.js',
     'map-export.spec.js',
     'no-webgl-notice.spec.js',
+    'cesium-credits.spec.js',
   ],
   // cesium on swiftshader runs the heaviest tests here at 40-44s on a loaded
   // box, and the specs' own 30-60s waits only report anything under a larger

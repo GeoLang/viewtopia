@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 
 - 2026-12-23: **Export PNG on the 3D tab has the map in MapLibre**, where the file was an empty picture.
 - 2026-12-23: PNG, JPEG and PDF exports and flythrough videos of the 3D tab have the basemap's credit.
+- 2026-12-23: **The Cesium globe shows its credits**, for the basemap, terrain and 3D tiles. They were hidden.
 - 2026-12-22: **The scale bar is right on the Cesium globe.** It was 47% off at Toronto in a 1200 pixel wide view. It is
   measured at the ground in the middle of the view.
 - 2026-12-22: Saving a survey parcel works again after an earlier save failed while making the project's survey datasets.

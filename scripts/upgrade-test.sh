@@ -86,9 +86,15 @@ api() {
   curl -fsS -H "Authorization: Bearer $token" -H 'content-type: application/json' "$@"
 }
 
+# v0.2.5 sends timestamps as [year, day of year, hour, minute, second, ...]
 dataset_snapshot() {
   api "$base_url/datasets/$dataset_id" |
-    jq -S '{id, name, srid, geometry_type, created_at, created_by}'
+    jq -S 'def to_the_second:
+      if type == "array" then
+        ("\(.[0])-01-01T00:00:00Z" | fromdateiso8601)
+          + (.[1] - 1) * 86400 + .[2] * 3600 + .[3] * 60 + .[4] | todateiso8601
+      else .[0:19] + "Z" end;
+      {id, name, srid, geometry_type, created_at: (.created_at | to_the_second), created_by}'
 }
 
 features_snapshot() {

@@ -30,12 +30,9 @@ unconfirmed. Size: S is small, M is medium, L is large.
 
 ### 5. Release and CI
 
-- [ ] **Tag a release.** Commits since the last tag: viewtopia 280, geoplumb 227, tiletopia 63. The
-  published self-host bundle is v0.2.0 from 2026-09-17 and pins September images. Add a job that
-  starts the release overlay. M [deploy 14]
-- [ ] **Clear the Renovate queue.** 93 pull requests are open because nothing merges them, and
-  twelve repos are at the limit of five. About 72 have no failing check. Merge those, then turn on
-  automerge for grouped minor updates with CI as a required check. M [deploy 12]
+- [ ] **Add a CI job that starts the release overlay**, `docker-compose.release.yml`. M [deploy 14]
+- [ ] **Turn on Renovate automerge** for grouped minor updates, with CI as a required check. 20 pull
+  requests were open on 2026-12-23, most waiting for the minimum release age. M [deploy 12]
 
 The low findings are only in the reports.
 
@@ -57,7 +54,6 @@ The low findings are only in the reports.
 - [ ] Set `MAX_SNAP_CANDIDATE_VERTICES` from `snap-index-build.json` in the panels workflow's
   artifact: the largest count, rounded down to 10,000, whose median build is under 50 ms. It
   is 100,000 now, which took 33 ms on spark1.
-- [ ] Dragging a vertex on the Cesium globe with snapping on has no automated test.
 
 ## projicio follow-ups
 
@@ -80,10 +76,8 @@ The low findings are only in the reports.
   upload but returns 404 for `/api/v1/assets/{id}/imagery/tilejson.json`.
   The v0.4.4 tag predates the imagery router added in `6bea7f7`. Verify
   the GeoTIFF example against the first image that carries the imagery API.
-- [ ] **GeoPlumb's Dockerfile still describes Projicio as using proj4rs.**
-  The comment above the runtime package installation predates the native
-  Projicio registry and the retirement of the GeoLang fork. The image has no
-  proj-data either, so `search_proj_directories` finds no grid in the container
+- [ ] **GeoPlumb's image has no PROJ grids.** It has no
+  proj-data, so `search_proj_directories` finds no grid in the container
   and one layer file can give different positions there and on a host with grids.
 
 ## Demo hardening
@@ -275,7 +269,6 @@ consultant who comes back without being asked. The path: they upload candidate s
 for a ranking in plain English, and get a shared map and a report. Feature work continues
 in the week of 2026-12-22.
 
-1. [ ] Finish the release: tag geolang and viewtopia, publish the self-host bundle.
 2. [ ] Resume the hosted preview, after the F17 and F18 rollout and the secret rotation
      under **Demo hardening**.
 3. [ ] Run the whole path on the preview with a real candidate list, and fix what stops it.
@@ -339,7 +332,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       and processed data, and a self-hosted install connects to one central marketplace, as
       with the plugin registry. No sellers or buyers exist yet. Starts when someone pays for
       one Toronto data product delivered by hand. In build order:
-  1. Enforced access. tiletopia tile URLs are public even for an unlisted asset.
   2. A product record: seller, price, licence, coverage, sample, version. ptolemy's STAC
      output has the licence hardcoded as `proprietary`, and tiletopia's catalogue is a
      list in `catalog.rs`.
@@ -582,20 +574,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 ## Open decisions that are not bugs
 
 Deliberate scope calls, each a product decision rather than a defect to fix.
-
-- [ ] tiletopia serves every asset's tiles and `tileset.json` publicly
-      (`is_public_read`), even for private assets: anyone holding the asset id
-      can read them. The asset listing is no longer public, it filters to what
-      the caller may see, so the tile payload is the open part. The
-      aggressive CloudFront TTLs on tile paths depend on tiles staying
-      public. If private assets ever need gated tiles, decide together:
-      per-asset visibility check in the tile path AND a CDN redesign
-      (authenticated tiles cannot keep the shared long-TTL cache). The remaining
-      post-MVP question is hosting tiles on a separate host (`tiles.<domain>`)
-      so authenticated API paths and public tiles do not share a prefix, if
-      private-asset tile gating ever ships. Asset metadata, annotations and jobs
-      answer 404 to anyone but the owner or an admin (`viewable_asset`), which
-      differs from the 2026-08-31 decision that any valid token may read them.
 
 - [ ] ptolemy merge is **attribute-level** for disjoint property edits.
       Same-key and both-sides-moved-geometry still conflict.

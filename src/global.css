@@ -112,6 +112,11 @@
   color: var(--mantine-color-dark-2);
 }
 
+/* the basemap button starts 16px above the bottom edge */
+#cesium-container .cesium-widget-credits img {
+  height: 14px;
+}
+
 /* Docked panel column: right-anchored PanelCards portal in here and stack.
    The gutter on the right keeps the renderer nav controls clickable. */
 .panel-dock {

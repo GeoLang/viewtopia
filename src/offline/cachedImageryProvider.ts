@@ -1,4 +1,4 @@
-import { UrlTemplateImageryProvider, type ImageryTypes, type Request } from 'cesium';
+import { UrlTemplateImageryProvider, type Credit, type ImageryTypes, type Request } from 'cesium';
 import { loadTile } from './cache';
 
 /**
@@ -11,7 +11,7 @@ import { loadTile } from './cache';
 export class CachedImageryProvider extends UrlTemplateImageryProvider {
   private readonly tileUrlTemplate: string;
 
-  constructor(options: { url: string; maximumLevel?: number; credit?: string }) {
+  constructor(options: { url: string; maximumLevel?: number; credit?: Credit }) {
     super(options);
     this.tileUrlTemplate = options.url;
   }

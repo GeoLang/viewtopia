@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ion, Viewer } from 'cesium';
+import { Credit, Ion, Viewer } from 'cesium';
 import { useAppStore } from '../store/app';
 import { useSplitViewStore, COMPARE_PANE, type Pane } from '../store/splitView';
 import { getSharedCamera, setSharedCamera, type SharedCamera } from './sharedCamera';
@@ -40,7 +40,7 @@ export function cesiumImageryProvider(basemap: string, custom?: CustomBasemap | 
   return new CachedImageryProvider({
     url: tile.url,
     maximumLevel: basemap === 'topo' ? 17 : 19,
-    credit: tile.attr,
+    credit: new Credit(tile.attr, true),
   });
 }
 
@@ -102,10 +102,6 @@ export function useCesium(opts: UseCesiumOptions = {}) {
       Ion.defaultAccessToken = opts.ionToken;
     }
 
-    const creditEl = document.createElement('div');
-    creditEl.style.display = 'none';
-    container.appendChild(creditEl);
-
     let viewer: Viewer;
     try {
       viewer = new Viewer(container, {
@@ -119,7 +115,6 @@ export function useCesium(opts: UseCesiumOptions = {}) {
         navigationHelpButton: false,
         infoBox: false,
         selectionIndicator: false,
-        creditContainer: creditEl,
         baseLayer: false,
         contextOptions: {
           webgl: { preserveDrawingBuffer: true },
