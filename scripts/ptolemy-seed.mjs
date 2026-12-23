@@ -148,9 +148,9 @@ export async function regionAnchor() {
 
 // ─── ptolemy helpers ────────────────────────────────────────────────
 
-export async function ensureDataset(api, name, geometryType) {
+export async function ensureDataset(api, name, geometryType, creator) {
   const datasets = await api('/datasets');
-  const found = datasets.find((d) => d.name === name);
+  const found = datasets.find((d) => d.name === name && d.created_by === creator);
   if (found) return found.id;
   const created = await api('/datasets', {
     method: 'POST',
@@ -158,7 +158,7 @@ export async function ensureDataset(api, name, geometryType) {
       name,
       geometry_type: geometryType,
       srid: 4326,
-      created_by: 'seed',
+      created_by: creator,
       visibility: 'public',
     }),
   });

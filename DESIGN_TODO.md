@@ -18,6 +18,24 @@
 
 ---
 
+## Batch in progress, 2026-12-23
+
+One worktree per repo, `/home/aaron/src/GeoLang/.worktrees/<repo>-todo-batch`. Each line is
+checked against the code first. Delete a line when its work is pushed.
+
+- [ ] geoplumb, then geodukt, owner said yes on 2026-12-23. geoplumb makes its whole-geometry
+  projection public and gets a whole-layer GeoPackage read with no rtree, extent or grid
+  requirement (`geoplumb-whole-layer`). geodukt's `reproject` then calls the first, off the
+  engine, because `Reproject` leaves gaps of up to 2.58 m at tile seams. The second replaces
+  geodukt's GeoPackage reader. Not checked: the same gaps in geoplumb's vector tiles.
+- [ ] geoplumb: a zoomed-out vrt tile decodes the whole DEM. A 403 from S3 without list
+  permission stops the file name search at the first scheme.
+
+Owner said yes to these on 2026-12-23. Their worktrees are named at the end of each line.
+
+- [ ] geoplumb: document mounting a PROJ grid folder in the image, warn at startup when there is
+  none. `geoplumb-owner-calls`
+
 ## Audit 2026-12-17, proposed work
 
 Nine read-only audits covered the 28 repos. Nothing was built or run. The reports, with the
@@ -30,7 +48,6 @@ unconfirmed. Size: S is small, M is medium, L is large.
 
 ### 5. Release and CI
 
-- [ ] **Add a CI job that starts the release overlay**, `docker-compose.release.yml`. M [deploy 14]
 - [ ] **Turn on Renovate automerge** for grouped minor updates, with CI as a required check. 20 pull
   requests were open on 2026-12-23, most waiting for the minimum release age. M [deploy 12]
 
@@ -49,25 +66,18 @@ The low findings are only in the reports.
 `/home/aaron/tmp/geolang-fix/scratch/deny-survey.sh <log dir>`, summarized by
 `scratch/deny-summary.sh <log dir>`.
 
-## Sketch tools follow-ups
+## Sketch and survey tools follow-ups
 
+- [ ] The first save of a survey parcel writes its lines and its polygon in two commits,
+  so a failure between them leaves lines without a parcel. `POST /api/v1/commits` writes both.
 - [ ] Set `MAX_SNAP_CANDIDATE_VERTICES` from `snap-index-build.json` in the panels workflow's
   artifact: the largest count, rounded down to 10,000, whose median build is under 50 ms. It
   is 100,000 now, which took 33 ms on spark1.
 
 ## projicio follow-ups
 
-- [ ] Approximation grid lookup speed has not been measured against `convert`.
-- [ ] `tools/proj-bench` repeats the timing loop of `projicio_run`.
 - [ ] At the next PROJ update, pull the items in GeoLang/projicio#52.
 - [ ] The licence choice is on hold.
-
-## Open bugs from the 2026-11 audit
-
-- [ ] tiletopia `deploy/terraform`: its CloudFront forwards only `Authorization`
-  and `Origin`, so Ion upload signatures covering `Host` fail through that origin.
-  `ion_base_url` also has no value on a first apply when it is the CloudFront
-  domain. From reading the config, not tested.
 
 ## Follow-ups from the 2026-12-03 documentation audit
 
@@ -90,25 +100,9 @@ any repo).
 - [ ] residuals, in priority order: ptolemy's `migrate` and admin CLI
   commands run with no statement
   timeout by choice, and a slow realtime client drops chat lines past 32 unread.
-- [ ] F17 and F18 rollout, owner-run. The code is on master: geodukt
-  d1d7606, ptolemy c452f35, geolang 294f692, infrastructure dc1fc28,
-  viewtopia 46ecf5a5.
-  1. tagged 2026-10-04 and pinned in `docker-compose.release.yml` and
-     `preview.tfvars`: geodukt v0.2.1, geolang v0.1.12, ptolemy v0.2.6.
-  2. apply with ptolemy at 0 tasks, then invoke
-     `geolang-prod-database-secret-refresh` once. Expect ptolemy
-     `changed: true`, agora `false`.
-  3. as master, `SELECT datname, pg_get_userbyid(datdba) FROM pg_database`.
-     ptolemy must be owned by `ptolemy_app` and agora by `agora`. The old
-     `REASSIGN OWNED` gave agora every database the master owned, so hand
-     any other database back with `ALTER DATABASE <name> OWNER TO ptolemy`.
-  4. rotate the master password, then scale up and check a ptolemy topology
-     create and an upload.
-  Unverified until then: the Data API accepting the multi-line `DO` block,
-  and master creating all 13 extensions on Aurora (`pg_partman` in doubt).
+- [ ] F17 and F18, once the preview runs: check a ptolemy topology create, an
+  upload and chat with the new Bedrock key. Then deactivate the old Bedrock key.
 - [ ] F17 leftovers, each low:
-  - geodukt `project.incremental` and `project.lineage` write
-    `.geodukt/*.json` in the working directory every caller shares.
   - ptolemy `PgStore::create_dataset` still writes external columns with no
     probe. No caller passes one.
   - ptolemy's H3 and 3D routes now read external datasets on the external
@@ -117,7 +111,6 @@ any repo).
     the main role. The load workflow does exactly that.
   - the extension list in `database_secret_refresh.tf` copies ptolemy
     migration 015 and has to follow it by hand.
-  - the Lambda's master-credential path (`role_name = ""`) has no caller.
 - [ ] not done after the F17 and F18 push:
   - the load test and the golden path have not run locally against the
     stack with the geodukt caller roots and ptolemy's external pool
@@ -160,13 +153,6 @@ Rollout pending, owner-run:
 
 Decisions:
 
-- [ ] rotate `PLATFORM_JWT_SECRET` and the provider keys before the preview
-  resumes, see F18.
-- [ ] geolang `/upload`: a zip whose CRC does not match passes the pre-check,
-  `extractall` raises, the client gets 500, and the raw zip plus an empty
-  entry stay in `user_data` with the daily budget charged. Unzipping into a
-  temporary sibling folder fixes it but changes how a re-upload with the same
-  stem merges with the old files, which needs a decision.
 - [ ] the demo wake function URL is public and CORS stops only browsers, so a
   script posting every thirty minutes keeps the preview up at about 5.50 USD
   a day.
@@ -209,8 +195,7 @@ only when a user asks for it. Items already listed above are not repeated.
   adjacency queries, and a Helm chart that runs an in-cluster postgres.
 - [ ] tiletopia: the viewer commands `set_view`, `add_marker`, `classify`,
   `add_geojson`, `set_time`, `clear_entities` and `screenshot`, which exist in
-  neither geolang nor viewtopia. `POST /api/v1/catalog/{id}/add` queues a URL
-  the job queue cannot read. CityJSON tiling, which the upload route does not
+  neither geolang nor viewtopia. CityJSON tiling, which the upload route does not
   accept. Cesium for Unreal and Unity compatibility, dropped as unverified.
 - [ ] terravista: a configurable off-route threshold (50 m is hard-coded),
   continuous zoom interpolation, a pitch gesture and pitched drawing,
@@ -269,8 +254,8 @@ consultant who comes back without being asked. The path: they upload candidate s
 for a ranking in plain English, and get a shared map and a report. Feature work continues
 in the week of 2026-12-22.
 
-2. [ ] Resume the hosted preview, after the F17 and F18 rollout and the secret rotation
-     under **Demo hardening**.
+2. [ ] Resume the hosted preview, then make the F17 and F18 checks under
+     **Demo hardening**.
 3. [ ] Run the whole path on the preview with a real candidate list, and fix what stops it.
 4. [ ] Send five of the twenty emails under **First vertical: commercial site selection**,
      each with a map of that consultant's market, and offer to run their next project free.
@@ -786,18 +771,12 @@ which needs `CESIUM_ION_TOKEN`.
   `TILETOPIA_GLOBAL_TERRAIN_COARSE_URL` there. The worldwide file is not built.
   No vertex normals and no water mask. Roadmap 2.2.
 - [ ] **Global buildings, failed tiles.** A tile answers 503 when overpass-api.de fails
-  twice, and CesiumJS never refetches a failed tile.
-- [ ] **Gaussian splats still short of Ion.** No CesiumJS run has drawn a tiled
-  splat. `tiletopia/docs/reference.md` says a splat re-tile loses its placement, and
-  `submit_retile_job` copies it from the latest job. `tiletopia tile` reads a splat
-  PLY as a point cloud and writes the centres as black points. Roadmap 2.6,
-  and the README rows Splat re-tile and Splat CLI.
-- [ ] **Catalog add.** `POST /api/v1/catalog/{id}/add` queues a job whose input
-  is the dataset URL. The job queue reads local files, so the job fails. A
-  re-tile of that asset answers 404 naming the missing input.
-- [ ] **Ion upload leftovers.**
-  `DATA_ERROR` is never reported. `access_token` on the query string stays
-  unread. Roadmap section 2's Need line for the Ion contract.
+  twice, and CesiumJS does not request it again. The page that loads the layer can: set
+  `retryAttempts` and a `retryCallback` that waits on a 503 and returns true on the
+  tileset's `Resource`, and set `resource.request.throttle` and `throttleByServer` to
+  false. Read in the CesiumJS source, not run. viewtopia does not load this layer.
+- [ ] **Gaussian splats still short of Ion.** SPZ uploads, and merged or enlarged splats
+  at coarser levels. Roadmap 2.6.
 
 ### Chat-only viewer mode
 
@@ -814,8 +793,7 @@ when an action or the snapshot changes. See `geolang/evals/viewer/README.md`.
 The preview is paused: `service_defaults.desired_count` is 0 in `preview.tfvars`.
 DESIGN.md §2.9 has its shape and limits. It costs about 1.10 USD a day paused and
 about 5.50 up. Owner calls 2026-09-19: no domain yet, share links keep granting
-edit to guests. Resuming follows the F17 and F18 rollout under **Demo hardening**
-and the secret rotation under **Doc sweep**. The plan, in payoff order:
+edit to guests. The plan, in payoff order:
 
 - [ ] **Spend caps across accounts.** sibyl refuses model calls past
       `SIBYL_MONTHLY_SPEND_LIMIT_USD` (`src/spend.rs`) and caps runs and tokens

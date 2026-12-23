@@ -185,7 +185,7 @@ export async function approveWorkflow(manifest: string): Promise<WorkflowApprova
  * yet, so there is nothing to append to either.
  */
 export async function runWorkflow(manifest: string): Promise<WorkflowRun> {
-  let body: { result?: string } | null = null;
+  let body: { result?: string; notify_error?: string } | null = null;
   const threadId = useChatStore.getState().activeSession()?.backendId;
   try {
     const res = await fetch('/agent/tools/run_workflow', {
@@ -201,11 +201,17 @@ export async function runWorkflow(manifest: string): Promise<WorkflowRun> {
       noticeRefusal(res.status);
       return { ok: false, text: `run_workflow failed: HTTP ${res.status}` };
     }
-    body = (await res.json()) as { result?: string };
+    body = (await res.json()) as { result?: string; notify_error?: string };
   } catch (e) {
     return { ok: false, text: `run_workflow could not be reached: ${(e as Error).message}` };
   }
   const { text, report } = splitRunReport(body?.result ?? '');
   if (!text) return { ok: false, text: 'run_workflow returned nothing' };
-  return { ok: report ? report.status === 'completed' : !/^(ERROR|❌)/.test(text), text, report };
+  return {
+    ok: report ? report.status === 'completed' : !/^(ERROR|❌)/.test(text),
+    text: body?.notify_error
+      ? `${text}\nThe assistant was not told about this run: ${body.notify_error}.`
+      : text,
+    report,
+  };
 }

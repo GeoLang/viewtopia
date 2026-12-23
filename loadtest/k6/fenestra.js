@@ -1,5 +1,5 @@
 // fenestra OGC gateway: WMS GetMap renders a PNG server-side, WFS GetFeature
-// returns GeoJSON. Both resolve their layer by name against ptolemy datasets.
+// returns GeoJSON. Their layer is a ptolemy dataset id.
 //
 // Both go through the viewtopia proxy at /ogc/, same origin as every other
 // scenario. LOADTEST_FENESTRA_URL points them at the published :3003 instead.
@@ -7,7 +7,7 @@
 // fenestra asks ptolemy for the features inside the requested bbox, 10,000 at a
 // time, so its latency tracks how many features the bbox has. The budgets below
 // are sized for the default layer, the smallest seeded chain. Point it at
-// loadtest-wide with LOADTEST_FENESTRA_LAYER to measure a large one.
+// the id of loadtest-wide with LOADTEST_FENESTRA_LAYER to measure a large one.
 
 import { API, DEPTHS, FENESTRA, get, probe, scenario, summaryTo, thresholds } from './lib.js';
 import { CHAIN_BBOX, chainDataset } from '../geo.js';
@@ -31,14 +31,17 @@ export function setup() {
     console.warn(`GET /datasets -> ${res.status}: cannot resolve a fenestra layer, ops skipped`);
     return {};
   }
-  const names = res.json().map((d) => d.name);
+  const datasets = res.json();
   const shallowest = DEPTHS.map(Number)
     .sort((a, b) => a - b)
     .map((d) => chainDataset(d))
-    .find((name) => names.includes(name));
-  const layer = shallowest || (names.includes('demo_parcels') ? 'demo_parcels' : null);
-  if (!layer) console.warn('no seeded layer for fenestra, ops skipped');
-  return { layer };
+    .find((name) => datasets.some((d) => d.name === name));
+  const dataset = datasets.find((d) => d.name === (shallowest || 'demo_parcels'));
+  if (!dataset) {
+    console.warn('no seeded layer for fenestra, ops skipped');
+    return {};
+  }
+  return { layer: dataset.id };
 }
 
 export default function (data) {

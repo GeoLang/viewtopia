@@ -46,7 +46,9 @@ async function fetchFromApp(page, path, init) {
 
 async function discoverBranch(page, datasetName) {
   const ds = await fetchFromApp(page, '/api/v1/datasets');
-  const dataset = ds.json.find((d) => d.name === datasetName);
+  const dataset = ds.json.find(
+    (d) => d.name === datasetName && d.created_by === 'seed-parcels',
+  );
   if (!dataset) return null;
   const br = await fetchFromApp(page, `/api/v1/datasets/${dataset.id}/branches`);
   const branch = br.json.find((b) => b.name === 'main') ?? br.json[0];

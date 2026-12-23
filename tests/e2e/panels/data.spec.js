@@ -8,14 +8,23 @@ import { platformAuthHeaders } from '../../../scripts/platform-token.mjs';
  * Each test opens its panel through the menu, drives the primary control and
  * reads the effect back out of the live renderer or the platform backend.
  *
- * Vector Tiles reads real MVT off ptolemy's demo_parcels branch, discovered by
- * name at run time.
+ * Vector Tiles reads real MVT off the branch of the demo_parcels dataset that
+ * scripts/seed-parcels.mjs created.
  *
  * Run: npx playwright test -c playwright.panels.config.js tests/e2e/panels/data.spec.js
  */
 
 /** admin: the demo datasets are seeded by another owner, so reads need a grant */
 const API_HEADERS = platformAuthHeaders({ role: 'admin', sub: 'panels-data-e2e' });
+
+async function demoParcelsId(page) {
+  const id = await page.evaluate(async (headers) => {
+    const datasets = await (await fetch('/api/v1/datasets', { headers })).json();
+    return datasets.find((d) => d.name === 'demo_parcels' && d.created_by === 'seed-parcels')?.id;
+  }, API_HEADERS);
+  expect(id, 'demo_parcels must be seeded in the stack').toBeTruthy();
+  return id;
+}
 
 /** demo_parcels sits in Monaco; the vector tile test needs the map over it. */
 const MONACO = { lon: 7.4261, lat: 43.7288 };
@@ -227,6 +236,7 @@ test.describe('Data panels', () => {
     test.skip(!reachable, 'fenestra is not up on :3003');
 
     await openViewer(page);
+    const datasetId = await demoParcelsId(page);
     const panel = await openDataSources(page, 'Services');
 
     const imageryCount = () =>
@@ -244,7 +254,7 @@ test.describe('Data panels', () => {
     // WFS is vector: the panel fetches GetFeature as GeoJSON and hands it to the
     // agent layers, which every renderer draws
     await panel.getByPlaceholder('Layer name').fill('demo_parcels');
-    await panel.getByPlaceholder('Service URL').fill(`${FENESTRA}/wfs`);
+    await panel.getByPlaceholder('Service URL').fill(`${FENESTRA}/wfs?typeNames=dataset-${datasetId}`);
     await panel.getByRole('textbox', { name: 'Type' }).click();
     await page.getByRole('option', { name: 'WFS' }).click();
     await panel.getByRole('button', { name: 'Add' }).click();
@@ -270,7 +280,7 @@ test.describe('Data panels', () => {
     await panel.getByPlaceholder('Layer name').fill('parcel tiles');
     await panel
       .getByPlaceholder('Service URL')
-      .fill(`${FENESTRA}/wmts/demo_parcels/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}.png`);
+      .fill(`${FENESTRA}/wmts/${datasetId}/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}.png`);
     await panel.getByRole('textbox', { name: 'Type' }).click();
     await page.getByRole('option', { name: 'WMTS' }).click();
     // the panel says what form of WMTS it reads, since it does not parse capabilities
@@ -283,7 +293,7 @@ test.describe('Data panels', () => {
         const layers = window.__viewtopiaViewer.imageryLayers;
         return layers.get(layers.length - 1).imageryProvider.url;
       }),
-    ).toBe(`${FENESTRA}/wmts/demo_parcels/WebMercatorQuad/{z}/{y}/{x}.png`);
+    ).toBe(`${FENESTRA}/wmts/${datasetId}/WebMercatorQuad/{z}/{y}/{x}.png`);
 
     // each row owns what it added: the WMTS imagery and the WFS features both go
     await rowDeleteButton(panel, 'parcel tiles').click();
@@ -445,15 +455,14 @@ test.describe('Data panels', () => {
   }) => {
     await openViewer(page);
 
-    const branchId = await page.evaluate(async (headers) => {
-      const datasets = await (await fetch('/api/v1/datasets', { headers })).json();
-      const dataset = datasets.find((d) => d.name === 'demo_parcels');
-      if (!dataset) return null;
-      const branches = await (
-        await fetch(`/api/v1/datasets/${dataset.id}/branches`, { headers })
-      ).json();
-      return (branches.find((b) => b.name === 'main') ?? branches[0])?.id ?? null;
-    }, API_HEADERS);
+    const datasetId = await demoParcelsId(page);
+    const branchId = await page.evaluate(
+      async ({ id, headers }) => {
+        const branches = await (await fetch(`/api/v1/datasets/${id}/branches`, { headers })).json();
+        return (branches.find((b) => b.name === 'main') ?? branches[0])?.id ?? null;
+      },
+      { id: datasetId, headers: API_HEADERS },
+    );
     expect(branchId, 'demo_parcels/main must be seeded in the stack').toBeTruthy();
 
     // the panel draws on MapLibre, so switch renderer and put the map over the

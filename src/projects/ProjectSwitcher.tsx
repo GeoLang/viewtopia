@@ -29,6 +29,7 @@ import {
 import { modals } from '@mantine/modals';
 import { useAuthStore } from '../features/auth/store';
 import { ProjectMapDataWarning } from '../features/datasetAccess/PrivateDataWarning';
+import { useUserNames } from '../lib/tiletopiaUsers';
 import { useEntryPointStore } from '../onboarding/entryPoints';
 import { getCapabilities, type InvitationEmailDelivery } from './api';
 import { ProjectDatasetsModal } from './ProjectDatasetsModal';
@@ -98,6 +99,7 @@ export function ProjectSwitcher() {
   const [emailConfigured, setEmailConfigured] = useState(false);
   const [emailDelivery, setEmailDelivery] = useState<InvitationEmailDelivery | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const userNames = useUserNames(members.map((member) => member.userId));
   const [invitations, setInvitations] = useState<ShareInvite[]>([]);
   const [shareLoading, setShareLoading] = useState(false);
 
@@ -155,6 +157,10 @@ export function ProjectSwitcher() {
   const ownsProject = activeProject?.role === 'owner';
   const canEditWorkspace = canEdit(activeWorkspace?.role);
   const ownsWorkspace = activeWorkspace?.role === 'owner';
+
+  function memberName(userId: string): string {
+    return userNames.get(userId) ?? userId;
+  }
 
   function openMetadata(kind: MetadataModal): void {
     const current = kind === 'edit-project' ? activeProject : kind === 'edit-workspace' ? activeWorkspace : null;
@@ -528,17 +534,17 @@ export function ProjectSwitcher() {
           <Divider label="members" labelPosition="center" />
           {members.map((member) => (
             <Group key={member.userId} justify="space-between" wrap="nowrap">
-              <Text size="sm">{member.userId}</Text>
+              <Text size="sm" title={member.userId}>{memberName(member.userId)}</Text>
               <Group gap="xs" wrap="nowrap">
                 <Select
-                  aria-label={`Role for ${member.userId}`}
+                  aria-label={`Role for ${memberName(member.userId)}`}
                   data={MEMBER_ROLE_OPTIONS}
                   value={member.role}
                   onChange={(value) => void handleMemberRole(member, (value as Role) ?? 'viewer')}
                   disabled={shareLoading}
                   w={110}
                 />
-                <ActionIcon title={`Remove ${member.userId}`} aria-label={`Remove ${member.userId}`} color="red" variant="subtle" disabled={shareLoading} onClick={() => void handleRemoveMember(member.userId)}>
+                <ActionIcon title={`Remove ${memberName(member.userId)}`} aria-label={`Remove ${memberName(member.userId)}`} color="red" variant="subtle" disabled={shareLoading} onClick={() => void handleRemoveMember(member.userId)}>
                   <IconTrash size={14} />
                 </ActionIcon>
               </Group>

@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-23: **A saved survey parcel can be changed.** Open deed, edit the courses, and Save changes replaces the
+  polygon and its lines in one step. It is refused if someone changed the parcel after it was opened. Needs ptolemy's
+  `POST /api/v1/commits`.
 - 2026-12-23: **Site ranking in the toolbar opens the ranking, its weights and the PDF report** on a map with scored
   sites. Only guests of a view only map had the button.
 - 2026-12-23: **The 3D tab says when the browser cannot draw it**, with a button to the 2D map, where it was black.
@@ -15,6 +18,16 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-23: Open deed fills the form as it was typed, with its bearing format, curve values and settings.
+- 2026-12-23: **Enter outside the message box sends only while the microphone is live.** With it off, Enter with
+  nothing focused sent what was in the box, including text from a `?prompt=` link.
+- 2026-12-23: The self-host bundle is started in CI weekly and when the platform compose file or its config changes,
+  as well as before a release.
+- 2026-12-23: Plugins pass `datasetIds`, a list, in the options of `addGeoJsonLayer`, where it was `datasetId`.
+- 2026-12-23: Real Estate: pick the parcels and sales datasets in the panel. They are no longer found by the names
+  `parcels`, `sales`, `demo_parcels` and `demo_sales`.
+- 2026-12-23: Live map members, project members, mention suggestions and comment authors have display names from
+  tiletopia. The user id is shown when there is no name.
 - 2026-12-22: **Layers added by hand have their credit.** ptolemy data added as WMS, WMTS, WFS, XYZ or vector tiles has
   its dataset's attribution, and other services have the one in their WMS capabilities or TileJSON. WMS, WMTS and XYZ
   credits are on Cesium too.
@@ -25,6 +38,18 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: The self-host bundle pins geodukt v0.4.0. The platform compose file passes `--shared-source-root`, which
+  v0.3.0 does not have.
+- 2026-12-23: A survey dataset attached to a project by hand before it had a main branch no longer stops parcels from
+  being listed and saved. The next save finishes it.
+- 2026-12-23: **The sharing warning covers files the chat made from private datasets**, including files made from
+  several datasets.
+- 2026-12-23: A workflow run says when the assistant was not told about it, for example because the chat session
+  expired.
+- 2026-12-23: Importing a file says when the chat was not told about it, for example because the chat session expired.
+- 2026-12-23: Credits of Fenestra layers are read by dataset id.
+- 2026-12-23: The seed scripts and `load-toronto.py` no longer write into another creator's dataset with the same
+  name.
 - 2026-12-23: **Export PNG on the 3D tab has the map in MapLibre**, where the file was an empty picture.
 - 2026-12-23: PNG, JPEG and PDF exports and flythrough videos of the 3D tab have the basemap's credit.
 - 2026-12-23: **The Cesium globe shows its credits**, for the basemap, terrain and 3D tiles. They were hidden.

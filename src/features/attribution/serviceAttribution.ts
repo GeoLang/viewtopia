@@ -1,7 +1,6 @@
 import {
   fetchBranchDataset,
   fetchDatasetAttribution,
-  fetchDatasets,
 } from '../../lib/branchFeatures';
 import { absolute, fetchWithPlatformToken, takesPlatformToken } from '../../lib/platformToken';
 import { attributionText } from './attributions';
@@ -22,25 +21,21 @@ function singleLine(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
-function fenestraDatasetNames(layer: OGCLayer, pathname: string): string[] {
-  // fenestra names each layer after its ptolemy dataset
+function fenestraDatasetIds(layer: OGCLayer, pathname: string): string[] {
+  // fenestra layer names are ptolemy dataset ids, with dataset- in front in WFS
   const tiled = FENESTRA_TILE_PATH.exec(pathname)?.[1];
   if (tiled) return [decodeURIComponent(tiled)];
   if (layer.type === 'wms') return wmsLayerNames(layer).split(',');
   if (layer.type === 'wfs') {
-    return wfsTypeNames(layer).split(',').map((name) => name.replace(/^.*:/, ''));
+    return wfsTypeNames(layer).split(',').map((name) => name.replace(/^(?:.*:)?\s*(?:dataset-)?/, ''));
   }
   return [];
 }
 
-async function namedDatasetsAttribution(names: string[]): Promise<string | undefined> {
-  if (names.length === 0) return undefined;
-  const datasets = await fetchDatasets();
-  const attributions = names.map((name) => {
-    const dataset = datasets.find((candidate) => candidate.name === name.trim());
-    if (!dataset) throw new Error(`ptolemy lists no dataset named ${name.trim()}`);
-    return fetchDatasetAttribution(dataset.id);
-  });
+async function datasetsAttribution(datasetIds: string[]): Promise<string | undefined> {
+  const attributions = datasetIds.map((id) =>
+    fetchDatasetAttribution(encodeURIComponent(id.trim())),
+  );
   return joinedLines(await Promise.all(attributions));
 }
 
@@ -91,7 +86,7 @@ export async function fetchServiceAttribution(layer: OGCLayer): Promise<string |
     const branchId = BRANCH_TILE_PATH.exec(pathname)?.[1];
     if (branchId) return (await fetchBranchDataset(branchId)).attribution;
     if (FENESTRA_PATH.test(pathname)) {
-      return namedDatasetsAttribution(fenestraDatasetNames(layer, pathname));
+      return datasetsAttribution(fenestraDatasetIds(layer, pathname));
     }
   }
   if (layer.type === 'wms') return wmsAttribution(layer);

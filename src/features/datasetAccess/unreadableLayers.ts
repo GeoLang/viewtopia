@@ -6,10 +6,10 @@ export const NO_DATASET_ACCESS = 'You do not have access to this dataset, or it 
 
 export function useUnreadableLayerIds(): string[] {
   const layers = useOgcLayerStore((s) => s.layers);
-  const { readable } = useDatasetRecords(layers.flatMap(({ datasetId }) => datasetId ?? []));
+  const { readable } = useDatasetRecords(layers.flatMap(({ datasetIds }) => datasetIds ?? []));
   if (!readable) return [];
   const readableIds = new Set(readable.map((dataset) => dataset.id));
-  return layers.flatMap(({ id, datasetId }) =>
-    datasetId && !readableIds.has(datasetId) ? [id] : [],
+  return layers.flatMap(({ id, datasetIds }) =>
+    datasetIds?.some((datasetId) => !readableIds.has(datasetId)) ? [id] : [],
   );
 }

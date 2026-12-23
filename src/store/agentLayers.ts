@@ -54,8 +54,8 @@ export interface AgentLayer {
    */
   path?: string;
   attribution?: string;
-  /** The ptolemy dataset the features were copied from. */
-  datasetId?: string;
+  /** The ptolemy datasets the features were copied from. */
+  datasetIds?: string[];
   /** Set while the layer is styled by its data: the classes, for the legend. */
   symbology?: Symbology;
   /** The features before styling, so clearing it restores the single colour. */
@@ -219,14 +219,16 @@ export function inRangeFeatures(geojson: GeoJSON.FeatureCollection): GeoJSON.Fea
   return { ...geojson, features: geojson.features.filter((f) => geometryInRange(f.geometry)) };
 }
 
+// geolang writes these columns, one line per source dataset
 const ATTRIBUTION_COLUMN = 'ptolemy_attribution';
+const DATASET_COLUMN = 'ptolemy_dataset_id';
 
-function featureAttribution(geojson: GeoJSON.FeatureCollection): string | undefined {
+function linesInColumn(geojson: GeoJSON.FeatureCollection, column: string): string[] {
   const lines = geojson.features.flatMap(({ properties }) => {
-    const line: unknown = properties?.[ATTRIBUTION_COLUMN];
-    return typeof line === 'string' && line.trim() ? [line] : [];
+    const value: unknown = properties?.[column];
+    return typeof value === 'string' ? value.split('\n').filter((line) => line.trim()) : [];
   });
-  return lines.length > 0 ? [...new Set(lines)].join('\n') : undefined;
+  return [...new Set(lines)];
 }
 
 // a degrees-vs-metres tool mistake yields coordinates far outside lon/lat
@@ -243,12 +245,14 @@ function sanitizeLayers(layers: AgentLayer[]): AgentLayer[] {
     if (geojson.features.length < layer.geojson.features.length) {
       console.warn(`agent layer "${layer.name}": dropped ${layer.geojson.features.length - geojson.features.length} out-of-range features`);
     }
-    const attribution = layer.attribution ?? featureAttribution(geojson);
+    const attribution = layer.attribution ?? linesInColumn(geojson, ATTRIBUTION_COLUMN).join('\n');
+    const datasetIds = layer.datasetIds ?? linesInColumn(geojson, DATASET_COLUMN);
     out.push(
       withZoomRange(
         {
           ...layer,
           ...(attribution ? { attribution } : {}),
+          ...(datasetIds.length > 0 ? { datasetIds } : {}),
           // a colour nobody chose stays unchosen, or it would be published to peers
           ...(layer.color === undefined ? {} : { color: asColor(layer.color, DEFAULT_LAYER_COLOR) }),
           geojson,

@@ -16,7 +16,7 @@ import { emptyLiveDocument, type AssetRule } from '../../src/live/types';
 import { useAppStore } from '../../src/store/app';
 import { setActiveMapLibre } from '../../src/viewer/registry';
 import { FakeAgoraServer } from './stubs/fakeAgoraServer';
-import { draw, jsonResponse, stubMantineBrowserGlobals } from './stubs/liveTestHelpers';
+import { draw, jsonResponse, stubFetchWithUserNames, stubMantineBrowserGlobals } from './stubs/liveTestHelpers';
 
 function noContentResponse(): Response {
   return new Response(null, { status: 204 });
@@ -50,7 +50,7 @@ describe('live session ui', () => {
   beforeEach(() => {
     stubMantineBrowserGlobals();
     fetchMock = vi.fn(async () => jsonResponse({}));
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithUserNames({}, fetchMock);
     useAuthStore.setState({ token: 'jwt-token' });
     useLiveStore.setState({ peers: [] });
     useAppStore.setState({ layers: [], bookmarks: [], renderer: 'cesium', activeTab: 'globe' });
@@ -256,6 +256,24 @@ describe('live session ui', () => {
     fireEvent.click(advanced);
     expect(advanced).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('live-feeds')).toBeInTheDocument();
+  });
+
+  it('names offline members with one request, over the user id agora sends as a peer name', async () => {
+    const nameRequests = stubFetchWithUserNames(
+      { 'user-2': 'Grace Hopper', 'user-3': 'Alan Turing' },
+      fetchMock,
+    );
+    useLiveStore.setState({ peers: [{ actor: 'user-2', name: 'user-2', role: 'view' }] });
+    drawShareDialogAsEditor([
+      { userId: 'user-2', role: 'edit' },
+      { userId: 'user-3', role: 'view' },
+      { userId: 'user-4', role: 'view' },
+    ]);
+
+    expect(await screen.findByText('Grace Hopper')).toHaveAttribute('title', 'user-2');
+    expect(screen.getByTestId('live-member-user-3')).toHaveTextContent('Alan Turing');
+    expect(screen.getByTestId('live-member-user-4')).toHaveTextContent('user-4');
+    expect(nameRequests).toEqual(['/tiles/v1/users/names?ids=user-2,user-3,user-4']);
   });
 
   it('offers no share button to a share link guest', () => {

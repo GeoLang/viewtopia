@@ -138,9 +138,7 @@ export function ChatPanel({ initialInput = '' }: { initialInput?: string }) {
     send(prompt);
   };
 
-  // Enter sends from anywhere, so a live mic does not need the cursor put back
-  // in the box first. The hook leaves fields and focused buttons alone.
-  useKeyboardShortcuts({ enter: handleSend });
+  useKeyboardShortcuts(dictation.state === 'listening' ? { enter: handleSend } : {});
 
   /** Step through sent prompts: +1 goes further back, -1 back toward the draft. */
   const recallPrompt = useCallback(

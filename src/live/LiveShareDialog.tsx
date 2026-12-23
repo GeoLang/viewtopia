@@ -17,6 +17,7 @@ import { IconTrash } from '@tabler/icons-react';
 import { useAuthStore } from '../features/auth/store';
 import { LiveMapDataWarning } from '../features/datasetAccess/PrivateDataWarning';
 import { cameraHashFragment } from '../hooks/useShareLinkHash';
+import { useUserNames } from '../lib/tiletopiaUsers';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { useAppStore } from '../store/app';
@@ -98,11 +99,12 @@ export function LiveShareDialog({
   const ownActor = useLiveStore((state) => state.actor);
   const peers = useLiveStore((state) => state.peers);
   const user = useAuthStore((state) => state.user);
-  // agora has names for the people on the map right now, and ids for everyone else
+  const userNames = useUserNames(members.map((member) => member.userId));
   const memberName = (userId: string): string => {
     const ownName = user?.name || user?.email;
     if (userId === ownActor && ownName) return `${ownName} (you)`;
-    return peers.find((peer) => peer.actor === userId)?.name || userId;
+    // agora names a peer by user id when the platform token has no name claim
+    return userNames.get(userId) ?? (peers.find((peer) => peer.actor === userId)?.name || userId);
   };
 
   const agentLayers = useAgentLayerStore((state) => state.layers);

@@ -10,16 +10,11 @@ import { ParcelEditPanel } from '../../components/tools/ParcelEditPanel';
 import { DealPanel } from '../../features/deals/DealPanel';
 import { Tabs, ActionIcon } from '@mantine/core';
 import type { PluginDefinition, PluginContext, PluginMapContext } from '../sdk';
-import {
-  discoverBranch,
-  mergeParcels,
-  splitParcel,
-  discoverParcelSource,
-  type ParcelRecord,
-} from '../../lib/realEstate';
-import { fetchBranchDataset, type CreditedBranch } from '../../lib/branchFeatures';
+import { mergeParcels, splitParcel, type ParcelRecord } from '../../lib/realEstate';
+import { type DatasetRecord, fetchDatasets } from '../../lib/branchFeatures';
 import { siteShortlist } from '../../features/siteRanking/siteRanking';
 import { useAgentLayerStore } from '../../store/agentLayers';
+import { DatasetSelect, useChosenBranch } from './DatasetSelect';
 import { SiteWeightsPanel } from './SiteWeightsPanel';
 
 const PARCEL_LAYER = 'real-estate-parcel';
@@ -27,14 +22,13 @@ const COMPS_LAYER = 'real-estate-comps';
 const SELECTION_LAYER = 'real-estate-selection';
 const SPLIT_LINE_LAYER = 'real-estate-split-line';
 
-async function creditedBranch(branchId: string): Promise<CreditedBranch> {
-  return { id: branchId, ...(await fetchBranchDataset(branchId)) };
-}
-
 function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
-  const [parcelsBranch, setParcelsBranch] = useState<CreditedBranch | null>(null);
-  const [salesBranch, setSalesBranch] = useState<CreditedBranch | null>(null);
-  const [salesDataset, setSalesDataset] = useState<string | null>(null);
+  const parcels = useChosenBranch(ctx.settings, 'parcelBranchId');
+  const sales = useChosenBranch(ctx.settings, 'salesBranchId');
+  const parcelsBranch = parcels.branch;
+  const salesBranch = sales.branch;
+  const [datasets, setDatasets] = useState<DatasetRecord[]>([]);
+  const [datasetsProblem, setDatasetsProblem] = useState<string | null>(null);
   const [subject, setSubject] = useState<{ lat: number; lng: number } | null>(null);
   const [selected, setSelected] = useState<ParcelRecord[]>([]);
   const [comps, setComps] = useState<CompSale[]>([]);
@@ -51,29 +45,10 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
   const stopClicksRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    let active = true;
-    // a settings override wins over discovery
-    const overrideParcels = ctx.settings.get<string>('parcelBranchId', '');
-    const overrideSales = ctx.settings.get<string>('salesBranchId', '');
-    (async () => {
-      const source = overrideParcels ? null : await discoverParcelSource();
-      const parcels = overrideParcels
-        ? await creditedBranch(overrideParcels)
-        : (source?.parcelsBranch ?? null);
-      const sales = source?.salesDataset ?? null;
-      const discoveredSales = sales && !overrideSales ? await discoverBranch(sales) : null;
-      const salesSource = overrideSales ? await creditedBranch(overrideSales) : discoveredSales;
-      if (!active) return;
-      setParcelsBranch(parcels);
-      setSalesDataset(sales);
-      setSalesBranch(salesSource);
-    })().catch(() => {
-      /* leave branches null; panels show a load hint */
-    });
-    return () => {
-      active = false;
-    };
-  }, [ctx.settings]);
+    fetchDatasets()
+      .then(setDatasets)
+      .catch((error: Error) => setDatasetsProblem(error.message));
+  }, []);
 
   useEffect(() => () => stopClicksRef.current?.(), []);
 
@@ -92,7 +67,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     mapRef.current.addGeoJsonLayer(
       SELECTION_LAYER,
       { type: 'FeatureCollection', features },
-      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, datasetId: parcelsBranch?.datasetId, attribution: parcelsBranch?.attribution },
+      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, datasetIds: parcelsBranch?.datasetIds, attribution: parcelsBranch?.attribution },
     );
   };
 
@@ -116,6 +91,18 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     drawSelection([]);
     clearSplitLine();
   };
+
+  const chooseParcels = (datasetId: string) =>
+    parcels.choose(datasetId, () => {
+      clearSelection();
+      mapRef.current.removeLayer(PARCEL_LAYER);
+    });
+
+  const chooseSales = (datasetId: string) =>
+    sales.choose(datasetId, () => {
+      setComps([]);
+      mapRef.current.removeLayer(COMPS_LAYER);
+    });
 
   const handleStartSplit = () => {
     clearSplitLine();
@@ -164,7 +151,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     ctx.map.addGeoJsonLayer(
       PARCEL_LAYER,
       { type: 'Feature', geometry, properties: {} },
-      { color: '#f76707', opacity: 0.25, lineWidth: 2, datasetId: parcelsBranch?.datasetId, attribution: parcelsBranch?.attribution },
+      { color: '#f76707', opacity: 0.25, lineWidth: 2, datasetIds: parcelsBranch?.datasetIds, attribution: parcelsBranch?.attribution },
     );
   };
 
@@ -186,7 +173,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
           properties: {},
         })),
       },
-      { color: '#2f9e44', lineWidth: 2, datasetId: salesBranch?.datasetId, attribution: salesBranch?.attribution },
+      { color: '#2f9e44', lineWidth: 2, datasetIds: salesBranch?.datasetIds, attribution: salesBranch?.attribution },
     );
   };
 
@@ -204,7 +191,15 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
         </ActionIcon>
       </Tabs.List>
       <Tabs.Panel value="parcels">
+        <DatasetSelect
+          label="Parcels dataset"
+          datasets={datasets}
+          datasetId={parcelsBranch?.datasetIds[0] ?? null}
+          problem={datasetsProblem ?? parcels.problem}
+          onChoose={chooseParcels}
+        />
         <ParcelPanel
+          key={parcelsBranch?.id}
           branchId={parcelsBranch?.id ?? null}
           onFlyTo={(lat, lng, zoom) => ctx.map.flyTo(lng, lat, zoom)}
           onHighlightParcel={highlightParcel}
@@ -213,9 +208,16 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
         />
       </Tabs.Panel>
       <Tabs.Panel value="comps">
+        <DatasetSelect
+          label="Sales dataset"
+          datasets={datasets}
+          datasetId={salesBranch?.datasetIds[0] ?? null}
+          problem={datasetsProblem ?? sales.problem}
+          onChoose={chooseSales}
+        />
         <CompsPanel
+          key={salesBranch?.id}
           branchId={salesBranch?.id ?? null}
-          salesDataset={salesDataset}
           subjectLat={subject?.lat ?? null}
           subjectLng={subject?.lng ?? null}
           onFlyTo={(lat, lng, zoom) => ctx.map.flyTo(lng, lat, zoom)}
@@ -252,8 +254,8 @@ const plugin: PluginDefinition = {
   icon: <IconBuildingEstate size={14} />,
   Panel: RealEstatePanel,
   settings: [
-    { key: 'parcelBranchId', label: 'Parcels Branch ID', type: 'text', description: 'UUID of the branch containing parcel data (blank = auto-discover parcels, then demo_parcels)' },
-    { key: 'salesBranchId', label: 'Sales Branch ID', type: 'text', description: 'UUID of the branch containing sales data (blank = the sales dataset paired with the parcels dataset, sales for parcels and demo_sales for demo_parcels)' },
+    { key: 'parcelBranchId', label: 'Parcels Branch ID', type: 'text', description: 'UUID of the branch containing parcel data, set by the Parcels dataset list in the panel' },
+    { key: 'salesBranchId', label: 'Sales Branch ID', type: 'text', description: 'UUID of the branch containing sales data, set by the Sales dataset list in the panel' },
     { key: 'defaultRadius', label: 'Default Comp Radius (m)', type: 'number', defaultValue: 1600, min: 100, max: 50000 },
     { key: 'maxDays', label: 'Max Comp Age (days)', type: 'number', defaultValue: 365, min: 30, max: 1825 },
   ],

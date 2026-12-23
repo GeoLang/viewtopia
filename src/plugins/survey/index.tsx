@@ -555,7 +555,7 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
             <Accordion.Panel>
               <Stack gap="xs">
                 <ParcelFields
-                  plotted={parcel ? plotted : null}
+                  plotted={parcel && plotted.deed === deed ? plotted : null}
                   onOpen={setDeed}
                 />
               </Stack>

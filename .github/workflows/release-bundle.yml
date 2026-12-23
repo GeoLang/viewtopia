@@ -1,8 +1,19 @@
 name: Release bundle start
 
+# docker-compose.release.yml is left out of the push paths: a release commit pins a viewtopia image that its tag publishes later
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - docker-compose.platform.yml
+      - deploy/**
+      - release-bundle/**
+      - scripts/package-release-bundle.sh
+      - .github/workflows/release-bundle.yml
+  schedule:
+    - cron: "30 7 * * 1"
 
 permissions:
   contents: read

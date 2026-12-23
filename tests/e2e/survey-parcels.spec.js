@@ -4,7 +4,8 @@ import { mintToken } from '../../scripts/platform-token.mjs';
 
 /**
  * A deed typed in the Survey plugin is saved into the open project, ptolemy's
- * native coordinates are read back directly, and "Open deed" fills the table.
+ * native coordinates are read back directly, "Open deed" fills the table, and
+ * "Save changes" replaces the parcel unless it was changed since it was opened.
  *
  *   npx playwright test -c playwright.platform.config.js tests/e2e/survey-parcels.spec.js
  */
@@ -106,7 +107,40 @@ test('a parcel saved from a deed keeps its coordinates and opens as the same dee
   await pick(page, panel, 'Saved parcel', 'Lot 4');
   await panel.getByRole('button', { name: 'Open deed' }).click();
   await expect(panel.getByLabel('Course 1 distance')).toHaveValue('100.25');
-  await expect(panel.getByLabel('Course 4 direction')).toHaveValue('S 0°00\'00" E');
+  await expect(panel.getByLabel('Course 4 direction')).toHaveValue(COURSES[3][0]);
   await expect(panel.getByLabel('Start easting')).toHaveValue(String(START.easting));
   await expect(panel.getByLabel('Start northing')).toHaveValue(String(START.northing));
+
+  const parcels = (await ptolemy('/datasets', token)).find(
+    ({ name }) => name === `Survey parcels ${project.id}`,
+  );
+  const [parcelBranch] = await ptolemy(`/datasets/${parcels.id}/branches`, token);
+  const storedParcels = async () =>
+    (await ptolemy(`/branches/${parcelBranch.id}/features`, token)).features;
+  const [saved] = await storedParcels();
+  await panel.getByLabel('Course 1 distance').fill('150');
+  await panel.getByLabel('Course 3 distance').fill('150');
+  await panel.getByRole('button', { name: 'Save changes to Lot 4' }).click();
+  await expect(panel.getByTestId('survey-saved')).toContainText('Changes saved', { timeout: 30_000 });
+  const [changed, ...others] = await storedParcels();
+  expect(others).toEqual([]);
+  expect(changed.id).toBe(saved.id);
+  expect(changed.properties.acres).toBeCloseTo((150 * 200.5) / 43560, 4);
+  const changedLines = (await ptolemy(`/branches/${branch.id}/features`, token)).features;
+  expect(changedLines.map(({ id }) => id).sort()).toEqual(features.map(({ id }) => id).sort());
+  const changedNative = await ptolemy(`/branches/${branch.id}/features/${first.id}/native`, token);
+  expect(changedNative.native_srid).toBe(26850);
+  const [start, end] = lineCoordinates(changedNative.native_geometry_wkb_hex);
+  expect(start).toEqual([START.easting, START.northing]);
+  expect(end[0] - start[0]).toBeCloseTo(150, 6);
+
+  await ptolemy(`/branches/${branch.id}/commit`, token, {
+    message: 'change a line in another program',
+    author: BROWSER_USER,
+    operations: [{ type: 'update', feature_id: first.id, properties: { ...first.properties, scale: 1.5 } }],
+  });
+  await panel.getByLabel('Course 1 distance').fill('140');
+  await panel.getByRole('button', { name: 'Save changes to Lot 4' }).click();
+  await expect(panel.getByText('"Lot 4" was changed after you opened it')).toBeVisible();
+  expect((await storedParcels())[0].properties.acres).toEqual(changed.properties.acres);
 });

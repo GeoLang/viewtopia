@@ -37,6 +37,19 @@ export function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+export function stubFetchWithUserNames(
+  namesById: Record<string, string>,
+  otherRequests: (url: string, init?: RequestInit) => Promise<Response>,
+): string[] {
+  const nameRequests: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (!url.startsWith('/tiles/v1/users/names')) return otherRequests(url, init);
+    nameRequests.push(url);
+    return jsonResponse(namesById);
+  });
+  return nameRequests;
+}
+
 export function comment(overrides: Partial<LiveComment> = {}): LiveComment {
   return {
     id: 'root-1',

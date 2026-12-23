@@ -20,7 +20,8 @@ import {
   regionAnchor,
 } from './ptolemy-seed.mjs';
 
-const api = ptolemyClient('seed-parcels');
+const SEED_SUBJECT = 'seed-parcels';
+const api = ptolemyClient(SEED_SUBJECT);
 
 // ─── Demo data ──────────────────────────────────────────────────────
 
@@ -124,7 +125,7 @@ function buildSales() {
 // SEED_RESET (set by platform-up.sh on a region change) first wipes the branch so
 // stale features from the previous region don't linger at the old coordinates.
 async function seedDataset(name, geometryType, keyProp, buildOps) {
-  const datasetId = await ensureDataset(api, name, geometryType);
+  const datasetId = await ensureDataset(api, name, geometryType, SEED_SUBJECT);
   const branchId = await ensureBranch(api, datasetId, 'main');
   if (process.env.SEED_RESET) {
     const all = await api(`/branches/${branchId}/features`);

@@ -3,7 +3,14 @@ import { Button, Group, Select, Text, TextInput } from '@mantine/core';
 import { useProjectsStore } from '../../projects/projectsStore';
 import { canEdit } from '../../projects/types';
 import type { Deed, PlottedDeed } from './deed';
-import { fetchSavedParcels, openParcel, type SavedParcel, saveParcel } from './savedParcels';
+import {
+  fetchSavedParcels,
+  type OpenedParcel,
+  openParcel,
+  type SavedParcel,
+  saveParcel,
+  updateParcel,
+} from './savedParcels';
 import { useAction } from './useAction';
 
 interface ParcelFieldsProps {
@@ -20,6 +27,7 @@ export function ParcelFields({ plotted, onOpen }: ParcelFieldsProps) {
   const [name, setName] = useState('');
   const [parcels, setParcels] = useState<SavedParcel[]>([]);
   const [parcelId, setParcelId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<OpenedParcel | null>(null);
   const { isBusy, failure, run } = useAction();
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -30,6 +38,7 @@ export function ParcelFields({ plotted, onOpen }: ParcelFieldsProps) {
 
   useEffect(() => {
     setParcelId(null);
+    setOpened(null);
     void run(listParcels);
   }, [listParcels, run]);
 
@@ -41,13 +50,26 @@ export function ParcelFields({ plotted, onOpen }: ParcelFieldsProps) {
     );
   }
 
-  const parcel = parcels.find(({ feature }) => feature.id === parcelId);
+  const parcel = parcels.find(({ id }) => id === parcelId);
   const save = (toSave: PlottedDeed) =>
     run(async () => {
       setSaved(null);
       await saveParcel(project.id, name.trim(), toSave);
       setSaved(`Saved in ${project.name}`);
       await listParcels();
+    });
+  const open = (toOpen: SavedParcel) =>
+    run(async () => {
+      setSaved(null);
+      const next = await openParcel(project.id, toOpen);
+      setOpened(next);
+      onOpen(next.deed);
+    });
+  const saveChanges = (parcelToChange: OpenedParcel, toSave: PlottedDeed) =>
+    run(async () => {
+      setSaved(null);
+      setOpened(await updateParcel(parcelToChange, toSave));
+      setSaved(`Changes saved in ${project.name}`);
     });
 
   return (
@@ -78,7 +100,7 @@ export function ParcelFields({ plotted, onOpen }: ParcelFieldsProps) {
           size="xs"
           label="Saved parcel"
           placeholder={parcels.length ? 'Pick a parcel' : 'None in this project'}
-          data={parcels.map(({ feature, name: label }) => ({ value: feature.id, label }))}
+          data={parcels.map(({ id, name: label }) => ({ value: id, label }))}
           value={parcelId}
           onChange={setParcelId}
         />
@@ -86,13 +108,21 @@ export function ParcelFields({ plotted, onOpen }: ParcelFieldsProps) {
           size="xs"
           variant="light"
           disabled={!parcel || isBusy}
-          onClick={() =>
-            parcel && void run(async () => onOpen(await openParcel(project.id, parcel)))
-          }
+          onClick={() => parcel && void open(parcel)}
         >
           Open deed
         </Button>
       </Group>
+      {opened && canEdit(project.role) && (
+        <Button
+          size="xs"
+          loading={isBusy}
+          disabled={!plotted}
+          onClick={() => plotted && void saveChanges(opened, plotted)}
+        >
+          Save changes to {String(opened.parcel.properties.name)}
+        </Button>
+      )}
       {failure}
     </>
   );

@@ -41,5 +41,15 @@ export async function uploadFileToAgent(file: File): Promise<void> {
     return;
   }
   noticeRefusal(response.status);
-  if (!response.ok) showNotInChat(file.name, await refusalReason(response));
+  if (!response.ok) {
+    showNotInChat(file.name, await refusalReason(response));
+    return;
+  }
+  const { notify_error } = (await response.json()) as { notify_error?: string };
+  if (!notify_error) return;
+  notifications.show({
+    title: 'The chat was not told',
+    message: `${file.name} was uploaded, but the chat does not know about it: ${notify_error}.`,
+    color: 'yellow',
+  });
 }

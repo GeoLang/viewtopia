@@ -98,6 +98,19 @@ describe('uploadFileToAgent', () => {
     expect(shownMessages()).toEqual([expect.stringContaining('too many layers')]);
   });
 
+  it('says when the file was stored and the chat session was not told', async () => {
+    signIn();
+    openSession(BACKEND_ID);
+    const answer = { filename: 'sites.geojson', notify_error: 'The chat session has expired' };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(answer))));
+
+    await uploadFileToAgent(new File(['{}'], 'sites.geojson'));
+
+    expect(shownMessages()).toEqual([
+      expect.stringMatching(/sites\.geojson was uploaded.*The chat session has expired/),
+    ]);
+  });
+
   it('says so when the request never lands', async () => {
     signIn();
     openSession(BACKEND_ID);

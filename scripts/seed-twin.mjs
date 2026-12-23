@@ -186,7 +186,7 @@ function insertOperations(features, presentAssetIds) {
 }
 
 async function seedAssetFeatures(api, features) {
-  const datasetId = await ensureDataset(api, DATASET_NAME, 'point');
+  const datasetId = await ensureDataset(api, DATASET_NAME, 'point', SEED_SUBJECT);
   const branchId = await ensureBranch(api, datasetId, BRANCH_NAME);
   const operations = insertOperations(features, await existingKeys(api, branchId, 'asset_id'));
   if (operations.length > 0) await commit(api, branchId, `seed ${DATASET_NAME}`, operations);
@@ -227,7 +227,7 @@ export function rowUpdate(row, feature) {
 }
 
 export async function syncAssetFeatures(api, datasetName, features) {
-  const datasetId = await ensureDataset(api, datasetName, 'point');
+  const datasetId = await ensureDataset(api, datasetName, 'point', SEED_SUBJECT);
   const branchId = await ensureBranch(api, datasetId, BRANCH_NAME);
   const rows = await branchFeatures(api, branchId);
   const modelFeatures = new Map(features.map((feature) => [feature.properties.asset_id, feature]));

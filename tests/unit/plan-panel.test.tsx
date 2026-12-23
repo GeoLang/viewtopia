@@ -502,6 +502,21 @@ describe('runWorkflow', () => {
     });
   });
 
+  it('says when the assistant was not told about the run', async () => {
+    seedSession();
+    const answer = {
+      result: toolResult(RUN_REPORT, RUN_JSON),
+      notify_error: 'The chat session has expired or was deleted',
+    };
+    vi.stubGlobal('fetch', vi.fn(() => json(answer)));
+
+    const run = await runWorkflow(PLAN.manifest!);
+
+    expect(run.ok).toBe(true);
+    expect(run.report?.status).toBe('completed');
+    expect(run.text).toContain('The chat session has expired or was deleted');
+  });
+
   it('names no session before the chat has one, so geolang notes nothing', async () => {
     seedSession();
     const fetchMock = vi.fn(() => json({ result: toolResult(RUN_REPORT, RUN_JSON) }));

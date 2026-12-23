@@ -28,14 +28,12 @@ import {
 import {
   searchParcels,
   parcelCentroid,
-  PARCELS_DATASET_NAMES,
   type ParcelRecord,
 } from '../../lib/realEstate';
 import { addressSearchTexts } from '../../lib/addressSearchTexts';
 import { branchLayerId } from '../../lib/branchFeatures';
 import { drawBranchTiles } from '../../features/scenario/branchLayer';
 import { useOgcLayerStore } from '../../store/ogcLayers';
-import { missingDatasetMessage } from '../../lib/verticals';
 
 interface ParcelInfo {
   apn: string;
@@ -154,13 +152,7 @@ export function ParcelPanel({
   const handleSearch = async () => {
     if (!query.trim()) return;
     if (!branchId) {
-      setError(
-        missingDatasetMessage(
-          PARCELS_DATASET_NAMES.join('" or "'),
-          'real-estate',
-          'Run scripts/load-toronto.py for Toronto parcels, or scripts/seed-parcels.mjs for the demo set.',
-        ),
-      );
+      setError('Pick a parcels dataset first.');
       return;
     }
     setLoading(true);

@@ -8,7 +8,15 @@ import { LiveComments } from '../../src/live/LiveComments';
 import { LiveCommentsPanel } from '../../src/live/LiveCommentsPanel';
 import { useLiveStore } from '../../src/live/liveStore';
 import { FakeAgoraServer } from './stubs/fakeAgoraServer';
-import { OWN_ACTOR, comment, draw, joinWith, stubMantineBrowserGlobals } from './stubs/liveTestHelpers';
+import {
+  OWN_ACTOR,
+  comment,
+  draw,
+  jsonResponse,
+  joinWith,
+  stubFetchWithUserNames,
+  stubMantineBrowserGlobals,
+} from './stubs/liveTestHelpers';
 
 let server: FakeAgoraServer;
 
@@ -44,6 +52,46 @@ describe('live comments panel', () => {
     expect(screen.getByText('is this the right coastline')).toBeInTheDocument();
     expect(screen.getByText('yes it is')).toBeInTheDocument();
     expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
+  });
+
+  const authorStoredAsId = [
+    comment({ actor: 'user-7', authorName: 'user-7' }),
+    comment({ id: 'reply-1', parentId: 'root-1', actor: 'user-8', authorName: 'user-8' }),
+    comment({ id: 'root-2', createdAt: 50, actor: 'user-9', authorName: 'Name At Write Time' }),
+  ];
+  const documentWithMembers = async () =>
+    jsonResponse({ id: 'doc-1', name: 'coastline', members: [{ userId: 'user-7', role: 'edit' }] });
+
+  it('names the authors stored as a user id with one request for all threads', async () => {
+    const nameRequests = stubFetchWithUserNames({ 'user-7': 'Grace Hopper' }, documentWithMembers);
+    joinWith(server, authorStoredAsId, 'view');
+    draw(<LiveCommentsPanel onClose={() => {}} />);
+
+    expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+    expect(screen.queryByText('user-7')).not.toBeInTheDocument();
+    expect(screen.getByText('user-8')).toBeInTheDocument();
+    expect(screen.getByText('Name At Write Time')).toBeInTheDocument();
+    expect(nameRequests).toEqual(['/tiles/v1/users/names?ids=user-7,user-8']);
+  });
+
+  it('asks for no names without a platform session', () => {
+    const nameRequests = stubFetchWithUserNames({ 'user-7': 'Grace Hopper' }, documentWithMembers);
+    joinWith(server, authorStoredAsId, 'view');
+    useAuthStore.setState({ token: null });
+    draw(<LiveCommentsPanel onClose={() => {}} />);
+
+    expect(screen.getByText('user-7')).toBeInTheDocument();
+    expect(nameRequests).toEqual([]);
+  });
+
+  it('offers a member who is offline by name in a mention', async () => {
+    stubFetchWithUserNames({ 'user-7': 'Grace Hopper' }, documentWithMembers);
+    joinWith(server, []);
+    draw(<LiveCommentsPanel onClose={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText('Leave a comment'), { target: { value: '@' } });
+    expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+    expect(screen.getByTestId('mention-option-user-7')).toHaveTextContent('user-7');
   });
 
   it('hides a resolved thread until the filter is switched on', () => {

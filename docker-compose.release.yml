@@ -61,7 +61,7 @@ services:
 
   geodukt:
     build: !reset null
-    image: ghcr.io/geolang/geodukt:v0.3.0
+    image: ghcr.io/geolang/geodukt:v0.4.0
 
   geolang-data-init:
     build: !reset null

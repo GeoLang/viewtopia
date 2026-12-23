@@ -13,7 +13,13 @@ import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { featuresToGeoJSON, useDrawStore } from '../../src/store/draw';
 import { blankCourse, type Deed, GRID_DISTANCES, plotDeed } from '../../src/plugins/survey/deed';
-import { fetchSavedParcels, openParcel, saveParcel } from '../../src/plugins/survey/savedParcels';
+import {
+  fetchSavedParcels,
+  openParcel,
+  saveParcel,
+  updateParcel,
+} from '../../src/plugins/survey/savedParcels';
+import { attachDataset } from '../../src/projects/api';
 import { useProjectsStore } from '../../src/projects/projectsStore';
 import { wkbHexToGeojson } from '../../src/lib/wkb';
 
@@ -382,6 +388,37 @@ interface StoredDataset {
   fields: { name: string; field_type: string }[];
   branches: { id: string; name: string }[];
   features: StoredFeature[];
+  commits: { id: string; featureIds: string[] }[];
+}
+
+interface CommitOperation {
+  type: 'insert' | 'update' | 'delete';
+  feature_id: string;
+  geometry_wkb_hex: string;
+  properties: Record<string, unknown>;
+  native_geometry_wkb_hex: string;
+  native_srid: number;
+}
+
+function applyCommit(dataset: StoredDataset, operations: CommitOperation[]): string {
+  for (const operation of operations) {
+    const at = dataset.features.findIndex(({ id }) => id === operation.feature_id);
+    if ((operation.type === 'insert') !== (at === -1)) {
+      throw new Error(`${operation.type} of feature ${operation.feature_id}`);
+    }
+    if (at !== -1) dataset.features.splice(at, 1);
+    if (operation.type === 'delete') continue;
+    dataset.features.push({
+      id: operation.feature_id,
+      geometryHex: operation.geometry_wkb_hex,
+      properties: operation.properties,
+      nativeHex: operation.native_geometry_wkb_hex,
+      nativeSrid: operation.native_srid,
+    });
+  }
+  const id = `${dataset.id}-commit-${dataset.commits.length + 1}`;
+  dataset.commits.push({ id, featureIds: operations.map(({ feature_id }) => feature_id) });
+  return id;
 }
 
 const bytesOf = (hex: string) => [...Buffer.from(hex, 'hex')];
@@ -396,7 +433,7 @@ function signIn(user: string) {
 
 function serveInMemoryPtolemy() {
   const datasets: StoredDataset[] = [];
-  const failures = { nextWriteTo: null as string | null };
+  const failures = { nextWriteTo: null as string | null, attachRefusedFor: null as string | null };
   const answer = (json: unknown, status = 200) => new Response(JSON.stringify(json), { status });
   const respond = async (url: string, init?: RequestInit): Promise<Response> => {
     const { pathname, searchParams } = new URL(url, 'http://viewer');
@@ -414,7 +451,7 @@ function serveInMemoryPtolemy() {
       );
       if (isUsed) return answer('name is used', 409);
       const id = `dataset-${datasets.length + 1}`;
-      const dataset = { ...body, id, created_by, project_id: null, fields: [], branches: [], features: [] };
+      const dataset = { ...body, id, created_by, project_id: null, fields: [], branches: [], features: [], commits: [] };
       datasets.push(dataset);
       return answer(dataset, 201);
     }
@@ -424,27 +461,48 @@ function serveInMemoryPtolemy() {
       const dataset = datasets.find((candidate) => candidate.id === id);
       if (!dataset) return answer('no such dataset', 404);
       if (resource === 'schema') dataset.fields = body.fields;
-      if (resource === 'project') dataset.project_id = body.project_id;
+      if (resource === 'project') {
+        if (failures.attachRefusedFor === id) return answer('not the dataset admin', 403);
+        dataset.project_id = body.project_id;
+      }
       if (resource === 'branches' && body) {
         dataset.branches.push({ id: `${id}-main`, name: body.name });
         return answer(dataset.branches[0], 201);
       }
       return answer(resource === 'branches' ? dataset.branches : { dataset_id: id, ...body });
     }
-    const dataset = datasets.find(({ branches }) => branches.some((branch) => branch.id === id));
-    if (collection !== 'branches' || !dataset) return answer('no such branch', 404);
-    if (resource === 'commit') {
-      for (const operation of body.operations) {
-        dataset.features.push({
-          id: operation.feature_id,
-          geometryHex: operation.geometry_wkb_hex,
-          properties: operation.properties,
-          nativeHex: operation.native_geometry_wkb_hex,
-          nativeSrid: operation.native_srid,
-        });
-      }
-      return answer({}, 201);
+    const datasetOf = (branchId: string) =>
+      datasets.find(({ branches }) => branches.some((branch) => branch.id === branchId));
+    if (path === '/commits') {
+      const written = body.branches as {
+        branch_id: string;
+        expected_head: string;
+        operations: CommitOperation[];
+      }[];
+      const isStale = written.some(
+        ({ branch_id, expected_head }) =>
+          datasetOf(branch_id)?.commits.at(-1)?.id !== expected_head,
+      );
+      if (isStale) return answer({ error: 'a newer commit' }, 409);
+      return answer(
+        written.map(({ branch_id, operations }) => ({
+          id: applyCommit(datasetOf(branch_id)!, operations),
+        })),
+        201,
+      );
     }
+    if (collection === 'diff') {
+      const { commits } = datasets.find((candidate) => candidate.commits.some((c) => c.id === id))!;
+      const [from, to] = [id, resource].map((head) => commits.findIndex((c) => c.id === head));
+      const featureIds = commits.slice(from + 1, to + 1).flatMap((commit) => commit.featureIds);
+      return answer({
+        operations: featureIds.map((feature_id) => ({ Update: { feature_id } })),
+      });
+    }
+    const dataset = datasetOf(id);
+    if (collection !== 'branches' || !dataset) return answer('no such branch', 404);
+    if (resource === 'commit') return answer({ id: applyCommit(dataset, body.operations) }, 201);
+    if (!resource) return answer({ id, head: dataset.commits.at(-1)?.id ?? null });
     const listed = dataset.features.map((feature) => ({
       id: feature.id,
       geometry_wkb: bytesOf(feature.geometryHex),
@@ -455,8 +513,16 @@ function serveInMemoryPtolemy() {
       expect(Number(searchParams.get('min_x'))).toBeLessThan(Number(searchParams.get('max_x')));
       return answer(listed.reverse());
     }
+    const feature = dataset.features.find((candidate) => candidate.id === featureId);
+    if (featureId && path.endsWith(featureId)) {
+      if (!feature) return answer('no such feature', 404);
+      return answer({
+        feature_id: featureId,
+        geometry_wkb_hex: feature.geometryHex,
+        properties: feature.properties,
+      });
+    }
     if (featureId) {
-      const feature = dataset.features.find((candidate) => candidate.id === featureId);
       return answer({
         feature_id: featureId,
         native_geometry_wkb_hex: feature?.nativeHex ?? null,
@@ -556,9 +622,10 @@ describe('saved parcels', () => {
     pick('Saved parcel', 'Lot 4');
     click('Open deed');
     await waitFor(() => expect(fieldValue('Course 1 distance')).toBe('450.78'));
-    expect(fieldValue('Course 1 direction')).toBe('S 0°16\'00" W');
+    expect(fieldValue('Course 1 direction')).toBe(DEED[0].direction);
     expect(fieldValue('Course 5 radius')).toBe('419.43');
-    expect(fieldValue('Course 5 central angle')).toBe('42°57\'00"');
+    expect(fieldValue('Course 5 central angle')).toBe(DEED[4]['central angle']);
+    expect(fieldValue('Course 5 arc')).toBe('314.42');
     expect(fieldValue('Project factor')).toBe('0.99991');
     const start = wkbHexToGeojson(lines.features[0].nativeHex) as GeoJSON.LineString;
     expect([Number(fieldValue('Start easting')), Number(fieldValue('Start northing'))]).toEqual(
@@ -625,7 +692,7 @@ describe('saved parcels', () => {
     expect(positions[0]).toEqual([800000.1234567, 200000.7654321]);
 
     const [parcel] = await fetchSavedParcels(PROJECT_ID);
-    const opened = await plotDeed(await openParcel(PROJECT_ID, parcel));
+    const opened = await plotDeed((await openParcel(PROJECT_ID, parcel)).deed);
     expect(opened.traverse.drawnLine[0]).toEqual(plotted.traverse.drawnLine[0]);
     opened.traverse.drawnLine.forEach(([easting, northing], index) => {
       expect(easting).toBeCloseTo(plotted.traverse.drawnLine[index][0], 8);
@@ -636,6 +703,156 @@ describe('saved parcels', () => {
     await expect(openParcel(PROJECT_ID, parcel)).rejects.toThrow('4 courses and 3 saved lines');
   });
 
+  it('open with every setting and course as it was typed', async () => {
+    serveInMemoryPtolemy();
+    const course = blankCourse();
+    const deed: Deed = {
+      crs: ' epsg:26850',
+      unit: 'us-survey-foot',
+      varaMetres: '0.8466670',
+      easting: '2624666.10',
+      northing: '656166',
+      azimuthsFrom: 'south',
+      packedAngles: true,
+      rotation: '0.3016',
+      ground: {
+        distances: 'groundByHeights',
+        projectFactor: '0.99995',
+        heightAboveGeoid: '1000.0',
+        geoidHeight: '-90',
+        heightUnit: 'us-survey-foot',
+      },
+      adjustment: 'compass',
+      courses: [
+        { ...course, id: 'a', direction: '180.0000', distance: '100.00' },
+        { ...course, id: 'b', direction: '270.0000', distance: '100' },
+        { ...course, id: 'c', direction: '0.0000', distance: '100', clause: { text: 'THENCE North', unreadBecause: null } },
+        {
+          ...course,
+          id: 'd',
+          type: 'curve',
+          direction: '90.0000',
+          degreeOfCurve: '20.0000',
+          degreeDefinition: 'chord',
+          chord: '100.0',
+        },
+      ],
+    };
+    await saveParcel(PROJECT_ID, 'Typed', await plotDeed(deed));
+    const [parcel] = await fetchSavedParcels(PROJECT_ID);
+    const opened = await openParcel(PROJECT_ID, parcel);
+    const lineIds = opened.lines.map(({ id }) => id);
+    expect(opened.deed).toEqual({
+      ...deed,
+      courses: deed.courses.map((row, index) => ({ ...row, id: lineIds[index] })),
+    });
+  });
+
+  it('open from the saved lines when a line was changed in another program', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    await saveParcel(PROJECT_ID, 'Triangle', await plotDeed(TRIANGLE));
+    const [line] = ptolemy.named(`Survey parcel lines ${PROJECT_ID}`).features;
+    line.properties = { ...line.properties, Distance: 101 };
+    const [parcel] = await fetchSavedParcels(PROJECT_ID);
+    const { deed } = await openParcel(PROJECT_ID, parcel);
+    expect(deed.courses.map(({ distance }) => Number(distance))).toEqual([101, 100, 100]);
+  });
+
+  describe('that are changed', () => {
+    const withCourses = (deed: Deed, courses: Deed['courses']) => plotDeed({ ...deed, courses });
+
+    async function openTriangle() {
+      const ptolemy = serveInMemoryPtolemy();
+      await saveParcel(PROJECT_ID, 'Triangle', await plotDeed(TRIANGLE));
+      const parcels = ptolemy.named(`Survey parcels ${PROJECT_ID}`);
+      const lines = ptolemy.named(`Survey parcel lines ${PROJECT_ID}`);
+      parcels.features[0].properties.owner = 'Ada';
+      const [parcel] = await fetchSavedParcels(PROJECT_ID);
+      return { parcels, lines, parcel, opened: await openParcel(PROJECT_ID, parcel) };
+    }
+
+    it('replace the polygon and the lines and keep the parcel id', async () => {
+      const { parcels, lines, parcel, opened } = await openTriangle();
+      const [first, second, third] = opened.deed.courses;
+      const plotted = await withCourses(opened.deed, [
+        { ...first, distance: '200' },
+        { ...blankCourse(), direction: '90', distance: '50' },
+        { ...third, direction: '194', distance: '206' },
+      ]);
+      const saved = await updateParcel(opened, plotted);
+
+      expect(parcels.features.map(({ id }) => id)).toEqual([parcel.id]);
+      expect(parcels.features[0].properties).toMatchObject({ name: 'Triangle', owner: 'Ada' });
+      expect(parcels.features[0].nativeSrid).toBe(32630);
+      const nativeRing = wkbHexToGeojson(parcels.features[0].nativeHex) as GeoJSON.Polygon;
+      expect(nativeRing.coordinates[0].slice(0, 4)).toEqual(plotted.traverse.drawnLine);
+      const lineIds = lines.features.map(({ id }) => id);
+      expect(lineIds).toEqual([first.id, plotted.deed.courses[1].id, third.id]);
+      expect(lineIds).not.toContain(second.id);
+      expect(lines.features.map(({ properties }) => properties.course)).toEqual([1, 2, 3]);
+      const nativeLines = lines.features.map(
+        ({ nativeHex }) => (wkbHexToGeojson(nativeHex) as GeoJSON.LineString).coordinates,
+      );
+      expect(nativeLines).toEqual([0, 1, 2].map((at) => plotted.traverse.drawnLine.slice(at, at + 2)));
+      expect([parcels.commits.length, lines.commits.length]).toEqual([2, 2]);
+
+      const [reopened] = await fetchSavedParcels(PROJECT_ID);
+      expect((await openParcel(PROJECT_ID, reopened)).deed).toEqual(plotted.deed);
+      await updateParcel(saved, await withCourses(plotted.deed, [first, second, third].map((row, index) => ({
+        ...TRIANGLE.courses[index],
+        id: index === 1 ? plotted.deed.courses[1].id : row.id,
+      }))));
+      expect(lines.features[0].properties.Distance).toBeCloseTo(100, 9);
+    });
+
+    it('are not saved over a change made after they were opened', async () => {
+      const { parcels, lines, parcel, opened } = await openTriangle();
+      const change = async (distance: string) =>
+        withCourses(opened.deed, [
+          { ...opened.deed.courses[0], distance },
+          ...opened.deed.courses.slice(1),
+        ]);
+      const other = await openParcel(PROJECT_ID, parcel);
+      await updateParcel(other, await change('90'));
+      const stored = structuredClone([parcels.features, lines.features]);
+      await expect(updateParcel(opened, await change('80'))).rejects.toThrow(
+        '"Triangle" was changed after you opened it',
+      );
+      expect([parcels.features, lines.features]).toEqual(stored);
+    });
+
+    it('are saved after someone saved another parcel', async () => {
+      const { lines, opened } = await openTriangle();
+      await saveParcel(PROJECT_ID, 'Second', await plotDeed(TRIANGLE));
+      const [first, ...rest] = opened.deed.courses;
+      await updateParcel(opened, await withCourses(opened.deed, [{ ...first, distance: '95' }, ...rest]));
+      const changed = lines.features.find(({ id }) => id === first.id);
+      expect(changed?.properties.Distance).toBeCloseTo(95, 9);
+    });
+
+    it.each(['owner', 'viewer'] as const)('need edit rights in the project: %s', async (role) => {
+      const { lines } = await openTriangle();
+      openProject(role);
+      click('Saved parcels');
+      await screen.findByPlaceholderText('Pick a parcel');
+      pick('Saved parcel', 'Triangle');
+      click('Open deed');
+      await waitFor(() => expect(fieldValue('Course 1 distance')).toBe('100'));
+      type('Course 1 distance', '95');
+      await report();
+      const button = screen.queryByRole('button', { name: 'Save changes to Triangle' });
+      if (role === 'viewer') {
+        expect(button).toBeNull();
+        return;
+      }
+      await waitFor(() => expect(button).toBeEnabled());
+      click('Save changes to Triangle');
+      expect(await screen.findByTestId('survey-saved')).toHaveTextContent('Changes saved in Sherburne');
+      expect(lines.features[0].properties.Distance).toBeCloseTo(95, 9);
+      expect(fieldValue('Course 1 distance')).toBe('95');
+    });
+  });
+
   it('are saved in two projects of the same user', async () => {
     serveInMemoryPtolemy();
     const plotted = await plotDeed(TRIANGLE);
@@ -643,7 +860,7 @@ describe('saved parcels', () => {
       await saveParcel(projectId, 'Triangle', plotted);
       const parcels = await fetchSavedParcels(projectId);
       expect(parcels.map(({ name }) => name)).toEqual(['Triangle']);
-      expect((await openParcel(projectId, parcels[0])).courses).toHaveLength(3);
+      expect((await openParcel(projectId, parcels[0])).deed.courses).toHaveLength(3);
     }
   });
 
@@ -665,7 +882,29 @@ describe('saved parcels', () => {
         expect(dataset.branches).toHaveLength(1);
       }
       const [parcel] = await fetchSavedParcels(PROJECT_ID);
-      expect((await openParcel(PROJECT_ID, parcel)).courses).toHaveLength(3);
+      expect((await openParcel(PROJECT_ID, parcel)).deed.courses).toHaveLength(3);
+    },
+  );
+
+  it.each(['schema', 'branches'])(
+    'are saved by another member after a dataset that failed at its %s was attached by hand',
+    async (resource) => {
+      const ptolemy = serveInMemoryPtolemy();
+      const plotted = await plotDeed(TRIANGLE);
+      signIn('first member');
+      ptolemy.failures.nextWriteTo = resource;
+      await expect(saveParcel(PROJECT_ID, 'Triangle', plotted)).rejects.toThrow('500');
+      const [halfMade] = ptolemy.datasets;
+      await attachDataset(halfMade.id, PROJECT_ID);
+
+      signIn('second member');
+      expect(await fetchSavedParcels(PROJECT_ID)).toEqual([]);
+      ptolemy.failures.attachRefusedFor = halfMade.id;
+      await saveParcel(PROJECT_ID, 'Triangle', plotted);
+      expect(ptolemy.datasets).toHaveLength(2);
+      expect(halfMade.fields).not.toEqual([]);
+      const [parcel] = await fetchSavedParcels(PROJECT_ID);
+      expect((await openParcel(PROJECT_ID, parcel)).deed.courses).toHaveLength(3);
     },
   );
 
@@ -694,6 +933,7 @@ describe('saved parcels', () => {
       created_by: 'second member',
       branches: [{ id: `second-${dataset.id}-main`, name: 'main' }],
       features: [],
+      commits: [],
     }));
     ptolemy.datasets.unshift(...ofSecondMember);
 
@@ -703,7 +943,7 @@ describe('saved parcels', () => {
     const parcels = await fetchSavedParcels(PROJECT_ID);
     expect(parcels.map(({ name }) => name).sort()).toEqual(['First', 'Second']);
     for (const parcel of parcels) {
-      expect((await openParcel(PROJECT_ID, parcel)).courses).toHaveLength(3);
+      expect((await openParcel(PROJECT_ID, parcel)).deed.courses).toHaveLength(3);
     }
   });
 

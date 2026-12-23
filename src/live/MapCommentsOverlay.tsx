@@ -6,7 +6,7 @@ import { Cartesian3, SceneTransforms, type Viewer } from 'cesium';
 import type { Map as LeafletMap } from 'leaflet';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useAppStore } from '../store/app';
-import { Thread, useMentionCandidates } from './CommentThread';
+import { commentAuthorName, Thread, useCommentAuthorNames, useMentionCandidates } from './CommentThread';
 import { commentThreads, currentMapAnchor, postComment, type CommentThread } from './comments';
 import { useLiveStore } from './liveStore';
 import { useMapCommentsStore } from './mapCommentsStore';
@@ -109,6 +109,7 @@ export function MapCommentsOverlay({
 
   const canWrite = role === 'edit' && ownActor !== null;
   const candidates = useMentionCandidates(canWrite);
+  const authorNames = useCommentAuthorNames(comments);
 
   // read at render, so a map built after this mounted rebinds the camera listener
   const cesiumViewer = cesiumRef.current;
@@ -224,7 +225,7 @@ export function MapCommentsOverlay({
         <UnstyledButton
           key={thread.root.id}
           data-testid="comment-pin"
-          aria-label={`Comment by ${thread.root.authorName}`}
+          aria-label={`Comment by ${commentAuthorName(thread.root, authorNames)}`}
           onClick={(event) => {
             event.stopPropagation();
             openThread(thread.root.id);
@@ -265,6 +266,7 @@ export function MapCommentsOverlay({
           </Group>
           <Thread
             thread={opened.thread}
+            authorNames={authorNames}
             ownActor={ownActor}
             canWrite={canWrite}
             candidates={candidates}

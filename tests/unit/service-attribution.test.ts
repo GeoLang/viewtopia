@@ -52,11 +52,12 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the credit of a service added by hand', () => {
   const origin = window.location.origin;
   it.each<{ type: AddableServiceType; url: string; name?: string }>([
-    { type: 'wms', url: '/ogc/wms', name: DATASET.name },
-    { type: 'wms', url: `${origin}/ogc/wms?LAYERS=${DATASET.name}` },
-    { type: 'wfs', url: `/ogc/wfs?typeNames=fenestra:${DATASET.name}` },
-    { type: 'xyz', url: `/ogc/ogc/collections/${DATASET.name}/tiles/WebMercatorQuad/{z}/{y}/{x}` },
-    { type: 'wmts', url: `/ogc/wmts/${DATASET.name}/WebMercatorQuad/{TileMatrix}/{TileRow}/{TileCol}` },
+    { type: 'wms', url: '/ogc/wms', name: DATASET.id },
+    { type: 'wms', url: `${origin}/ogc/wms?LAYERS=${DATASET.id}` },
+    { type: 'wfs', url: `/ogc/wfs?typeNames=fenestra:dataset-${DATASET.id}` },
+    { type: 'wfs', url: `/ogc/wfs?typeNames=${DATASET.id}` },
+    { type: 'xyz', url: `/ogc/ogc/collections/${DATASET.id}/tiles/WebMercatorQuad/{z}/{y}/{x}` },
+    { type: 'wmts', url: `/ogc/wmts/${DATASET.id}/WebMercatorQuad/{TileMatrix}/{TileRow}/{TileCol}` },
     { type: 'xyz', url: `/api/v1/branches/${MAIN_BRANCH.id}/tiles/{z}/{x}/{y}` },
   ])('is the ptolemy dataset attribution for $type $url', async ({ type, url, name }) => {
     await add(type, url, name);

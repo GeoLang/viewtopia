@@ -1,7 +1,7 @@
 # GeoLang Real Estate MVP
 
-A self-hosted real estate panel prototype. Parcel and sales search require
-configured Ptolemy branches or the seeded demo datasets. Nothing checks the
+A self-hosted real estate panel prototype. Parcel and sales search read
+the Ptolemy datasets you pick in the panel. Nothing checks the
 resulting geometry at commit time.
 
 ## Architecture
@@ -43,10 +43,14 @@ which proxies to the stack.
 
 ### 2. Load parcel data
 
-The plugin looks for a parcels dataset named `parcels`, paired with `sales`, and
-falls back to `demo_parcels`, paired with `demo_sales`. It takes the branch called
-`main`. `scripts/seed-parcels.mjs` creates the two demo datasets against a
-running ptolemy, anchored on the region the stack imported. `platform-up.sh`
+Pick the parcels dataset at the top of the Parcels tab and the sales dataset at the
+top of the Comps tab. The datasets of the open project are listed first, and two
+datasets with the same name have their creator after it. The panel reads the branch
+called `main`, or the first branch when there is none, and the choice is remembered in
+the browser. No dataset is picked for you.
+
+`scripts/seed-parcels.mjs` creates the demo datasets `demo_parcels` and `demo_sales`
+against a running ptolemy, anchored on the region the stack imported. `platform-up.sh`
 already runs it, so this is only needed to seed again:
 
 ```bash
@@ -56,8 +60,8 @@ node scripts/seed-parcels.mjs
 #### Real Toronto parcels
 
 `scripts/load-toronto.py` writes City of Toronto open data into `parcels` and
-2021 census dissemination areas into `toronto_census_da`. Because `parcels` wins
-the name lookup, loading it shadows the demo set without deleting it.
+2021 census dissemination areas into `toronto_census_da`. Pick `parcels` in the
+Parcels tab to search it.
 
 ```bash
 uv run scripts/load-toronto.py                                  # the whole city
@@ -116,15 +120,12 @@ The first is under the
 [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/), the second under the
 [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence).
 
-Ontario does not publish property sale records as open data, so there is no
-`sales` dataset for Toronto and the comps panel reports that. It never reads the
-Monaco `demo_sales`, which stays paired with `demo_parcels` untouched. Load your
-own sales as a dataset named `sales`, or point `salesBranchId` at one.
+Ontario does not publish property sale records as open data, so there is no sales
+dataset for Toronto. Load your own sales as a dataset of any name and pick it in the
+Comps tab.
 
-For your own data, import the files in the viewer by dropping them on the map,
-or point the plugin at existing branches: Settings, Real Estate, then
-`parcelBranchId` and `salesBranchId`. A branch id set there is used directly and
-the name lookup is skipped.
+To read a branch other than `main`, put its id in Settings, Real Estate, under
+`parcelBranchId` or `salesBranchId`.
 
 ## Features
 
@@ -232,8 +233,8 @@ setting, stored in localStorage:
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| `parcelBranchId` | Branch id for parcels | empty, meaning discover `parcels` then `demo_parcels` |
-| `salesBranchId` | Branch id for sales | empty, meaning the sales dataset paired with the parcels dataset |
+| `parcelBranchId` | Branch id for parcels | empty. Set by the Parcels dataset list |
+| `salesBranchId` | Branch id for sales | empty. Set by the Sales dataset list |
 | `defaultRadius` | Declared but not read. The radius slider starts at 0.5 miles | `1600` |
 | `maxDays` | Declared but not read. The age input starts at 6 months | `365` |
 

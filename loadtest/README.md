@@ -40,7 +40,7 @@ breached threshold fails the caller.
 | --- | --- | --- |
 | `LOADTEST_BASE_URL` | `http://localhost:5174` | the nginx front, so numbers include the real proxy path |
 | `LOADTEST_FENESTRA_URL` | `<base>/ogc` | fenestra's proxy mount. Set `http://localhost:3003` to bypass nginx |
-| `LOADTEST_FENESTRA_LAYER` | shallowest seeded chain | any ptolemy dataset name |
+| `LOADTEST_FENESTRA_LAYER` | shallowest seeded chain | any ptolemy dataset id |
 | `LOADTEST_DEPTHS` | `100,1000,10000` | which chain datasets the scenarios target |
 | `LOADTEST_RATE` | `20` | iterations started per second |
 | `LOADTEST_VUS` | `5` | VUs pre-allocated to sustain that rate (max is 10x) |
@@ -119,8 +119,8 @@ logs how many pairs it found.
 **fenestra** WMS GetMap and WFS GetFeature. fenestra asks ptolemy for the
 features inside the requested bbox, 10,000 at a time, so its latency tracks how
 many features the bbox has. The default layer is the shallowest seeded chain (100
-features). Point `LOADTEST_FENESTRA_LAYER` at `loadtest-wide` to measure 50k
-features.
+features). Set `LOADTEST_FENESTRA_LAYER` to the id of `loadtest-wide`, which
+`GET /api/v1/datasets` lists, to measure 50k features.
 
 ## Thresholds
 

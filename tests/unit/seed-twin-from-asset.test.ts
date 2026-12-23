@@ -46,7 +46,12 @@ interface Commit {
 function fakePtolemy(rowPages: Record<string, unknown>, commits: Commit[]) {
   return vi.fn(async (url: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(url);
-    if (pathname === '/api/v1/datasets') return jsonResponse([{ id: 'dataset-1', name: DATASET }]);
+    if (pathname === '/api/v1/datasets') {
+      return jsonResponse([
+        { id: 'dataset-of-another-creator', name: DATASET, created_by: 'ada' },
+        { id: 'dataset-1', name: DATASET, created_by: 'twin-seed' },
+      ]);
+    }
     if (pathname === '/api/v1/datasets/dataset-1/branches') {
       return jsonResponse([{ id: 'branch-1', name: 'main' }]);
     }

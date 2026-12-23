@@ -82,7 +82,7 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
             beamwidth: num('beamwidth'),
             coverageRadius: num('coverage_radius_m'),
             status: (status as TowerSite['status']),
-            datasetId: branch.datasetId,
+            datasetIds: branch.datasetIds,
             attribution: branch.attribution,
           };
         }),

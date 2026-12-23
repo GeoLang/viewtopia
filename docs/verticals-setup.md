@@ -1,8 +1,8 @@
 # Vertical plugin setup
 
-The seven industry-vertical plugins ship with no data. Each one looks for a
-dataset by a fixed name and draws nothing until that dataset exists. This page
-lists the name each plugin looks for, what the panel reads out of it, and every
+The seven industry-vertical plugins ship with no data. In Real Estate you pick the
+datasets, and each of the others looks for a dataset by a fixed name and draws
+nothing until that dataset exists. This page lists the name each plugin looks for, what the panel reads out of it, and every
 settings key the plugin declares.
 
 ## How a panel finds its branch
@@ -227,17 +227,14 @@ feed, so the panel states that rather than opening a socket that does not exist.
 
 ## Real Estate
 
-**Dataset names:** `parcels` paired with `sales`, then `demo_parcels` paired with
-`demo_sales` (`PARCEL_SOURCES` in `src/lib/realEstate.ts`). Parcel discovery takes
-the first parcels name that exists, so real parcels shadow the demo set without
-deleting it, and the comps panel reads only that source's own sales dataset: real
-parcels never see the demo sales. This is the one plugin whose discovery can be overridden: a
-non-empty `parcelBranchId` or `salesBranchId` setting is used as the branch id
-directly and `discoverBranch` is skipped.
+**Datasets:** picked in the panel, the parcels dataset in the Parcels tab and the
+sales dataset in the Comps tab. Names play no part, so any dataset with the
+properties below works. The id of the picked dataset's branch is saved in
+`parcelBranchId` or `salesBranchId`.
 
 `scripts/seed-parcels.mjs` creates `demo_parcels` and `demo_sales` against a
 running ptolemy. `scripts/load-toronto.py` creates `parcels` from City of Toronto
-open data and does not touch the demo datasets.
+open data.
 
 **Geometry:** parcels are polygons, returned inline as `geometry_wkb_hex` on the
 search response rather than fetched separately. Comps are points, and their
@@ -287,7 +284,7 @@ its centroid becomes the search origin.
 
 | Key | Type | Default | Read by the plugin |
 |---|---|---|---|
-| `parcelBranchId` | text | empty, meaning discover `parcels`, then `demo_parcels` | yes |
-| `salesBranchId` | text | empty, meaning the sales dataset paired with the parcels dataset | yes |
+| `parcelBranchId` | text | empty, set by the Parcels dataset list | yes |
+| `salesBranchId` | text | empty, set by the Sales dataset list | yes |
 | `defaultRadius` | number | `1600` | no, the panel's radius slider starts at 0.5 miles |
 | `maxDays` | number | `365` | no, the panel's age input starts at 6 months |

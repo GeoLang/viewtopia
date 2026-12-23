@@ -102,7 +102,6 @@ PLATFORM_ENV_FILE = ".env.platform"
 PLATFORM_SECRET_PATTERN = re.compile(
     r"^\s*(?:export\s+)?PLATFORM_JWT_SECRET\s*=\s*(.*)$"
 )
-TOKEN_SUBJECT = "load-toronto"
 TOKEN_ROLE = "editor"
 TOKEN_LIFETIME_SECONDS = 3600
 
@@ -160,7 +159,7 @@ def auth_headers():
     claims = base64url(
         json.dumps(
             {
-                "sub": TOKEN_SUBJECT,
+                "sub": IMPORT_AUTHOR,
                 "exp": int(time.time()) + TOKEN_LIFETIME_SECONDS,
                 "role": TOKEN_ROLE,
             }
@@ -220,7 +219,7 @@ class Ptolemy:
 
 def ensure_dataset(ptolemy, name):
     for dataset in ptolemy.get("/datasets"):
-        if dataset["name"] == name:
+        if dataset["name"] == name and dataset["created_by"] == IMPORT_AUTHOR:
             return dataset["id"]
     created = ptolemy.send(
         "POST",

@@ -19,6 +19,7 @@ import { useWorkspacesStore } from '../../src/projects/workspacesStore';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import { renderUISpec } from '../../src/viewer/uiSpec';
 import { FakeAgoraServer } from './stubs/fakeAgoraServer';
 import { draw, jsonResponse, stubMantineBrowserGlobals } from './stubs/liveTestHelpers';
 
@@ -50,6 +51,7 @@ const dataset = (id: string, name: string, over: Partial<FakeDataset> = {}): Fak
 let datasets: FakeDataset[];
 let listingRequests: number;
 let listingStatus: number;
+let datasetColumnByFile: Record<string, string>;
 
 const PROJECT = {
   id: 'project-1',
@@ -71,6 +73,8 @@ function readableBy(authorization: string | null): FakeDataset[] {
 
 async function fakePlatform(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = String(input);
+  const file = Object.keys(datasetColumnByFile).find((name) => path.includes(name));
+  if (file) return jsonResponse(exportedFeatures(datasetColumnByFile[file]));
   const readable = readableBy(new Headers(init?.headers).get('Authorization'));
   if (path === '/api/v1/datasets') {
     listingRequests += 1;
@@ -96,6 +100,27 @@ async function fakePlatform(input: RequestInfo | URL, init?: RequestInit): Promi
     return jsonResponse({ features: [{ id: 'f-1', geometry_wkb: POINT_WKB, properties: {} }] });
   }
   throw new Error(`nothing fake answers ${path}`);
+}
+
+function exportedFeatures(datasetColumn: string): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { ptolemy_dataset_id: datasetColumn },
+        geometry: { type: 'Point', coordinates: [1, 2] },
+      },
+    ],
+  };
+}
+
+async function drawChatFiles(columns: Record<string, string>): Promise<void> {
+  datasetColumnByFile = columns;
+  await renderUISpec({
+    type: 'map',
+    layers: Object.keys(columns).map((file) => ({ name: file, file: `outputs/${file}` })),
+  });
 }
 
 async function drawFromChat(...names: string[]): Promise<void> {
@@ -183,6 +208,7 @@ beforeEach(() => {
   ];
   listingRequests = 0;
   listingStatus = 200;
+  datasetColumnByFile = {};
   clearMap();
   useAuthStore.setState({ token: OWNER, loggedIn: true });
   server = new FakeAgoraServer();
@@ -217,6 +243,16 @@ describe('the warning of the live share dialog', () => {
     expect(warning).not.toHaveTextContent(/Roads|Shops/);
     expect(screen.getByTestId('create-share-link')).toBeEnabled();
     expect(listingRequests).toBe(1);
+  });
+
+  it('names a chat file when one of its datasets is private', async () => {
+    await drawChatFiles({ 'joined.gpkg': 'shops\nsensors', 'open.gpkg': 'shops\nroads' });
+    shareMap();
+    openLiveShareDialog();
+
+    const copied = await screen.findByTestId('layers-with-copied-features');
+    expect(copied).toHaveTextContent('joined.gpkg');
+    expect(copied).not.toHaveTextContent('open.gpkg');
   });
 
   it('is absent when every dataset is public', async () => {
@@ -271,6 +307,15 @@ describe('the warning of the project sharing dialog', () => {
     expect(within(warning).getByTestId('layers-with-copied-features')).toHaveTextContent('Sensors');
     expect(warning).not.toHaveTextContent(/Zoning|Sites|Roads/);
     expect(listingRequests).toBe(1);
+  });
+
+  it('names a chat file when one of its datasets is not in the project', async () => {
+    await drawChatFiles({ 'joined.gpkg': 'sites\nsensors', 'project.gpkg': 'sites\nzoning' });
+    await openProjectSharing();
+
+    const copied = await screen.findByTestId('layers-with-copied-features');
+    expect(copied).toHaveTextContent('joined.gpkg');
+    expect(copied).not.toHaveTextContent('project.gpkg');
   });
 
   it('is absent when every private dataset is in the project', async () => {

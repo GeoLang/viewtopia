@@ -58,7 +58,7 @@ function TelecomPanel({ ctx }: { ctx: PluginContext }) {
       color,
       opacity: 0.25,
       lineWidth: 2,
-      datasetId: tower.datasetId,
+      datasetIds: tower.datasetIds,
       attribution: tower.attribution,
     });
   };

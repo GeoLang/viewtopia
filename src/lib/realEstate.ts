@@ -8,15 +8,6 @@ import { fetchDatasetAttribution, type CreditedBranch } from './branchFeatures';
 import { geojsonToWkbHex, wkbHexToGeojson, geometryCentroid } from './wkb';
 import { randomUuid } from './randomUuid';
 
-// each parcels dataset reads only its own sales partner
-export const PARCEL_SOURCES = [
-  { parcels: 'parcels', sales: 'sales' },
-  { parcels: 'demo_parcels', sales: 'demo_sales' },
-] as const;
-export const PARCELS_DATASET_NAMES = PARCEL_SOURCES.map((source) => source.parcels);
-export const SALES_DATASET_NAMES = PARCEL_SOURCES.map((source) => source.sales);
-export const DEFAULT_BRANCH = 'main';
-
 const API = '/api/v1';
 
 export interface ParcelRecord {
@@ -85,32 +76,21 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 // Resolve a branch id from human names so panels don't need hardcoded UUIDs.
-export async function discoverBranch(
-  datasetName: string,
-  branchName = DEFAULT_BRANCH,
-): Promise<CreditedBranch | null> {
+export async function discoverBranch(datasetName: string): Promise<CreditedBranch | null> {
   const datasets = await apiJson<Array<{ id: string; name: string }>>('/datasets');
   const ds = datasets.find((d) => d.name === datasetName);
-  if (!ds) return null;
+  return ds ? fetchDefaultBranch(ds.id) : null;
+}
+
+const DEFAULT_BRANCH = 'main';
+
+export async function fetchDefaultBranch(datasetId: string): Promise<CreditedBranch | null> {
   const branches = await apiJson<Array<{ id: string; name: string }>>(
-    `/datasets/${ds.id}/branches`,
+    `/datasets/${datasetId}/branches`,
   );
-  const branch = branches.find((b) => b.name === branchName) ?? branches[0];
+  const branch = branches.find((b) => b.name === DEFAULT_BRANCH) ?? branches[0];
   if (!branch) return null;
-  return { id: branch.id, datasetId: ds.id, attribution: await fetchDatasetAttribution(ds.id) };
-}
-
-export interface ParcelSource {
-  parcelsBranch: CreditedBranch;
-  salesDataset: string;
-}
-
-export async function discoverParcelSource(): Promise<ParcelSource | null> {
-  for (const source of PARCEL_SOURCES) {
-    const parcelsBranch = await discoverBranch(source.parcels);
-    if (parcelsBranch) return { parcelsBranch, salesDataset: source.sales };
-  }
-  return null;
+  return { id: branch.id, datasetIds: [datasetId], attribution: await fetchDatasetAttribution(datasetId) };
 }
 
 export async function searchParcels(

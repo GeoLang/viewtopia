@@ -47,7 +47,7 @@ function EmergencyPanel({ ctx }: { ctx: PluginContext }) {
         lineWidth: 2,
         filled: true,
         stroked: true,
-        datasetId: incident.datasetId,
+        datasetIds: incident.datasetIds,
         attribution: incident.attribution,
       });
       ctx.map.addGeoJsonLayer(
@@ -60,7 +60,7 @@ function EmergencyPanel({ ctx }: { ctx: PluginContext }) {
             properties: { id: p.id, capacity: p.capacity, distance_m: p.distance_m },
           })),
         },
-        { color: '#2f9e44', lineWidth: 2, datasetId: incident.datasetId, attribution: incident.attribution },
+        { color: '#2f9e44', lineWidth: 2, datasetIds: incident.datasetIds, attribution: incident.attribution },
       );
       ctx.map.flyTo(lng, lat, 14);
     } catch (e) {
@@ -107,7 +107,7 @@ function EmergencyPanel({ ctx }: { ctx: PluginContext }) {
           lineWidth: 3,
           filled: false,
           stroked: true,
-          datasetId: incident.datasetId,
+          datasetIds: incident.datasetIds,
           attribution: incident.attribution,
         },
       );

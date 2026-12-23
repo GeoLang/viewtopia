@@ -192,7 +192,7 @@ function sameLayerEntry(left: LiveLayerEntry, right: LiveLayerEntry): boolean {
     left.opacity === right.opacity &&
     left.order === right.order &&
     left.attribution === right.attribution &&
-    left.datasetId === right.datasetId &&
+    sameJson(left.datasetIds, right.datasetIds) &&
     sameJson(left.styleOverrides, right.styleOverrides) &&
     sameJson(left.source, right.source)
   );
@@ -218,7 +218,7 @@ function syncLayersToDocument(listedLayers: LayerItem[]): void {
       opacity: layer.opacity,
       order: orders[index],
       ...(current?.attribution ? { attribution: current.attribution } : {}),
-      ...(current?.datasetId ? { datasetId: current.datasetId } : {}),
+      ...(current?.datasetIds ? { datasetIds: current.datasetIds } : {}),
       ...(current?.styleOverrides ? { styleOverrides: current.styleOverrides } : {}),
       ...(current?.source ? { source: current.source } : {}),
     };
@@ -299,7 +299,7 @@ function agentLayerEntry(
     opacity: current?.opacity ?? 1,
     order,
     ...(layer.attribution ? { attribution: layer.attribution } : {}),
-    ...(layer.datasetId ? { datasetId: layer.datasetId } : {}),
+    ...(layer.datasetIds ? { datasetIds: layer.datasetIds } : {}),
     ...(overrides ? { styleOverrides: overrides } : {}),
     source,
   };
@@ -513,7 +513,7 @@ function ogcLayerEntry(
     opacity: ogcLayerOpacity(layer),
     order,
     ...(layer.attribution ? { attribution: layer.attribution } : {}),
-    ...(layer.datasetId ? { datasetId: layer.datasetId } : {}),
+    ...(layer.datasetIds ? { datasetIds: layer.datasetIds } : {}),
     source,
   };
 }
@@ -693,7 +693,7 @@ function materializeLayer(entry: LiveLayerEntry, geojson: GeoJSON.FeatureCollect
         geojson,
         visible: entry.visible,
         ...(entry.attribution ? { attribution: entry.attribution } : {}),
-        ...(entry.datasetId ? { datasetId: entry.datasetId } : {}),
+        ...(entry.datasetIds ? { datasetIds: entry.datasetIds } : {}),
       },
       false,
     ),
@@ -744,7 +744,7 @@ function ogcLayerMatchesEntry(entry: LiveLayerEntry, source: LiveLayerServiceSou
     layer.type === source.service &&
     layer.url === source.url &&
     layer.attribution === entry.attribution &&
-    layer.datasetId === entry.datasetId &&
+    sameJson(layer.datasetIds, entry.datasetIds) &&
     ogcLayerVisible(layer) === entry.visible &&
     ogcLayerOpacity(layer) === entry.opacity
   );
@@ -767,7 +767,7 @@ function materializeOgcLayer(entry: LiveLayerEntry, source: LiveLayerServiceSour
     visible: entry.visible,
     opacity: entry.opacity,
     ...(entry.attribution ? { attribution: entry.attribution } : {}),
-    ...(entry.datasetId ? { datasetId: entry.datasetId } : {}),
+    ...(entry.datasetIds ? { datasetIds: entry.datasetIds } : {}),
     ...(known?.pmtiles ? { pmtiles: known.pmtiles } : {}),
     ...(source.tileset ? { tileset: source.tileset } : {}),
   };

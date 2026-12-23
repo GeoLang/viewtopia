@@ -108,7 +108,7 @@ export function FieldPanel({ onHighlightField, onShowNdvi, onClose }: FieldPanel
             harvestDate: str('harvest_date') || null,
             status: (str('status') || 'planted') as Field['status'],
             geometry: geometry.get(f.id) ?? null,
-            datasetId: branch.datasetId,
+            datasetIds: branch.datasetIds,
             attribution: branch.attribution,
           };
         }),

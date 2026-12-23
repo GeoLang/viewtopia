@@ -122,7 +122,7 @@ export async function fetchBranches(datasetId: string): Promise<NamedRecord[]> {
 }
 
 export interface BranchDataset {
-  datasetId: string;
+  datasetIds: string[];
   attribution: string | undefined;
 }
 
@@ -138,7 +138,7 @@ export async function fetchDatasetAttribution(datasetId: string): Promise<string
 
 export async function fetchBranchDataset(branchId: string): Promise<BranchDataset> {
   const branch = (await (await requestOk(`/branches/${branchId}`)).json()) as { dataset_id: string };
-  return { datasetId: branch.dataset_id, attribution: await fetchDatasetAttribution(branch.dataset_id) };
+  return { datasetIds: [branch.dataset_id], attribution: await fetchDatasetAttribution(branch.dataset_id) };
 }
 
 const BRANCH_LAYER_PREFIX = 'ptolemy-branch-';
@@ -346,6 +346,25 @@ export interface FeatureInsert {
   native?: NativeGeometry;
 }
 
+export type FeatureOperation =
+  | ({ type: 'insert' | 'update' } & FeatureInsert)
+  | { type: 'delete'; id: string };
+
+function operationBody(operation: FeatureOperation): Record<string, unknown> {
+  if (operation.type === 'delete') return { type: 'delete', feature_id: operation.id };
+  const { type, id, geometry, properties, native } = operation;
+  return {
+    type,
+    feature_id: id,
+    geometry_wkb_hex: geojsonToWkbHex(geometry),
+    properties,
+    ...(native && {
+      native_geometry_wkb_hex: geojsonToWkbHex(native.geometry),
+      native_srid: native.srid,
+    }),
+  };
+}
+
 /** Commit new features to the branch head, one insert per shape. */
 export async function commitFeatureInserts(
   branchId: string,
@@ -357,18 +376,54 @@ export async function commitFeatureInserts(
     body: JSON.stringify({
       message,
       author: BRANCH_AUTHOR,
-      operations: inserts.map((insert) => ({
-        type: 'insert',
-        feature_id: insert.id,
-        geometry_wkb_hex: geojsonToWkbHex(insert.geometry),
-        properties: insert.properties,
-        ...(insert.native && {
-          native_geometry_wkb_hex: geojsonToWkbHex(insert.native.geometry),
-          native_srid: insert.native.srid,
-        }),
+      operations: inserts.map((insert) => operationBody({ type: 'insert', ...insert })),
+    }),
+  });
+}
+
+export async function fetchBranchHead(branchId: string): Promise<string> {
+  const response = await requestOk(`/branches/${branchId}`);
+  const { head } = (await response.json()) as { head: string | null };
+  if (!head) throw new Error(`branch ${branchId} has no commit`);
+  return head;
+}
+
+export async function fetchChangedFeatureIds(fromHead: string, toHead: string): Promise<string[]> {
+  if (fromHead === toHead) return [];
+  const response = await requestOk(`/diff/${fromHead}/${toHead}`);
+  // ptolemy sends an operation as an object with one key, Insert, Update or Delete
+  const { operations } = (await response.json()) as {
+    operations: Record<string, { feature_id: string }>[];
+  };
+  return operations.flatMap((operation) =>
+    Object.values(operation).map(({ feature_id }) => feature_id),
+  );
+}
+
+export interface BranchCommit {
+  branchId: string;
+  expectedHead: string;
+  operations: FeatureOperation[];
+}
+
+export async function commitToBranches(
+  commits: BranchCommit[],
+  message: string,
+): Promise<{ newHeads: string[] }> {
+  const response = await requestOk('/commits', {
+    method: 'POST',
+    body: JSON.stringify({
+      message,
+      author: BRANCH_AUTHOR,
+      branches: commits.map(({ branchId, expectedHead, operations }) => ({
+        branch_id: branchId,
+        expected_head: expectedHead,
+        operations: operations.map(operationBody),
       })),
     }),
   });
+  const changesets = (await response.json()) as { id: string }[];
+  return { newHeads: changesets.map(({ id }) => id) };
 }
 
 /**

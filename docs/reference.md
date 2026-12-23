@@ -181,7 +181,13 @@ projicio's, in the browser.
   When two members make their first save together there are two of each, and all are read.
   Each course is a line with ArcGIS's `Direction`, `Distance`, `Radius`, `ArcLength` and `Radius2`, plus `is_ground`, `scale`
   and `rotation`. Lengths are in the CRS's unit, and a negative radius curves left. The
-  CRS needs an EPSG code. Open deed fills the table from the lines.
+  CRS needs an EPSG code. The parcel's `entered_deed` is the form as it was typed, and Open
+  deed fills the table from it. If a saved measurement or setting was changed in another
+  program since, the table is filled from the lines, in degrees, minutes and seconds.
+  Project owners and editors get Save changes on an opened parcel. It replaces the polygon
+  and its lines together through ptolemy's `POST /api/v1/commits`, and keeps the parcel's id
+  and its other attributes. If someone changed the parcel after it was opened, nothing is
+  saved and the panel says so.
 
 ### Data & Layers
 | Feature | Description |
@@ -253,7 +259,7 @@ projicio's, in the browser.
 |---------|-------------|
 | **Workspaces** | Server-backed names, descriptions, memberships, and roles for groups of projects |
 | **Projects** | Server-backed names, descriptions, roles, and map snapshots, so every member opens the same map |
-| **Share by user** | Owners add known users by JWT subject with direct member roles |
+| **Share by user** | Owners add known users by JWT subject with direct member roles. The members list has display names from tiletopia, and the user id of a member with no name there |
 | **Share by link** | Owners create expiring invite links for editor or viewer access. Links expire after seven days and store only token hashes server-side. When ptolemy has SMTP configured, the dialog can also email the link |
 | **Role-based access** | Workspace access is inherited by projects. Direct project membership can grant project-only access, and the highest effective role is returned |
 | **Project datasets** | Attach a Ptolemy dataset to a project, and the project's viewers read it, editors write it and owners administer it. |
@@ -608,6 +614,10 @@ The app only talks to nginx on 5174, same-origin. Routes:
 | `/jupyter/` | Jupyter |
 | `/ogc/` | Fenestra. WMS is `/ogc/wms` and OGC API Features is `/ogc/ogc/collections`, since fenestra adds its own prefix |
 
+A Fenestra layer name is the id of a Ptolemy dataset, and a WFS type name is
+`dataset-` with the id after it. The capabilities documents have the dataset's name as
+the title.
+
 Fenestra's WMTS and OGC API responses carry absolute URLs, so serving the stack
 anywhere but `localhost:5174` needs `FENESTRA_PUBLIC_URL=<origin>/ogc`.
 
@@ -620,7 +630,8 @@ else, a guest of a shared map included, gets the layer's name in the list with
 
 The dialogs that share a live map or a project name the layers of private
 datasets: those that are empty for people without access, and those whose
-features are copied into the map, which everyone it is shared with can read.
+features are copied into the map, which everyone it is shared with can read. That
+includes files a chat tool made from a private dataset.
 
 TileTopia's WMTS and TMS documents, Ion answers and Ion upload location carry
 absolute URLs too, so set `TILETOPIA_ION_BASE_URL=<origin>` in `.env.platform`,
@@ -955,6 +966,11 @@ pnpm run test:all            # unit, then E2E
 `.github/workflows/platform-e2e.yml`, on master pushes that touch more than
 Markdown, weekly, and on manual dispatch. It builds the backends from their
 public repos and needs no secrets.
+
+`.github/workflows/release-bundle.yml` unpacks the self-host bundle, starts it
+from the published images and waits for every service to be healthy. It runs
+before each release, weekly, on manual dispatch, and on master pushes that change
+`docker-compose.platform.yml`, `deploy/`, `release-bundle/` or the packaging script.
 
 Shell and Node scripts in `scripts/`:
 

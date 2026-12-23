@@ -75,7 +75,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
   const [newLng, setNewLng] = useState<number | string>('');
   const [loading, setLoading] = useState(false);
 
-  const toRow = (i: IncidentInfo, { datasetId, attribution }: BranchDataset): Incident => {
+  const toRow = (i: IncidentInfo, { datasetIds, attribution }: BranchDataset): Incident => {
     const units = i.properties.assigned_units;
     const pop = i.properties.affected_population;
     return {
@@ -90,7 +90,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
       assignedUnits: Array.isArray(units) ? (units as string[]) : [],
       affectedPopulation: typeof pop === 'number' ? pop : 0,
       properties: i.properties,
-      datasetId,
+      datasetIds,
       attribution,
     };
   };

@@ -1,23 +1,40 @@
 import {
   type BranchFeature,
   commitFeatureInserts,
+  commitToBranches,
   createBranch,
   createDataset,
   type DatasetRecord,
   type FeatureInsert,
+  type FeatureOperation,
   fetchBranches,
+  fetchBranchFeature,
   fetchBranchFeatureCount,
   fetchBranchFeatures,
   fetchBranchFeaturesInBounds,
+  fetchBranchHead,
+  fetchChangedFeatureIds,
   fetchDatasets,
   fetchNativeGeometry,
   isCreatedByViewer,
 } from '../../lib/branchFeatures';
 import { type DatasetFieldType, setDatasetFields } from '../../lib/datasetSchema';
 import { randomUuid } from '../../lib/randomUuid';
-import { type CogoLine, coursesFromCogoFields } from '../../overlay/projicio';
-import { attachDataset } from '../../projects/api';
-import { boundaryOf, type Deed, type PlottedDeed, rowOfCourse, unitText } from './deed';
+import {
+  type CogoLine,
+  computeTraverse,
+  coursesFromCogoFields,
+  type TraverseResult,
+} from '../../overlay/projicio';
+import { attachDataset, PtolemyRequestError } from '../../projects/api';
+import {
+  boundaryOf,
+  type Deed,
+  type PlottedDeed,
+  rowOfCourse,
+  traverseInput,
+  unitText,
+} from './deed';
 
 const MAIN_BRANCH = 'main';
 
@@ -44,6 +61,7 @@ const PARCELS: SurveyDataset = {
     height_above_geoid: 'string',
     geoid_height: 'string',
     height_unit: 'string',
+    entered_deed: 'object',
   },
 };
 
@@ -65,11 +83,7 @@ const PARCEL_LINES: SurveyDataset = {
   },
 };
 
-interface ParcelProperties {
-  name: string;
-  acres: number;
-  closure_ratio: number | null;
-  course_count: number;
+interface DeedSettings {
   unit: string;
   crs: string;
   adjustment: Deed['adjustment'];
@@ -81,7 +95,15 @@ interface ParcelProperties {
   height_unit: string | null;
 }
 
-interface LineProperties {
+interface ParcelProperties extends DeedSettings {
+  name: string;
+  acres: number;
+  closure_ratio: number | null;
+  course_count: number;
+  entered_deed: Deed;
+}
+
+interface CourseMeasurements {
   Direction: number;
   Distance: number | null;
   Radius: number | null;
@@ -90,6 +112,9 @@ interface LineProperties {
   is_ground: 0 | 1;
   scale: number;
   rotation: number;
+}
+
+interface LineProperties extends CourseMeasurements {
   parcel_id: string;
   course: number;
 }
@@ -103,19 +128,18 @@ async function fetchMainBranchId({ id }: DatasetRecord): Promise<string | undefi
   return (await fetchBranches(id)).find(({ name }) => name === MAIN_BRANCH)?.id;
 }
 
-async function findBranches(projectId: string, dataset: SurveyDataset): Promise<string[]> {
+async function findAttached(projectId: string, dataset: SurveyDataset): Promise<DatasetRecord[]> {
   // ptolemy accepts the same name from each user, so members who first save together make two
-  const attached = (await fetchDatasets()).filter(
+  return (await fetchDatasets()).filter(
     ({ name, project_id }) =>
       name === datasetName(projectId, dataset) && project_id === projectId,
   );
-  return Promise.all(
-    attached.map(async (record) => {
-      const branchId = await fetchMainBranchId(record);
-      if (!branchId) throw new Error(`the dataset "${dataset.name}" has no branch ${MAIN_BRANCH}`);
-      return branchId;
-    }),
-  );
+}
+
+async function findBranches(projectId: string, dataset: SurveyDataset): Promise<string[]> {
+  const attached = await findAttached(projectId, dataset);
+  const branchIds = await Promise.all(attached.map(fetchMainBranchId));
+  return branchIds.filter((branchId) => branchId !== undefined);
 }
 
 async function findUnattached(
@@ -133,7 +157,9 @@ async function findUnattached(
 async function findOrCreateBranch(projectId: string, dataset: SurveyDataset): Promise<string> {
   const [attachedBranchId] = await findBranches(projectId, dataset);
   if (attachedBranchId) return attachedBranchId;
+  const [attachedWithoutBranch] = await findAttached(projectId, dataset);
   const record =
+    attachedWithoutBranch ??
     (await findUnattached(projectId, dataset)) ??
     (await createDataset(datasetName(projectId, dataset), dataset.geometryType));
   const existingBranchId = await fetchMainBranchId(record);
@@ -149,7 +175,8 @@ async function findOrCreateBranch(projectId: string, dataset: SurveyDataset): Pr
     })),
   );
   const branchId = existingBranchId ?? (await createBranch(record.id, MAIN_BRANCH)).id;
-  await attachDataset(record.id, projectId);
+  // ptolemy lets only the dataset's admin attach it, and any project editor can save
+  if (!attachedWithoutBranch) await attachDataset(record.id, projectId);
   return branchId;
 }
 
@@ -164,59 +191,82 @@ function closedRing(boundary: [number, number][]): GeoJSON.Polygon {
 }
 
 export interface SavedParcel {
-  feature: BranchFeature;
+  branchId: string;
+  id: string;
   name: string;
-}
-
-function propertiesOf(parcel: SavedParcel): ParcelProperties {
-  return parcel.feature.properties as unknown as ParcelProperties;
 }
 
 export async function fetchSavedParcels(projectId: string): Promise<SavedParcel[]> {
   const branches = await Promise.all(
-    (await findBranches(projectId, PARCELS)).map(fetchBranchFeatures),
+    (await findBranches(projectId, PARCELS)).map(async (branchId) => ({
+      branchId,
+      ...(await fetchBranchFeatures(branchId)),
+    })),
   );
   if (branches.some(({ isTruncated }) => isTruncated)) {
     throw new Error('the project has too many saved parcels to list');
   }
-  return branches
-    .flatMap(({ features }) => features)
-    .map((feature) => ({ feature, name: String(feature.properties.name) }));
+  return branches.flatMap(({ branchId, features }) =>
+    features.map(({ id, properties }) => ({ branchId, id, name: String(properties.name) })),
+  );
 }
 
-export async function saveParcel(
-  projectId: string,
-  name: string,
+function deedSettings(deed: Deed, { rotationDegrees }: TraverseResult): DeedSettings {
+  return {
+    unit: unitText(deed),
+    crs: deed.crs.trim(),
+    adjustment: deed.adjustment,
+    // courses made from the saved lines are in degrees, minutes and seconds, which packed angles misread
+    rotation: deed.packedAngles ? String(rotationDegrees) : deed.rotation.trim(),
+    distances: deed.ground.distances,
+    project_factor: deed.ground.projectFactor,
+    height_above_geoid: deed.ground.heightAboveGeoid,
+    geoid_height: deed.ground.geoidHeight,
+    height_unit: deed.ground.heightUnit,
+  };
+}
+
+function courseMeasurements(deed: Deed, traverse: TraverseResult): CourseMeasurements[] {
+  return traverse.courses.map((course) => ({
+    Direction: course.direction,
+    Distance: course.distance,
+    Radius: course.radius,
+    ArcLength: course.arcLength,
+    Radius2: null,
+    is_ground: deed.ground.distances === 'grid' ? 0 : 1,
+    scale: course.scale,
+    rotation: traverse.rotationDegrees,
+  }));
+}
+
+interface ParcelIdentity {
+  id: string;
+  name: string;
+  lineIds: string[];
+}
+
+interface ParcelFeatures {
+  parcel: FeatureInsert;
+  lines: FeatureInsert[];
+}
+
+function parcelFeatures(
   { deed, traverse, drawnLine }: PlottedDeed,
-): Promise<void> {
+  { id, name, lineIds }: ParcelIdentity,
+): ParcelFeatures {
   if ('noAreaBecause' in traverse.area) {
     throw new Error(`the deed has no area: ${traverse.area.noAreaBecause}`);
   }
   const srid = epsgCode(deed.crs);
-  if ((await fetchSavedParcels(projectId)).some((parcel) => parcel.name === name)) {
-    throw new Error(`the project has a parcel named "${name}" already`);
-  }
-  const parcelId = randomUuid();
-  const lines = traverse.courses.map((course, index): FeatureInsert => {
+  const lines = courseMeasurements(deed, traverse).map((measurements, index): FeatureInsert => {
     const start = index === 0 ? 0 : traverse.courses[index - 1].drawnEnd;
     const partOf = (line: [number, number][]): GeoJSON.LineString => ({
       type: 'LineString',
-      coordinates: line.slice(start, course.drawnEnd + 1),
+      coordinates: line.slice(start, traverse.courses[index].drawnEnd + 1),
     });
-    const properties: LineProperties = {
-      Direction: course.direction,
-      Distance: course.distance,
-      Radius: course.radius,
-      ArcLength: course.arcLength,
-      Radius2: null,
-      is_ground: deed.ground.distances === 'grid' ? 0 : 1,
-      scale: course.scale,
-      rotation: traverse.rotationDegrees,
-      parcel_id: parcelId,
-      course: index + 1,
-    };
+    const properties: LineProperties = { ...measurements, parcel_id: id, course: index + 1 };
     return {
-      id: randomUuid(),
+      id: lineIds[index],
       properties: { ...properties },
       geometry: partOf(drawnLine),
       native: { geometry: partOf(traverse.drawnLine), srid },
@@ -227,23 +277,31 @@ export async function saveParcel(
     acres: traverse.area.acres,
     closure_ratio: traverse.closureRatio,
     course_count: lines.length,
-    unit: unitText(deed),
-    crs: deed.crs.trim(),
-    adjustment: deed.adjustment,
-    // courses open as degrees, minutes and seconds, so a packed rotation is saved in degrees
-    rotation: deed.packedAngles ? String(traverse.rotationDegrees) : deed.rotation.trim(),
-    distances: deed.ground.distances,
-    project_factor: deed.ground.projectFactor,
-    height_above_geoid: deed.ground.heightAboveGeoid,
-    geoid_height: deed.ground.geoidHeight,
-    height_unit: deed.ground.heightUnit,
+    ...deedSettings(deed, traverse),
+    entered_deed: deed,
   };
   const parcel: FeatureInsert = {
-    id: parcelId,
+    id,
     properties: { ...properties },
     geometry: closedRing(boundaryOf(drawnLine, traverse.closes)),
     native: { geometry: closedRing(boundaryOf(traverse.drawnLine, traverse.closes)), srid },
   };
+  return { parcel, lines };
+}
+
+export async function saveParcel(
+  projectId: string,
+  name: string,
+  plotted: PlottedDeed,
+): Promise<void> {
+  const { parcel, lines } = parcelFeatures(plotted, {
+    id: randomUuid(),
+    name,
+    lineIds: plotted.traverse.courses.map(() => randomUuid()),
+  });
+  if ((await fetchSavedParcels(projectId)).some((saved) => saved.name === name)) {
+    throw new Error(`the project has a parcel named "${name}" already`);
+  }
   const lineBranch = await findOrCreateBranch(projectId, PARCEL_LINES);
   const parcelBranch = await findOrCreateBranch(projectId, PARCELS);
   await commitFeatureInserts(lineBranch, lines, `add the lines of parcel ${name}`);
@@ -267,42 +325,65 @@ function boundsOf(feature: BranchFeature): [number, number, number, number] {
 
 interface SavedLines {
   branchId: string;
+  head: string;
   lines: BranchFeature[];
 }
 
-async function fetchLinesInBranch(branchId: string, parcel: SavedParcel): Promise<SavedLines> {
-  const { features, isTruncated } = await fetchBranchFeaturesInBounds(
-    branchId,
-    boundsOf(parcel.feature),
-  );
+async function fetchLinesInBranch(branchId: string, parcel: BranchFeature): Promise<SavedLines> {
+  const head = await fetchBranchHead(branchId);
+  const { features, isTruncated } = await fetchBranchFeaturesInBounds(branchId, boundsOf(parcel));
   if (isTruncated) throw new Error('too many saved lines are around this parcel to read it');
   const lines = features
-    .filter(({ properties }) => properties.parcel_id === parcel.feature.id)
+    .filter(({ properties }) => properties.parcel_id === parcel.id)
     .sort((first, second) => Number(first.properties.course) - Number(second.properties.course));
-  return { branchId, lines };
+  return { branchId, head, lines };
 }
 
-async function fetchLines(projectId: string, parcel: SavedParcel): Promise<SavedLines> {
+async function fetchLines(projectId: string, parcel: BranchFeature): Promise<SavedLines> {
+  const { name, course_count: courseCount } = parcel.properties;
   const branchIds = await findBranches(projectId, PARCEL_LINES);
   const branches = await Promise.all(
     branchIds.map((branchId) => fetchLinesInBranch(branchId, parcel)),
   );
   const saved = branches.find(({ lines }) => lines.length > 0);
-  if (!saved) throw new Error(`"${parcel.name}" has no saved lines in the project`);
+  if (!saved) throw new Error(`"${name}" has no saved lines in the project`);
   const { lines } = saved;
-  const { course_count: courseCount } = propertiesOf(parcel);
   const isComplete =
     lines.length === courseCount &&
     lines.every(({ properties }, index) => properties.course === index + 1);
   if (!isComplete) {
-    throw new Error(`"${parcel.name}" has ${courseCount} courses and ${lines.length} saved lines`);
+    throw new Error(`"${name}" has ${courseCount} courses and ${lines.length} saved lines`);
   }
   return saved;
 }
 
-export async function openParcel(projectId: string, parcel: SavedParcel): Promise<Deed> {
-  const saved = propertiesOf(parcel);
-  const { branchId, lines } = await fetchLines(projectId, parcel);
+function hasSameValues(computed: object, saved: Record<string, unknown>): boolean {
+  return Object.entries(computed).every(([field, value]) => {
+    const savedValue = saved[field];
+    return typeof value === 'number' && typeof savedValue === 'number'
+      ? Math.abs(value - savedValue) <= 1e-9 * Math.max(1, Math.abs(value))
+      : value === savedValue;
+  });
+}
+
+async function matchesSaved(
+  entered: Deed,
+  parcel: BranchFeature,
+  lines: BranchFeature[],
+): Promise<boolean> {
+  const traverse = await computeTraverse(traverseInput(entered));
+  const measurements = courseMeasurements(entered, traverse);
+  return (
+    hasSameValues(deedSettings(entered, traverse), parcel.properties) &&
+    measurements.length === lines.length &&
+    lines.every(({ properties }, index) => hasSameValues(measurements[index], properties))
+  );
+}
+
+async function deedFromLines(
+  saved: ParcelProperties,
+  { branchId, lines }: SavedLines,
+): Promise<Deed> {
   const cogoLines = lines.map((line): CogoLine & { radius2: number | null } => {
     const properties = line.properties as unknown as LineProperties;
     return {
@@ -318,7 +399,7 @@ export async function openParcel(projectId: string, parcel: SavedParcel): Promis
     fetchNativeGeometry(branchId, lines[0].id),
   ]);
   if (firstLine.geometry.type !== 'LineString' || firstLine.srid !== epsgCode(saved.crs)) {
-    throw new Error(`the first line of "${parcel.name}" is not a line in ${saved.crs}`);
+    throw new Error(`the first line of "${saved.name}" is not a line in ${saved.crs}`);
   }
   const [easting, northing] = firstLine.geometry.coordinates[0];
   const [unit, varaMetres = ''] = saved.unit.split('=');
@@ -343,3 +424,108 @@ export async function openParcel(projectId: string, parcel: SavedParcel): Promis
   };
 }
 
+export interface OpenedParcel {
+  deed: Deed;
+  parcel: Pick<BranchFeature, 'id' | 'properties'>;
+  lines: Pick<BranchFeature, 'id' | 'properties'>[];
+  parcelBranch: { id: string; head: string };
+  lineBranch: { id: string; head: string };
+}
+
+export async function openParcel(
+  projectId: string,
+  { branchId, id, name }: SavedParcel,
+): Promise<OpenedParcel> {
+  const head = await fetchBranchHead(branchId);
+  const parcel = await fetchBranchFeature(branchId, id);
+  if (!parcel) throw new Error(`"${name}" was deleted from the project`);
+  const savedLines = await fetchLines(projectId, parcel);
+  const { lines } = savedLines;
+  const properties = parcel.properties as unknown as ParcelProperties;
+  const entered = properties.entered_deed;
+  // ArcGIS and the dataset editor change a saved line and leave entered_deed as it was
+  const deed = (await matchesSaved(entered, parcel, lines))
+    ? entered
+    : await deedFromLines(properties, savedLines);
+  return {
+    deed: {
+      ...deed,
+      courses: deed.courses.map((row, index) => ({ ...row, id: lines[index]?.id ?? row.id })),
+    },
+    parcel,
+    lines,
+    parcelBranch: { id: branchId, head },
+    lineBranch: { id: savedLines.branchId, head: savedLines.head },
+  };
+}
+
+const CONFLICT = 409;
+
+export async function updateParcel(
+  opened: OpenedParcel,
+  plotted: PlottedDeed,
+): Promise<OpenedParcel> {
+  const { parcelBranch, lineBranch } = opened;
+  const name = String(opened.parcel.properties.name);
+  const written = parcelFeatures(plotted, {
+    id: opened.parcel.id,
+    name,
+    lineIds: plotted.deed.courses.map((row) => row.id),
+  });
+  const savedLines = new Map(opened.lines.map((line) => [line.id, line]));
+  const parcel = {
+    ...written.parcel,
+    properties: { ...opened.parcel.properties, ...written.parcel.properties },
+  };
+  const lines = written.lines.map((line) => ({
+    ...line,
+    properties: { ...savedLines.get(line.id)?.properties, ...line.properties },
+  }));
+  const lineIds = new Set(lines.map(({ id }) => id));
+  const lineOperations: FeatureOperation[] = [
+    ...opened.lines
+      .filter(({ id }) => !lineIds.has(id))
+      .map(({ id }) => ({ type: 'delete' as const, id })),
+    ...lines.map((line) => ({
+      type: savedLines.has(line.id) ? ('update' as const) : ('insert' as const),
+      ...line,
+    })),
+  ];
+
+  const [parcelHead, lineHead] = await Promise.all([
+    fetchBranchHead(parcelBranch.id),
+    fetchBranchHead(lineBranch.id),
+  ]);
+  const changedIds = await Promise.all([
+    fetchChangedFeatureIds(parcelBranch.head, parcelHead),
+    fetchChangedFeatureIds(lineBranch.head, lineHead),
+  ]);
+  if (changedIds.flat().some((id) => id === parcel.id || savedLines.has(id))) {
+    throw new Error(
+      `"${name}" was changed after you opened it, so your changes were not saved. Open the deed again to get the saved version.`,
+    );
+  }
+  const { newHeads } = await commitToBranches(
+    [
+      { branchId: lineBranch.id, expectedHead: lineHead, operations: lineOperations },
+      {
+        branchId: parcelBranch.id,
+        expectedHead: parcelHead,
+        operations: [{ type: 'update', ...parcel }],
+      },
+    ],
+    `change parcel ${name}`,
+  ).catch((reason: unknown) => {
+    if (reason instanceof PtolemyRequestError && reason.status === CONFLICT) {
+      throw new Error(`"${name}" was not saved, another save landed at the same time. Save again.`);
+    }
+    throw reason;
+  });
+  return {
+    deed: plotted.deed,
+    parcel,
+    lines,
+    lineBranch: { id: lineBranch.id, head: newHeads[0] },
+    parcelBranch: { id: parcelBranch.id, head: newHeads[1] },
+  };
+}

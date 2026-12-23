@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Button, CopyButton, Group, Stack, Text, Tooltip } from '@mantine/core';
 import { IconCheck, IconCornerDownRight, IconLink, IconMapPin, IconTrash } from '@tabler/icons-react';
+import { useUserNames, type UserNames } from '../lib/tiletopiaUsers';
 import { commentLinkUrl, fetchLiveDocument } from './api';
 import {
   commentTextSegments,
@@ -16,9 +17,8 @@ import { MentionTextarea } from './MentionTextarea';
 import type { LiveComment, LiveCommentMention } from './types';
 
 /**
- * Who the compose boxes can @mention: the document's members, named by their
- * peer entry when they are online. A share link guest cannot list members, so
- * a guest composes without suggestions.
+ * Who the compose boxes can @mention: the document's members. A share link guest
+ * cannot list members, so a guest composes without suggestions.
  */
 export function useMentionCandidates(canWrite: boolean): LiveCommentMention[] {
   const documentId = useLiveStore((s) => s.documentId);
@@ -26,6 +26,7 @@ export function useMentionCandidates(canWrite: boolean): LiveCommentMention[] {
   const peers = useLiveStore((s) => s.peers);
   const guest = useLiveStore((s) => s.guest);
   const [memberIds, setMemberIds] = useState<string[]>([]);
+  const userNames = useUserNames(memberIds);
 
   useEffect(() => {
     if (!canWrite || guest || !documentId) return;
@@ -46,8 +47,21 @@ export function useMentionCandidates(canWrite: boolean): LiveCommentMention[] {
     .filter((userId) => userId !== ownActor)
     .map((userId) => ({
       userId,
-      name: peers.find((peer) => peer.actor === userId)?.name || userId,
+      // agora names a peer by user id when the platform token has no name claim
+      name: userNames.get(userId) ?? (peers.find((peer) => peer.actor === userId)?.name || userId),
     }));
+}
+
+function authorHasNoName(comment: LiveComment): boolean {
+  return comment.authorName === comment.actor;
+}
+
+export function useCommentAuthorNames(comments: Record<string, LiveComment>): UserNames {
+  return useUserNames(Object.values(comments).filter(authorHasNoName).map((comment) => comment.actor));
+}
+
+export function commentAuthorName(comment: LiveComment, authorNames: UserNames): string {
+  return (authorHasNoName(comment) && authorNames.get(comment.actor)) || comment.authorName;
 }
 
 function writtenAt(comment: LiveComment): string {
@@ -56,20 +70,23 @@ function writtenAt(comment: LiveComment): string {
 
 export function CommentBody({
   comment,
+  authorNames,
   ownActor,
   canWrite,
   onDelete,
 }: {
   comment: LiveComment;
+  authorNames: UserNames;
   ownActor: string | null;
   canWrite: boolean;
   onDelete: () => void;
 }) {
+  const authorName = commentAuthorName(comment, authorNames);
   return (
     <Stack gap={2}>
       <Group gap={6} justify="space-between" wrap="nowrap">
         <Text size="xs" c="white" fw={600} truncate>
-          {comment.authorName}
+          {authorName}
         </Text>
         <Group gap={4} wrap="nowrap">
           <Text size="xs" c="dimmed">
@@ -94,7 +111,7 @@ export function CommentBody({
                 size="xs"
                 variant="subtle"
                 color="red"
-                aria-label={`Delete comment by ${comment.authorName}`}
+                aria-label={`Delete comment by ${authorName}`}
                 onClick={onDelete}
               >
                 <IconTrash size={11} />
@@ -120,6 +137,7 @@ export function CommentBody({
 
 export function Thread({
   thread,
+  authorNames,
   ownActor,
   canWrite,
   candidates,
@@ -127,6 +145,7 @@ export function Thread({
   highlighted,
 }: {
   thread: CommentThreadValue;
+  authorNames: UserNames;
   ownActor: string | null;
   canWrite: boolean;
   candidates: LiveCommentMention[];
@@ -166,6 +185,7 @@ export function Thread({
     >
       <CommentBody
         comment={thread.root}
+        authorNames={authorNames}
         ownActor={ownActor}
         canWrite={canWrite}
         onDelete={() => deleteCommentThread(thread)}
@@ -176,6 +196,7 @@ export function Thread({
             <CommentBody
               key={reply.id}
               comment={reply}
+              authorNames={authorNames}
               ownActor={ownActor}
               canWrite={canWrite}
               onDelete={() => deleteComment(reply)}
@@ -232,7 +253,7 @@ export function Thread({
             onPick={(mention) => setReplyMentions((picked) => [...picked, mention])}
             candidates={candidates}
             placeholder="Reply…"
-            ariaLabel={`Reply to ${thread.root.authorName}`}
+            ariaLabel={`Reply to ${commentAuthorName(thread.root, authorNames)}`}
             minRows={1}
             maxRows={4}
           />

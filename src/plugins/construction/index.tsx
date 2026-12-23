@@ -41,7 +41,7 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
     setNote(null);
     ctx.map.addGeoJsonLayer(SURVEY_LAYER, surveyFeature(survey.name, geometry), {
       color: BASE_COLOR,
-      datasetId: survey.datasetId,
+      datasetIds: survey.datasetIds,
       attribution: survey.attribution,
       ...EXTENT_STYLE,
     });
@@ -61,13 +61,13 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
     setNote(null);
     ctx.map.addGeoJsonLayer(COMPARE_BASE_LAYER, surveyFeature(base.name, baseGeometry), {
       color: BASE_COLOR,
-      datasetId: base.datasetId,
+      datasetIds: base.datasetIds,
       attribution: base.attribution,
       ...EXTENT_STYLE,
     });
     ctx.map.addGeoJsonLayer(COMPARE_TARGET_LAYER, surveyFeature(target.name, targetGeometry), {
       color: TARGET_COLOR,
-      datasetId: target.datasetId,
+      datasetIds: target.datasetIds,
       attribution: target.attribution,
       ...EXTENT_STYLE,
     });

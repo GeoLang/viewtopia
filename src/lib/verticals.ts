@@ -25,13 +25,8 @@ export const SETUP_DOC = 'docs/verticals-setup.md';
  * What a panel says when discoverBranch found no dataset by that name. The
  * anchor is the plugin id, which is also the heading id on the setup page.
  */
-export function missingDatasetMessage(
-  datasetName: string,
-  pluginId: string,
-  hint = '',
-): string {
-  const middle = hint ? ` ${hint}` : '';
-  return `No dataset named "${datasetName}".${middle} See ${SETUP_DOC}#${pluginId}`;
+export function missingDatasetMessage(datasetName: string, pluginId: string): string {
+  return `No dataset named "${datasetName}". See ${SETUP_DOC}#${pluginId}`;
 }
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {

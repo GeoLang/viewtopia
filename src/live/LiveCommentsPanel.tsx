@@ -15,7 +15,7 @@ import { IconDownload, IconMapPin, IconMessage } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { downloadFile } from '../features/spacetime/analysis/export';
 import { commentExportFilename, commentsAsCsv, commentsAsGeoJson } from './commentExport';
-import { Thread, useMentionCandidates } from './CommentThread';
+import { Thread, useCommentAuthorNames, useMentionCandidates } from './CommentThread';
 import { commentThreads, currentMapAnchor, flyToComment, postComment } from './comments';
 import { useLiveStore } from './liveStore';
 import { MentionTextarea } from './MentionTextarea';
@@ -41,6 +41,7 @@ export function LiveCommentsPanel({ onClose }: { onClose: () => void }) {
   // no actor means the session has not told us who we are, so nothing to attribute to
   const canWrite = role === 'edit' && ownActor !== null;
   const candidates = useMentionCandidates(canWrite);
+  const authorNames = useCommentAuthorNames(comments);
   const threads = commentThreads(comments);
   const visible = showResolved ? threads : threads.filter((thread) => !thread.root.resolved);
   const resolvedCount = threads.filter((thread) => thread.root.resolved).length;
@@ -190,6 +191,7 @@ export function LiveCommentsPanel({ onClose }: { onClose: () => void }) {
             <Thread
               key={thread.root.id}
               thread={thread}
+              authorNames={authorNames}
               ownActor={ownActor}
               canWrite={canWrite}
               candidates={candidates}

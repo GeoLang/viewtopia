@@ -74,7 +74,7 @@ describe('PMTiles OGC layers on MapLibre', () => {
 
   it('draws a ptolemy branch from zoom 13, where its tiles are small enough', () => {
     useOgcLayerStore.getState().addBranchLayer('Parcels', 'b-1', {
-      datasetId: 'd-1',
+      datasetIds: ['d-1'],
       attribution: '<img src=x onerror=alert(1)>',
     });
     const map = fakeMap();

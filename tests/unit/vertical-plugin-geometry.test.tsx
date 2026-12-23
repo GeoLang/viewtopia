@@ -39,7 +39,7 @@ vi.mock('../../src/lib/verticals', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/verticals')>()),
   discoverBranch: vi.fn(async () => ({
     id: 'vertical-branch',
-    datasetId: 'vertical-dataset',
+    datasetIds: ['vertical-dataset'],
     attribution: 'Vertical licence',
   })),
   listFields: vi.fn(),
@@ -117,7 +117,7 @@ describe('vertical plugins draw API geometry', () => {
     const healthy = layer('field-ndvi-2E7D32');
     const stressed = layer('field-ndvi-FF8F00');
     for (const drawn of [layer('field-highlight'), healthy]) {
-      expect(drawn).toMatchObject({ datasetId: 'vertical-dataset', attribution: 'Vertical licence' });
+      expect(drawn).toMatchObject({ datasetIds: ['vertical-dataset'], attribution: 'Vertical licence' });
     }
     expect(healthy!.color).toBe('#2E7D32');
     expect(healthy!.geojson.features[0].geometry).toEqual(square(10, 50));
@@ -176,7 +176,7 @@ describe('vertical plugins draw API geometry', () => {
     expect(layer('survey-compare-base')!.geojson.features[0].geometry).toEqual(square(10, 50));
     expect(layer('survey-compare-target')!.geojson.features[0].geometry).toEqual(square(11, 51));
     for (const id of ['survey-extent', 'survey-compare-base', 'survey-compare-target']) {
-      expect(layer(id)).toMatchObject({ datasetId: 'vertical-dataset', attribution: 'Vertical licence' });
+      expect(layer(id)).toMatchObject({ datasetIds: ['vertical-dataset'], attribution: 'Vertical licence' });
     }
     expect(layer('survey-compare-base')!.color).not.toBe(layer('survey-compare-target')!.color);
   });
@@ -232,7 +232,7 @@ describe('vertical plugins draw API geometry', () => {
       coordinates: [[10, 50], [10.02, 50.02]],
     });
     for (const id of ['incident-affected-area', 'incident-assembly-points', 'incident-evac-routes']) {
-      expect(layer(id)).toMatchObject({ datasetId: 'vertical-dataset', attribution: 'Vertical licence' });
+      expect(layer(id)).toMatchObject({ datasetIds: ['vertical-dataset'], attribution: 'Vertical licence' });
     }
   });
 

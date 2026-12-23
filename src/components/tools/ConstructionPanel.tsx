@@ -93,7 +93,7 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
           pointCount: s.point_count ?? 0,
           meanElevation: s.mean_elevation,
           geometry: geometry.get(s.id) ?? null,
-          datasetId: branch.datasetId,
+          datasetIds: branch.datasetIds,
           attribution: branch.attribution,
         })),
       );

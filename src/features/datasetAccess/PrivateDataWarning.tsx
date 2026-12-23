@@ -8,7 +8,7 @@ import { useDatasetRecords } from './useDatasetRecords';
 interface SharedLayer {
   id: string;
   name: string;
-  datasetId?: string;
+  datasetIds?: string[];
   hasCopiedFeatures: boolean;
 }
 
@@ -21,7 +21,7 @@ export function LiveMapDataWarning() {
   const layers = Object.values(entries).map((entry) => ({
     id: entry.layerId,
     name: entry.name,
-    datasetId: entry.datasetId,
+    datasetIds: entry.datasetIds,
     hasCopiedFeatures: entry.source?.kind !== 'service',
   }));
   return <PrivateDataWarning layers={layers} everyoneCanRead={isPublic} />;
@@ -49,7 +49,7 @@ function PrivateDataWarning({
   layers: SharedLayer[];
   everyoneCanRead: (dataset: DatasetRecord) => boolean;
 }) {
-  const { readable, failed } = useDatasetRecords(layers.flatMap(({ datasetId }) => datasetId ?? []));
+  const { readable, failed } = useDatasetRecords(layers.flatMap(({ datasetIds }) => datasetIds ?? []));
   if (failed) {
     return (
       <Text size="xs" c="orange" data-testid="private-data-unchecked">
@@ -60,7 +60,7 @@ function PrivateDataWarning({
   if (!readable) return null;
 
   const openIds = new Set(readable.filter(everyoneCanRead).map((dataset) => dataset.id));
-  const restricted = layers.filter(({ datasetId }) => datasetId && !openIds.has(datasetId));
+  const restricted = layers.filter(({ datasetIds }) => datasetIds?.some((id) => !openIds.has(id)));
   if (restricted.length === 0) return null;
   const hidden = restricted.filter((layer) => !layer.hasCopiedFeatures);
   const exposed = restricted.filter((layer) => layer.hasCopiedFeatures);

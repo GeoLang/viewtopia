@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useAuthStore } from '../../src/features/auth/store';
+import { stubFetchWithUserNames } from './stubs/liveTestHelpers';
 
 const api = vi.hoisted(() => ({
   attachDataset: vi.fn(),
@@ -269,6 +270,26 @@ describe('share dialog email field', () => {
 
     expect(await screen.findByText(/No email is sent/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Email the link to')).not.toBeInTheDocument();
+  });
+
+  it('names the members with one request and shows the id of the rest', async () => {
+    api.getCapabilities.mockResolvedValue({ emailConfigured: false });
+    api.listMembers.mockResolvedValue([
+      { userId: 'user-2', role: 'editor' },
+      { userId: 'user-3', role: 'viewer' },
+    ]);
+    const nameRequests = stubFetchWithUserNames({ 'user-2': 'Grace Hopper' }, async () => {
+      throw new Error('this dialog reads everything else through the mocked projects api');
+    });
+    await openShareModal();
+
+    expect(await screen.findByText('Grace Hopper')).toHaveAttribute('title', 'user-2');
+    expect(screen.getByText('user-3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Grace Hopper' }));
+    await waitFor(() =>
+      expect(api.deleteMember).toHaveBeenCalledWith('project', 'project-1', 'user-2'),
+    );
+    expect(nameRequests).toEqual(['/tiles/v1/users/names?ids=user-2,user-3']);
   });
 
   it('emails the link and says so when the server has a relay', async () => {

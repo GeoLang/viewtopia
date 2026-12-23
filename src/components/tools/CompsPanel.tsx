@@ -19,8 +19,7 @@ import {
   IconCurrencyDollar,
   IconMapPin,
 } from '@tabler/icons-react';
-import { searchComps, SALES_DATASET_NAMES } from '../../lib/realEstate';
-import { missingDatasetMessage } from '../../lib/verticals';
+import { searchComps } from '../../lib/realEstate';
 
 const METERS_PER_MILE = 1609.34;
 
@@ -40,7 +39,6 @@ export interface CompSale {
 
 interface CompsPanelProps {
   branchId: string | null;
-  salesDataset: string | null;
   subjectLat: number | null;
   subjectLng: number | null;
   onFlyTo: (lat: number, lng: number, zoom?: number) => void;
@@ -51,7 +49,6 @@ interface CompsPanelProps {
 
 export function CompsPanel({
   branchId,
-  salesDataset,
   subjectLat,
   subjectLng,
   onFlyTo,
@@ -75,13 +72,7 @@ export function CompsPanel({
       return;
     }
     if (!branchId) {
-      setError(
-        missingDatasetMessage(
-          salesDataset ?? SALES_DATASET_NAMES[0],
-          'real-estate',
-          'Load a sales layer under that name, or set salesBranchId in the plugin settings.',
-        ),
-      );
+      setError('Pick a sales dataset first.');
       return;
     }
     setLoading(true);

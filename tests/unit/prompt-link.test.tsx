@@ -117,6 +117,18 @@ describe('a link with a prompt', () => {
     await waitFor(() => expect(agentPrompts).toEqual([PROMPT]));
   });
 
+  it('is not sent by Enter outside the message box', async () => {
+    openLink(`?prompt=${encodeURIComponent(PROMPT)}`);
+
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    await act(async () => {});
+    expect(messageBox().value).toBe(PROMPT);
+    expect(agentPrompts).toEqual([]);
+
+    fireEvent.keyDown(messageBox(), { key: 'Enter' });
+    await waitFor(() => expect(agentPrompts).toEqual([PROMPT]));
+  });
+
   it('removes only the prompt from the address bar', () => {
     openLink(`?renderer=x&prompt=${encodeURIComponent(PROMPT)}#cam=1,2`);
 

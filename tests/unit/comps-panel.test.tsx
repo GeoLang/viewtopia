@@ -37,7 +37,6 @@ const renderPanel = () =>
     <MantineProvider env="test">
       <CompsPanel
         branchId={BRANCH_ID}
-        salesDataset="sales"
         subjectLat={SUBJECT_LAT}
         subjectLng={SUBJECT_LNG}
         onFlyTo={onFlyTo}

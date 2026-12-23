@@ -44,7 +44,7 @@ export interface OGCLayer {
   tileset?: TilesetSource;
   attribution?: string;
   /** The ptolemy dataset a branch layer draws. */
-  datasetId?: string;
+  datasetIds?: string[];
   /** Unset counts as visible. */
   visible?: boolean;
   /** Unset counts as fully opaque. */
@@ -222,13 +222,13 @@ export const useOgcLayerStore = create<OGCLayerState>((set, get) => ({
     const existing = get().layers.find((l) => rasterTileTemplate(l) === template);
     return existing ?? get().addLayer(name, url, 'xyz');
   },
-  addBranchLayer: (name, branchId, { datasetId, attribution }) =>
+  addBranchLayer: (name, branchId, { datasetIds, attribution }) =>
     get().putLayer({
       id: branchLayerId(branchId),
       name,
       type: 'branch',
       url: `/api/v1/branches/${branchId}/tiles/{z}/{x}/{y}`,
-      datasetId,
+      datasetIds,
       ...(attribution ? { attribution } : {}),
     }),
   putLayer: (layer) =>
