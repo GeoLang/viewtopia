@@ -622,17 +622,15 @@ geodukt keeps its TOML manifest, DAG scheduler, incremental runs, lineage, `diff
 run history, REST server and sinks. Transforms and readers that geoplumb already
 has, or can run on window fragments, move onto geoplumb, and geodukt's copies are
 deleted. geodukt's router (`geodukt-core/src/routing.rs`) already puts filter,
-schema_map and clip on a per-source geoplumb engine and dissolves the fragments of a
-full-extent pull back into features.
+schema_map, clip and expression on a per-source geoplumb engine. A feature comes back
+from the full-extent pull with its source geometry, cut by the clips it went through.
 
 - [ ] Slice 1, reproject on the engine. Map `reproject` to geoplumb's vector
   `Reproject`. The router assumes no mappable op grows the source extent, so the
   pull window of a node under a reproject is the projected extent. Delete
   `geodukt-transforms/src/reproject.rs`. buffer.rs keeps its own aeqd projection,
-  which is internal to the buffer.
-- [ ] Slice 3, readers. geodukt-io's GeoJSON and GeoPackage readers go through the
-  readers geoplumb's `geojson` and `gpkg` sources use, as Shapefile and CSV already
-  do. geodukt keeps only its writers that geoplumb lacks.
+  which is internal to the buffer. The source geometry of a feature under a reproject
+  has to be projected too, as clip cuts it.
 - [ ] Open: whole-feature ops. centroid, simplify, buffer, dissolve and spatial_join
   need whole features (buffer also a halo, spatial_join a second input), and
   geoplumb splits features at tile seams. Options: a geoplumb element that pulls the
