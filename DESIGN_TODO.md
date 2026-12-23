@@ -29,10 +29,6 @@ First wave:
 
 - [ ] `audit` read-only: four bug reviews of the code pushed since 2026-12-17. Confirmed bugs get a fix.
 
-Second wave, as slots free up: nubis LAZ and more LAS formats and variogram fits, geodukt's GeoJSON and GeoPackage
-readers on geoplumb, `geoplumb pyramid --shard`, Sentinel-2 SAFE read, verne's parcel fabric fixture, and the
-confirmed bugs from the audits.
-
 ## Audit 2026-12-17, proposed work
 
 Nine read-only audits covered the 28 repos. Nothing was built or run. The reports, with the
