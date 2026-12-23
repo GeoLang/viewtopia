@@ -74,7 +74,7 @@ test.describe('React shell smoke', () => {
 
   test('changing the ribbon tab leaves the map in place, and buttons that do not fit scroll sideways', async ({ page }) => {
     const header = page.locator('header').first();
-    const map = page.locator('#cesium-container');
+    const map = page.locator('#maplibre-container canvas').first();
     const settledBoxes = async () => {
       const boxes = async () => [await header.boundingBox(), await map.boundingBox()];
       let settled;
@@ -87,6 +87,7 @@ test.describe('React shell smoke', () => {
       return settled;
     };
     await openShell(page);
+    await expect(map).toBeVisible({ timeout: BOOT_TIMEOUT });
     for (const width of [1440, 800]) {
       await page.setViewportSize({ width, height: 800 });
       const onFirstTab = await settledBoxes();
