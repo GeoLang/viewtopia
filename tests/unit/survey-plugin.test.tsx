@@ -375,6 +375,7 @@ function serveInMemoryPtolemy() {
     const path = pathname.replace('/api/v1', '');
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     if (path === '/datasets' && body) {
+      if (datasets.some(({ name }) => name === body.name)) return answer('name is used', 409);
       const id = `dataset-${datasets.length + 1}`;
       const dataset = { ...body, id, project_id: null, fields: [], branches: [], features: [] };
       datasets.push(dataset);
@@ -466,8 +467,8 @@ describe('saved parcels', () => {
     click('Save parcel');
     expect(await screen.findByTestId('survey-saved')).toHaveTextContent('Saved in Sherburne');
 
-    const parcels = ptolemy.named('Survey parcels');
-    const lines = ptolemy.named('Survey parcel lines');
+    const parcels = ptolemy.named(`Survey parcels ${PROJECT_ID}`);
+    const lines = ptolemy.named(`Survey parcel lines ${PROJECT_ID}`);
     for (const dataset of [parcels, lines]) expect(dataset.project_id).toBe(PROJECT_ID);
     expect(lines.fields).toContainEqual({ name: 'Radius', field_type: 'float', required: false });
     expect(parcels.features).toHaveLength(1);
@@ -554,7 +555,7 @@ describe('saved parcels', () => {
     };
     const plotted = await plotDeed(deed);
     await saveParcel(PROJECT_ID, 'Bay', plotted);
-    const lines = ptolemy.named('Survey parcel lines').features;
+    const lines = ptolemy.named(`Survey parcel lines ${PROJECT_ID}`).features;
     expect(lines[3].properties.Radius).toBeCloseTo(-80 * 0.3048, 9);
     expect(lines[3].properties.Radius).toBeLessThan(0);
 
@@ -576,6 +577,33 @@ describe('saved parcels', () => {
 
     lines.pop();
     await expect(openParcel(PROJECT_ID, parcel)).rejects.toThrow('4 courses and 3 saved lines');
+  });
+
+  it('are saved in two projects of the same user', async () => {
+    serveInMemoryPtolemy();
+    const plotted = await plotDeed({
+      crs: 'EPSG:32630',
+      unit: 'metre',
+      varaMetres: '',
+      easting: '500000',
+      northing: '5700000',
+      azimuthsFrom: 'north',
+      packedAngles: false,
+      rotation: '',
+      ground: GRID_DISTANCES,
+      adjustment: 'none',
+      courses: [
+        { ...blankCourse(), direction: '0', distance: '100' },
+        { ...blankCourse(), direction: '120', distance: '100' },
+        { ...blankCourse(), direction: '240', distance: '100' },
+      ],
+    });
+    for (const projectId of [PROJECT_ID, 'project-2']) {
+      await saveParcel(projectId, 'Triangle', plotted);
+      const parcels = await fetchSavedParcels(projectId);
+      expect(parcels.map(({ name }) => name)).toEqual(['Triangle']);
+      expect((await openParcel(projectId, parcels[0])).courses).toHaveLength(3);
+    }
   });
 
   it('are not saved in a CRS without an EPSG code', async () => {

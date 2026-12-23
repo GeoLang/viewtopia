@@ -1,6 +1,6 @@
 # projicio wasm (vendored)
 
-Built artifact of GeoLang/projicio `crates/projicio-wasm` at af2dc48, committed so
+Built artifact of GeoLang/projicio `crates/projicio-wasm` at ac071fd, committed so
 the app builds without a Rust toolchain.
 
 Regenerate after changing projicio, and update the commit above:

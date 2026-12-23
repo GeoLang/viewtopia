@@ -90,7 +90,7 @@ test('a parcel saved from a deed keeps its coordinates and opens as the same dee
   await expect(panel.getByTestId('survey-saved')).toBeVisible({ timeout: 30_000 });
 
   const lines = (await ptolemy('/datasets', token)).find(
-    (dataset) => dataset.name === 'Survey parcel lines' && dataset.project_id === project.id,
+    ({ name }) => name === `Survey parcel lines ${project.id}`,
   );
   const [branch] = await ptolemy(`/datasets/${lines.id}/branches`, token);
   const { features } = await ptolemy(`/branches/${branch.id}/features`, token);

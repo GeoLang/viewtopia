@@ -176,8 +176,8 @@ projicio's, in the browser.
   of the rounded courses. Take drawn polygon fills the table from the last polygon drawn.
 - **Intersect** finds where two directions, two distances or one of each meet.
 - **Saved parcels** are in the open project, in the datasets `Survey parcels` and
-  `Survey parcel lines`, which the first save makes. Each course is a line with ArcGIS's
-  `Direction`, `Distance`, `Radius`, `ArcLength` and `Radius2`, plus `is_ground`, `scale`
+  `Survey parcel lines`, each followed by the project id, which the first save makes.
+  Each course is a line with ArcGIS's `Direction`, `Distance`, `Radius`, `ArcLength` and `Radius2`, plus `is_ground`, `scale`
   and `rotation`. Lengths are in the CRS's unit, and a negative radius curves left. The
   CRS needs an EPSG code. Open deed fills the table from the lines.
 

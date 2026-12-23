@@ -91,10 +91,16 @@ interface LineProperties {
   course: number;
 }
 
+function datasetName(projectId: string, dataset: SurveyDataset): string {
+  // ptolemy refuses a second dataset of the same name by the same user, in another project too
+  return `${dataset.name} ${projectId}`;
+}
+
 async function findBranch(projectId: string, dataset: SurveyDataset): Promise<string | null> {
   const datasets = await fetchDatasets();
   const found = datasets.find(
-    ({ name, project_id }) => name === dataset.name && project_id === projectId,
+    ({ name, project_id }) =>
+      name === datasetName(projectId, dataset) && project_id === projectId,
   );
   if (!found) return null;
   const branch = (await fetchBranches(found.id)).find(({ name }) => name === MAIN_BRANCH);
@@ -105,7 +111,10 @@ async function findBranch(projectId: string, dataset: SurveyDataset): Promise<st
 async function findOrCreateBranch(projectId: string, dataset: SurveyDataset): Promise<string> {
   const existing = await findBranch(projectId, dataset);
   if (existing) return existing;
-  const created = await createDataset(dataset.name, dataset.geometryType);
+  const created = await createDataset(
+    datasetName(projectId, dataset),
+    dataset.geometryType,
+  );
   await setDatasetFields(
     created.id,
     Object.entries(dataset.fields).map(([name, field_type]) => ({

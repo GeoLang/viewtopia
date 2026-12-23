@@ -8,6 +8,38 @@ All notable changes to this project will be documented in this file.
 
 - 2026-12-22: **Splitting a parcel needs a line drawn on the map.** Without one the parcel was cut in half across its
   bounding box. Confirm stays off until the line is drawn.
+- 2026-12-22: **The site report names its sources.** It has the census, GHS-POP or WorldPop as geolang recorded them, or
+  says the source is unknown, the type or the file of the competitors, and the date of the OpenStreetMap data.
+- 2026-12-22: **A click on a driving direction flies to where it starts.** itinera joins the steps along one road now, so
+  the viewer no longer does.
+- 2026-12-22: **The site report is a client document.** It has a title and client name you type, a light map with numbered
+  sites, trade areas and a legend, the real figures beside each score, what each score counts, the data sources with
+  dates and credits, and the limits. Its map no longer comes from the screen, so it works from the 2D tab.
+- 2026-12-22: **A view only live map opens only view only panels.** The map menu and the command palette still offered
+  routing, bookmarks and the chat. A guest has no share button, because only a signed-in member can create a link.
+- 2026-12-22: The share dialog shows members by name where agora has one, and feeds and asset rules are under Advanced.
+  Dialogs draw over open panels.
+- 2026-12-22: The update notice is at the bottom of the screen, off the chat button.
+- 2026-12-22: Parcel search accepts "Street" for "St" and the other usual street types, and a suite number in front.
+- 2026-12-22: Layers changed while the map style was still loading kept their old features on MapLibre.
+- 2026-12-22: **An uploaded asset is private, and a layer's url has the key that opens it.** Guests of a live map and saved
+  projects still show it. The lock in the Assets panel makes an asset public or private, and the key button replaces the
+  key, which breaks the maps already shared with it. It needs the tiletopia of the same date.
+- 2026-12-22: **The nginx access log leaves out the query string.** It has tile keys, API keys and share links in it. The
+  tile locations log nginx errors at `crit` only, because an error line has the query string too.
+- 2026-12-22: **A vector tileset in a live map draws for every member.** Only the member who added it saw it.
+- 2026-12-22: **Candidate sites are placed by address.** A CSV row with an address and no coordinates is looked up in
+  geokode on import, and a CSV of addresses alone can be imported. Only exact matches are used.
+- 2026-12-22: **A file the chat cannot use says so.** Importing while signed out, or a refused upload, left the layer on
+  the map and only a console warning.
+- 2026-12-22: **Parcels can be shown on the map.** The Real Estate panel has a switch that draws the whole parcels dataset
+  from vector tiles, shared live maps included. The chat draws a branch over 50,000 features the same way instead of
+  its first 50,000. Parcel search starts on the address.
+- 2026-12-22: `load-toronto.py` loads the whole city again. ptolemy refused its geometry type, StatCan blocks scripted
+  downloads of the files it read, and a newer city file was appended to the older copy. It now uses StatCan's web
+  services, 2.4 GB less to download, and stores every address of a parcel instead of the lowest.
+- 2026-12-22: The platform stack prepares the OSM extract for the agent's tools (`geolang-osm-init`), nginx compresses
+  JSON, scripts and vector tiles, and the site report credits OpenStreetMap.
 
 ### Removed
 
@@ -60,41 +92,6 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: **The first screen says that uploads and chat need an account**, with buttons to create one or log in.
 - 2026-12-22: **A load test for chat.** `loadtest/chat.sh` runs simulated users against geolang, its tool executor and
   sibyl with a scripted model server, and reports the time to the first event, the time to the answer and failed answers.
-
-### Changed
-
-- 2026-12-22: **The site report names its sources.** It has the census, GHS-POP or WorldPop as geolang recorded them, or
-  says the source is unknown, the type or the file of the competitors, and the date of the OpenStreetMap data.
-- 2026-12-22: **A click on a driving direction flies to where it starts.** itinera joins the steps along one road now, so
-  the viewer no longer does.
-- 2026-12-22: **The site report is a client document.** It has a title and client name you type, a light map with numbered
-  sites, trade areas and a legend, the real figures beside each score, what each score counts, the data sources with
-  dates and credits, and the limits. Its map no longer comes from the screen, so it works from the 2D tab.
-- 2026-12-22: **A view only live map opens only view only panels.** The map menu and the command palette still offered
-  routing, bookmarks and the chat. A guest has no share button, because only a signed-in member can create a link.
-- 2026-12-22: The share dialog shows members by name where agora has one, and feeds and asset rules are under Advanced.
-  Dialogs draw over open panels.
-- 2026-12-22: The update notice is at the bottom of the screen, off the chat button.
-- 2026-12-22: Parcel search accepts "Street" for "St" and the other usual street types, and a suite number in front.
-- 2026-12-22: Layers changed while the map style was still loading kept their old features on MapLibre.
-- 2026-12-22: **An uploaded asset is private, and a layer's url has the key that opens it.** Guests of a live map and saved
-  projects still show it. The lock in the Assets panel makes an asset public or private, and the key button replaces the
-  key, which breaks the maps already shared with it. It needs the tiletopia of the same date.
-- 2026-12-22: **The nginx access log leaves out the query string.** It has tile keys, API keys and share links in it. The
-  tile locations log nginx errors at `crit` only, because an error line has the query string too.
-- 2026-12-22: **A vector tileset in a live map draws for every member.** Only the member who added it saw it.
-- 2026-12-22: **Candidate sites are placed by address.** A CSV row with an address and no coordinates is looked up in
-  geokode on import, and a CSV of addresses alone can be imported. Only exact matches are used.
-- 2026-12-22: **A file the chat cannot use says so.** Importing while signed out, or a refused upload, left the layer on
-  the map and only a console warning.
-- 2026-12-22: **Parcels can be shown on the map.** The Real Estate panel has a switch that draws the whole parcels dataset
-  from vector tiles, shared live maps included. The chat draws a branch over 50,000 features the same way instead of
-  its first 50,000. Parcel search starts on the address.
-- 2026-12-22: `load-toronto.py` loads the whole city again. ptolemy refused its geometry type, StatCan blocks scripted
-  downloads of the files it read, and a newer city file was appended to the older copy. It now uses StatCan's web
-  services, 2.4 GB less to download, and stores every address of a parcel instead of the lowest.
-- 2026-12-22: The platform stack prepares the OSM extract for the agent's tools (`geolang-osm-init`), nginx compresses
-  JSON, scripts and vector tiles, and the site report credits OpenStreetMap.
 
 ## [0.3.0] - 2026-12-22
 
