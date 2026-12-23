@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Changed
 
 - 2026-12-22: **Splitting a parcel needs a line drawn on the map.** Without one the parcel was cut in half across its

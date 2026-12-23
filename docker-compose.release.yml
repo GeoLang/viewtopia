@@ -6,11 +6,11 @@
 services:
   ptolemy:
     build: !reset null
-    image: ghcr.io/geolang/ptolemy:v0.3.0
+    image: ghcr.io/geolang/ptolemy:v0.4.0
 
   tiletopia:
     build: !reset null
-    image: ghcr.io/geolang/tiletopia:v0.5.0
+    image: ghcr.io/geolang/tiletopia:v0.6.0
     # no ids-check image is published, so tiletopia answers IDS checks with 503
     environment:
       TILETOPIA_IDS_CHECK_URL: !reset null
@@ -33,7 +33,7 @@ services:
 
   itinera:
     build: !reset null
-    image: ghcr.io/geolang/itinera:v0.3.0
+    image: ghcr.io/geolang/itinera:v0.4.0
 
   interiora:
     build: !reset null
@@ -49,11 +49,11 @@ services:
 
   geoplumb:
     build: !reset null
-    image: ghcr.io/geolang/geoplumb:v0.2.0
+    image: ghcr.io/geolang/geoplumb:v0.3.0
 
   sibyl:
     build: !reset null
-    image: ghcr.io/geolang/sibyl:v0.2.0
+    image: ghcr.io/geolang/sibyl:v0.3.0
     # without !override the list appends and keeps the ../geolang/.env entry
     env_file: !override
       - path: ./geolang.env
@@ -65,23 +65,23 @@ services:
 
   geolang-data-init:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.2.0
+    image: ghcr.io/geolang/geolang:v0.3.0
 
   geolang-osm-init:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.1.12
+    image: ghcr.io/geolang/geolang:v0.3.0
 
   geolang-executor:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.2.0
+    image: ghcr.io/geolang/geolang:v0.3.0
 
   geolang-api:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.2.0
+    image: ghcr.io/geolang/geolang:v0.3.0
     env_file: !override
       - path: ./geolang.env
         required: false
 
   viewtopia:
     build: !reset null
-    image: ghcr.io/geolang/viewtopia:v0.3.0
+    image: ghcr.io/geolang/viewtopia:v0.4.0
