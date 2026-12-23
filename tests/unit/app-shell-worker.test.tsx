@@ -89,11 +89,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 const becomeVisible = () => {
   for (const handler of visibilityHandlers) handler(new Event('visibilitychange'));
+};
+
+const stubReload = () => {
+  const reload = vi.fn();
+  vi.stubGlobal('location', { ...window.location, reload });
+  return reload;
 };
 
 const clickReload = () => {
@@ -176,6 +183,34 @@ describe('registerAppShellWorker', () => {
     clickReload();
 
     expect(registration.waiting.posted).toEqual([{ type: 'SKIP_WAITING' }]);
+  });
+
+  it('reloads once the new build is active, also in a tab no worker controls', async () => {
+    vi.stubEnv('DEV', false);
+    const reload = stubReload();
+    const waiting = new FakeWorker();
+    registration.waiting = waiting;
+
+    registerAppShellWorker();
+    await vi.waitFor(() => expect(shownNotifications).toHaveLength(1));
+    clickReload();
+    expect(reload).not.toHaveBeenCalled();
+
+    waiting.moveTo('activated');
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('reloads at once when another tab already activated the new build', async () => {
+    vi.stubEnv('DEV', false);
+    const reload = stubReload();
+    registration.waiting = new FakeWorker();
+
+    registerAppShellWorker();
+    await vi.waitFor(() => expect(shownNotifications).toHaveLength(1));
+    registration.waiting = null;
+    clickReload();
+
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it('re-prompts a tab that dismissed the notice, when it comes back into view', async () => {

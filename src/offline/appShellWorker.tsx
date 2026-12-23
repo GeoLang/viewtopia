@@ -82,8 +82,15 @@ function promptForReload(registration: ServiceWorkerRegistration): void {
 }
 
 function activateWaitingWorker(registration: ServiceWorkerRegistration): void {
-  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
-    once: true,
+  const { waiting } = registration;
+  // browsers share one worker between tabs, so another tab's reload leaves none waiting here
+  if (!waiting) {
+    window.location.reload();
+    return;
+  }
+  // controllerchange does not fire in a tab opened by a hard refresh
+  waiting.addEventListener('statechange', () => {
+    if (waiting.state === 'activated') window.location.reload();
   });
-  registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+  waiting.postMessage({ type: 'SKIP_WAITING' });
 }

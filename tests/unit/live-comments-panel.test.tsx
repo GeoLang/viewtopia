@@ -272,6 +272,41 @@ describe('live comments toggle', () => {
   });
 });
 
+describe('comments button on a read-only map', () => {
+  beforeEach(() => {
+    stubMantineBrowserGlobals();
+    server = new FakeAgoraServer();
+    server.install();
+  });
+
+  afterEach(() => {
+    cleanup();
+    useLiveStore.getState().disconnect();
+    server.restore();
+    vi.unstubAllGlobals();
+  });
+
+  it('is greyed out with the reason while there is nothing to read', async () => {
+    joinWith(server, [], 'view');
+    draw(<LiveComments />);
+    const button = screen.getByLabelText('Comments on this live map');
+
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button);
+    expect(screen.queryByTestId('live-comments-panel')).not.toBeInTheDocument();
+    fireEvent.mouseEnter(button);
+    expect(await screen.findByText(/read only, so you cannot add one/)).toBeInTheDocument();
+  });
+
+  it('opens when there are comments to read', () => {
+    joinWith(server, [comment()], 'view');
+    draw(<LiveComments />);
+
+    fireEvent.click(screen.getByLabelText('Comments on this live map'));
+    expect(screen.getByTestId('live-comments-panel')).toBeInTheDocument();
+  });
+});
+
 describe('comment deep link focus and export controls', () => {
   beforeEach(() => {
     stubMantineBrowserGlobals();

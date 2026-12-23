@@ -1,4 +1,4 @@
-import { Group, ActionIcon, Tooltip } from '@mantine/core';
+import { Box, Group, ActionIcon, Tooltip } from '@mantine/core';
 import {
   IconGlobe,
   IconMaximize,
@@ -9,7 +9,7 @@ import {
   IconSun,
 } from '@tabler/icons-react';
 import { useMantineColorScheme } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useAppStore } from '../store/app';
 import { useViewOnlyLive } from '../live/liveStore';
@@ -20,6 +20,9 @@ import { AuthControl } from '../features/auth/AuthControl';
 import { LiveSessionControl } from '../live/LiveSessionControl';
 import { NotificationsBell } from '../live/NotificationsBell';
 import { ViewerToolbar } from './ViewerToolbar';
+
+export const HEADER_ROW_HEIGHT = 48;
+const HEADER_GAP = 12;
 
 export function Header() {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
@@ -32,23 +35,43 @@ export function Header() {
     getInitialValueInEffect: false,
   });
 
+  const row = useElementSize();
+  const session = useElementSize();
+  const toolbar = useElementSize();
+  const account = useElementSize();
+  const toolbarFits =
+    session.width + toolbar.width + account.width + 2 * HEADER_GAP <= row.width;
+
   return (
     <Group
-      h="100%"
       px={isMobile ? 'xs' : 'md'}
-      gap="sm"
-      wrap="nowrap"
+      ref={row.ref}
+      style={{ columnGap: HEADER_GAP, rowGap: 0 }}
     >
-      <Group gap="xs" wrap="nowrap">
+      <Group ref={session.ref} h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
         <IconGlobe size={20} style={{ color: 'var(--mantine-color-violet-4)' }} />
         <ProjectSwitcher />
         <LiveSessionControl />
         <NotificationsBell />
       </Group>
 
-      {!isMobile && <ViewerToolbar />}
+      {!isMobile && (
+        <Box
+          pb={toolbarFits ? 0 : 6}
+          style={{
+            order: toolbarFits ? 0 : 1,
+            flexBasis: toolbarFits ? 'auto' : '100%',
+            minWidth: 0,
+            overflowX: 'auto',
+          }}
+        >
+          <Box ref={toolbar.ref} w="max-content">
+            <ViewerToolbar />
+          </Box>
+        </Box>
+      )}
 
-      <Group gap="xs" wrap="nowrap" ml="auto">
+      <Group ref={account.ref} h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" ml="auto" style={{ flexShrink: 0 }}>
         {!isMobile && <OfflineIndicator />}
 
         {!isMobile && !viewOnly && (

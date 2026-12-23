@@ -734,9 +734,10 @@ scores the viewer action catalogue.
 
 ### 2.6 ViewTopia internals (this repo)
 
-**Shell layout.** One 48px header row holds everything: brand and project switcher left, the
+**Shell layout.** The header is one 48px row: brand, project switcher and live map controls left, the
 viewer toolbar (tab pills, fly-to, tool icons and menus) in the middle, offline indicator,
-backend status dot, chat toggle and theme toggle right. The chat sidebar starts closed and the
+backend status dot, chat toggle and theme toggle right. `Header` measures the three groups, and the
+toolbar moves to a second row when they are wider than the window. The chat sidebar starts closed and the
 chat panel owns session management. The renderer and basemap selects live in a popover behind a
 map-corner button, not in the toolbar. The minimap is opt-in via Settings. Ctrl+. (metaKey maps
 to the same combo, so Cmd+. on mac) collapses header, aside, panels and map widgets for a

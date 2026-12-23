@@ -238,7 +238,7 @@ export function SpaceTimePanel() {
   if (!panelOpen) return null;
 
   return (
-    <PanelCard width={380} anchor="left" maxHeight="calc(100vh - 120px)">
+    <PanelCard width={380} anchor="left" maxHeight="calc(100vh - var(--app-shell-header-height) - 72px)">
       <PanelHeader
         icon={<IconClock size={16} />}
         title="Space-Time Intelligence"

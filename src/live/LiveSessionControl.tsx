@@ -11,6 +11,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { IconBroadcast, IconLogout, IconShare } from '@tabler/icons-react';
 import { useAuthStore } from '../features/auth/store';
 import { useEntryPointStore } from '../onboarding/entryPoints';
@@ -112,7 +113,20 @@ export function LiveSessionControl() {
             variant="subtle"
             color="gray"
             aria-label="Leave the live map"
-            onClick={disconnect}
+            onClick={() =>
+              modals.openConfirmModal({
+                title: `Leave "${documentName || 'Live map'}"?`,
+                children: (
+                  <Text size="sm">
+                    {guest
+                      ? 'To come back, open the shared link again.'
+                      : 'To come back, join it again from the Live button.'}
+                  </Text>
+                ),
+                labels: { confirm: 'Leave', cancel: 'Stay' },
+                onConfirm: disconnect,
+              })
+            }
           >
             <IconLogout size={14} />
           </ActionIcon>

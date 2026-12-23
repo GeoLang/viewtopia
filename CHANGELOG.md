@@ -38,6 +38,12 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: **The tools are no longer cut off in a live map.** They move to a second header row when the header is
+  too narrow, which at 1440 pixels hid every tool menu from an editor.
+- 2026-12-23: Reload on the "New version available" notice works when another tab has already loaded the new version,
+  and in a tab opened by a hard refresh.
+- 2026-12-23: Leaving a live map has a confirmation.
+- 2026-12-23: The comments button on a read-only live map is greyed out, with the reason, while there are no comments.
 - 2026-12-23: **Fly to lists the closest names when no place matches exactly.** It flew to the first one, so "new york"
   with a Toronto index went to New Yorkton Avenue in Markham. Routing does the same for its origin and destination.
 - 2026-12-23: The self-host bundle pins geodukt v0.4.0. The platform compose file passes `--shared-source-root`, which

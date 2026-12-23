@@ -121,7 +121,7 @@ describe('live session ui', () => {
     expect(server.connection.documentParameter).toBe('doc-3');
   });
 
-  it('shows the live document name and leaves on request', () => {
+  it('shows the live document name and leaves once that is confirmed', async () => {
     server.document.meta.name = 'Coastline';
     useLiveStore.getState().connect({ documentId: 'doc-1', token: 'jwt-token' });
     server.accept();
@@ -129,6 +129,11 @@ describe('live session ui', () => {
     expect(screen.getByTestId('live-document-name')).toHaveTextContent('Coastline');
 
     fireEvent.click(screen.getByLabelText('Leave the live map'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stay' }));
+    expect(useLiveStore.getState().documentId).toBe('doc-1');
+
+    fireEvent.click(screen.getByLabelText('Leave the live map'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
     expect(useLiveStore.getState().documentId).toBeNull();
   });
 

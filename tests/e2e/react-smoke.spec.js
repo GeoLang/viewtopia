@@ -52,6 +52,20 @@ test.describe('React shell smoke', () => {
     expect(errors, `runtime errors:\n${errors.join('\n')}`).toEqual([]);
   });
 
+  test('the tools take a second header row when the window is too narrow for one', async ({ page }) => {
+    const header = page.locator('header').first();
+    const headerHeight = async () => (await header.boundingBox()).height;
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await openShell(page);
+    await expect.poll(headerHeight).toBe(48);
+
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect.poll(headerHeight).toBeGreaterThan(48);
+    for (const name of ['Measure', 'Settings', 'Toggle theme']) {
+      await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test('a tool panel opens from the toolbar', async ({ page }) => {
     await openShell(page);
     // Tool buttons carry an aria-label matching their tooltip (Measure, Draw, …).

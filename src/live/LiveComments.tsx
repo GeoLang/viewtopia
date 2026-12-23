@@ -8,29 +8,43 @@ export function LiveComments() {
   const comments = useLiveStore((s) => s.document.comments);
   const open = useLiveStore((s) => s.commentsOpen);
   const setOpen = useLiveStore((s) => s.setCommentsOpen);
-  const openThreads = commentThreads(comments).filter((thread) => !thread.root.resolved).length;
+  const role = useLiveStore((s) => s.role);
+  const threads = commentThreads(comments);
+  const openThreads = threads.filter((thread) => !thread.root.resolved).length;
+  const nothingToRead = role === 'view' && threads.length === 0;
 
   return (
     <>
-      <Tooltip label="Comments on this live map">
-        <Indicator
-          size={14}
-          offset={2}
-          color="violet"
-          label={openThreads}
-          disabled={openThreads === 0}
+      <Indicator
+        size={14}
+        offset={2}
+        color="violet"
+        label={openThreads}
+        disabled={openThreads === 0}
+      >
+        <Tooltip
+          label={
+            nothingToRead
+              ? 'No comments yet. This map is read only, so you cannot add one.'
+              : 'Comments on this live map'
+          }
         >
           <ActionIcon
             size="sm"
             variant="subtle"
             color="violet"
             aria-label="Comments on this live map"
-            onClick={() => setOpen(!open)}
+            // mantine tooltips do not open over a natively disabled button
+            data-disabled={nothingToRead || undefined}
+            aria-disabled={nothingToRead}
+            onClick={() => {
+              if (!nothingToRead) setOpen(!open);
+            }}
           >
             <IconMessage size={14} />
           </ActionIcon>
-        </Indicator>
-      </Tooltip>
+        </Tooltip>
+      </Indicator>
       {open && <LiveCommentsPanel onClose={() => setOpen(false)} />}
     </>
   );

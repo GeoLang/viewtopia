@@ -275,11 +275,7 @@ export function ViewerToolbar({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <Group
-      gap={6}
-      style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}
-      wrap="nowrap"
-    >
+    <Group gap={6} wrap="nowrap">
       {rendererTabs}
 
       <Group gap={6} wrap="nowrap">

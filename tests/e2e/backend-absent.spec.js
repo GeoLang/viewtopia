@@ -214,8 +214,10 @@ test('a commit the server refuses is shown once and dropped', async ({ page }) =
   await page.getByTestId('property-value-name').fill(EDITED_NAME);
 
   // nothing presses Commit: the queued edit syncs itself a second later
-  const notification = page.locator('[class*="mantine-Notification-root"]');
-  await expect(notification).toContainText('Edit refused');
+  const notification = page
+    .locator('[class*="mantine-Notification-root"]')
+    .filter({ hasText: 'Edit refused' });
+  await expect(notification).toHaveCount(1);
   await expect(notification).toContainText(REFUSAL_TEXT);
   // an empty queue is the edit having been dropped rather than held for a retry
   await expect(page.getByTestId('dataset-editor-commit')).toBeDisabled();

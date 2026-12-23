@@ -8,12 +8,12 @@ import {
 } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { ModalsProvider } from '@mantine/modals';
-import { useMediaQuery } from '@mantine/hooks';
+import { useElementSize, useMediaQuery } from '@mantine/hooks';
 import { IconLayoutNavbarExpand, IconMenu2, IconX } from '@tabler/icons-react';
 import { announceChatMode } from './actions/chatMode';
 import { useAppStore } from './store/app';
 import { theme, MOBILE_QUERY } from './theme';
-import { Header } from './components/Header';
+import { Header, HEADER_ROW_HEIGHT } from './components/Header';
 import { ChatPanel } from './components/ChatPanel';
 import { ViewerToolbar } from './components/ViewerToolbar';
 import { CommandPalette } from './components/CommandPalette';
@@ -63,6 +63,9 @@ export function App() {
   const isMobile = useMediaQuery(MOBILE_QUERY, false, {
     getInitialValueInEffect: false,
   });
+  const { ref: headerRef, height: headerContentHeight } = useElementSize();
+  // it measures zero until the first layout
+  const headerHeight = Math.max(HEADER_ROW_HEIGHT, headerContentHeight);
   const [linkedPrompt] = useState(readLinkedPrompt);
   // phones get their own chat flag so the persisted desktop width and open
   // state don't leave the map as a sliver on first load
@@ -156,7 +159,7 @@ export function App() {
       {!embed && <CommandPalette />}
       <ModalsProvider>
         <AppShell
-          header={{ height: 48, collapsed: chromeHidden }}
+          header={{ height: headerHeight, collapsed: chromeHidden }}
           aside={{
             width: isMobile ? '100vw' : asideWidth,
             breakpoint: 'sm',
@@ -171,7 +174,9 @@ export function App() {
           <AppShell.Header
             style={{ background: 'var(--mantine-color-dark-8)', borderColor: 'var(--mantine-color-dark-5)' }}
           >
-            <Header />
+            <Box ref={headerRef}>
+              <Header />
+            </Box>
           </AppShell.Header>
 
           <AppShell.Aside
@@ -238,7 +243,7 @@ export function App() {
               background: 'var(--mantine-color-dark-8)',
               display: 'flex',
               flexDirection: 'column',
-              height: chromeHidden ? '100vh' : 'calc(100vh - 48px)',
+              height: chromeHidden ? '100vh' : `calc(100vh - ${headerHeight}px)`,
               position: 'relative',
             }}
           >

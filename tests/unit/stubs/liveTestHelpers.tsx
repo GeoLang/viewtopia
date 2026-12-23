@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
+import { ModalsProvider } from '@mantine/modals';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { useLiveStore } from '../../../src/live/liveStore';
@@ -27,7 +28,11 @@ export function stubMantineBrowserGlobals() {
 }
 
 export function draw(ui: ReactNode) {
-  return render(<MantineProvider>{ui}</MantineProvider>);
+  return render(
+    <MantineProvider>
+      <ModalsProvider>{ui}</ModalsProvider>
+    </MantineProvider>,
+  );
 }
 
 export function jsonResponse(body: unknown, status = 200): Response {
