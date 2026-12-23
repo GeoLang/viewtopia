@@ -18,24 +18,6 @@
 
 ---
 
-## Batch in progress, 2026-12-23
-
-One worktree per repo, `/home/aaron/src/GeoLang/.worktrees/<repo>-todo-batch`. Each line is
-checked against the code first. Delete a line when its work is pushed.
-
-- [ ] geoplumb, then geodukt, owner said yes on 2026-12-23. geoplumb makes its whole-geometry
-  projection public and gets a whole-layer GeoPackage read with no rtree, extent or grid
-  requirement (`geoplumb-whole-layer`). geodukt's `reproject` then calls the first, off the
-  engine, because `Reproject` leaves gaps of up to 2.58 m at tile seams. The second replaces
-  geodukt's GeoPackage reader. Not checked: the same gaps in geoplumb's vector tiles.
-- [ ] geoplumb: a zoomed-out vrt tile decodes the whole DEM. A 403 from S3 without list
-  permission stops the file name search at the first scheme.
-
-Owner said yes to these on 2026-12-23. Their worktrees are named at the end of each line.
-
-- [ ] geoplumb: document mounting a PROJ grid folder in the image, warn at startup when there is
-  none. `geoplumb-owner-calls`
-
 ## Audit 2026-12-17, proposed work
 
 Nine read-only audits covered the 28 repos. Nothing was built or run. The reports, with the
@@ -70,9 +52,6 @@ The low findings are only in the reports.
 
 - [ ] The first save of a survey parcel writes its lines and its polygon in two commits,
   so a failure between them leaves lines without a parcel. `POST /api/v1/commits` writes both.
-- [ ] Set `MAX_SNAP_CANDIDATE_VERTICES` from `snap-index-build.json` in the panels workflow's
-  artifact: the largest count, rounded down to 10,000, whose median build is under 50 ms. It
-  is 100,000 now, which took 33 ms on spark1.
 
 ## projicio follow-ups
 
@@ -86,9 +65,6 @@ The low findings are only in the reports.
   upload but returns 404 for `/api/v1/assets/{id}/imagery/tilejson.json`.
   The v0.4.4 tag predates the imagery router added in `6bea7f7`. Verify
   the GeoTIFF example against the first image that carries the imagery API.
-- [ ] **GeoPlumb's image has no PROJ grids.** It has no
-  proj-data, so `search_proj_directories` finds no grid in the container
-  and one layer file can give different positions there and on a host with grids.
 
 ## Demo hardening
 

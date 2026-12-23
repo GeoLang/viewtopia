@@ -180,7 +180,14 @@ test.describe('Data panels', () => {
     // failed request is a console error the guard fails on, so it answers here
     const wmsRequests = [];
     await page.route('https://ows.panel-e2e.test/**', (route) => {
-      wmsRequests.push(route.request().url());
+      const url = route.request().url();
+      if (new URL(url).searchParams.get('request') === 'GetCapabilities') {
+        return route.fulfill({
+          contentType: 'text/xml',
+          body: '<WMS_Capabilities xmlns="http://www.opengis.net/wms" version="1.3.0"/>',
+        });
+      }
+      wmsRequests.push(url);
       return route.fulfill({ contentType: 'image/png', body: TILE });
     });
 
