@@ -123,7 +123,7 @@ describe('geocoding', () => {
     const hits = await geocode('10 Downing St', 1);
 
     expect(hits).toEqual([
-      { lat: 51.5034, lng: -0.1276, label: '10 Downing Street, Westminster, London', type: 'address' },
+      { lat: 51.5034, lng: -0.1276, label: '10 Downing Street, Westminster, London', type: 'address', matchType: 'exact' },
     ]);
     expectSameOriginOnly();
   });

@@ -38,6 +38,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: **Fly to lists the closest names when no place matches exactly.** It flew to the first one, so "new york"
+  with a Toronto index went to New Yorkton Avenue in Markham. Routing does the same for its origin and destination.
 - 2026-12-23: The self-host bundle pins geodukt v0.4.0. The platform compose file passes `--shared-source-root`, which
   v0.3.0 does not have.
 - 2026-12-23: A survey dataset attached to a project by hand before it had a main branch no longer stops parcels from

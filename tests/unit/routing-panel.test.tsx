@@ -80,7 +80,7 @@ beforeEach(() => {
   useAgentLayerStore.getState().clear();
   useAppStore.setState({ activePanel: 'routing' });
   useFlythroughStore.setState({ routeGeometry: null });
-  vi.mocked(geocode).mockResolvedValue([{ lat: 45, lng: 10, label: 'x', type: 'place' }]);
+  vi.mocked(geocode).mockResolvedValue([{ lat: 45, lng: 10, label: 'x', type: 'place', matchType: 'exact' }]);
   vi.mocked(route).mockResolvedValue({
     distance: 2000,
     duration: 300,
@@ -111,6 +111,26 @@ describe('RoutingPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
 
     await waitFor(() => expect(routeLines()).toEqual([]));
+  });
+
+  it('asks which place is meant when a name has no exact match, then routes from the chosen one', async () => {
+    const destination = { lat: 45.01, lng: 10.02, label: 'there', type: 'place', matchType: 'exact' as const };
+    const second = { lat: 43.65, lng: -79.39, label: 'New York Fries', type: 'poi', matchType: 'prefix' as const };
+    vi.mocked(geocode).mockImplementation(async (query) =>
+      query === 'there'
+        ? [destination]
+        : [{ lat: 43.88, lng: -79.32, label: 'New Yorkton Avenue', type: 'street', matchType: 'prefix' }, second],
+    );
+    renderPanel();
+    type('Origin (address or place)', 'new york');
+    type('Destination', 'there');
+    fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
+
+    fireEvent.click(await screen.findByText('New York Fries'));
+    expect(route).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
+    await waitFor(() => expect(route).toHaveBeenCalledExactlyOnceWith(second, destination));
   });
 
   it('hands the route to the flythrough panel and opens it', async () => {

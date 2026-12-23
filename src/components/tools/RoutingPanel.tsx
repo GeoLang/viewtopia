@@ -16,7 +16,8 @@ import { IconRoute, IconMapPin, IconMovie } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { PanelSkeleton } from '../PanelStates';
-import { geocode } from '../../services/geocode';
+import { MAXIMUM_PLACE_CHOICES, PlaceChoices } from '../PlaceChoices';
+import { geocode, type GeoHit } from '../../services/geocode';
 import { route, type RouteResult } from '../../services/route';
 import {
   planTransit,
@@ -88,12 +89,29 @@ function journeyLayer(journey: TransitJourney): AgentLayer {
   );
 }
 
+interface PlaceField {
+  text: string;
+  place: GeoHit | null;
+  choices: GeoHit[];
+}
+
+const typed = (text: string): PlaceField => ({ text, place: null, choices: [] });
+
+const chosen = (place: GeoHit): PlaceField => ({ text: place.label, place, choices: [] });
+
+async function lookUp(field: PlaceField): Promise<PlaceField> {
+  if (field.place) return field;
+  const hits = await geocode(field.text, MAXIMUM_PLACE_CHOICES);
+  if (hits[0]?.matchType === 'exact') return { ...field, place: hits[0], choices: [] };
+  return { ...field, choices: hits };
+}
+
 export function RoutingPanel({ onClose }: { onClose: () => void }) {
   const setActivePanel = useAppStore((s) => s.setActivePanel);
   const setRouteGeometry = useFlythroughStore((s) => s.setRouteGeometry);
   const flyTo = useSpaceTimeStore((s) => s.flyTo);
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
+  const [origin, setOrigin] = useState(typed(''));
+  const [destination, setDestination] = useState(typed(''));
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RouteResult | null>(null);
   const [mode, setMode] = useState<Mode>('drive');
@@ -126,7 +144,7 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
   };
 
   const canSearch =
-    Boolean(origin.trim() && destination.trim()) &&
+    Boolean(origin.text.trim() && destination.text.trim()) &&
     (mode === 'drive' || Boolean(timeZone && time));
 
   const handleRoute = async () => {
@@ -137,14 +155,15 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
     setPicked(null);
 
     try {
-      const [[orig], [dest]] = await Promise.all([
-        geocode(origin, 1),
-        geocode(destination, 1),
-      ]);
-      if (!orig || !dest) {
+      const fields = await Promise.all([lookUp(origin), lookUp(destination)]);
+      setOrigin(fields[0]);
+      setDestination(fields[1]);
+      if (fields.some(({ place, choices }) => !place && choices.length === 0)) {
         routingFailed('Could not geocode one or both locations');
         return;
       }
+      const [orig, dest] = fields.map(({ place }) => place);
+      if (!orig || !dest) return;
 
       if (mode === 'transit') {
         setPlan(await planTransit({ from: orig, to: dest, timeIs, time }));
@@ -207,18 +226,29 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
         <TextInput
           size="xs"
           placeholder="Origin (address or place)"
-          value={origin}
-          onChange={(e) => setOrigin(e.currentTarget.value)}
+          value={origin.text}
+          readOnly={loading}
+          onChange={(e) => setOrigin(typed(e.currentTarget.value))}
           leftSection={<IconMapPin size={12} />}
         />
+        {origin.choices.length > 0 && (
+          <PlaceChoices places={origin.choices} onChoose={(place) => setOrigin(chosen(place))} />
+        )}
         <TextInput
           size="xs"
           placeholder="Destination"
-          value={destination}
-          onChange={(e) => setDestination(e.currentTarget.value)}
+          value={destination.text}
+          readOnly={loading}
+          onChange={(e) => setDestination(typed(e.currentTarget.value))}
           leftSection={<IconMapPin size={12} />}
           onKeyDown={(e) => e.key === 'Enter' && handleRoute()}
         />
+        {destination.choices.length > 0 && (
+          <PlaceChoices
+            places={destination.choices}
+            onChoose={(place) => setDestination(chosen(place))}
+          />
+        )}
         {mode === 'transit' && timeZone && (
           <>
             <SegmentedControl

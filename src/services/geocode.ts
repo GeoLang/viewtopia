@@ -1,10 +1,13 @@
 import { offlineFetch } from '../offline/cache';
 
+type MatchType = 'exact' | 'prefix' | 'fuzzy';
+
 export interface GeoHit {
   lat: number;
   lng: number;
   label: string;
   type: string;
+  matchType: MatchType;
 }
 
 interface GeokodeAddress {
@@ -35,7 +38,7 @@ interface GeokodeResult {
   admin_level: number | null;
   population: number | null;
   confidence: number;
-  match_type: 'exact' | 'prefix' | 'fuzzy';
+  match_type: MatchType;
 }
 
 function geokodeLabel(a: GeokodeAddress, fallback: string): string {
@@ -59,6 +62,7 @@ async function geokodeForward(q: string, limit: number): Promise<GeoHit[]> {
       lng: r.lon,
       label: r.display_name || geokodeLabel(r.address, q),
       type: r.kind,
+      matchType: r.match_type,
     }));
 }
 

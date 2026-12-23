@@ -15,7 +15,7 @@ const tripLines = (page) =>
 test('a transit trip is planned on the monaco feed and drawn in the colour of its route', async ({ page }) => {
   await page.route('**/api/geocode/forward*', (route) => {
     const { lat, lon } = PLACES[new URL(route.request().url()).searchParams.get('q')];
-    const result = { display_name: 'stop', address: {}, lat, lon, kind: 'poi' };
+    const result = { display_name: 'stop', address: {}, lat, lon, kind: 'poi', match_type: 'exact' };
     return route.fulfill({ json: { results: [result] } });
   });
   await openApp(page);
