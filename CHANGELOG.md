@@ -18,6 +18,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-23: **The header is a ribbon.** Every tool has a label, in tabs, where the tools were in icon menus. The arrow
+  or a click on the open tab folds it to one row, and Map only (Ctrl+.) hides all the toolbars. Settings has a gear
+  button. Theme, tour, plugin manager and chat-only mode are in the preferences menu, and Leave is in the menu under the
+  live map's name.
 - 2026-12-23: Open deed fills the form as it was typed, with its bearing format, curve values and settings.
 - 2026-12-23: **Enter outside the message box sends only while the microphone is live.** With it off, Enter with
   nothing focused sent what was in the box, including text from a `?prompt=` link.
@@ -38,6 +42,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: Escape ends the tour, as it closes every other panel.
 - 2026-12-23: **The tools are no longer cut off in a live map.** They move to a second header row when the header is
   too narrow, which at 1440 pixels hid every tool menu from an editor.
 - 2026-12-23: Reload on the "New version available" notice works when another tab has already loaded the new version,

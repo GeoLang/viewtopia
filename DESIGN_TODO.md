@@ -18,6 +18,35 @@
 
 ---
 
+## Build day, 2026-12-23 to 2026-12-24
+
+Owner call 2026-12-23: build functionality and close open items with many agents for a day. Items
+below were parked under **Wait for demand** or listed elsewhere in this file. One worktree per track,
+`.worktrees/<repo>-<track>`, one gate per repo, then a push. Tags, publishing, paid model runs and AWS
+stay with the owner. An entry is deleted when its track is pushed.
+
+First wave:
+
+- [ ] `card` viewtopia: layers and legend in one card at the top left, with a tab for each. After the ribbon.
+- [ ] `parcels` ptolemy, viewtopia: split and merge parcels in the parcel's CRS in one commit, with the
+  source parcels recorded, and the first save of a survey parcel in one commit.
+- [ ] `transit` itinera, viewtopia: GTFS-Realtime trip updates and alerts, the wheelchair option in the
+  panel, and a location on each road step so the panel can fly to it.
+- [ ] `query` fenestra: WMS GetFeatureInfo, CQL2 and datetime filters on OGC API Features, WCS
+  reprojection and scaling.
+- [ ] `merge` geogit: a merge that compares features by attribute.
+- [ ] `memory` geoplumb: items 11.4 to 11.7 of `docs/gdal-gap-plan.md`.
+- [ ] `formats` geoplumb: 12.12, MBTiles raster read and a WCS source, and the PROJ grids in the
+  `GEOPLUMB_DISK_CACHE` key.
+- [ ] `survey` projicio: the three unconfirmed defects (a saved epoch of 1e15 in `convert`, a CRS with no
+  components or axes, `grid_alternatives` rows added at each load), then phase 5, network adjustment.
+- [ ] `audit` read-only: four bug reviews of the code pushed since 2026-12-17. Confirmed bugs get a fix.
+
+Second wave, as slots free up: nubis LAZ and more LAS formats and variogram fits, jung layer `source`, `type` and
+`filter` matching and fill opacity, the terravista style parser, geodukt's GeoJSON and GeoPackage readers
+on geoplumb, `geoplumb pyramid --shard`, Sentinel-2 SAFE read, verne's parcel fabric fixture, and the
+confirmed bugs from the audits.
+
 ## Audit 2026-12-17, proposed work
 
 Nine read-only audits covered the 28 repos. Nothing was built or run. The reports, with the

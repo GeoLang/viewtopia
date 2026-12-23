@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 
 // two stops of the monaco bus feed at opposite ends of the network, more than a 15 minute walk apart
 const PLACES = {
@@ -24,8 +24,7 @@ test('a transit trip is planned on the monaco feed and drawn in the colour of it
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
-  await page.getByRole('button', { name: /^Actions/ }).click();
-  await page.locator(MENU_ITEM).getByText('Route', { exact: true }).click();
+  await openTool(page, 'Actions', 'Route');
   const panel = page.locator('[class*="mantine-Paper-root"]').filter({ hasText: 'Find Route' }).first();
   await panel.getByText('Transit', { exact: true }).click();
 

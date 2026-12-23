@@ -5,6 +5,7 @@ import { mintToken } from '../../scripts/platform-token.mjs';
 import { regionAnchor } from '../../scripts/ptolemy-seed.mjs';
 import { assetName, seedTwin, seedTwinModel } from '../../scripts/seed-twin.mjs';
 import { startProducer } from './fixtures/twin-producer.mjs';
+import { openTool } from './panel-helpers';
 
 /**
  * The digital twin on the globe: tiletopia tiles an IFC whose elements carry
@@ -276,7 +277,7 @@ test.describe('digital twin on the globe — live platform stack', () => {
 
     // Inspect is the picking mode, so the button arms it on its own. It opens
     // before the point is scanned for, so the panel cannot move the canvas after
-    await page.getByRole('button', { name: 'Inspect' }).click();
+    await openTool(page, 'Map', 'Inspect');
     await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
 
     // the box the click lands on decides which asset the rest follows, so the

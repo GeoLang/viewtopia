@@ -200,11 +200,12 @@ describe('the chat-only shell', () => {
     expect(screen.getByTestId('tool-panels')).toBeInTheDocument();
   });
 
-  it('enters the mode from the header', () => {
+  it('enters the mode from the preferences menu', async () => {
     render(<App />);
     expect(screen.getByTestId('tool-panels')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText('Chat-only mode'));
+    fireEvent.click(screen.getByLabelText('Preferences'));
+    fireEvent.click(await screen.findByText('Chat-only mode'));
 
     expect(useAppStore.getState().chatMode).toBe(true);
     expect(location.search).toBe('?mode=chat');

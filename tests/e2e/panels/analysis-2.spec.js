@@ -1,7 +1,7 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { test, expect } from '../console-guard';
-import { PANEL, MENU_ITEM, openApp } from '../panel-helpers.js';
+import { PANEL, openApp, openTool } from '../panel-helpers.js';
 
 /**
  * Functional smoke for Analysis ▸ Profile, Statistics, Space-Time against the
@@ -52,10 +52,7 @@ function haversineKm([lng1, lat1], [lng2, lat2]) {
 }
 
 async function openPanel(page, label) {
-  await page.getByRole('button', { name: 'Analysis' }).click();
-  await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
-  // the dropdown overlays the map, so a click can land on a menu item until it unmounts
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Analysis', label);
 }
 
 test.describe('Analysis panels (batch 2)', () => {

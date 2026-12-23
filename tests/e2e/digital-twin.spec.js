@@ -2,6 +2,7 @@ import { test, expect } from './console-guard';
 import { mintToken } from '../../scripts/platform-token.mjs';
 import { seedTwin } from '../../scripts/seed-twin.mjs';
 import { startProducer } from './fixtures/twin-producer.mjs';
+import { openTool } from './panel-helpers';
 
 /**
  * The digital twin slice against the live platform stack: a node producer sends
@@ -134,7 +135,7 @@ test.describe('digital twin — live platform stack', () => {
     await expectAssetColor(page, WATCHED_ASSET, HOT_COLOR, 30_000);
 
     // Inspect is the picking mode, so the button arms it on its own
-    await page.getByRole('button', { name: 'Inspect' }).click();
+    await openTool(page, 'Map', 'Inspect');
     await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
 
     // the assets sit ~40m apart, so put this one alone under the cursor before

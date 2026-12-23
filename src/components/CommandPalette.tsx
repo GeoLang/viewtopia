@@ -68,7 +68,7 @@ export function CommandPalette() {
           },
           {
             id: 'view-presentation',
-            label: 'Presentation Mode',
+            label: 'Map only',
             description: 'Ctrl+.',
             leftSection: <IconPresentation size={18} />,
             onClick: toggleUiHidden,

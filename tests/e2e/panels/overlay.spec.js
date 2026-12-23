@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, PANEL, openApp } from '../panel-helpers';
+import { PANEL, openApp, openTool } from '../panel-helpers';
 import { syntheticNtv2 } from '../../unit/stubs/syntheticNtv2';
 
 /**
@@ -40,8 +40,7 @@ function minimalPdf() {
 
 async function openOverlayPanel(page) {
   await openApp(page);
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Image Overlay', { exact: true }).click();
+  await openTool(page, 'Data', 'Image Overlay');
   const panel = page.locator(PANEL).filter({ hasText: 'Image Overlay' });
   await expect(panel).toHaveCount(1);
   return panel;
@@ -62,7 +61,7 @@ test('a png with a lon/lat world file places itself and becomes a layer', async 
   await panel.getByTestId('overlay-keep').click();
   await expect(page.locator(PANEL).filter({ hasText: 'Image Overlay' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
   await expect(layerPanel.getByText('Layers (1)')).toBeVisible();
   await expect(layerPanel.getByText('plan.png')).toBeVisible();
@@ -148,7 +147,7 @@ test('a pdf page renders and places by two clicks on the map', async ({ page }) 
   expect(east).toBeGreaterThan(west);
   await panel.getByTestId('overlay-keep').click();
 
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
   await expect(layerPanel.getByText('plan.pdf')).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { PANEL, MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openPreference, openMoreTool } from '../panel-helpers';
 
 /**
  * Functional smoke for the More menu panels against the live platform stack.
@@ -103,18 +103,14 @@ const persistedSettings = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('viewtopia-app')).state.settings);
 
 async function openPanel(page, label, match) {
-  await page.getByRole('button', { name: 'More' }).click();
-  await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
-  // the dropdown overlays the panel, so a click can land on a menu item instead
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openMoreTool(page, label);
   const panel = page.locator(PANEL).filter({ hasText: match });
   await expect(panel).toHaveCount(1);
   return panel;
 }
 
-// settings is a top-level toolbar button now, not a More menu entry
 async function openSettings(page) {
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const panel = page.locator(PANEL).filter({ hasText: 'Settings' });
   await expect(panel).toHaveCount(1);
   return panel;
@@ -281,9 +277,7 @@ test.describe('More menu panels', () => {
   test('tour: each step drives the tool it describes', async ({ page }) => {
     await openApp(page);
 
-    // starting from the More menu frees the panel slot for the driven steps
-    await page.getByRole('button', { name: 'More' }).click();
-    await page.getByRole('menuitem', { name: 'Tour' }).click();
+    await openPreference(page, 'Tour');
     const card = page.getByTestId('tour-card');
     await expect(card).toContainText('Welcome to ViewTopia');
     await expect(card).toContainText('1/7');

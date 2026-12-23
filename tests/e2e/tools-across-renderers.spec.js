@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool } from './panel-helpers';
 
 /**
  * Tool state across renderer switches.
@@ -84,8 +84,7 @@ test.describe('draw tool across renderers', () => {
     await page.goto(REACT_URL);
     await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60000 });
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Draw' }).first().click();
+    await openTool(page, 'Actions', 'Draw');
     await page.getByText('Point', { exact: true }).click();
 
     for (const [dx, dy] of [
@@ -116,8 +115,7 @@ test.describe('draw tool across renderers', () => {
     await page.goto(REACT_URL);
     await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60000 });
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Draw' }).first().click();
+    await openTool(page, 'Actions', 'Draw');
     await page.getByText('Point', { exact: true }).click();
 
     // The crosshair is set when the handler binds, so it stands in for "armed".

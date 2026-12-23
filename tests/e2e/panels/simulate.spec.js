@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { PANEL, MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 import { mintToken } from '../../../scripts/platform-token.mjs';
 
 /**
@@ -48,10 +48,7 @@ async function seedAuth(page) {
 }
 
 async function openPanel(page, label, title) {
-  await page.getByRole('button', { name: 'Simulate' }).click();
-  await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
-  // the dropdown overlays the map, so a click can land on a menu item until it unmounts
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Simulate', label);
   const panel = page.locator(PANEL).filter({ hasText: title });
   await expect(panel).toHaveCount(1);
   return panel;

@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool, openPreference } from './panel-helpers';
 
 /**
  * React front-end smoke test (Track 2 verification harness).
@@ -52,35 +52,49 @@ test.describe('React shell smoke', () => {
     expect(errors, `runtime errors:\n${errors.join('\n')}`).toEqual([]);
   });
 
-  test('the tools take a second header row when the window is too narrow for one', async ({ page }) => {
+  test('the ribbon folds to one header row and moves its tabs down in a narrow window', async ({ page }) => {
     const header = page.locator('header').first();
     const headerHeight = async () => (await header.boundingBox()).height;
     await page.setViewportSize({ width: 1440, height: 800 });
     await openShell(page);
+    await expect.poll(headerHeight).toBeGreaterThan(48);
+
+    await page.getByRole('button', { name: 'Fold the ribbon', exact: true }).click();
+    await expect.poll(headerHeight).toBe(48);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Unfold the ribbon' })).toBeVisible({ timeout: BOOT_TIMEOUT });
     await expect.poll(headerHeight).toBe(48);
 
-    await page.setViewportSize({ width: 900, height: 800 });
-    await expect.poll(headerHeight).toBeGreaterThan(48);
-    for (const name of ['Measure', 'Settings', 'Toggle theme']) {
-      await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('tab', { name: 'Data', exact: true }).click();
+    await page.setViewportSize({ width: 800, height: 800 });
+    for (const name of ['Datasets', 'Terrain', 'Preferences', 'Login']) {
+      await expect(header.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
     }
+  });
+
+  test('Map only hides the toolbars and has a button that brings them back', async ({ page }) => {
+    const header = page.locator('header').first();
+    const headerBottom = async () => {
+      const box = await header.boundingBox();
+      return box.y + box.height;
+    };
+    await openShell(page);
+    await page.getByRole('button', { name: 'Map only' }).click();
+    await expect.poll(headerBottom).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Show the toolbars' }).click();
+    await expect.poll(headerBottom).toBeGreaterThan(48);
   });
 
   test('a tool panel opens from the toolbar', async ({ page }) => {
     await openShell(page);
-    // Tool buttons carry an aria-label matching their tooltip (Measure, Draw, …).
-    const measure = page.getByRole('button', { name: 'Measure' });
-    await expect(measure).toBeVisible();
-    await measure.click();
+    await openTool(page, 'Map', 'Measure');
     // Opening the Measure tool renders its panel with a "Measurement" heading.
     await expect(page.getByText('Measurement').first()).toBeVisible();
   });
 
   test('feature picker (Inspect) opens and toggles', async ({ page }) => {
     await openShell(page);
-    const inspect = page.getByRole('button', { name: 'Inspect' });
-    await expect(inspect).toBeVisible();
-    await inspect.click();
+    await openTool(page, 'Map', 'Inspect');
     // Panel renders with its "Feature Info" heading and the enable switch.
     await expect(page.getByText('Feature Info').first()).toBeVisible();
     const toggle = page.getByLabel('Click a feature to inspect');
@@ -93,9 +107,7 @@ test.describe('React shell smoke', () => {
 
   test('GeoJSON editor opens with its empty state', async ({ page }) => {
     await openShell(page);
-    // the editor lives in the Actions menu since the toolbar merged into the header
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'GeoJSON Editor' }).first().click();
+    await openTool(page, 'Actions', 'GeoJSON Editor');
     // Panel renders its heading + the no-features empty state (nothing drawn yet).
     await expect(page.getByText('GeoJSON Editor').first()).toBeVisible();
     await expect(page.getByText(/no features yet/i)).toBeVisible();
@@ -103,8 +115,7 @@ test.describe('React shell smoke', () => {
 
   test('style editor opens with its controls', async ({ page }) => {
     await openShell(page);
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Style Editor' }).first().click();
+    await openTool(page, 'Actions', 'Style Editor');
     // Panel renders its heading + the color-by-property control.
     await expect(page.getByText('Style Editor').first()).toBeVisible();
     await expect(page.getByText('Color by Property')).toBeVisible();
@@ -114,7 +125,7 @@ test.describe('React shell smoke', () => {
     await openShell(page);
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-mantine-color-scheme', 'dark');
-    await page.getByRole('button', { name: 'Toggle theme' }).click();
+    await openPreference(page, 'Light theme');
     await expect(html).toHaveAttribute('data-mantine-color-scheme', 'light');
     // Mantine persists the choice to localStorage — survives a reload.
     await page.reload();
@@ -165,8 +176,7 @@ test.describe('React shell smoke', () => {
     // project, so the panel says so and refuses creation. The create-and-add
     // -widget flow is platform e2e territory.
     await openShell(page);
-    await page.getByRole('button', { name: 'Tools' }).click();
-    await page.getByRole('menuitem', { name: 'Dashboards' }).click();
+    await openTool(page, 'Tools', 'Dashboards');
     await expect(page.getByText(/dashboards live in a project/i)).toBeVisible();
     await expect(page.getByRole('button', { name: 'New Dashboard' })).toBeDisabled();
   });

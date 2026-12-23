@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers.js';
+import { openApp, openBasemapRendererControl, openTool } from '../panel-helpers.js';
 
 /**
  * Annotations with MapLibre as the displayed renderer. The panel used to bind
@@ -30,8 +30,7 @@ test('annotate: place on map drops a labelled marker on MapLibre', async ({ page
   await openApp(page);
   await useMapLibre(page);
 
-  await page.getByRole('button', { name: 'Actions' }).click();
-  await page.locator(MENU_ITEM).getByText('Annotate', { exact: true }).click();
+  await openTool(page, 'Actions', 'Annotate');
   await page.getByPlaceholder('Annotation label…').fill('Site A');
   await page.getByRole('button', { name: 'Place on map' }).click();
 

@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, PANEL, openApp } from '../panel-helpers';
+import { PANEL, openApp, openTool } from '../panel-helpers';
 
 /**
  * The geoprocessing panel computes in a worker over the topoi wasm bundle, and
@@ -64,8 +64,7 @@ function geojsonFile(name, features) {
 
 /** Import a GeoJSON file, which lands as a layer every panel can read. */
 async function importLayer(page, name, features) {
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Data Sources', { exact: true }).click();
+  await openTool(page, 'Data', 'Data Sources');
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await panel.getByRole('tab', { name: 'Files' }).click();
   await panel.locator('input[type="file"]').setInputFiles(geojsonFile(name, features));
@@ -78,9 +77,7 @@ async function importLayer(page, name, features) {
 }
 
 async function openToolbox(page) {
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Geoprocessing', { exact: true }).click();
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Data', 'Geoprocessing');
   const panel = page.locator(PANEL).filter({ hasText: 'Geoprocessing' });
   await expect(panel).toHaveCount(1);
   return panel;
@@ -125,7 +122,7 @@ test('the toolbox runs topoi wasm tools on an imported layer', async ({ page }) 
   await panel.getByRole('button', { name: 'Run tool' }).click();
   await expect(panel.getByText('Square grid: 24 features')).toBeVisible({ timeout: 15000 });
 
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
   await expect(layerPanel.getByText('Buffer')).toBeVisible();
   await expect(layerPanel.getByText('parcels.geojson')).toBeVisible();
@@ -147,7 +144,7 @@ test('the validity report names the issue and hands the input to make valid', as
   await expect(panel.getByText('Make valid: 1 features')).toBeVisible({ timeout: 15000 });
   await panel.getByRole('button', { name: 'Add as layer' }).click();
 
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   await expect(
     page.locator(PANEL).filter({ hasText: 'Layers (' }).getByText('Make valid'),
   ).toBeVisible();
@@ -176,7 +173,7 @@ test('a batch feeds each step the one before it and stops at the first error', a
 
   // any step's own result is a layer on its own
   await panel.getByRole('button', { name: 'Add step 1 as layer' }).click();
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   await expect(
     page.locator(PANEL).filter({ hasText: 'Layers (' }).getByText('Buffer'),
   ).toBeVisible();

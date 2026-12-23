@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { PANEL, MENU_ITEM, openApp } from './panel-helpers';
+import { PANEL, openApp, openTool, openMoreTool } from './panel-helpers';
 import {
   ANALYSIS_MENU,
   SIMULATE_MENU,
@@ -21,8 +21,8 @@ import {
  * Run: npm run test:e2e:sweep
  */
 
-/** which toolbar button opens each registry menu (see ViewerToolbar.tsx) */
-const MENU_BUTTONS = [
+/** the ribbon tab of each registry menu (see Header.tsx) */
+const MENU_GROUPS = [
   ['Analysis', ANALYSIS_MENU],
   ['Simulate', SIMULATE_MENU],
   ['Tools', TOOLS_MENU],
@@ -30,8 +30,8 @@ const MENU_BUTTONS = [
   ['More', MORE_MENU],
 ];
 
-const TOOLS = MENU_BUTTONS.flatMap(([button, sections]) =>
-  sections.flat().map((item) => ({ ...item, button })),
+const TOOLS = MENU_GROUPS.flatMap(([group, sections]) =>
+  sections.flat().map((item) => ({ ...item, group })),
 );
 
 /** Panels that fail this sweep today, keyed by panel with the error they hit. */
@@ -43,13 +43,13 @@ test.describe('tool panel sweep', () => {
 
   for (const tool of TOOLS) {
     const broken = FIXME[tool.panel];
-    const title = `${tool.panel} — ${tool.button} ▸ ${tool.label}${broken ? ` [fixme: ${broken}]` : ''}`;
+    const title = `${tool.panel} — ${tool.group} ▸ ${tool.label}${broken ? ` [fixme: ${broken}]` : ''}`;
 
     const body = async ({ page }) => {
       await openApp(page);
 
-      await page.getByRole('button', { name: tool.button }).click();
-      await page.locator(MENU_ITEM).filter({ hasText: tool.label }).first().click();
+      if (tool.group === 'More') await openMoreTool(page, tool.label);
+      else await openTool(page, tool.group, tool.label);
 
       const panel = page.locator(PANEL);
       await expect(panel).toHaveCount(1);
@@ -69,8 +69,7 @@ test.describe('tool panel sweep', () => {
   test('spaceTime — Analysis ▸ Space-Time', async ({ page }) => {
     await openApp(page);
 
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Space-Time' }).first().click();
+    await openTool(page, 'Analysis', 'Space-Time');
 
     const panel = page.locator(PANEL);
     await expect(panel).toHaveCount(1);

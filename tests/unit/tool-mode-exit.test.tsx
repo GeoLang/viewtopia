@@ -6,6 +6,7 @@ import { ToolPanels } from '../../src/components/ToolPanels';
 import { useAppStore, type ToolPanel } from '../../src/store/app';
 import { useDrawStore } from '../../src/store/draw';
 import { useMeasureStore } from '../../src/store/measure';
+import { useTourStore } from '../../src/store/tour';
 
 vi.mock('../../src/duckdb', () => ({
   query: vi.fn(),
@@ -81,5 +82,13 @@ describe('leaving a draw or measure tool', () => {
 
     pressEscape();
     expect(useAppStore.getState().activePanel).toBeNull();
+  });
+
+  it('escape ends the tour, which has no panel open on its first step', () => {
+    openPanel(null);
+    act(() => useTourStore.getState().start());
+
+    pressEscape();
+    expect(useTourStore.getState().step).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './console-guard';
-import { MENU_ITEM, PANEL, openApp } from './panel-helpers';
+import { PANEL, openApp, openTool } from './panel-helpers';
 
 const CREDIT = 'Contains information licensed under the Open Government Licence – Toronto';
 const PARCELS = {
@@ -95,8 +95,7 @@ test('a flythrough video has the credit of an exported ptolemy layer', async ({ 
   await page.getByTitle('Click to replay this result on the map').click();
   await expect(page.getByTestId('dataset-attributions')).toHaveText(CREDIT, { timeout: 30000 });
 
-  await page.getByRole('button', { name: 'Tools' }).click();
-  await page.locator(MENU_ITEM).getByText('Flythrough', { exact: true }).click();
+  await openTool(page, 'Tools', 'Flythrough');
   const panel = page.locator(PANEL).filter({ hasText: 'Flythrough' });
   for (const longitude of [-79.385, -79.38]) {
     await moveCamera(page, longitude);

@@ -24,6 +24,22 @@ import { useLiveStore } from './liveStore';
 import { startLiveDocument } from './startLiveDocument';
 import type { LiveDocumentSummary } from './types';
 
+export function confirmLeaveLiveMap() {
+  const { document, guest, disconnect } = useLiveStore.getState();
+  modals.openConfirmModal({
+    title: `Leave "${document.meta.name || 'Live map'}"?`,
+    children: (
+      <Text size="sm">
+        {guest
+          ? 'To come back, open the shared link again.'
+          : 'To come back, join it again from the Live button.'}
+      </Text>
+    ),
+    labels: { confirm: 'Leave', cancel: 'Stay' },
+    onConfirm: disconnect,
+  });
+}
+
 export function LiveSessionControl() {
   const documentId = useLiveStore((s) => s.documentId);
   const documentName = useLiveStore((s) => s.document.meta.name);
@@ -31,7 +47,6 @@ export function LiveSessionControl() {
   const role = useLiveStore((s) => s.role);
   const guest = useLiveStore((s) => s.guest);
   const connect = useLiveStore((s) => s.connect);
-  const disconnect = useLiveStore((s) => s.disconnect);
   const signedIn = useAuthStore((s) => s.token) !== null;
   const requestedEntryPoint = useEntryPointStore((state) => state.requested);
 
@@ -113,20 +128,7 @@ export function LiveSessionControl() {
             variant="subtle"
             color="gray"
             aria-label="Leave the live map"
-            onClick={() =>
-              modals.openConfirmModal({
-                title: `Leave "${documentName || 'Live map'}"?`,
-                children: (
-                  <Text size="sm">
-                    {guest
-                      ? 'To come back, open the shared link again.'
-                      : 'To come back, join it again from the Live button.'}
-                  </Text>
-                ),
-                labels: { confirm: 'Leave', cancel: 'Stay' },
-                onConfirm: disconnect,
-              })
-            }
+            onClick={confirmLeaveLiveMap}
           >
             <IconLogout size={14} />
           </ActionIcon>

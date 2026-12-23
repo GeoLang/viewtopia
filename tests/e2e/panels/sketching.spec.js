@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, PANEL, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 
 const VIEW = { lon: 7.425, lat: 43.735, zoom: 15 };
 
@@ -31,8 +31,7 @@ async function useMapLibre(page) {
 }
 
 async function openSketching(page, tool) {
-  await page.getByRole('button', { name: /^Plugins/ }).click();
-  await page.getByRole('menuitem', { name: 'Advanced Sketching' }).click();
+  await openTool(page, 'Plugins', 'Advanced Sketching');
   const panel = page.locator('main [class*="mantine-Paper-root"]').filter({ hasText: 'Advanced Sketching' });
   await panel.getByRole('textbox', { name: 'Tool' }).click();
   await page.getByRole('option', { name: tool }).click();
@@ -53,8 +52,7 @@ async function enableSnapping(page) {
 async function armDraw(page, shape) {
   const panel = page.locator(PANEL).filter({ hasText: 'Line Width' });
   if ((await panel.count()) === 0) {
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Draw' }).first().click();
+    await openTool(page, 'Actions', 'Draw');
   }
   await panel.getByText(shape, { exact: true }).click();
 }
@@ -285,8 +283,7 @@ test('a vertex dragged on the Cesium globe snaps to a drawn vertex', async ({ pa
   }, parcelCorners);
   const saved = await serveParcel(page, [...parcel, parcel[0]]);
 
-  await page.getByRole('button', { name: 'Actions' }).click();
-  await page.locator(MENU_ITEM).filter({ hasText: 'Dataset Editor' }).first().click();
+  await openTool(page, 'Actions', 'Dataset Editor');
   await page.getByPlaceholder('Pick a dataset').click();
   await page.getByRole('option', { name: 'parcels' }).click();
   await page.getByTestId('dataset-editor-feature').click();

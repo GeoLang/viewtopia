@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, PANEL, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 import { georgiaCounties } from '../../georgia';
 
 const LAYER = 'georgia.geojson';
@@ -18,8 +18,7 @@ async function openStatistics(page, features) {
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Data Sources', { exact: true }).click();
+  await openTool(page, 'Data', 'Data Sources');
   const sources = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await sources.getByRole('tab', { name: 'Files' }).click();
   await sources.locator('input[type="file"]').setInputFiles({
@@ -31,8 +30,7 @@ async function openStatistics(page, features) {
   await page.keyboard.press('Escape');
   await expect(sources).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Geoprocessing', { exact: true }).click();
+  await openTool(page, 'Data', 'Geoprocessing');
   const panel = page.locator(PANEL).filter({ hasText: 'Geoprocessing' });
   await choose(page, panel, 'Input layer', LAYER);
   return panel;

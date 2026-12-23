@@ -1,4 +1,5 @@
 import { test, expect } from './console-guard';
+import { openTool } from './panel-helpers';
 
 // a cold vite compile, or a box running the other suites, boots slower than
 // the 5 s an assertion waits by default
@@ -25,7 +26,7 @@ test('first visit offers the demo dataset and hands over to the tour', async ({ 
   await expect(page.getByText('Welcome to ViewTopia').first()).toBeVisible();
 
   // the demo layer joined the agent layers
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   await expect(page.getByText('San Francisco landmarks').first()).toBeVisible();
 });
 

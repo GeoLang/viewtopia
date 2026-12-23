@@ -1,6 +1,6 @@
 import { writeArrayBuffer } from 'geotiff';
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, PANEL, openApp } from '../panel-helpers';
+import { PANEL, openApp, openTool } from '../panel-helpers';
 
 /**
  * The raster panel computes in a worker over the terrano wasm bundle, and this
@@ -49,9 +49,7 @@ async function twoBandTif() {
 
 test('raster panel runs terrano wasm ops on an uploaded dem', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Raster Analysis', { exact: true }).click();
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Data', 'Raster Analysis');
   const panel = page.locator(PANEL).filter({ hasText: 'Raster Analysis' });
   await expect(panel).toHaveCount(1);
 
@@ -115,7 +113,7 @@ test('raster panel runs terrano wasm ops on an uploaded dem', async ({ page }) =
 
   // both results are real layers now, listed and removable rather than one
   // drape the next run replaces
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
   await expect(layerPanel.getByText('polygons')).toBeVisible();
   await expect(layerPanel.getByText('contours')).toBeVisible();
@@ -123,8 +121,7 @@ test('raster panel runs terrano wasm ops on an uploaded dem', async ({ page }) =
 
 test('a raster result becomes a layer that stacks and can be removed', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Raster Analysis', { exact: true }).click();
+  await openTool(page, 'Data', 'Raster Analysis');
   const panel = page.locator(PANEL).filter({ hasText: 'Raster Analysis' });
 
   await panel.locator('input[type="file"]').setInputFiles({
@@ -144,7 +141,7 @@ test('a raster result becomes a layer that stacks and can be removed', async ({ 
   await expect(panel.getByText('Result: aspect')).toBeVisible({ timeout: 30000 });
   await panel.getByRole('button', { name: 'Add as layer' }).click();
 
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
   await expect(layerPanel.getByText('Layers (2)')).toBeVisible();
 
@@ -155,8 +152,7 @@ test('a raster result becomes a layer that stacks and can be removed', async ({ 
 
 test('spectral index presets pick their own bands', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Raster Analysis', { exact: true }).click();
+  await openTool(page, 'Data', 'Raster Analysis');
   const panel = page.locator(PANEL).filter({ hasText: 'Raster Analysis' });
 
   await panel.locator('input[type="file"]').setInputFiles({

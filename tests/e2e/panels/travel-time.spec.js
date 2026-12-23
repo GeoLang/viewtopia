@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 
 // the place d'armes stops of the monaco bus feed
 const CENTRE = { lat: 43.7311, lng: 7.4197 };
@@ -17,8 +17,7 @@ test('how far the monaco buses reach is drawn as one area per band', async ({ pa
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
-  await page.getByRole('button', { name: 'Analysis' }).click();
-  await page.locator(MENU_ITEM).getByText('Travel Time', { exact: true }).click();
+  await openTool(page, 'Analysis', 'Travel Time');
   const panel = page.getByTestId('travel-time-panel');
   await panel.getByRole('textbox', { name: 'Profile' }).click();
   await page.getByRole('option', { name: 'transit' }).click();

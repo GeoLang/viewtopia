@@ -1,5 +1,5 @@
 import { test, expect, allowConsoleError } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool } from './panel-helpers';
 
 const BOOT_TIMEOUT = 60_000;
 const PROJECT_ID = 'p-1';
@@ -127,8 +127,7 @@ async function saveAndOpenLot4(page) {
   });
   await page.goto('/');
   await page.waitForFunction(() => !!window.__viewtopiaMap, null, { timeout: BOOT_TIMEOUT });
-  await page.getByRole('button', { name: /^Plugins/ }).click();
-  await page.locator(MENU_ITEM).getByText('Survey', { exact: true }).click();
+  await openTool(page, 'Plugins', 'Survey');
   const panel = page
     .locator('main')
     .locator('[class*="mantine-Paper-root"]')

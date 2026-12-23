@@ -160,7 +160,7 @@ interface AppState {
   toggleNav: () => void;
   asideWidth: number;
   setAsideWidth: (w: number) => void;
-  /** presentation mode: every piece of chrome hidden, only the map (Ctrl+.) */
+  /** map only: every piece of chrome hidden, only the map (Ctrl+.) */
   uiHidden: boolean;
   toggleUiHidden: () => void;
   /** chat-only mode: no header, panels or toolbars, the chat the only control */

@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool } from './panel-helpers';
 
 /**
  * The 3D and 2D tabs act on the highlighted split pane: that pane swaps
@@ -19,12 +19,12 @@ test('the 2D tab switches the highlighted pane alone, and 3D brings its globe ba
   await page.goto('/');
   await page.waitForFunction(() => !!window.__viewtopiaMap, null, { timeout: BOOT_TIMEOUT });
 
-  await page.getByRole('button', { name: 'Tools' }).click();
-  await page.locator(MENU_ITEM).filter({ hasText: 'Split View' }).first().click();
+  await openTool(page, 'Tools', 'Split View');
   await page.getByText('Enable Split View').click();
   await page.waitForFunction(() => !!window.__viewtopiaPaneMap, null, { timeout: 30000 });
   // the panel docks over the right pane, so it goes before the pane is clicked
   await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Map', exact: true }).click();
 
   const leftPane = page.getByTestId('viewer-pane-left');
   const rightPane = page.getByTestId('viewer-pane-right');

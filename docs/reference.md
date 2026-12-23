@@ -54,7 +54,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Typed actions** | The [viewer action catalogue](../tests/unit/fixtures/action-catalogue.json) lists the validated actions, including camera, map layers, tileset elements, analysis, projects and live maps. The model receives the catalogue and a map snapshot with each message, including the attributes of the feature you last clicked. Destructive actions ask for confirmation. URL arguments accept absolute `http` or `https` URLs. Tile actions can also accept paths under `/tiles/` on the viewer's origin. |
 | **Markdown replies** | Replies render as GitHub-flavoured Markdown, tables and lists included |
 | **File hand-off** | A dropped GeoJSON, JSON, GeoPackage, zip or CSV file is drawn in the browser and, when you are signed in, also posted to `/agent/upload` so the agent's tools can read it |
-| **Chat-only mode** | `?mode=chat`, the header icon or the command palette hides the header, dock and toolbars and leaves the chat as the only control. Drawing, measuring with the cursor and picking by click still need the mouse |
+| **Chat-only mode** | `?mode=chat`, the preferences menu or the command palette hides the header, dock and toolbars and leaves the chat as the only control. Drawing, measuring with the cursor and picking by click still need the mouse |
 
 ### Analysis Tools
 | Feature | Description |
@@ -233,7 +233,7 @@ projicio's, in the browser.
 | **Coordinate Readout** | Live lat/lon/height under cursor |
 | **Right-Click Menu** | Context actions at any location |
 | **Minimap** | Overview map with viewport rectangle |
-| **Export PNG** | Actions menu: the map as it is on screen, the 2D tab included |
+| **Export PNG** | Actions tab: the map as it is on screen, the 2D tab included |
 | **Export Map** | PNG or JPEG of the 3D tab's view with an optional title, scale bar and north arrow (the Export Map plugin) |
 | **Print Layout** | Compose a page at a chosen size and margin with a title, scale bar, north arrow and layer legend, and save it as PDF. PNG and JPEG export the map image alone. Atlas mode writes one PDF page per feature of a coverage layer |
 | **Tour** | 7-step onboarding walkthrough |

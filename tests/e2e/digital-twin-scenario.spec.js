@@ -1,5 +1,6 @@
 import { test, expect } from './console-guard';
 import { mintToken } from '../../scripts/platform-token.mjs';
+import { openTool } from './panel-helpers';
 
 /**
  * Scenario compare against the live platform stack: a base branch and a branch
@@ -13,7 +14,6 @@ import { mintToken } from '../../scripts/platform-token.mjs';
 const PTOLEMY = 'http://localhost:3000';
 const BROWSER_USER = 'scenario-e2e';
 
-const MENU_ITEM = '[class*="mantine-Menu-dropdown"] [class*="mantine-Menu-item"]';
 
 /** Monaco, matching the other platform specs. */
 const ANCHOR = [7.42, 43.734];
@@ -162,8 +162,7 @@ test.describe('a scenario branch is compared against its base', () => {
     await page.goto('/');
     await page.waitForFunction(() => !!window.__viewtopiaMap, null, { timeout: 60_000 });
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Scenario' }).first().click();
+    await openTool(page, 'Actions', 'Scenario');
 
     await page.getByTestId('scenario-dataset').click();
     await page.getByRole('option', { name: datasetName }).click();

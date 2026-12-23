@@ -1,5 +1,5 @@
 import { test, expect, allowConsoleError } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool } from './panel-helpers';
 import { mintToken } from '../../scripts/platform-token.mjs';
 
 /**
@@ -68,8 +68,7 @@ test('a parcel saved from a deed keeps its coordinates and opens as the same dee
   );
   await page.goto('/');
 
-  await page.getByRole('button', { name: /^Plugins/ }).click();
-  await page.locator(MENU_ITEM).getByText('Survey', { exact: true }).click();
+  await openTool(page, 'Plugins', 'Survey');
   const panel = page
     .locator('main')
     .locator('[class*="mantine-Paper-root"]')

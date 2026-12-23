@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { MENU_ITEM, openApp } from './panel-helpers';
+import { ALLOWED_CONSOLE_ERRORS } from './console-guard';
+import { openApp, openTool } from './panel-helpers';
 
 /**
  * Every plugin panel behind the Plugins menu, checked like the registry tools in
@@ -87,7 +88,8 @@ test('plugin panel sweep', async ({ page }) => {
     const who = (url && requester.get(url)) ?? current;
     // name the resource too, so the summary says which request failed
     const at = url && msg.text().startsWith('Failed to load resource') ? ` (${url})` : '';
-    note(who, `console.error: ${msg.text()}${at}`);
+    const line = `console.error: ${msg.text()}${at}`;
+    if (!ALLOWED_CONSOLE_ERRORS.some((allowed) => allowed.test(line))) note(who, line);
   });
 
   /** wait out `who`'s requests (all of them when `who` is undefined), then the console */
@@ -112,8 +114,7 @@ test('plugin panel sweep', async ({ page }) => {
     const keyed = NEEDS_KEY[plugin.id];
     try {
       await test.step(plugin.id, async () => {
-        await page.getByRole('button', { name: /^Plugins/ }).click();
-        await page.locator(MENU_ITEM).filter({ hasText: plugin.name }).first().click();
+        await openTool(page, 'Plugins', plugin.name);
 
         await expect(page.locator(PANEL)).toHaveCount(closed + 1);
         const panel = page.locator(PANEL).last();

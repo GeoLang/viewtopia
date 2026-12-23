@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { allowConsoleError, test, expect } from '../console-guard';
-import { PANEL, MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 import { platformAuthHeaders } from '../../../scripts/platform-token.mjs';
 
 /**
@@ -133,11 +133,7 @@ async function openViewer(page) {
 }
 
 async function openPanel(page, label, title) {
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
-  // the dropdown overlays the viewer, so wait for it to unmount before driving
-  // anything underneath it
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Data', label);
   const panel = page.locator(PANEL).filter({ hasText: title });
   await expect(panel).toHaveCount(1);
   return panel;

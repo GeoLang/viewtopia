@@ -15,7 +15,7 @@ import { useAppStore } from './store/app';
 import { theme, MOBILE_QUERY } from './theme';
 import { Header, HEADER_ROW_HEIGHT } from './components/Header';
 import { ChatPanel } from './components/ChatPanel';
-import { ViewerToolbar } from './components/ViewerToolbar';
+import { PhoneToolbar } from './components/PhoneToolbar';
 import { CommandPalette } from './components/CommandPalette';
 import { WindowDropZone } from './components/WindowDropZone';
 import { TilesetOffer } from './features/tilesets/TilesetOffer';
@@ -103,7 +103,7 @@ export function App() {
   }, [chatMode]);
 
   // the header, the panel dock and the toolbars are all gone in chat mode, so
-  // the map has the window to itself the way presentation mode leaves it
+  // the map has the window to itself the way map only leaves it
   const chromeHidden = uiHidden || embed || chatMode;
   const mobileSheetOpen = mobileChatOpen || chatMode;
 
@@ -254,7 +254,7 @@ export function App() {
                 style={{ borderBottom: '1px solid var(--mantine-color-dark-5)', background: 'var(--mantine-color-dark-7)', overflowX: 'auto' }}
                 wrap="nowrap"
               >
-                <ViewerToolbar compact />
+                <PhoneToolbar />
               </Group>
             )}
             <ErrorBoundary fallbackMessage="Map viewer encountered an error">
@@ -277,6 +277,21 @@ export function App() {
                   size="lg"
                   radius="xl"
                   onClick={() => setChatMode(false)}
+                  style={{ position: 'absolute', top: 12, left: 12, zIndex: 400 }}
+                >
+                  <IconLayoutNavbarExpand size={18} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+            {uiHidden && !embed && !chatMode && (
+              <Tooltip label="Show the toolbars (Ctrl+.)" position="right">
+                <ActionIcon
+                  aria-label="Show the toolbars"
+                  variant="filled"
+                  color="violet"
+                  size="lg"
+                  radius="xl"
+                  onClick={toggleUiHidden}
                   style={{ position: 'absolute', top: 12, left: 12, zIndex: 400 }}
                 >
                   <IconLayoutNavbarExpand size={18} />

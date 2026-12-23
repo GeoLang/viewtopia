@@ -1,4 +1,5 @@
 import { test, expect } from './console-guard';
+import { openTool } from './panel-helpers';
 
 /**
  * Image overlays through the paths only a real browser has: a file dropped on
@@ -96,7 +97,7 @@ test('a dropped png drapes on the middle of the view with corner handles', async
     4,
   );
 
-  await page.getByRole('button', { name: 'Layers' }).click();
+  await openTool(page, 'Map', 'Layers');
   await expect(page.locator(PANEL).filter({ hasText: 'Layers (' }).getByText('plan.png')).toBeVisible();
 });
 
@@ -186,12 +187,7 @@ test('an overlay comes back from IndexedDB when its project is reopened', async 
   await expect(page.locator(HANDLE)).toHaveCount(4);
   const [saved] = await overlaySources(page);
 
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page
-    .locator('[class*="mantine-Menu-dropdown"] [class*="mantine-Menu-item"]')
-    .filter({ hasText: 'Project' })
-    .first()
-    .click();
+  await openTool(page, 'Data', 'Project');
   const projectPanel = page.locator(PANEL).filter({ hasText: 'Project' });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -203,12 +199,7 @@ test('an overlay comes back from IndexedDB when its project is reopened', async 
   await waitForMap(page);
   expect(await overlaySources(page)).toEqual([]);
 
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page
-    .locator('[class*="mantine-Menu-dropdown"] [class*="mantine-Menu-item"]')
-    .filter({ hasText: 'Project' })
-    .first()
-    .click();
+  await openTool(page, 'Data', 'Project');
   await page.locator(PANEL).filter({ hasText: 'Project' }).locator('input[type="file"]').setInputFiles(file);
 
   await expect.poll(() => overlaySources(page).then((s) => s.length)).toBe(1);

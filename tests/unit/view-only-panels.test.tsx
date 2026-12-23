@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core';
 import { ContextMenu } from '../../src/components/ContextMenu';
 import { ToolPanels } from '../../src/components/ToolPanels';
-import { ViewerToolbar } from '../../src/components/ViewerToolbar';
+import { PhoneToolbar } from '../../src/components/PhoneToolbar';
 import { siteLayer } from '../../src/features/siteRanking/siteRanking';
 import { useLiveStore } from '../../src/live/liveStore';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
@@ -47,7 +47,7 @@ function showScoredSites() {
 function drawViewer() {
   render(
     <MantineProvider>
-      <ViewerToolbar />
+      <PhoneToolbar />
       <ToolPanels />
       <ContextMenu />
     </MantineProvider>,

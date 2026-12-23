@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../console-guard';
-import { MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 
 const DESCRIPTION = readFileSync(
   new URL('../../fixtures/blm_deed_with_a_curve.txt', import.meta.url),
@@ -36,8 +36,7 @@ test('a typed deed shows its area and is added to the drawn features', async ({ 
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
-  await page.getByRole('button', { name: /^Plugins/ }).click();
-  await page.locator(MENU_ITEM).getByText('Survey', { exact: true }).click();
+  await openTool(page, 'Plugins', 'Survey');
   const panel = page.locator('main').locator('[class*="mantine-Paper-root"]').filter({ hasText: 'Projected CRS' });
   await expect(panel).toHaveCount(1);
 

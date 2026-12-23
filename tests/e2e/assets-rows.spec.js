@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test, expect, allowConsoleError } from './console-guard';
 import { serveBasemapsLocally } from './local-basemap';
-import { PANEL, MENU_ITEM } from './panel-helpers';
+import { PANEL, openTool } from './panel-helpers';
 import { mintToken } from '../../scripts/platform-token.mjs';
 
 const BROWSER_USER = 'assets-rows-e2e';
@@ -105,9 +105,7 @@ async function openViewer(page) {
 }
 
 async function openPanel(page, label, text) {
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).filter({ hasText: label }).first().click();
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Data', label);
   const panel = page.locator(PANEL).filter({ hasText: text });
   await expect(panel).toHaveCount(1);
   return panel;

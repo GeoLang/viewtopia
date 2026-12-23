@@ -9,7 +9,7 @@ import { expect } from '@playwright/test';
  * portaled into the dock column, or a modal in a portal.
  */
 export const PANEL =
-  'main > [class*="mantine-Paper-root"], .panel-dock [class*="mantine-Paper-root"], [class*="mantine-Modal-content"]';
+  'main > [class*="mantine-Paper-root"], .panel-dock [class*="mantine-Paper-root"]:not([class*="mantine-Paper-root"] *), [class*="mantine-Modal-content"]';
 
 /**
  * The renderer and basemap selects live in a popover behind the map-corner
@@ -20,7 +20,24 @@ export async function openBasemapRendererControl(page) {
   await page.getByRole('button', { name: 'Basemap & renderer' }).click();
 }
 
-export const MENU_ITEM = '[class*="mantine-Menu-dropdown"] [class*="mantine-Menu-item"]';
+export async function openTool(page, group, label) {
+  const tab = page.locator('header').getByRole('tab', { name: group, exact: true });
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await page.locator('header').getByRole('button', { name: label, exact: true }).click();
+}
+
+export async function openPreference(page, label) {
+  await page.getByRole('button', { name: 'Preferences' }).click();
+  await page.getByRole('menuitem', { name: label }).click();
+  // the dropdown overlays the panel, so a click can land on a menu item until it unmounts
+  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+}
+
+export async function openMoreTool(page, label) {
+  if (label === 'Share Link') await page.getByRole('button', { name: 'Share', exact: true }).click();
+  else await openPreference(page, label);
+}
 
 export async function openApp(page) {
   // this stack runs no geolang-api, so nginx answers the viewer's per-page-load
@@ -77,7 +94,7 @@ export async function openApp(page) {
   await page.goto('/');
   // the shell paints behind a booting Cesium, which four parallel swiftshader
   // workers slow past the 5s default
-  await expect(page.getByRole('button', { name: 'Analysis' })).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole('tab', { name: 'Analysis' })).toBeVisible({ timeout: 60000 });
   // let the seeded Cesium renderer finish booting, so its errors land in no
   // test but this one and panels that read the live viewer see it
   await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60000 });

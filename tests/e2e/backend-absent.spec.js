@@ -1,5 +1,5 @@
 import { allowConsoleError, test, expect } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool } from './panel-helpers';
 
 /**
  * The viewer in a browser with nothing behind it: every backend call these
@@ -116,8 +116,7 @@ test('a layer whose tiles fail says so on its row and redraws on retry', async (
   await bootViewer(page);
   await waitForMapLibre(page);
 
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).filter({ hasText: 'Data Sources' }).first().click();
+  await openTool(page, 'Data', 'Data Sources');
   const panel = page.getByTestId('data-sources-panel');
   await panel.getByPlaceholder('Layer name').fill('failing tiles');
   await panel.getByPlaceholder('Service URL').fill(XYZ_TEMPLATE);
@@ -204,8 +203,7 @@ test('a commit the server refuses is shown once and dropped', async ({ page }) =
   );
   await bootViewer(page);
 
-  await page.getByRole('button', { name: 'Actions' }).click();
-  await page.locator(MENU_ITEM).filter({ hasText: 'Dataset Editor' }).first().click();
+  await openTool(page, 'Actions', 'Dataset Editor');
   await page.getByPlaceholder('Pick a dataset').click();
   await page.getByRole('option', { name: DATASET.name }).click();
 

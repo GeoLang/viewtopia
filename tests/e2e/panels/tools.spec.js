@@ -1,5 +1,5 @@
 import { test, expect, allowConsoleError } from '../console-guard';
-import { PANEL, MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 import { mintToken } from '../../../scripts/platform-token.mjs';
 import { AGENT_LAYER_SOURCE_PREFIX, specLayerId } from '../../../src/store/agentLayerNames';
 
@@ -70,10 +70,7 @@ const PANE_TEST_IDS = [
 const cameraHeight = (zoom) => 4e7 / 2 ** zoom;
 
 async function openPanel(page, label, title) {
-  await page.getByRole('button', { name: 'Tools' }).click();
-  await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
-  // the dropdown overlays the panel, so a click can land on a menu item instead
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Tools', label);
   const panel = page.locator(PANEL).filter({ hasText: title });
   await expect(panel).toHaveCount(1);
   return panel;
@@ -272,9 +269,7 @@ const OFF_RANGE = {
 
 /** Import TIMED_PINGS through Data ▸ Data Sources ▸ Files, the way a user brings time in. */
 async function importTimedPings(page) {
-  await page.getByRole('button', { name: 'Data' }).click();
-  await page.locator(MENU_ITEM).getByText('Data Sources', { exact: true }).click();
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Data', 'Data Sources');
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await expect(panel).toHaveCount(1);
   await panel.getByRole('tab', { name: 'Files' }).click();

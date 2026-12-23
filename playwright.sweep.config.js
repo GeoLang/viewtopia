@@ -12,6 +12,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: ['panel-sweep.spec.js', 'plugin-sweep.spec.js'],
   timeout: 120000,
+  // four software-rendered globes at once can hold a click's render past the 5s default
+  expect: { timeout: 20000 },
   // 8 workers gives spurious timeouts on a loaded box; 4 is stable
   workers: 4,
   // same reason as the panels config: a starved swiftshader worker can miss a

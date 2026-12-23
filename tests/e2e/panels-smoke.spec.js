@@ -1,5 +1,5 @@
 import { allowConsoleError, test, expect } from './console-guard';
-import { MENU_ITEM } from './panel-helpers';
+import { openTool, openMoreTool } from './panel-helpers';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -89,8 +89,7 @@ async function readViewer(page, expr) {
 test.describe('tool panels', () => {
   test('shadows: enabling drives the live scene or reports no viewer', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Shadows' }).click();
+    await openTool(page, 'Analysis', 'Shadows');
     await expect(page.getByText('Shadow Analysis')).toBeVisible();
 
     await page.getByText('Enable Shadows').click();
@@ -107,8 +106,7 @@ test.describe('tool panels', () => {
 
   test('lighting: enabling toggles globe lighting on the live scene', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Simulate' }).click();
-    await page.getByRole('menuitem', { name: 'Lighting' }).click();
+    await openTool(page, 'Simulate', 'Lighting');
     await expect(page.getByText('Day Lighting')).toBeVisible();
 
     await page.getByText('Enable Sun Simulation').click();
@@ -132,8 +130,7 @@ test.describe('tool panels', () => {
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(LAYER_JSON) }),
     );
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Data' }).click();
-    await page.getByRole('menuitem', { name: 'Terrain' }).click();
+    await openTool(page, 'Data', 'Terrain');
     await expect(page.getByText('Global Terrain', { exact: true })).toBeVisible();
 
     // The viewer boots on the flat ellipsoid provider. Comparing against that
@@ -175,8 +172,7 @@ test.describe('tool panels', () => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Heatmap' }).click();
+    await openTool(page, 'Analysis', 'Heatmap');
     await expect(page.getByText('Heatmap Layer')).toBeVisible();
 
     await page.getByRole('textbox', { name: 'GeoJSON' }).fill(SAMPLE_POINTS);
@@ -204,8 +200,7 @@ test.describe('tool panels', () => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Statistics' }).click();
+    await openTool(page, 'Analysis', 'Statistics');
     await expect(page.getByText('Spatial Statistics')).toBeVisible();
 
     await page.getByRole('textbox', { name: 'GeoJSON' }).fill(SAMPLE_POINTS);
@@ -219,8 +214,7 @@ test.describe('tool panels', () => {
   test('cross section: samples a two-point line into an elevation profile', async ({ page }) => {
     await mockOpenElevation(page);
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Section', exact: true }).click();
+    await openTool(page, 'Analysis', 'Section');
     await expect(page.getByText('Cross Section')).toBeVisible();
 
     await page.getByLabel('Sample Points').fill(String(CROSS_SECTION_SAMPLES));
@@ -263,8 +257,7 @@ test.describe('tool panels', () => {
     allowConsoleError(page, /Failed to load resource.*503.*api\.open-elevation\.com/);
 
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Section', exact: true }).click();
+    await openTool(page, 'Analysis', 'Section');
     await expect(page.getByText('Cross Section')).toBeVisible();
 
     await page.getByRole('button', { name: 'Generate Profile' }).click();
@@ -293,8 +286,7 @@ const SAMPLE_GPX = `<?xml version="1.0"?><gpx><trk><trkseg>` +
 test.describe('local tool panels (batch 2)', () => {
   test('annotate: add at center appends an annotation and a live entity', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Annotate' }).first().click();
+    await openTool(page, 'Actions', 'Annotate');
     await expect(page.getByText('Annotations')).toBeVisible();
 
     await page.getByPlaceholder('Annotation label…').fill('Site A');
@@ -309,8 +301,7 @@ test.describe('local tool panels (batch 2)', () => {
 
   test('bookmark: saving captures a named view into the list', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Bookmarks' }).first().click();
+    await openTool(page, 'Actions', 'Bookmarks');
     await expect(page.getByPlaceholder('Bookmark name…')).toBeVisible();
 
     await page.getByPlaceholder('Bookmark name…').fill('Home View');
@@ -322,8 +313,7 @@ test.describe('local tool panels (batch 2)', () => {
 
   test('share link: generate encodes camera + renderer into the hash', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'More' }).click();
-    await page.getByRole('menuitem', { name: 'Share Link' }).click();
+    await openMoreTool(page, 'Share Link');
     await expect(page.locator('.panel-dock').getByText('Share Link', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Generate Share Link' }).click();
@@ -346,8 +336,7 @@ test.describe('local tool panels (batch 2)', () => {
 
   test('stories: add step then toggle play mode', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Tools' }).click();
-    await page.getByRole('menuitem', { name: 'Stories' }).click();
+    await openTool(page, 'Tools', 'Stories');
     await expect(page.locator('.panel-dock').getByText('Stories', { exact: true })).toBeVisible();
 
     await page.getByPlaceholder('Step title…').fill('Intro');
@@ -364,8 +353,7 @@ test.describe('local tool panels (batch 2)', () => {
 
   test('accessibility: toggles set classes and root font-size on <html>', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Tools' }).click();
-    await page.getByRole('menuitem', { name: 'A11y' }).click();
+    await openTool(page, 'Tools', 'A11y');
     await expect(page.getByText('Accessibility')).toBeVisible();
 
     await page.getByText('High Contrast').click();
@@ -378,8 +366,7 @@ test.describe('local tool panels (batch 2)', () => {
 
   test('track import: parses inline GPX into listed points', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Data' }).click();
-    await page.getByRole('menuitem', { name: 'Tracks' }).click();
+    await openTool(page, 'Data', 'Tracks');
     await expect(page.getByText('Track Import')).toBeVisible();
 
     await page.locator('input[type="file"]').setInputFiles({
@@ -397,8 +384,7 @@ test.describe('local tool panels (batch 2)', () => {
 
   test('space-time: importing the sample CSV lists its entities', async ({ page }) => {
     await page.goto(REACT_URL);
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Space-Time' }).click();
+    await openTool(page, 'Analysis', 'Space-Time');
 
     const panel = page
       .locator('main > [class*="mantine-Paper-root"]')
@@ -424,8 +410,7 @@ test.describe('local tool panels (batch 2)', () => {
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: STYLE_LOAD_TIMEOUT });
 
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Space-Time' }).click();
+    await openTool(page, 'Analysis', 'Space-Time');
 
     const panel = page
       .locator('main > [class*="mantine-Paper-root"]')
@@ -453,8 +438,7 @@ test.describe('local tool panels (batch 2)', () => {
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: STYLE_LOAD_TIMEOUT });
 
-    await page.getByRole('button', { name: 'Analysis' }).click();
-    await page.getByRole('menuitem', { name: 'Space-Time' }).click();
+    await openTool(page, 'Analysis', 'Space-Time');
 
     const panel = page
       .locator('main > [class*="mantine-Paper-root"]')
@@ -493,8 +477,7 @@ test.describe('local tool panels (batch 2)', () => {
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap && window.__viewtopiaMap.isStyleLoaded(), null, { timeout: STYLE_LOAD_TIMEOUT });
 
-    await page.getByRole('button', { name: 'Data' }).click();
-    await page.getByRole('menuitem', { name: 'Vector Tiles' }).click();
+    await openTool(page, 'Data', 'Vector Tiles');
     await expect(page.locator('.panel-dock').getByText('Vector Tiles', { exact: true })).toBeVisible();
 
     await page.getByPlaceholder('Source name').fill('Parcels');
@@ -563,8 +546,7 @@ test.describe('weather/wind/traffic panels', () => {
     await mockOpenMeteo(page);
     await page.goto(REACT_URL);
 
-    await page.getByRole('button', { name: 'Simulate' }).click();
-    await page.getByRole('menuitem', { name: 'Weather' }).click();
+    await openTool(page, 'Simulate', 'Weather');
     await expect(page.locator('.panel-dock').getByText('Weather', { exact: true })).toBeVisible();
 
     await expect(page.getByTestId('weather-current')).toContainText('21.4°C');
@@ -582,8 +564,7 @@ test.describe('weather/wind/traffic panels', () => {
     await mockOpenMeteo(page);
     await page.goto(REACT_URL);
 
-    await page.getByRole('button', { name: 'Simulate' }).click();
-    await page.getByRole('menuitem', { name: 'Wind' }).click();
+    await openTool(page, 'Simulate', 'Wind');
     await expect(page.getByText('Wind Field')).toBeVisible();
 
     await expect(page.getByTestId('wind-status')).toContainText('arrows');
@@ -615,8 +596,7 @@ test.describe('weather/wind/traffic panels', () => {
       timeout: STYLE_LOAD_TIMEOUT,
     });
 
-    await page.getByRole('button', { name: 'Simulate' }).click();
-    await page.getByRole('menuitem', { name: 'Traffic' }).click();
+    await openTool(page, 'Simulate', 'Traffic');
     await expect(page.locator('.panel-dock').getByText('Traffic', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Load demo traffic' }).click();

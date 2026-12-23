@@ -1,5 +1,6 @@
 import { test, expect } from './console-guard';
 import { mintToken } from '../../scripts/platform-token.mjs';
+import { openTool } from './panel-helpers';
 
 /**
  * P0 item 3 end to end against the live platform stack: edit one feature's
@@ -19,7 +20,6 @@ const BROWSER_USER = 'dataset-editor-e2e';
 // point (1 2), the geometry the seeded feature keeps across a property edit
 const POINT_HEX = '0101000000000000000000f03f0000000000000040';
 
-const MENU_ITEM = '[class*="mantine-Menu-dropdown"] [class*="mantine-Menu-item"]';
 
 async function ptolemy(path, token, init) {
   const res = await fetch(`${PTOLEMY}/api/v1${path}`, {
@@ -88,8 +88,7 @@ test.describe('the dataset editor commits an attribute edit', () => {
     }, { user: { name: BROWSER_USER }, token });
     await page.goto('/');
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Dataset Editor' }).first().click();
+    await openTool(page, 'Actions', 'Dataset Editor');
 
     await page.getByPlaceholder('Pick a dataset').click();
     await page.getByRole('option', { name: datasetName }).click();
@@ -106,7 +105,7 @@ test.describe('the dataset editor commits an attribute edit', () => {
     await expect(page.getByTestId('dataset-editor-feature')).toHaveText('site A renamed');
 
     await page.getByRole('button', { name: 'Show on map' }).click();
-    await page.getByRole('button', { name: 'Layers' }).click();
+    await openTool(page, 'Map', 'Layers');
     await expect(page.getByText(`ptolemy-branch-${branch.json.id}`)).toBeVisible();
 
     // a session that never saw the browser reads the edit back
@@ -210,8 +209,7 @@ test.describe('the dataset editor commits a geometry edit', () => {
     await signIn(page, token);
     await mapReady(page);
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Dataset Editor' }).first().click();
+    await openTool(page, 'Actions', 'Dataset Editor');
     await page.getByPlaceholder('Pick a dataset').click();
     await page.getByRole('option', { name: datasetName }).click();
     await expect(page.getByTestId('dataset-editor-feature')).toHaveCount(1);
@@ -253,8 +251,7 @@ test.describe('the draw panel inserts shapes into a branch', () => {
     await signIn(page, token);
     await mapReady(page);
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Draw' }).first().click();
+    await openTool(page, 'Actions', 'Draw');
     // the segmented control's radio input is visually hidden
     await page.locator('.panel-dock label').filter({ hasText: 'Point' }).first().click();
     const expected = await clickTarget(page);
@@ -333,8 +330,7 @@ test.describe('the dataset editor commits a vertex drag', () => {
     await signIn(page, token);
     await mapReady(page);
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Dataset Editor' }).first().click();
+    await openTool(page, 'Actions', 'Dataset Editor');
     await page.getByPlaceholder('Pick a dataset').click();
     await page.getByRole('option', { name: datasetName }).click();
     await expect(page.getByTestId('dataset-editor-feature')).toHaveCount(1);

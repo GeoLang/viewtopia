@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './console-guard';
 import { mintToken } from '../../scripts/platform-token.mjs';
+import { openTool } from './panel-helpers';
 
 /**
  * Publishing field data end to end against the live platform stack: one form
@@ -21,7 +22,6 @@ const PTOLEMY = 'http://localhost:3000/api/v1';
 const BROWSER_USER = randomUUID();
 const SITE = { latitude: 43.735, longitude: 7.425 };
 
-const MENU_ITEM = '[class*="mantine-Menu-dropdown"] [class*="mantine-Menu-item"]';
 
 async function call(base, path, token, init) {
   const res = await fetch(`${base}${path}`, {
@@ -116,8 +116,7 @@ test.describe('the Field Data panel publishes a form into ptolemy', () => {
 
     await signIn(page, token);
 
-    await page.getByRole('button', { name: 'Data' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Field Data' }).first().click();
+    await openTool(page, 'Data', 'Field Data');
 
     await page.getByPlaceholder('Pick a form').click();
     await page.getByRole('option', { name: `${formTitle} (v1)` }).click();
@@ -134,7 +133,7 @@ test.describe('the Field Data panel publishes a form into ptolemy', () => {
     await expect(page.getByTestId('collecta-published')).toHaveText('1 in dataset');
     await expect(page.getByTestId('collecta-publish')).toHaveText('Publish again');
 
-    await page.getByRole('button', { name: 'Layers' }).click();
+    await openTool(page, 'Map', 'Layers');
     await expect(page.getByText(`ptolemy-branch-${published.branch_id}`)).toBeVisible();
 
     const features = await call(PTOLEMY, `/branches/${published.branch_id}/features`, token);

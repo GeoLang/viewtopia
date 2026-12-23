@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './console-guard';
-import { openApp } from './panel-helpers';
+import { openApp, openTool } from './panel-helpers';
 
 const TILE_COLOR = [40, 120, 200];
 const PARCEL_COLOR = [255, 0, 0];
@@ -118,9 +118,8 @@ test('Export PNG on the 2D tab has the tiles, the layers and the credit', async 
     return { parcel: at(longitude), pin: at(longitude + 0.012), marker: at(longitude - 0.012), tiles: { x: 200, y: height }, size: { width: width * 2, height: height * 2 } };
   }, VIEW);
 
-  await page.getByRole('button', { name: 'Actions' }).click();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name: 'Export PNG' }).click();
+  await openTool(page, 'Actions', 'Export PNG');
   const exported = testInfo.outputPath('export.png');
   await (await downloading).saveAs(exported);
   await testInfo.attach('export', { path: exported, contentType: 'image/png' });
@@ -172,9 +171,8 @@ for (const renderer of ['maplibre', 'cesium']) {
     );
     await page.waitForTimeout(500);
 
-    await page.getByRole('button', { name: 'Actions' }).click();
     const downloading = page.waitForEvent('download');
-    await page.getByRole('menuitem', { name: 'Export PNG' }).click();
+    await openTool(page, 'Actions', 'Export PNG');
     const exported = testInfo.outputPath('export.png');
     await (await downloading).saveAs(exported);
     await testInfo.attach('export', { path: exported, contentType: 'image/png' });

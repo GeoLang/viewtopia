@@ -1,4 +1,5 @@
 import { test, expect } from './console-guard';
+import { openTool } from './panel-helpers';
 
 /**
  * Agent layer (ui_spec) behaviour across renderers — two regressions from the
@@ -250,6 +251,21 @@ test.describe('feature picker on agent layers', () => {
     return { x: p.x + r.x, y: p.y + r.y };
   };
 
+  async function waitForMaplibreCafe(page) {
+    // maplibre draws a geojson layer some time after addLayer, and a click before that hits nothing
+    await page.waitForFunction(
+      (cafe) => {
+        const map = window.__viewtopiaMap;
+        if (!map) return false;
+        return map
+          .queryRenderedFeatures(map.project(cafe))
+          .some((feature) => feature.source.startsWith('agent-layer-'));
+      },
+      CAFE,
+      { timeout: 30000 },
+    );
+  }
+
   /** Project the cafe via Cesium's own entity — no Cesium global needed. */
   const cesiumProject = () => {
     const v = window.__viewtopiaViewer;
@@ -276,7 +292,7 @@ test.describe('feature picker on agent layers', () => {
 
   /** The Inspect button is the picking mode — it arms the picker on its own. */
   async function enableInspect(page) {
-    await page.getByRole('button', { name: 'Inspect' }).click();
+    await openTool(page, 'Map', 'Inspect');
     await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
   }
 
@@ -286,14 +302,14 @@ test.describe('feature picker on agent layers', () => {
     await waitForCesiumFlight(page);
 
     // Opening the panel used to leave picking off, so a click did nothing.
-    await page.getByRole('button', { name: 'Inspect' }).click();
+    await openTool(page, 'Map', 'Inspect');
     await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
 
     await clickAt(page, cesiumProject);
     await expect(featureInfo(page)).toContainText('Cafe Central');
 
     // ...and clicking it again disarms.
-    await page.getByRole('button', { name: 'Inspect' }).click();
+    await openTool(page, 'Map', 'Inspect');
     await expect(featureInfo(page)).toBeHidden();
   });
 
@@ -304,7 +320,7 @@ test.describe('feature picker on agent layers', () => {
     await enableInspect(page);
     await switchRenderer(page, 'MapLibre');
     await page.waitForFunction(() => !!window.__viewtopiaMap, null, { timeout: 30000 });
-    await expect.poll(() => maplibreLayerIds(page), { timeout: 30000 }).not.toHaveLength(0);
+    await waitForMaplibreCafe(page);
 
     const pt = await settledPoint(page, maplibreProject);
     await page.mouse.click(Math.round(pt.x) + 6, Math.round(pt.y) + 4);
@@ -317,15 +333,9 @@ test.describe('feature picker on agent layers', () => {
     await enableInspect(page);
     await switchRenderer(page, 'MapLibre');
     await page.waitForFunction(() => !!window.__viewtopiaMap, null, { timeout: 30000 });
-    await expect.poll(() => maplibreLayerIds(page), { timeout: 30000 }).not.toHaveLength(0);
+    await waitForMaplibreCafe(page);
 
-    await clickAt(page, () => {
-      const m = window.__viewtopiaMap;
-      if (!m) return null;
-      const p = m.project([7.4246, 43.7384]);
-      const r = m.getCanvas().getBoundingClientRect();
-      return { x: p.x + r.x, y: p.y + r.y };
-    });
+    await clickAt(page, maplibreProject);
 
     await expect(featureInfo(page)).toContainText('Cafe Central');
     await expect(featureInfo(page)).toContainText('amenity');

@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { PANEL, MENU_ITEM, openApp, openBasemapRendererControl } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 import { mintToken } from '../../../scripts/platform-token.mjs';
 
 /**
@@ -55,11 +55,7 @@ async function openViewer(page) {
 }
 
 async function openPanel(page, label) {
-  await page.getByRole('button', { name: 'Analysis' }).click();
-  await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
-  // the dropdown overlays the canvas, so a map click can land on a menu item
-  // instead of the globe until it unmounts
-  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
+  await openTool(page, 'Analysis', label);
   const panel = page.locator(PANEL);
   await expect(panel).toHaveCount(1);
   return panel;

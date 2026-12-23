@@ -734,14 +734,16 @@ scores the viewer action catalogue.
 
 ### 2.6 ViewTopia internals (this repo)
 
-**Shell layout.** The header is one 48px row: brand, project switcher and live map controls left, the
-viewer toolbar (tab pills, fly-to, tool icons and menus) in the middle, offline indicator,
-backend status dot, chat toggle and theme toggle right. `Header` measures the three groups, and the
-toolbar moves to a second row when they are wider than the window. The chat sidebar starts closed and the
+**Shell layout.** The header is a ribbon: brand, project switcher and the live map's name left, the tabs of the
+tool groups (Map, Actions, Analysis, Simulate, Tools, Data, Plugins) in the middle, people, comments, Share, chat,
+settings, preferences and the account right, and under them the labelled tools of the open tab. Folded, it is one 48px row, and
+the open tab is in localStorage. The Map tab has layers, legend, measure, inspect, 2D/3D and fly-to. `Header` measures
+the three groups, and the tabs move to a second row when they are wider than the window. Theme, tour, plugin
+manager and chat-only mode are in the preferences menu. The chat sidebar starts closed and the
 chat panel owns session management. The renderer and basemap selects live in a popover behind a
-map-corner button, not in the toolbar. The minimap is opt-in via Settings. Ctrl+. (metaKey maps
+map-corner button, not in the ribbon. The minimap is opt-in via Settings. Ctrl+. (metaKey maps
 to the same combo, so Cmd+. on mac) collapses header, aside, panels and map widgets for a
-map-only view. On phones the toolbar is its own compact row under the header (tabs, fly-to,
+map-only view, as does Map only in the ribbon, and a button on the map brings them back. On phones the toolbar is its own compact row under the header (tabs, fly-to,
 Layers and Inspect one tap away, everything else folded into one "All tools" menu) and chat is
 a bottom sheet with a floating toggle. Not chased from the Felt audit: their canvas annotation
 renderer and per-frame cursor rotation, still below the visible waterline.
@@ -873,7 +875,7 @@ only as a system line, at most `MAXIMUM_FOLLOW_UPS` per user prompt. The catalog
 the `tests/unit/fixtures/action-catalogue.json` golden fixture, which is what geolang's
 `evals/viewer/catalogue.json` is copied from.
 
-**Chat-only mode.** `?mode=chat`, the header's "Chat-only mode" icon and the palette's
+**Chat-only mode.** `?mode=chat`, "Chat-only mode" in the preferences menu and the palette's
 "Chat-only Mode" entry all set the same unpersisted `chatMode` flag, and the URL is rewritten
 on toggle so a reload stays in the mode. The header, panel dock, toolbars, Space-Time panel,
 overlay corner handles and the first-run and tour overlays are not rendered, the chat aside is

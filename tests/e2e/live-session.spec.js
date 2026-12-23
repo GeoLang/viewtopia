@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { allowConsoleError, test, expect } from './console-guard';
-import { MENU_ITEM, PANEL } from './panel-helpers.js';
+import { PANEL, openTool } from './panel-helpers.js';
 import { mintToken, signClaims } from '../../scripts/platform-token.mjs';
 
 /**
@@ -92,8 +92,7 @@ function nextLiveSocketClose(page) {
 async function annotate(page, label) {
   const labelInput = page.getByPlaceholder('Annotation label…');
   if (!(await labelInput.isVisible())) {
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Annotate' }).first().click();
+    await openTool(page, 'Actions', 'Annotate');
   }
   await labelInput.fill(label);
   await page.getByRole('button', { name: 'Add at center' }).click();
@@ -162,8 +161,7 @@ test.describe('Live multiplayer — live platform stack', () => {
     // the browser learns about the peer from the peers frame agora fans out
     await expect(page.getByTestId('live-peers').getByLabel(GUEST_NAME)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Actions' }).click();
-    await page.locator(MENU_ITEM).filter({ hasText: 'Annotate' }).first().click();
+    await openTool(page, 'Actions', 'Annotate');
     const annotatePanel = page.locator(PANEL).filter({ has: page.getByTestId('annotate-count') });
 
     await page.getByPlaceholder('Annotation label…').fill(BROWSER_ANNOTATION);
@@ -472,7 +470,7 @@ test.describe('Live multiplayer — live platform stack', () => {
     expect(exitHref).not.toContain('embed=');
 
     await expect(visitor.getByRole('button', { name: 'Live', exact: true })).toBeHidden();
-    await expect(visitor.getByRole('button', { name: 'Analysis' })).toBeHidden();
+    await expect(visitor.getByRole('tab', { name: 'Analysis' })).toBeHidden();
     await expect(visitor.locator('canvas').first()).toBeVisible();
 
     await expect

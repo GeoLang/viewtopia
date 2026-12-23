@@ -4,6 +4,7 @@ import { useAppStore } from '../store/app';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useDrawStore } from '../store/draw';
 import { useMeasureStore } from '../store/measure';
+import { useTourStore } from '../store/tour';
 import { PluginPanel } from '../plugins/PluginHost';
 import { PluginManagerPanel } from '../plugins/runtime/PluginManagerPanel';
 import { MeasurementPanel } from './tools/MeasurementPanel';
@@ -95,6 +96,8 @@ export function ToolPanels() {
   // the toolbar, so Escape closes it here too rather than in a second listener.
   const spaceTimeOpen = useSpaceTimeStore((s) => s.panelOpen);
   const closeSpaceTime = useSpaceTimeStore((s) => s.closePanel);
+  const tourOpen = useTourStore((s) => s.step !== null);
+  const stopTour = useTourStore((s) => s.stop);
 
   const viewOnly = useViewOnlyLive();
 
@@ -103,7 +106,7 @@ export function ToolPanels() {
   // a temporary panel can sit under other controls (e.g. the nav toggle over its
   // close X), so Escape always closes whatever panel is open.
   useEffect(() => {
-    if (!activePanel && !spaceTimeOpen) return;
+    if (!activePanel && !spaceTimeOpen && !tourOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       // an armed draw or measure tool goes first, the panel on the next press
@@ -116,10 +119,11 @@ export function ToolPanels() {
       }
       setActivePanel(null);
       closeSpaceTime();
+      stopTour();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activePanel, spaceTimeOpen, setActivePanel, closeSpaceTime]);
+  }, [activePanel, spaceTimeOpen, tourOpen, setActivePanel, closeSpaceTime, stopTour]);
 
   return renderPanel();
 

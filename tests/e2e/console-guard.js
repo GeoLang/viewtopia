@@ -15,7 +15,7 @@ import { serveBasemapsLocally } from './local-basemap';
  * Keep this empty unless a third party leaves no choice — a real error belongs
  * in a bug report, not here.
  */
-const ALLOWED = [
+export const ALLOWED_CONSOLE_ERRORS = [
   // backend discovery probes all four services on boot, and the terrain panel
   // asks for the bundle list on mount; with no platform stack running (this
   // suite starts none) the dev proxy answers 500, and running without a backend
@@ -67,7 +67,7 @@ export const test = base.extend({
     await use(page);
     await Promise.all(resolving);
 
-    const allowed = [...ALLOWED, ...perTest.get(page)];
+    const allowed = [...ALLOWED_CONSOLE_ERRORS, ...perTest.get(page)];
     const unexpected = seen.filter((line) => !allowed.some((rx) => rx.test(line)));
     expect(unexpected, `browser errors during this test:\n${unexpected.join('\n')}`).toEqual([]);
   },
