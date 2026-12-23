@@ -340,7 +340,13 @@ function RibbonHeader() {
               )}
             </Group>
           </ScrollArea>
-          <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
+          <Group
+            gap={2}
+            px={2}
+            wrap="nowrap"
+            bg="dark.8"
+            style={{ flexShrink: 0, border: '1px solid var(--mantine-color-dark-3)', borderRadius: 8 }}
+          >
             <RibbonButton
               label={fullscreen ? 'Exit full' : 'Full screen'}
               icon={fullscreen ? <IconMinimize size={18} /> : <IconMaximize size={18} />}
