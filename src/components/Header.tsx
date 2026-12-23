@@ -5,6 +5,7 @@ import {
   Button,
   Group,
   Menu,
+  ScrollArea,
   Tabs,
   Text,
   Tooltip,
@@ -58,6 +59,7 @@ import { TOOL_MENU_GROUPS, type ToolMenuItem } from './toolMenus';
 import { RendererTabs, SiteRankingButton } from './PhoneToolbar';
 
 export const HEADER_ROW_HEIGHT = 48;
+const TOOL_ROW_HEIGHT = 50;
 const HEADER_GAP = 12;
 
 interface HeaderTool {
@@ -265,7 +267,7 @@ function PeopleAndAccount() {
 
 function RibbonButton({ label, icon, active = false, onClick }: { label: string; icon: ReactNode; active?: boolean; onClick: () => void }) {
   return (
-    <UnstyledButton onClick={onClick} miw={64} px={6} py={4} bg={active ? 'violet.7' : undefined} style={{ borderRadius: 6, textAlign: 'center' }}>
+    <UnstyledButton onClick={onClick} miw={64} px={6} py={4} bg={active ? 'violet.7' : undefined} style={{ borderRadius: 6, textAlign: 'center', whiteSpace: 'nowrap', flexShrink: 0 }}>
       <Box c={active ? 'white' : 'gray.3'} h={20}>{icon}</Box>
       <Text size="11px" lh="13px" c={active ? 'white' : 'gray.4'}>{label}</Text>
     </UnstyledButton>
@@ -323,18 +325,22 @@ function RibbonHeader() {
         </Group>
       </Box>
       {open && (
-        <Group px="md" py={4} gap={2} bg="dark.7">
-          {open.tools.map((tool) => (
-            <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
-          ))}
-          {open === map && (
-            <Group gap="sm" mx="sm">
-              <RendererTabs />
-              <FlyToSearch />
-              <SiteRankingButton />
+        <Group h={TOOL_ROW_HEIGHT} px="md" gap="sm" wrap="nowrap" bg="dark.7">
+          <ScrollArea key={open.name} type="auto" scrollbars="x" scrollbarSize={6} flex={1} miw={0} data-testid="ribbon-tools">
+            <Group h={TOOL_ROW_HEIGHT} gap={2} wrap="nowrap">
+              {open.tools.map((tool) => (
+                <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
+              ))}
+              {open === map && (
+                <Group gap="sm" mx="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
+                  <RendererTabs />
+                  <FlyToSearch />
+                  <SiteRankingButton />
+                </Group>
+              )}
             </Group>
-          )}
-          <Group gap={2} ml="auto" wrap="nowrap">
+          </ScrollArea>
+          <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
             <RibbonButton
               label={fullscreen ? 'Exit full' : 'Full screen'}
               icon={fullscreen ? <IconMinimize size={18} /> : <IconMaximize size={18} />}

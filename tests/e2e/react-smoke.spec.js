@@ -67,9 +67,42 @@ test.describe('React shell smoke', () => {
 
     await page.getByRole('tab', { name: 'Data', exact: true }).click();
     await page.setViewportSize({ width: 800, height: 800 });
-    for (const name of ['Datasets', 'Terrain', 'Preferences', 'Login']) {
+    for (const name of ['Datasets', 'Map only', 'Preferences', 'Login']) {
       await expect(header.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
     }
+  });
+
+  test('changing the ribbon tab leaves the map in place, and buttons that do not fit scroll sideways', async ({ page }) => {
+    const header = page.locator('header').first();
+    const map = page.locator('#cesium-container');
+    const settledBoxes = async () => {
+      const boxes = async () => [await header.boundingBox(), await map.boundingBox()];
+      let settled;
+      await expect(async () => {
+        settled = await boxes();
+        // mantine moves the header and the map over 200 ms
+        await page.waitForTimeout(300);
+        expect(await boxes()).toEqual(settled);
+      }).toPass();
+      return settled;
+    };
+    await openShell(page);
+    for (const width of [1440, 800]) {
+      await page.setViewportSize({ width, height: 800 });
+      const onFirstTab = await settledBoxes();
+      for (const name of ['Actions', 'Analysis', 'Simulate', 'Tools', 'Data', 'Map']) {
+        await header.getByRole('tab', { name, exact: true }).click();
+        await expect(header.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
+        expect(await settledBoxes(), `the ${name} tab at ${width} px`).toEqual(onFirstTab);
+      }
+    }
+
+    await header.getByRole('tab', { name: 'Data', exact: true }).click();
+    const lastTool = page.getByTestId('ribbon-tools').getByRole('button').last();
+    await expect(lastTool).not.toBeInViewport({ ratio: 1 });
+    await page.getByTestId('ribbon-tools').hover();
+    await page.mouse.wheel(3000, 0);
+    await expect(lastTool).toBeInViewport({ ratio: 1 });
   });
 
   test('Map only hides the toolbars and has a button that brings them back', async ({ page }) => {
