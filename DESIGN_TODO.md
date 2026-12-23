@@ -190,8 +190,6 @@ only when a user asks for it. Items already listed above are not repeated.
   compatibility (a listed subset), data-driven values for any property, a
   real map projection in the Vello renderer (a linear bbox mapping), and DEM
   processing.
-- [ ] nubis: fitting the exponential and gaussian variogram models (only
-  `fit_spherical` exists).
 - [ ] panoptes: "pure Rust" (ONNX needs a system ONNX Runtime), and a CLI path
   to the ONNX detection engine (the library has it, no command reaches it).
 - [ ] collecta: glob patterns in the pattern constraint. It takes one leading
@@ -480,9 +478,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
 
 - [ ] **geogit metadata validation.** ISO 19115 and FGDC XML is stored as
       given, with no schema check and no search over it.
-
-- [ ] **nubis LAZ and LAS output.** nubis has no LAZ code, so it reads
-      uncompressed LAS only. It writes LAS 1.2 point format 0 only.
 
 - [ ] **geoplumb CUDA output copy, waiting on ort.** ort 2.0.0-rc.15 deadlocks
       when a borrowed device tensor (`TensorRefMut::from_raw`) goes to
