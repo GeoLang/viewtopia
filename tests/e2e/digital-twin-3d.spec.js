@@ -205,7 +205,7 @@ function assetIdsOnGlobe(page) {
   });
 }
 
-/** A canvas point with a tile feature under it, and the asset that feature is. */
+/** A canvas point no panel covers with a tile feature under it, and the asset that feature is. */
 function pickPoint(page, step) {
   return page.evaluate((scanStep) => {
     const viewer = window.__viewtopiaViewer;
@@ -214,6 +214,7 @@ function pickPoint(page, step) {
     const bounds = canvas.getBoundingClientRect();
     for (let y = scanStep; y < bounds.height; y += scanStep) {
       for (let x = scanStep; x < bounds.width; x += scanStep) {
+        if (document.elementFromPoint(bounds.x + x, bounds.y + y) !== canvas) continue;
         const picked = viewer.scene.pick({ x, y });
         const assetId = picked?.getProperty?.('asset_id');
         if (typeof assetId === 'string') {
