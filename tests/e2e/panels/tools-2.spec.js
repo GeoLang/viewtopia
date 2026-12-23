@@ -102,6 +102,8 @@ const CHAT = {
 async function openPanel(page, label) {
   await page.getByRole('button', { name: 'Tools' }).click();
   await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
+  // the dropdown overlays the map, so a click can land on a menu item until it unmounts
+  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
 }
 
 /** Great-circle km, to compare the camera against a feature's coordinates. */

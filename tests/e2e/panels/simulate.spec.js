@@ -50,6 +50,8 @@ async function seedAuth(page) {
 async function openPanel(page, label, title) {
   await page.getByRole('button', { name: 'Simulate' }).click();
   await page.locator(MENU_ITEM).getByText(label, { exact: true }).click();
+  // the dropdown overlays the map, so a click can land on a menu item until it unmounts
+  await expect(page.locator('[class*="mantine-Menu-dropdown"]')).toHaveCount(0);
   const panel = page.locator(PANEL).filter({ hasText: title });
   await expect(panel).toHaveCount(1);
   return panel;

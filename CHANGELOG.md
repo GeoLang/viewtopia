@@ -43,6 +43,8 @@ All notable changes to this project will be documented in this file.
 - 2026-12-23: Reload on the "New version available" notice works when another tab has already loaded the new version,
   and in a tab opened by a hard refresh.
 - 2026-12-23: Leaving a live map has a confirmation.
+- 2026-12-23: Snapping stops above 75,000 vertices on screen, where it was 100,000. Building the index at 100,000 took
+  56 ms on a CI runner, and the limit is 50 ms.
 - 2026-12-23: The comments button on a read-only live map is greyed out, with the reason, while there are no comments.
 - 2026-12-23: **Fly to lists the closest names when no place matches exactly.** It flew to the first one, so "new york"
   with a Toronto index went to New Yorkton Avenue in Markham. Routing does the same for its origin and destination.

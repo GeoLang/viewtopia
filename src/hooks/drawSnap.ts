@@ -16,7 +16,7 @@ import { loadTopoi } from '../toolbox/topoi';
 import { SnapIndex } from '../toolbox/wasm/topoi_wasm';
 import { forEachPosition } from './agentLayerBounds';
 
-export const MAX_SNAP_CANDIDATE_VERTICES = 100_000;
+export const MAX_SNAP_CANDIDATE_VERTICES = 75_000;
 
 export type LngLat = [number, number];
 type SnapLine = GeoJSON.Position[];

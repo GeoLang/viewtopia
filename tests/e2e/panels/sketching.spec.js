@@ -4,7 +4,7 @@ import { MENU_ITEM, PANEL, openApp, openBasemapRendererControl } from '../panel-
 
 const VIEW = { lon: 7.425, lat: 43.735, zoom: 15 };
 
-const MAX_SNAP_CANDIDATE_VERTICES = 100_000;
+const MAX_SNAP_CANDIDATE_VERTICES = 75_000;
 const MAX_INDEX_BUILD_MS = 50;
 
 const CANVAS = {
