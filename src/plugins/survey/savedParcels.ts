@@ -1,6 +1,6 @@
 import {
+  type BranchCommit,
   type BranchFeature,
-  commitFeatureInserts,
   commitToBranches,
   createBranch,
   createDataset,
@@ -15,6 +15,7 @@ import {
   fetchBranchHead,
   fetchChangedFeatureIds,
   fetchDatasets,
+  fetchHeadOrNull,
   fetchNativeGeometry,
   isCreatedByViewer,
 } from '../../lib/branchFeatures';
@@ -289,6 +290,23 @@ function parcelFeatures(
   return { parcel, lines };
 }
 
+const CONFLICT = 409;
+
+async function commitParcel(
+  name: string,
+  message: string,
+  commits: BranchCommit[],
+): Promise<{ newHeads: string[] }> {
+  try {
+    return await commitToBranches(commits, message);
+  } catch (reason) {
+    if (reason instanceof PtolemyRequestError && reason.status === CONFLICT) {
+      throw new Error(`"${name}" was not saved, another save landed at the same time. Save again.`);
+    }
+    throw reason;
+  }
+}
+
 export async function saveParcel(
   projectId: string,
   name: string,
@@ -304,8 +322,15 @@ export async function saveParcel(
   }
   const lineBranch = await findOrCreateBranch(projectId, PARCEL_LINES);
   const parcelBranch = await findOrCreateBranch(projectId, PARCELS);
-  await commitFeatureInserts(lineBranch, lines, `add the lines of parcel ${name}`);
-  await commitFeatureInserts(parcelBranch, [parcel], `add parcel ${name}`);
+  const [lineHead, parcelHead] = await Promise.all([
+    fetchHeadOrNull(lineBranch),
+    fetchHeadOrNull(parcelBranch),
+  ]);
+  const insertOf = (feature: FeatureInsert) => ({ type: 'insert' as const, ...feature });
+  await commitParcel(name, `add parcel ${name}`, [
+    { branchId: lineBranch, expectedHead: lineHead, operations: lines.map(insertOf) },
+    { branchId: parcelBranch, expectedHead: parcelHead, operations: [insertOf(parcel)] },
+  ]);
 }
 
 function boundsOf(feature: BranchFeature): [number, number, number, number] {
@@ -459,8 +484,6 @@ export async function openParcel(
   };
 }
 
-const CONFLICT = 409;
-
 export async function updateParcel(
   opened: OpenedParcel,
   plotted: PlottedDeed,
@@ -505,22 +528,14 @@ export async function updateParcel(
       `"${name}" was changed after you opened it, so your changes were not saved. Open the deed again to get the saved version.`,
     );
   }
-  const { newHeads } = await commitToBranches(
-    [
-      { branchId: lineBranch.id, expectedHead: lineHead, operations: lineOperations },
-      {
-        branchId: parcelBranch.id,
-        expectedHead: parcelHead,
-        operations: [{ type: 'update', ...parcel }],
-      },
-    ],
-    `change parcel ${name}`,
-  ).catch((reason: unknown) => {
-    if (reason instanceof PtolemyRequestError && reason.status === CONFLICT) {
-      throw new Error(`"${name}" was not saved, another save landed at the same time. Save again.`);
-    }
-    throw reason;
-  });
+  const { newHeads } = await commitParcel(name, `change parcel ${name}`, [
+    { branchId: lineBranch.id, expectedHead: lineHead, operations: lineOperations },
+    {
+      branchId: parcelBranch.id,
+      expectedHead: parcelHead,
+      operations: [{ type: 'update', ...parcel }],
+    },
+  ]);
   return {
     deed: plotted.deed,
     parcel,

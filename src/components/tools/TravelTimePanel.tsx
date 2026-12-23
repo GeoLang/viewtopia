@@ -17,9 +17,9 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import {
   DEFAULT_BAND_MINUTES,
-  SERVICE_AREA_LAYER_ID,
   SERVICE_AREA_PROFILES,
   drawServiceAreaBands,
+  newServiceAreaLayerId,
   parseBandMinutes,
   type ServiceAreaTravel,
 } from '../../features/analysis/serviceArea';
@@ -33,9 +33,9 @@ import {
   type ServiceArea,
   type TravelPoint,
 } from '../../lib/travelTime';
+import { randomUuid } from '../../lib/randomUuid';
 import { useTransitTime } from './useTransitTime';
 
-const OD_MATRIX_LAYER = 'travel-time-od-matrix';
 /** rows and columns of the matrix drawn on screen; the CSV carries all of it */
 const GRID_PREVIEW = 8;
 
@@ -58,6 +58,8 @@ function pointsOf(layer: AgentLayer): TravelPoint[] {
 
 export function TravelTimePanel({ onClose }: { onClose: () => void }) {
   const layers = useAgentLayerStore((s) => s.layers);
+  const [serviceAreaLayerId] = useState(newServiceAreaLayerId);
+  const [odMatrixLayerId] = useState(() => `travel-time-od-matrix-${randomUuid()}`);
   const [mode, setMode] = useState<Mode>('serviceArea');
   const [profile, setProfile] = useState<ServiceAreaTravel['profile']>('car');
   const { transit, time: departure, setTime: setDeparture, retryAfterProblem } = useTransitTime();
@@ -110,17 +112,17 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
   useEffect(
     () => () => {
       const store = useAgentLayerStore.getState();
-      store.removeLayer(SERVICE_AREA_LAYER_ID);
-      store.removeLayer(OD_MATRIX_LAYER);
+      store.removeLayer(serviceAreaLayerId);
+      store.removeLayer(odMatrixLayerId);
     },
-    [],
+    [serviceAreaLayerId, odMatrixLayerId],
   );
 
   const runServiceArea = async () => {
     if (!centre || !travel || bandMinutes.length === 0) return;
     setRunning(true);
     setAreaError(null);
-    const drawn = await drawServiceAreaBands(centre, bandMinutes, travel);
+    const drawn = await drawServiceAreaBands(centre, bandMinutes, travel, serviceAreaLayerId);
     setAreas(drawn.areas);
     setAreaError(drawn.failure);
     setRunning(false);
@@ -136,12 +138,12 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
       const entries = await odMatrix(origins, destinations, matrixProfile);
       setMatrix({ origins, destinations, entries });
       if (entries.length === 0) {
-        useAgentLayerStore.getState().removeLayer(OD_MATRIX_LAYER);
+        useAgentLayerStore.getState().removeLayer(odMatrixLayerId);
         setMatrixError('no pair could be routed on the loaded graph');
         return;
       }
       useAgentLayerStore.getState().addLayer({
-        id: OD_MATRIX_LAYER,
+        id: odMatrixLayerId,
         name: `OD matrix (${matrixProfile})`,
         color: '#f59f00',
         geojson: odLineCollection(origins, destinations, entries),
@@ -149,7 +151,7 @@ export function TravelTimePanel({ onClose }: { onClose: () => void }) {
       });
     } catch (e) {
       setMatrix(null);
-      useAgentLayerStore.getState().removeLayer(OD_MATRIX_LAYER);
+      useAgentLayerStore.getState().removeLayer(odMatrixLayerId);
       setMatrixError(message(e));
     } finally {
       setRunning(false);

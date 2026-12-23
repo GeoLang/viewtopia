@@ -1,12 +1,12 @@
-// Client for ptolemy's real-estate + geoprocessing endpoints (same-origin /api/v1 proxy).
-// Parcel/comps search hit the real_estate module; split/merge use the geoprocessing
-// module (PostGIS ST_Split / ST_Union) then commit the result back to the branch.
-
-import * as turf from '@turf/turf';
+import { PtolemyRequestError } from '../projects/api';
 import { apiHeaders, noticeRefusal } from './apiAuth';
-import { fetchDatasetAttribution, type CreditedBranch } from './branchFeatures';
-import { geojsonToWkbHex, wkbHexToGeojson, geometryCentroid } from './wkb';
-import { randomUuid } from './randomUuid';
+import {
+  BRANCH_AUTHOR,
+  fetchDatasetAttribution,
+  requestOk,
+  type CreditedBranch,
+} from './branchFeatures';
+import { wkbHexToGeojson, geometryCentroid } from './wkb';
 
 const API = '/api/v1';
 
@@ -157,122 +157,45 @@ export async function searchComps(
   return { comps, summary: data.summary };
 }
 
-interface CommitOp {
-  type: 'insert' | 'delete';
-  feature_id: string;
-  geometry_wkb_hex?: string;
-  properties?: Record<string, unknown>;
-}
+const BAD_REQUEST = 400;
 
-async function commit(
+async function editParcels(
   branchId: string,
-  message: string,
-  author: string,
-  operations: CommitOp[],
-): Promise<void> {
-  await apiJson(`/branches/${branchId}/commit`, {
+  edit: 'split' | 'merge',
+  body: Record<string, unknown>,
+): Promise<string[]> {
+  const response = await requestOk(`/branches/${branchId}/parcels/${edit}`, {
     method: 'POST',
-    body: JSON.stringify({ message, author, operations }),
+    body: JSON.stringify({ ...body, author: BRANCH_AUTHOR }),
+  }).catch((reason: unknown) => {
+    if (reason instanceof PtolemyRequestError && reason.status === BAD_REQUEST) {
+      throw new Error((JSON.parse(reason.responseText) as { error: string }).error);
+    }
+    throw reason;
   });
-}
-
-const SQUARE_METRES_PER_AREA_PROPERTY: Record<string, number> = {
-  area_sqm: 1,
-  sqft: 0.09290304,
-  area_sqft: 0.09290304,
-  acres: 4046.8564224,
-};
-
-function measuredProperties(
-  properties: Record<string, unknown>,
-  geometry: GeoJSON.Geometry,
-): Record<string, unknown> {
-  const measured = { ...properties };
-  const squareMetres = turf.area(geometry);
-  for (const [name, squareMetresPerUnit] of Object.entries(SQUARE_METRES_PER_AREA_PROPERTY)) {
-    if (name in measured) measured[name] = squareMetres / squareMetresPerUnit;
-  }
-  const centroid = geometryCentroid(geometry);
-  if (centroid && 'lng' in measured && 'lat' in measured) {
-    [measured.lng, measured.lat] = centroid;
-  }
-  return measured;
+  const { parcels } = (await response.json()) as { parcels: { apn: string }[] };
+  return parcels.map(({ apn }) => apn);
 }
 
 export async function mergeParcels(
   branchId: string,
   parcels: ParcelRecord[],
-  author = 'viewtopia',
-): Promise<{ newId: string; newApn: string }> {
-  if (parcels.length < 2) throw new Error('need at least 2 parcels to merge');
-
-  const featureIds = parcels.map((p) => p.id);
-  const polys = parcels.map((p) => {
-    if (!p.geometry || (p.geometry.type !== 'Polygon' && p.geometry.type !== 'MultiPolygon')) {
-      throw new Error(`parcel ${p.apn} is not a polygon`);
-    }
-    return turf.feature(p.geometry);
+): Promise<{ newApn: string }> {
+  const [newApn] = await editParcels(branchId, 'merge', {
+    parcel_ids: parcels.map(({ id }) => id),
   });
-  const merged = turf.union(turf.featureCollection(polys));
-  if (!merged) throw new Error('union produced no geometry');
-  const mergedGeometry = merged.geometry as GeoJSON.Geometry;
-
-  const newId = randomUuid();
-  const newApn = `${parcels[0].apn}-M`;
-  // where parcels differ, the first one selected wins
-  const properties = Object.assign({}, ...parcels.map((p) => p.properties).reverse());
-
-  const ops: CommitOp[] = [
-    {
-      type: 'insert',
-      feature_id: newId,
-      geometry_wkb_hex: geojsonToWkbHex(mergedGeometry),
-      properties: {
-        ...measuredProperties(properties, mergedGeometry),
-        apn: newApn,
-        merged_from: parcels.map((p) => p.apn),
-      },
-    },
-    ...featureIds.map((id): CommitOp => ({ type: 'delete', feature_id: id })),
-  ];
-  await commit(branchId, `merge ${featureIds.length} parcels`, author, ops);
-  return { newId, newApn };
+  return { newApn };
 }
 
 export async function splitParcel(
   branchId: string,
   parcel: ParcelRecord,
-  splitLine: GeoJSON.LineString,
-  author = 'viewtopia',
+  cutLine: GeoJSON.LineString,
 ): Promise<{ newApns: string[] }> {
-  if (!parcel.geometry) throw new Error('parcel has no geometry to split');
-
-  const fc = await apiJson<{ features: Array<{ geometry: GeoJSON.Geometry }> }>(
-    `/branches/${branchId}/geoprocessing/split`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ feature_id: parcel.id, split_line: splitLine }),
-    },
-  );
-  if (fc.features.length < 2) {
-    throw new Error('split produced fewer than 2 pieces');
-  }
-
-  const newApns = fc.features.map((_, i) => `${parcel.apn}-${i + 1}`);
-  const ops: CommitOp[] = [
-    ...fc.features.map((f, i): CommitOp => ({
-      type: 'insert',
-      feature_id: randomUuid(),
-      geometry_wkb_hex: geojsonToWkbHex(f.geometry),
-      properties: {
-        ...measuredProperties(parcel.properties, f.geometry),
-        apn: newApns[i],
-        split_from: parcel.apn,
-      },
-    })),
-    { type: 'delete', feature_id: parcel.id },
-  ];
-  await commit(branchId, `split parcel ${parcel.apn}`, author, ops);
+  const newApns = await editParcels(branchId, 'split', {
+    parcel_id: parcel.id,
+    cut_line: cutLine,
+  });
   return { newApns };
 }
 

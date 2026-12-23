@@ -256,7 +256,7 @@ Properties the panel reads:
 | `year_built` | number | hidden |
 | `building_sqft` | number | hidden |
 | `flood_zone` | string | no flood badge |
-| `acres` | number | `0`, summed when merging parcels |
+| `acres` | number | `0` |
 
 `scripts/load-toronto.py` writes `apn`, `address`, `address_count`, `zoning`,
 `zone_category`, `percent_commercial`, `percent_office`, `percent_residential`,

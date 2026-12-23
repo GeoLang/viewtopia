@@ -68,7 +68,6 @@ export function ProjectSwitcher() {
     activeProjectId,
     switchTo,
     load: loadProjects,
-    setActive: setActiveProject,
     create: createProject,
     update: updateProject,
     remove: removeProject,
@@ -172,11 +171,7 @@ export function ProjectSwitcher() {
   async function handleWorkspaceSwitch(workspaceId: string): Promise<void> {
     setActiveWorkspace(workspaceId);
     const firstProject = projects.find((project) => project.workspaceId === workspaceId);
-    if (firstProject) {
-      await switchTo(firstProject.id);
-    } else {
-      setActiveProject(null);
-    }
+    await switchTo(firstProject?.id ?? null);
   }
 
   async function handleProjectSwitch(projectId: string): Promise<void> {
@@ -195,7 +190,7 @@ export function ProjectSwitcher() {
       if (metadataModal === 'create-workspace') {
         const workspace = await createWorkspace({ name: name.trim(), description: description || undefined });
         setActiveWorkspace(workspace.id);
-        setActiveProject(null);
+        await switchTo(null);
       } else if (metadataModal === 'create-project') {
         if (!activeWorkspaceId) return;
         const project = await createProject({

@@ -21,7 +21,7 @@ import { useDrawMapLibre } from '../../src/hooks/useDrawMapLibre';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useDrawStore, type DrawnFeature } from '../../src/store/draw';
 import { useSplitViewStore } from '../../src/store/splitView';
-import { frameFor, toDegrees, type Bbox } from '../../src/toolbox/projection';
+import { frameFor, toDegrees, toMeters, type Bbox } from '../../src/toolbox/projection';
 
 beforeAll(() => {
   const wasmPath = join(process.cwd(), 'src/toolbox/wasm/topoi_wasm_bg.wasm');
@@ -65,6 +65,39 @@ describe('snapLngLat', () => {
     expect(snapMeters(-6, 0, 5)).toBeNull();
   });
 
+  it('snaps to every geometry type at its exact vertex', () => {
+    const point: GeoJSON.Point = { type: 'Point', coordinates: at(200, 0) };
+    const points: GeoJSON.MultiPoint = { type: 'MultiPoint', coordinates: [at(300, 0), at(320, 0)] };
+    const lines: GeoJSON.MultiLineString = {
+      type: 'MultiLineString',
+      coordinates: [[at(400, 0), at(420, 0)], [at(400, 50), at(420, 50)]],
+    };
+    const hole = [at(20, 20), at(40, 20), at(40, 40), at(20, 20)];
+    const plots: GeoJSON.MultiPolygon = {
+      type: 'MultiPolygon',
+      coordinates: [[...SQUARE.coordinates, hole], [[at(500, 0), at(520, 0), at(520, 20), at(500, 0)]]],
+    };
+    const nothing: GeoJSON.GeometryCollection = { type: 'GeometryCollection', geometries: [] };
+    const nested: GeoJSON.GeometryCollection = {
+      type: 'GeometryCollection',
+      geometries: [nothing, { type: 'Point', coordinates: at(600, 0) }],
+    };
+    buildSnapIndex([point, nothing, points, lines, plots, nested], view, ALL_KINDS);
+
+    const vertices = [
+      point.coordinates,
+      points.coordinates[1],
+      hole[1],
+      plots.coordinates[1][0][2],
+      at(600, 0),
+    ];
+    for (const vertex of vertices) {
+      const [x, y] = toMeters(frame, vertex);
+      expect(snapMeters(x + 1, y, 5)).toEqual({ position: vertex, kind: 'vertex' });
+    }
+    expect(snapMeters(421, 50, 5)).toEqual({ position: lines.coordinates[1][1], kind: 'endpoint' });
+  });
+
   it('returns the intersection over a closer edge', () => {
     buildSnapIndex([line([-50, 0], [50, 0]), line([0, -50], [0, 50])], view, ALL_KINDS);
     const snapped = snapMeters(3, 1, 5);
@@ -103,6 +136,7 @@ describe('draggedVertexSnapLines', () => {
       geometries: [
         { type: 'LineString', coordinates: [[0, 0], [1, 0], [2, 0], [3, 0]] },
         { type: 'MultiPolygon', coordinates: [[RING]] },
+        { type: 'Point', coordinates: [5, 5] },
       ],
     };
     expect(draggedVertexSnapLines(collection, [0, 1])).toEqual([[[0, 0]], [[2, 0], [3, 0]], RING]);

@@ -22,7 +22,12 @@ import {
   fetchServiceAttribution,
   settledAttribution,
 } from '../../features/attribution/serviceAttribution';
-import { useVectorTileSourceStore, type VectorTileSource } from '../../store/vectorTileSources';
+import {
+  forgetSource,
+  removeVectorTileSource,
+  useVectorTileSourceStore,
+  type VectorTileSource,
+} from '../../store/vectorTileSources';
 
 // ptolemy MVT endpoint shape, works when the platform stack runs
 const URL_PLACEHOLDER = '/api/v1/branches/{id}/tiles/{z}/{x}/{y}';
@@ -54,17 +59,6 @@ function defaultLayers(id: string, sourceLayer: string): LayerSpecification[] {
       paint: { 'line-color': '#a78bfa', 'line-width': 1.5 },
     },
   ];
-}
-
-function forgetSource({ id, datasetId }: VectorTileSource): void {
-  const store = useVectorTileSourceStore.getState();
-  store.removeSource(id);
-  const isDatasetStillDrawn = store.sources.some(
-    (other) => other.id !== id && other.datasetId === datasetId,
-  );
-  if (datasetId && !isDatasetStillDrawn) {
-    useDatasetSchemaStore.getState().forgetDataset(datasetId);
-  }
 }
 
 function forgetSourceWithMap(map: MapLibreMap, source: VectorTileSource): void {
@@ -144,20 +138,6 @@ export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
     setDatasetId('');
   };
 
-  const handleRemove = (source: VectorTileSource) => {
-    const map = getActiveMapLibre();
-    if (map) {
-      for (const layerId of source.layerIds) {
-        if (map.getLayer(layerId)) map.removeLayer(layerId);
-      }
-      for (const imageId of source.imageIds) {
-        if (map.hasImage(imageId)) map.removeImage(imageId);
-      }
-      if (map.getSource(source.id)) map.removeSource(source.id);
-    }
-    forgetSource(source);
-  };
-
   return (
     <PanelCard width={320} maxHeight="55vh">
       <PanelHeader
@@ -224,7 +204,7 @@ export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
               <Text size="xs" c="white" lineClamp={1}>
                 {s.name}
               </Text>
-              <ActionIcon title="Remove vector tile source" aria-label="Remove vector tile source" size="xs" variant="subtle" color="red" onClick={() => handleRemove(s)}>
+              <ActionIcon title="Remove vector tile source" aria-label="Remove vector tile source" size="xs" variant="subtle" color="red" onClick={() => removeVectorTileSource(s)}>
                 <IconTrash size={12} />
               </ActionIcon>
             </Group>

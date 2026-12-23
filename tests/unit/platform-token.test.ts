@@ -282,6 +282,7 @@ describe('features fetched from an OGC service', () => {
   it('come from the platform with the current token, and a redirect is refused', async () => {
     const fetchMock = stubFetch();
     const items = `${ORIGIN}/ogc/ogc/collections/sites/items`;
+    useOgcLayerStore.setState({ layers: [layerAt('wfs', '/ogc/wfs')] });
     for (const token of [JWT, NEXT_JWT]) {
       fetchMock.mockClear();
       signIn(token);

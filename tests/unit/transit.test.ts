@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  inViewerLanguage,
   localTimeIn,
   planTransit,
   transitService,
@@ -29,6 +30,7 @@ const LEAVE_AT_HALF_PAST_EIGHT: TripRequest = {
   to: THERE,
   timeIs: 'departure',
   time: '2026-12-22T08:30',
+  wheelchair: false,
 };
 
 const trip = (departure: string, arrival: string, rides = 1) =>
@@ -39,6 +41,12 @@ const trip = (departure: string, arrival: string, rides = 1) =>
     legs: [],
   }) as unknown as TransitJourney;
 
+const alert = (text: string) => ({
+  header: [{ language: 'en', text }],
+  description: [],
+  url: [],
+});
+
 const times = (journeys: TransitJourney[]) =>
   journeys.map((journey) => `${journey.departure.slice(11, 16)}-${journey.arrival.slice(11, 16)}`);
 
@@ -47,7 +55,7 @@ const sentTo = (fetchMock: ReturnType<typeof answer>) =>
 
 describe('planTransit', () => {
   it('sends local time without an offset and turns the lines into lon, lat', async () => {
-    const fetchMock = answer({ journeys: [{ legs: [{ kind: 'walk', geometry: [[43.7, 7.4], [43.8, 7.5]] }] }] });
+    const fetchMock = answer({ alerts: [], journeys: [{ legs: [{ kind: 'walk', geometry: [[43.7, 7.4], [43.8, 7.5]] }] }] });
 
     const { found } = await planTransit(LEAVE_AT_HALF_PAST_EIGHT);
 
@@ -68,12 +76,38 @@ describe('planTransit', () => {
     );
   });
 
+  it('keeps the agency alerts and the reason when no trip is found, and throws any other 404', async () => {
+    answer({ error: 'no trip found', alerts: [alert('Strike')] }, 404);
+    const plan = await planTransit(LEAVE_AT_HALF_PAST_EIGHT);
+    expect(plan).toMatchObject({
+      found: [],
+      reasonForNoTrip: 'no trip found',
+      agencyAlerts: [alert('Strike')],
+    });
+
+    answer('not found', 404);
+    await expect(planTransit(LEAVE_AT_HALF_PAST_EIGHT)).rejects.toThrow('HTTP 404');
+  });
+
   it('asks for an arrival in place of a departure', async () => {
-    const fetchMock = answer({ journeys: [] });
+    const fetchMock = answer({ alerts: [], journeys: [] });
 
     await planTransit({ ...LEAVE_AT_HALF_PAST_EIGHT, timeIs: 'arrival', time: '2026-12-22T09:00' });
 
     expect(sentTo(fetchMock)).toEqual({ from: '43.7,7.4', to: '43.8,7.5', arrival: '2026-12-22T09:00' });
+  });
+
+  it('asks for step-free trips, also in the hours added, and keeps the counts of what is left out', async () => {
+    const leftOut = { trips_without_information: 8, stops_without_information: 5 };
+    const fetchMock = answer({ alerts: [], journeys: [], left_out_for_wheelchair: leftOut });
+
+    const plan = await planTransit({ ...LEAVE_AT_HALF_PAST_EIGHT, wheelchair: true });
+    expect(sentTo(fetchMock)).toMatchObject({ wheelchair: 'true' });
+    expect(plan.leftOutForWheelchair).toEqual(leftOut);
+
+    const extended = await withNextHour(plan);
+    expect(sentTo(fetchMock)).toMatchObject({ wheelchair: 'true', window_minutes: '60' });
+    expect(extended.leftOutForWheelchair).toEqual(leftOut);
   });
 });
 
@@ -129,6 +163,19 @@ describe('transitService with a feed that did not load', () => {
   });
 });
 
+describe('inViewerLanguage', () => {
+  const french = { language: 'fr', text: 'Déviation' };
+  const english = { language: 'en-CA', text: 'Detour' };
+
+  it('is the text in the language of the browser, or else the first one', () => {
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    expect(inViewerLanguage([french, english])).toBe('Detour');
+    expect(inViewerLanguage([french])).toBe('Déviation');
+    expect(inViewerLanguage([{ language: null, text: 'Umleitung' }])).toBe('Umleitung');
+    expect(inViewerLanguage([])).toBeUndefined();
+  });
+});
+
 describe('localTimeIn', () => {
   it('is the wall clock of the feed, not of the browser', () => {
     vi.useFakeTimers({ now: new Date('2026-12-22T03:05:00Z') });
@@ -141,6 +188,9 @@ describe('tripsWorthShowing', () => {
   const plan = (found: TransitJourney[], changes: Partial<TripPlan> = {}): TripPlan => ({
     request: LEAVE_AT_HALF_PAST_EIGHT,
     found,
+    reasonForNoTrip: undefined,
+    agencyAlerts: [],
+    leftOutForWheelchair: undefined,
     departuresUntil: LEAVE_AT_HALF_PAST_EIGHT.time,
     ...changes,
   });
@@ -177,11 +227,15 @@ describe('withNextHour', () => {
   const plan: TripPlan = {
     request: LEAVE_AT_HALF_PAST_EIGHT,
     found: [trip('08:33', '09:01', 2), trip('08:39', '09:03', 1), trip('08:30', '09:30', 0)],
+    reasonForNoTrip: undefined,
+    agencyAlerts: [],
+    leftOutForWheelchair: undefined,
     departuresUntil: LEAVE_AT_HALF_PAST_EIGHT.time,
   };
 
   it('adds the departures of the next hour and drops the trips a later one replaces', async () => {
     const fetchMock = answer({
+      alerts: [],
       journeys: [
         trip('08:37', '09:01', 2),
         trip('08:39', '09:03', 1),
@@ -200,8 +254,14 @@ describe('withNextHour', () => {
     expect(sentTo(fetchMock)).toMatchObject({ departure: '2026-12-22T23:30' });
   });
 
+  it('adds the agency alerts of the next hour once, also when it has no trip', async () => {
+    answer({ error: 'no trip found', alerts: [alert('Strike'), alert('Storm')] }, 404);
+    const extended = await withNextHour({ ...plan, agencyAlerts: [alert('Strike')] });
+    expect(extended.agencyAlerts).toEqual([alert('Strike'), alert('Storm')]);
+  });
+
   it('moves on over an hour without a departure, and throws any other failure', async () => {
-    answer({ error: 'no trip found' }, 404);
+    answer({ error: 'no trip found', alerts: [] }, 404);
     const extended = await withNextHour(plan);
     expect(times(extended.found)).toEqual(times(plan.found).slice());
     expect(extended.departuresUntil).toBe('2026-12-22T09:30');

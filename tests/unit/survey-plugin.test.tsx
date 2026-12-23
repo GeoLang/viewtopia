@@ -73,7 +73,7 @@ function typeDeed() {
   }
 }
 
-const layer = (id: string) => useAgentLayerStore.getState().layers.find((l) => l.id === id);
+const layer = (id: string) => useAgentLayerStore.getState().layers.find((l) => l.id.startsWith(id));
 const report = () => screen.findByTestId('survey-report');
 
 let unmount: () => void;
@@ -196,6 +196,25 @@ describe('the survey plugin', () => {
     expect(longitude).toBeCloseTo(-94.25, 8);
     expect(latitude).toBeCloseTo(45.9, 8);
     expect(screen.getByRole('button', { name: 'Pick on map' })).toBeInTheDocument();
+  });
+
+  it('leaves the deed of another member of a live map alone', async () => {
+    typeDeed();
+    await waitFor(() => expect(layer('survey-deed')).toBeDefined());
+    const theirs = useAgentLayerStore.getState().layers;
+    unmount();
+    useAgentLayerStore.setState({ layers: theirs });
+
+    ({ unmount } = render(
+      <MantineProvider env="test">
+        <PluginPanel pluginId="survey" onClose={() => {}} />
+      </MantineProvider>,
+    ));
+    typeDeed();
+    await waitFor(() => expect(useAgentLayerStore.getState().layers).toHaveLength(theirs.length * 2));
+
+    unmount();
+    expect(useAgentLayerStore.getState().layers).toEqual(theirs);
   });
 
   it('takes its layers off the map when it closes', async () => {
@@ -476,12 +495,12 @@ function serveInMemoryPtolemy() {
     if (path === '/commits') {
       const written = body.branches as {
         branch_id: string;
-        expected_head: string;
+        expected_head: string | null;
         operations: CommitOperation[];
       }[];
       const isStale = written.some(
         ({ branch_id, expected_head }) =>
-          datasetOf(branch_id)?.commits.at(-1)?.id !== expected_head,
+          (datasetOf(branch_id)?.commits.at(-1)?.id ?? null) !== expected_head,
       );
       if (isStale) return answer({ error: 'a newer commit' }, 409);
       return answer(
@@ -501,7 +520,6 @@ function serveInMemoryPtolemy() {
     }
     const dataset = datasetOf(id);
     if (collection !== 'branches' || !dataset) return answer('no such branch', 404);
-    if (resource === 'commit') return answer({ id: applyCommit(dataset, body.operations) }, 201);
     if (!resource) return answer({ id, head: dataset.commits.at(-1)?.id ?? null });
     const listed = dataset.features.map((feature) => ({
       id: feature.id,
@@ -851,6 +869,23 @@ describe('saved parcels', () => {
       expect(lines.features[0].properties.Distance).toBeCloseTo(95, 9);
       expect(fieldValue('Course 1 distance')).toBe('95');
     });
+  });
+
+  it('are written with their lines or not at all', async () => {
+    const ptolemy = serveInMemoryPtolemy();
+    const plotted = await plotDeed(TRIANGLE);
+    ptolemy.failures.nextWriteTo = 'commits';
+    await expect(saveParcel(PROJECT_ID, 'Triangle', plotted)).rejects.toThrow('500');
+    expect(ptolemy.datasets.map(({ features }) => features)).toEqual([[], []]);
+
+    await saveParcel(PROJECT_ID, 'Triangle', plotted);
+    await saveParcel(PROJECT_ID, 'Second', plotted);
+    expect(ptolemy.datasets.map(({ features }) => features.length)).toEqual([6, 2]);
+    const writes = vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) => String(url))
+      .filter((url) => /\/commits?$/.test(url));
+    expect(writes).toEqual(Array(3).fill('/api/v1/commits'));
   });
 
   it('are saved in two projects of the same user', async () => {

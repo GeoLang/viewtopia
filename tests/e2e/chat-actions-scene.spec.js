@@ -84,7 +84,7 @@ test.beforeEach(async ({ page }) => {
 test('a travel-time prompt draws its bands on the live map', async ({ page }) => {
   await page.goto(CHAT_URL);
   await page.waitForFunction(() => !!window.__viewtopiaSnapshot, null, { timeout: 60_000 });
-  expect((await snapshot(page)).layers.map((layer) => layer.id)).not.toContain(SERVICE_AREA_LAYER);
+  expect((await snapshot(page)).layers.map((layer) => layer.name)).not.toContain('Service area (car)');
 
   await page.getByTitle('Click to replay this result on the map').click();
 

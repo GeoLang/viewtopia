@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ViewtopiaProject } from '../../src/features/project/projectFile';
-import { mergeProjectMaps } from '../../src/projects/mergeProjectMaps';
+import { addToProjectMap, mergeProjectMaps } from '../../src/projects/mergeProjectMaps';
 import type { AgentMarker, ImageOverlayEntry } from '../../src/store/agentLayers';
 
 function map(changes: Partial<ViewtopiaProject>): ViewtopiaProject {
@@ -37,6 +37,28 @@ const sitePlan: ImageOverlayEntry = {
   opacity: 1,
   visible: true,
 };
+
+describe('a map made outside a project', () => {
+  it('adds its entries to the project, whose basemap and deal name stay', () => {
+    const site = (featureId: string) => ({ featureId, label: featureId });
+    const merged = addToProjectMap(
+      map({
+        basemap: 'dark',
+        markers: [marker('sketch')],
+        deal: { name: 'Draft', status: 'prospecting', shortlist: [site('lot-1')], commentIds: [] },
+      }),
+      map({
+        markers: [marker('dock')],
+        deal: { name: 'Quay sale', status: 'shortlisted', shortlist: [site('lot-2')], commentIds: [] },
+      }),
+    );
+
+    expect(merged.basemap).toBe('liberty');
+    expect(merged.markers.map((entry) => entry.id).sort()).toEqual(['dock', 'sketch']);
+    expect(merged.deal).toMatchObject({ name: 'Quay sale', status: 'shortlisted' });
+    expect(merged.deal?.shortlist.map((entry) => entry.featureId).sort()).toEqual(['lot-1', 'lot-2']);
+  });
+});
 
 describe('two members changing one project map', () => {
   it('keeps what each added and drops what each removed', () => {

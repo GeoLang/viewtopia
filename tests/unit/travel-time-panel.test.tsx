@@ -74,9 +74,9 @@ async function panel() {
 }
 
 const serviceAreaLayer = () =>
-  useAgentLayerStore.getState().layers.find((l) => l.id === 'travel-time-service-area');
+  useAgentLayerStore.getState().layers.find((l) => l.id.startsWith('travel-time-service-area'));
 const odLayer = () =>
-  useAgentLayerStore.getState().layers.find((l) => l.id === 'travel-time-od-matrix');
+  useAgentLayerStore.getState().layers.find((l) => l.id.startsWith('travel-time-od-matrix'));
 
 beforeEach(() => {
   useAuthStore.setState({ loggedIn: true, token: 'jwt-abc', user: null, error: null });
@@ -203,6 +203,28 @@ describe('TravelTimePanel service areas', () => {
     expect(ring[0]).toEqual([-73.6, 45.5]);
     expect(ring[ring.length - 1]).toEqual(ring[0]);
     expect(screen.getByTestId('travel-time-area-result')).toHaveTextContent('5 min · 42 nodes');
+  });
+
+  it('leaves the bands of another member of a live map alone', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ reachable_nodes: 42, boundary: BOUNDARY }));
+    const drawBands = async () => {
+      await panel();
+      fireEvent.click(screen.getByText('Set centre'));
+      clickMap(-73.55, 45.55);
+      await act(async () => {
+        fireEvent.click(screen.getByText('Draw service area'));
+      });
+    };
+    await drawBands();
+    const [theirs] = useAgentLayerStore.getState().layers;
+    cleanup();
+    useAgentLayerStore.getState().addLayer(theirs);
+
+    await drawBands();
+    expect(useAgentLayerStore.getState().layers).toHaveLength(2);
+
+    cleanup();
+    expect(useAgentLayerStore.getState().layers).toEqual([theirs]);
   });
 
   it("shows itinera's message and draws nothing when every band fails", async () => {

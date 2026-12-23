@@ -9,10 +9,13 @@
  * next change, the next project switch, when the browser says it is online, or
  * when the app starts again after a reload.
  */
+import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
+import { signedInUserId } from '../features/auth/store';
 import { projectMaps, type ProjectMap, type ServerMap } from '../offline/db';
 import {
   applyProject,
+  saveProjectFile,
   serializeProject,
   storeOverlayImages,
   type ViewtopiaProject,
@@ -33,7 +36,7 @@ import {
   PtolemyRequestError,
   replaceProjectState,
 } from './api';
-import { canonicalJson, mergeProjectMaps } from './mergeProjectMaps';
+import { addToProjectMap, canonicalJson, mergeProjectMaps } from './mergeProjectMaps';
 import { canEdit, type Project } from './types';
 
 export const MAP_STATE_KEY = 'map';
@@ -45,6 +48,7 @@ type SavableProject = Pick<Project, 'id' | 'name' | 'role'>;
 
 interface ProjectOnScreen {
   id: string;
+  userId: string;
   base: ServerMap | null | undefined;
   savedContent: string | null;
 }
@@ -80,6 +84,7 @@ async function readServerMap(projectId: string): Promise<ServerMap | null> {
 function mergedOnto(server: ServerMap | null, local: ProjectMap): ProjectMap {
   return {
     id: local.id,
+    userId: local.userId,
     map: server
       ? mergeProjectMaps({ base: local.base?.map, ours: local.map, theirs: server.map })
       : local.map,
@@ -88,8 +93,8 @@ function mergedOnto(server: ServerMap | null, local: ProjectMap): ProjectMap {
   };
 }
 
-async function newestMap(projectId: string): Promise<ProjectMap | null> {
-  const cached = await projectMaps.get(projectId);
+async function newestMap(projectId: string, userId: string): Promise<ProjectMap | null> {
+  const cached = await projectMaps.get(userId, projectId);
   let server: ServerMap | null;
   try {
     server = await readServerMap(projectId);
@@ -105,16 +110,23 @@ async function newestMap(projectId: string): Promise<ProjectMap | null> {
     return merged;
   }
   if (!server) return null;
-  const entry: ProjectMap = { id: projectId, map: server.map, unpushed: false, base: server };
+  const entry: ProjectMap = { id: projectId, userId, map: server.map, unpushed: false, base: server };
   await projectMaps.put(entry);
   return entry;
 }
 
-async function openNewestMap(projectId: string, mayDraw: () => boolean): Promise<void> {
-  projectOnScreen = null;
+type DrawMap = (newest: ProjectMap | null, userId: string) => Promise<void>;
+
+async function openNewestMap(
+  projectId: string,
+  mayDraw: () => boolean,
+  drawMap: DrawMap,
+): Promise<void> {
+  const userId = signedInUserId();
+  if (userId === null) return;
   let newest: ProjectMap | null;
   try {
-    newest = await newestMap(projectId);
+    newest = await newestMap(projectId, userId);
   } catch (failure) {
     console.warn('could not read the project map', failure);
     notifications.show({
@@ -125,24 +137,49 @@ async function openNewestMap(projectId: string, mayDraw: () => boolean): Promise
     });
     return;
   }
-  if (!mayDraw()) return;
+  if (mayDraw() && signedInUserId() === userId) await drawMap(newest, userId);
+}
 
-  if (newest) {
-    applyProject(newest.map, projectId);
-  } else {
-    // a new project keeps the map on screen, whose overlays are attachments of another project
-    useAgentLayerStore.setState((state) => ({
-      rasterLayers: state.rasterLayers.map(({ attachmentId: _other, ...overlay }) => overlay),
-    }));
-  }
-  if (!isLive()) {
+function dropAttachmentIds(): void {
+  // ptolemy attachments are readable only through the project they were uploaded to
+  useAgentLayerStore.setState((state) => ({
+    rasterLayers: state.rasterLayers.map(({ attachmentId: _other, ...overlay }) => overlay),
+  }));
+}
+
+function drawProjectMap(projectId: string): DrawMap {
+  return async (newest, userId) => {
+    if (newest) applyProject(newest.map, projectId);
+    else dropAttachmentIds();
+    projectOnScreen = isLive()
+      ? null
+      : {
+          id: projectId,
+          userId,
+          base: newest ? newest.base : null,
+          savedContent: newest ? contentOf(serializeProject('')) : null,
+        };
+    if (newest?.unpushed) await pushMap(newest);
+  };
+}
+
+function drawProjectMapWithScreen(project: SavableProject): DrawMap {
+  return async (newest, userId) => {
+    dropAttachmentIds();
+    await uploadOverlays(useAgentLayerStore.getState().rasterLayers, project.id);
+    if (isLive() || signedInUserId() !== userId) return;
+    if (newest) {
+      applyProject(addToProjectMap(serializeProject(project.name), newest.map), project.id);
+    }
     projectOnScreen = {
-      id: projectId,
+      id: project.id,
+      userId,
       base: newest ? newest.base : null,
-      savedContent: newest ? contentOf(serializeProject('')) : null,
+      savedContent: null,
     };
-  }
-  if (newest?.unpushed) await pushMap(newest);
+    const captured = captureMap(project.id, project.name);
+    if (captured) await saveCapturedMap(captured);
+  };
 }
 
 /**
@@ -151,13 +188,95 @@ async function openNewestMap(projectId: string, mayDraw: () => boolean): Promise
  * so switching into a fresh one never throws work away.
  */
 export function loadProjectMap(projectId: string): Promise<void> {
-  return afterLastSave(() => openNewestMap(projectId, () => true));
+  return afterLastSave(() => openNewestMap(projectId, () => true, drawProjectMap(projectId)));
 }
 
-export async function restoreProjectMap(projectId: string): Promise<void> {
+function hasWorkOutsideProjects(): boolean {
+  const onScreen = serializeProject('');
+  const isEmpty =
+    !onScreen.deal &&
+    [
+      onScreen.agentLayers,
+      onScreen.markers,
+      onScreen.imageOverlays,
+      onScreen.ogcLayers,
+      onScreen.tiles3dLayers ?? [],
+    ].every((entries) => entries.length === 0);
+  if (isEmpty) return false;
+  return projectOnScreen === null || contentOf(onScreen) !== projectOnScreen.savedContent;
+}
+
+const UNSAVED_MAP_FILE_NAME = 'map before sign in';
+
+type UnsavedMapAnswer = 'add' | 'drop';
+
+function askAboutUnsavedMap(project: SavableProject): Promise<UnsavedMapAnswer> {
+  const mayAdd = canEdit(project.role);
+  return new Promise((resolve, reject) => {
+    modals.openConfirmModal({
+      title: 'Keep the map on screen?',
+      children: mayAdd
+        ? `The map on screen is not saved in any project. Add it to ${project.name}, or drop it and open ${project.name}.`
+        : `The map on screen is not saved in any project, and you can only view ${project.name}. Save it to a file, or drop it.`,
+      labels: { confirm: mayAdd ? 'Add to project' : 'Save to a file', cancel: 'Drop it' },
+      withCloseButton: false,
+      closeOnClickOutside: false,
+      closeOnEscape: false,
+      onCancel: () => resolve('drop'),
+      onConfirm: () => {
+        if (mayAdd) resolve('add');
+        else saveProjectFile(UNSAVED_MAP_FILE_NAME).then(() => resolve('drop'), reject);
+      },
+    });
+  });
+}
+
+let openQuestion: Promise<UnsavedMapAnswer> | null = null;
+
+export async function restoreProjectMap(project: SavableProject): Promise<void> {
   if (isLive()) return;
-  // the user can join a live map while the project map is being read
-  await afterLastSave(() => openNewestMap(projectId, () => !isLive()));
+  const userId = signedInUserId();
+  let answer: UnsavedMapAnswer | null = null;
+  if (projectOnScreen?.id !== project.id && hasWorkOutsideProjects()) {
+    // an invite link loads the projects a second time during sign-in
+    openQuestion ??= askAboutUnsavedMap(project).finally(() => {
+      openQuestion = null;
+    });
+    answer = await openQuestion;
+  }
+  await afterLastSave(async () => {
+    if (isLive() || signedInUserId() !== userId) return;
+    if (projectOnScreen?.id === project.id) {
+      await mergeScreenWithNewestMap(project);
+      return;
+    }
+    if (answer === 'drop') clearMap();
+    // the user can join a live map while the project map is being read
+    await openNewestMap(
+      project.id,
+      () => !isLive(),
+      answer === 'add' ? drawProjectMapWithScreen(project) : drawProjectMap(project.id),
+    );
+  });
+}
+
+export function clearMap(): void {
+  projectOnScreen = null;
+  useAgentLayerStore.getState().clear();
+  const services = useOgcLayerStore.getState();
+  for (const layer of services.layers) services.removeLayer(layer.id);
+  const models = useTiles3dLayerStore.getState();
+  for (const layer of models.layers) models.removeLayer(layer.id);
+  useDealStore.getState().setDeal(null);
+  useSplitViewStore.getState().setActive(false);
+  useAppStore.setState((state) => ({
+    layers: [],
+    ...(state.basemap === 'custom' || state.basemap === 'local'
+      ? { basemap: state.settings.defaultBasemap }
+      : {}),
+    customBasemap: null,
+    localBasemap: null,
+  }));
 }
 
 interface CapturedMap {
@@ -170,6 +289,7 @@ function captureMap(projectId: string, name: string): CapturedMap | null {
   return {
     entry: {
       id: projectId,
+      userId: projectOnScreen.userId,
       map: serializeProject(name),
       unpushed: true,
       base: projectOnScreen.base,
@@ -178,11 +298,18 @@ function captureMap(projectId: string, name: string): CapturedMap | null {
   };
 }
 
-async function saveCapturedMap({ entry, overlays }: CapturedMap): Promise<void> {
-  const uploaded = await storeOverlayImages(overlays, entry.id).catch((failure: unknown) => {
+function uploadOverlays(
+  overlays: AgentRasterLayer[],
+  projectId: string,
+): Promise<Map<string, string>> {
+  return storeOverlayImages(overlays, projectId).catch((failure: unknown) => {
     console.warn('could not upload an overlay bitmap', failure);
     return new Map<string, string>();
   });
+}
+
+async function saveCapturedMap({ entry, overlays }: CapturedMap): Promise<void> {
+  const uploaded = await uploadOverlays(overlays, entry.id);
   const saving: ProjectMap = {
     ...entry,
     map: {
@@ -209,6 +336,15 @@ export function saveProjectMap(projectId: string, name: string): Promise<void> {
   });
 }
 
+export async function cacheUnsavedMap(project: SavableProject | null): Promise<void> {
+  const captured = hasUnsavedChanges(project) ? captureMap(project.id, project.name) : null;
+  if (!captured) return;
+  await afterLastSave(async () => {
+    await storeOverlayImages(captured.overlays);
+    await projectMaps.put(captured.entry);
+  });
+}
+
 function attachmentIdsOf(map: ViewtopiaProject | undefined): string[] {
   return (map?.imageOverlays ?? []).flatMap((overlay) => overlay.attachmentId ?? []);
 }
@@ -232,30 +368,70 @@ async function deleteDroppedAttachments(
   }
 }
 
-async function mergeWithServer(entry: ProjectMap): Promise<ProjectMap> {
-  const server = await readServerMap(entry.id);
-  if (projectOnScreen?.id !== entry.id) {
-    const merged = mergedOnto(server, entry);
-    await projectMaps.put(merged);
-    return merged;
-  }
-
-  // applyProject reads every overlay's bitmap back from this cache
-  await storeOverlayImages(useAgentLayerStore.getState().rasterLayers);
+function mergeServerIntoScreen(server: ServerMap | null, entry: ProjectMap): ProjectMap {
   const onScreen = serializeProject(entry.map.name);
   const merged = mergedOnto(server, { ...entry, map: onScreen });
   if (contentOf(merged.map) !== contentOf(onScreen)) applyProject(merged.map, entry.id);
-  projectOnScreen = { ...projectOnScreen, base: server };
+  if (projectOnScreen) projectOnScreen = { ...projectOnScreen, base: server };
+  return merged;
+}
+
+function isOnScreen({ id, userId }: Pick<ProjectMap, 'id' | 'userId'>): boolean {
+  return projectOnScreen?.id === id && projectOnScreen.userId === userId;
+}
+
+async function mergeWithServer(entry: ProjectMap): Promise<ProjectMap> {
+  const server = await readServerMap(entry.id);
+  // applyProject reads every overlay's bitmap back from this cache
+  if (isOnScreen(entry)) await storeOverlayImages(useAgentLayerStore.getState().rasterLayers);
+  const merged = isOnScreen(entry)
+    ? mergeServerIntoScreen(server, entry)
+    : mergedOnto(server, entry);
   await projectMaps.put(merged);
   return merged;
 }
 
+async function mergeScreenWithNewestMap(project: SavableProject): Promise<void> {
+  const captured = captureMap(project.id, project.name);
+  if (!captured) return;
+  const { entry } = captured;
+  let server: ServerMap | null;
+  try {
+    server = await readServerMap(project.id);
+  } catch (failure) {
+    console.warn('could not read the project map from the server', failure);
+    return;
+  }
+  const cached = await projectMaps.get(entry.userId, project.id);
+  // applyProject reads every overlay's bitmap back from this cache
+  await storeOverlayImages(useAgentLayerStore.getState().rasterLayers);
+  if (!isOnScreen(entry)) return;
+
+  const hasUnsentChanges = hasUnsavedChanges(project) || cached?.unpushed;
+  const merged = mergeServerIntoScreen(server, entry);
+  if (hasUnsentChanges) {
+    const changed = captureMap(project.id, project.name);
+    if (changed) await saveCapturedMap(changed);
+    return;
+  }
+  projectOnScreen = {
+    id: entry.id,
+    userId: entry.userId,
+    base: server,
+    savedContent: contentOf(serializeProject('')),
+  };
+  if (server) await projectMaps.put({ ...merged, map: server.map, unpushed: false });
+}
+
 const CONFLICT = 409;
 const FORBIDDEN = 403;
+// ptolemy answers this for a project the user is not a member of
+const NOT_FOUND = 404;
 const TOO_LARGE = 413;
 const MERGES_PER_SAVE = 3;
 
 async function replaceServerMap(entry: ProjectMap, mergesLeft: number): Promise<void> {
+  if (entry.userId !== signedInUserId()) return;
   if (entry.base === undefined) {
     await replaceServerMap(await mergeWithServer(entry), mergesLeft - 1);
     return;
@@ -276,9 +452,9 @@ async function replaceServerMap(entry: ProjectMap, mergesLeft: number): Promise<
   }
 
   const saved: ServerMap = { map: entry.map, updatedAt };
-  await projectMaps.put({ id: entry.id, map: entry.map, unpushed: false, base: saved });
-  if (projectOnScreen?.id === entry.id) {
-    projectOnScreen = { id: entry.id, base: saved, savedContent: contentOf(entry.map) };
+  await projectMaps.put({ ...entry, unpushed: false, base: saved });
+  if (projectOnScreen && isOnScreen(entry)) {
+    projectOnScreen = { ...projectOnScreen, base: saved, savedContent: contentOf(entry.map) };
   }
   await deleteDroppedAttachments(entry.id, entry.base?.map, entry.map);
 }
@@ -309,16 +485,18 @@ async function pushMap(entry: ProjectMap): Promise<void> {
     console.warn('could not save the project map to the server', failure);
     // a request that never reached ptolemy is sent again when the browser is online
     if (failure instanceof PtolemyRequestError) showRefusedSave(entry, failure);
-    // a member who may only view the project gets the same answer on every retry
-    if (hasStatus(failure, FORBIDDEN)) await projectMaps.put({ ...entry, unpushed: false });
+    // a user who may not save to the project gets the same answer on every retry
+    if (hasStatus(failure, FORBIDDEN) || hasStatus(failure, NOT_FOUND)) {
+      await projectMaps.put({ ...entry, unpushed: false });
+    }
   }
 }
 
-/** Push every cached map the server has not accepted yet. */
+/** Push every cached map of the signed in user that the server has not accepted yet. */
 export function pushUnsavedMaps(): Promise<void> {
   return afterLastSave(async () => {
     for (const entry of await projectMaps.getAll()) {
-      if (entry.unpushed) await pushMap(entry);
+      if (entry.unpushed && entry.userId === signedInUserId()) await pushMap(entry);
     }
   });
 }
@@ -376,7 +554,9 @@ async function restoreAfterLiveMap(project: SavableProject | null): Promise<void
   if (!project) return;
   // applyProject does not write the layer list, which still has the live map's entries
   useAppStore.setState({ layers: [] });
-  await restoreProjectMap(project.id);
+  await afterLastSave(() =>
+    openNewestMap(project.id, () => !isLive(), drawProjectMap(project.id)),
+  );
 }
 
 /**

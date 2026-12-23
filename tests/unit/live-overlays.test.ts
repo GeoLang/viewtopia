@@ -179,6 +179,52 @@ describe('live image overlays', () => {
     });
   });
 
+  it('moves an overlay a peer published and still takes the changes of the peer', () => {
+    goLive();
+    server.applyFromPeer('ada', 'layers/plan', peerEntry());
+
+    useAgentLayerStore.getState().setRasterCorners('plan', MOVED_CORNERS);
+    useAgentLayerStore.getState().setRasterOpacity('plan', 0.4);
+    expect(server.document.layers.plan).toMatchObject({
+      opacity: 0.4,
+      source: { kind: 'image', url: '/attachments/theirs', corners: MOVED_CORNERS },
+    });
+    expect(shown).not.toHaveBeenCalled();
+
+    server.applyFromPeer('ada', 'layers/plan', peerEntry({ opacity: 0.7 }));
+    expect(overlayOnScreen()).toMatchObject({ opacity: 0.7, corners: CORNERS });
+  });
+
+  it('takes the move a peer made to our own overlay and keeps our bitmap', async () => {
+    goLive();
+    useAgentLayerStore.getState().addRasterLayer(overlay());
+    await waitForEntry();
+    const ours = overlayEntry() as LiveLayerEntry;
+
+    server.applyFromPeer('ada', 'layers/plan', {
+      ...ours,
+      opacity: 0.3,
+      source: { ...ours.source, corners: MOVED_CORNERS },
+    });
+
+    expect(overlayOnScreen()).toMatchObject({ url: PNG_DATA_URL, opacity: 0.3, corners: MOVED_CORNERS });
+  });
+
+  it('keeps the latest of two moves when the first one is acknowledged', async () => {
+    goLive();
+    useAgentLayerStore.getState().addRasterLayer(overlay());
+    await waitForEntry();
+    server.autoAck = false;
+
+    useAgentLayerStore.getState().setRasterOpacity('plan', 0.6);
+    useAgentLayerStore.getState().setRasterOpacity('plan', 0.4);
+    const [first] = server.connection.editsSent.slice(-2);
+    server.ackPending(server.connection, first.clientSeq);
+
+    expect(overlayEntry()?.opacity).toBe(0.4);
+    expect(overlayOnScreen()?.opacity).toBe(0.4);
+  });
+
   it('removes a peer overlay the peer deleted', () => {
     goLive();
     server.applyFromPeer('ada', 'layers/plan', peerEntry());

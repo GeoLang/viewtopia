@@ -28,23 +28,10 @@ stay with the owner. An entry is deleted when its track is pushed.
 First wave:
 
 - [ ] `card` viewtopia: layers and legend in one card at the top left, with a tab for each. After the ribbon.
-- [ ] `parcels` ptolemy, viewtopia: split and merge parcels in the parcel's CRS in one commit, with the
-  source parcels recorded, and the first save of a survey parcel in one commit.
-- [ ] `transit` itinera, viewtopia: GTFS-Realtime trip updates and alerts, the wheelchair option in the
-  panel, and a location on each road step so the panel can fly to it.
-- [ ] `query` fenestra: WMS GetFeatureInfo, CQL2 and datetime filters on OGC API Features, WCS
-  reprojection and scaling.
-- [ ] `merge` geogit: a merge that compares features by attribute.
-- [ ] `memory` geoplumb: items 11.4 to 11.7 of `docs/gdal-gap-plan.md`.
-- [ ] `formats` geoplumb: 12.12, MBTiles raster read and a WCS source, and the PROJ grids in the
-  `GEOPLUMB_DISK_CACHE` key.
-- [ ] `survey` projicio: the three unconfirmed defects (a saved epoch of 1e15 in `convert`, a CRS with no
-  components or axes, `grid_alternatives` rows added at each load), then phase 5, network adjustment.
 - [ ] `audit` read-only: four bug reviews of the code pushed since 2026-12-17. Confirmed bugs get a fix.
 
-Second wave, as slots free up: nubis LAZ and more LAS formats and variogram fits, jung layer `source`, `type` and
-`filter` matching and fill opacity, the terravista style parser, geodukt's GeoJSON and GeoPackage readers
-on geoplumb, `geoplumb pyramid --shard`, Sentinel-2 SAFE read, verne's parcel fabric fixture, and the
+Second wave, as slots free up: nubis LAZ and more LAS formats and variogram fits, geodukt's GeoJSON and GeoPackage
+readers on geoplumb, `geoplumb pyramid --shard`, Sentinel-2 SAFE read, verne's parcel fabric fixture, and the
 confirmed bugs from the audits.
 
 ## Audit 2026-12-17, proposed work
@@ -76,11 +63,6 @@ The low findings are only in the reports.
 `cargo deny check advisories` passes in all 22 repos. The survey is
 `/home/aaron/tmp/geolang-fix/scratch/deny-survey.sh <log dir>`, summarized by
 `scratch/deny-summary.sh <log dir>`.
-
-## Sketch and survey tools follow-ups
-
-- [ ] The first save of a survey parcel writes its lines and its polygon in two commits,
-  so a failure between them leaves lines without a parcel. `POST /api/v1/commits` writes both.
 
 ## projicio follow-ups
 
@@ -173,8 +155,6 @@ Found while fixing, small:
   in raster-cog-panel and settings-panel pass the 15 s test timeout. All pass
   at 32 loops. A profile shows React and Mantine development rendering and
   `getByLabelText` walking the whole jsdom tree, no single fault.
-- [ ] itinera steps carry no location, so RoutingPanel cannot fly to one, and
-  slight turns along one road stay separate rows.
 - [ ] tiletopia: orthometric LAS heights are still off by the geoid
   undulation, no geoid grid ships (TODO in crs_detect.rs).
 - [ ] collecta: `DROP TABLE IF EXISTS sync_queue` on startup has not run
@@ -203,17 +183,14 @@ only when a user asks for it. Items already listed above are not repeated.
   neither geolang nor viewtopia. CityJSON tiling, which the upload route does not
   accept. Cesium for Unreal and Unity compatibility, dropped as unverified.
 - [ ] terravista: a configurable off-route threshold (50 m is hard-coded),
-  continuous zoom interpolation, a pitch gesture and pitched drawing,
-  zoom-interpolated widths and opacity (only colours interpolate), a
+  continuous zoom interpolation, a pitch gesture and pitched drawing, a
   `_destroy` per opaque pointer (only `tv_map_destroy` and `tv_string_free`),
   `TV_GESTURE_ZOOM`, `_ROTATE` and `_PITCH` results (never returned), and the
   offline vector store and TVPK packages over FFI (Rust API only).
 - [ ] jung: the full Mapbox GL expression language and drop-in style
-  compatibility (a listed subset), a style layer matching its `source`, `type`
-  or `filter` (every layer draws every feature), data-driven values for any
-  property, a real map projection in the Vello renderer (a linear bbox
-  mapping), DEM processing, and polygon fill opacity (only the stroke takes
-  `line-opacity`).
+  compatibility (a listed subset), data-driven values for any property, a
+  real map projection in the Vello renderer (a linear bbox mapping), and DEM
+  processing.
 - [ ] nubis: fitting the exponential and gaussian variogram models (only
   `fit_spherical` exists).
 - [ ] panoptes: "pure Rust" (ONNX needs a system ONNX Runtime), and a CLI path
@@ -415,12 +392,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       competes with the hosted flagship for attention. What is left to
       decide is whether to build the GPU backends at all.
 
-- [ ] **terravista's style engine is unreachable and does not parse Mapbox GL
-      JSON.** The structs are snake_case serde derives with no renames, while real
-      styles use `type`, `minzoom`, `paint["fill-color"]` and stop functions. No
-      `tv_` FFI symbol touches the style module, so no host can supply one, and
-      the renderer uses its own hardcoded style keyed by layer name.
-
 - [ ] **the next adapter after Esri.** v0.1 covers KML/KMZ, v0.2 the Esri File
       Geodatabase. Pick the next from real customer data rather than
       guesses, and check it against GDAL's driver list before committing to it. The
@@ -428,14 +399,8 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       next, then the CAD-adjacent platforms. Blocked on real customer data rather
       than on engineering. Full verne write-up under **Plans**.
 
-- [ ] **geogit has no feature-aware merge.** `cmd_merge` calls `repo.merge`,
-      which merges one MessagePack blob per feature through plain `git merge`, so
-      two edits to one feature become a binary conflict. `ggt resolve` takes one
-      side whole, or an edited feature through `--with-file`. The stored encoding is Kart v3 since geogit cd5b44f,
-      proven against two blobs from Kart's own test repos, and a custom CRS
-      gets Kart's hashed srs id in the working copy. Left on that side: the
-      GeoPackage importer names the CRS file after the source table's local
-      srs id, where Kart reads the code out of the WKT.
+- [ ] **geogit names the CRS file after the source table's srs id** when it
+      imports a GeoPackage. Kart reads the code out of the WKT.
 
 - [ ] **local deployment packaging (last)**: GPU detection, quantized model
       download, context config, inference-server setup. Wrap llama.cpp/ollama
@@ -496,11 +461,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       reaches any collection on a STAC API, and the platform stack configures
       `cop-dem-glo-30` and `sentinel-2-l2a` only. No request behind it.
 
-- [ ] **fenestra service gaps.** WMS answers GetMap and GetCapabilities with no
-      GetFeatureInfo. WCS 2.0.1 serves one float64 band with no reprojection or
-      scaling. Its OGC API Features has no CQL2 or datetime filter, and neither
-      does ptolemy's.
-
 - [ ] **client packages.** No repo publishes a Python package or an npm
       package for the platform APIs. `topoi-wasm`, terrano's WASM build and
       `projicio-wasm` build, and viewtopia vendors them, but none is on a
@@ -535,15 +495,16 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       clone, bind the input and a cudarc output buffer by device pointer and
       drop the copy. Check ort's issues before filing it.
 
-- [ ] **parcel split and merge in the parcel's CRS.** The real estate plugin cuts and joins in
-      EPSG:4326 and commits no native geometry, so the new parcels lose their surveyed
-      coordinates. A ptolemy route takes a parcel and a line, or several parcels, works on the
-      native geometry, commits in one step and records the source parcels. The chat gets a tool
-      for it. Design it after phase 3 of `projicio/docs/survey-plan.md`, which decides how
-      parcels and their course lines are stored.
+- [ ] **chat tool for parcel split and merge.** It calls ptolemy's
+      `POST /api/v1/branches/{id}/parcels/split` and `/parcels/merge`, which the real estate
+      plugin uses.
+
+- [ ] **split and merge of survey parcels.** Ptolemy refuses a parcel that has saved course
+      lines, since a cut course needs a new distance and the new side has no recorded one.
 
 - [ ] **public transit routing.** `/transit/plan`, the Routing panel and the chat tool are built.
-      The open phases are in `itinera/docs/transit-plan.md`.
+      What is open is in `itinera/docs/transit-plan.md`: the chat tool has no `wheelchair` and
+      returns neither live marks nor alerts, and its natural-language eval is not written.
 
 - [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Ready-made Sentinel-1 products
       and `despeckle` are built, and `despeckle` has yet to be compared with OTB. The Level-1

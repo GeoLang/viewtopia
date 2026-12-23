@@ -142,6 +142,25 @@ export function CollectaPanel({ onClose }: { onClose: () => void }) {
         message: `Published ${plural(result.published, 'submission')}, ${result.skipped} skipped${note}`,
         color: 'teal',
       });
+      if (result.schemaConflicts.length > 0) {
+        notifications.show({
+          title: `Field type not changed in the dataset: ${result.schemaConflicts
+            .map((conflict) => conflict.field)
+            .join(', ')}`,
+          message: result.schemaConflicts.map((conflict) => conflict.message).join('\n'),
+          color: 'orange',
+          autoClose: false,
+          style: { whiteSpace: 'pre-line' },
+        });
+      }
+      if (result.notTried > 0) {
+        notifications.show({
+          title: `${plural(result.notTried, 'submission')} not tried yet`,
+          message: 'Publish again to send more of them.',
+          color: 'orange',
+          autoClose: false,
+        });
+      }
       if (result.refused.length > 0) {
         notifications.show({
           title: `${plural(result.refused.length, 'submission')} not published`,

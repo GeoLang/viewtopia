@@ -9,6 +9,7 @@ import {
   SECONDS_PER_MINUTE,
   SERVICE_AREA_PROFILES,
   drawServiceAreaBands,
+  newServiceAreaLayerId,
   parseBandMinutes,
   travelText,
   type ServiceAreaTravel,
@@ -209,6 +210,8 @@ async function travelFrom(
   return { profile, departure: localTimeIn(transit.timeZone) };
 }
 
+const SERVICE_AREA_LAYER_ID = newServiceAreaLayerId();
+
 registerAction({
   name: 'analysis.travel_time',
   description:
@@ -241,7 +244,7 @@ registerAction({
       args.departure as string | undefined,
     );
 
-    const drawn = await drawServiceAreaBands(centre, bandMinutes, travel);
+    const drawn = await drawServiceAreaBands(centre, bandMinutes, travel, SERVICE_AREA_LAYER_ID);
     const place = `${centre.lon.toFixed(COORDINATE_DECIMALS)}, ${centre.lat.toFixed(COORDINATE_DECIMALS)}`;
     if (drawn.areas.length === 0) {
       throw new ActionError(`no band drew from ${place}: ${drawn.failure}`);

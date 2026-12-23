@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-23: The Routing panel shows alerts for a whole agency, like a strike, once above the trips, also when no
+  trip is found. Needs an itinera with the top-level `alerts`.
+- 2026-12-23: The Field Data panel shows how many submissions a publish did not try yet, and the fields whose new type
+  the dataset could not take.
+- 2026-12-23: The Routing panel marks live transit rides and shows the agency's alerts for them. The platform stack
+  passes `GTFS_TRIP_UPDATES_URLS` and `GTFS_SERVICE_ALERTS_URLS` to itinera. Needs an itinera with `live` and `alerts`.
+- 2026-12-23: The Routing panel has a Wheelchair switch for step-free transit trips, and lists what is left out because
+  its accessibility is unknown.
 - 2026-12-23: **A saved survey parcel can be changed.** Open deed, edit the courses, and Save changes replaces the
   polygon and its lines in one step. It is refused if someone changed the parcel after it was opened. Needs ptolemy's
   `POST /api/v1/commits`.
@@ -18,6 +26,13 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-23: **Signing in keeps the work on screen.** The same user gets it merged into the open project. Work made
+  before any sign-in is added to the project or dropped, as the user chooses.
+- 2026-12-23: Signing in as a different user clears the previous user's map. Annotations, bookmarks, chats and favorite
+  catalogs are separate per user.
+- 2026-12-23: Parcel split and merge in Real Estate run in ptolemy, in the parcel's CRS, so corners the cut does not
+  touch keep their surveyed coordinates. Needs ptolemy's `/parcels/split` and `/parcels/merge`.
+- 2026-12-23: PNG and JPEG exports keep the shape of the map.
 - 2026-12-23: **The header is a ribbon.** Every tool has a label, in tabs, where the tools were in icon menus. The arrow
   or a click on the open tab folds it to one row, and Map only (Ctrl+.) hides all the toolbars. Settings has a gear
   button. Theme, tour, plugin manager and chat-only mode are in the preferences menu, and Leave is in the menu under the
@@ -42,14 +57,29 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: The platform stack runs geolang-api as the user geolang-executor runs as. An upload made the user's output
+  folder as root, so every tool run after it failed to write its result.
+- 2026-12-23: The first save of a survey parcel writes its lines and polygon in one transaction.
+- 2026-12-23: Queued dataset edits and cached project maps are sent only for the user who made them.
+- 2026-12-23: A project the user lost access to is no longer saved again on every change, and moving to a workspace with
+  no project saves the open project first.
+- 2026-12-23: Project files no longer name image attachments of the project they were saved from.
+- 2026-12-23: Opening the site ranking panel in a live map no longer rewrites everyone's ranks.
+- 2026-12-23: Any editor of a live map can move or restyle an overlay a peer published, and the uploader sees it. An edit
+  no longer jumps back when an older one is acknowledged.
+- 2026-12-23: View only live maps import no dropped file and have no chat, tileset offer or server tilesets.
+- 2026-12-23: Routes, service areas, OD matrices and deeds of two members no longer overwrite each other in a live map.
+- 2026-12-23: A 3D model or WFS layer removed or hidden while it loads is no longer drawn.
+- 2026-12-23: Place search says when the geocoder is down or the browser is offline.
+- 2026-12-23: geodukt on the platform stack can write its run state, so unchanged workflows are skipped.
 - 2026-12-23: Escape ends the tour, as it closes every other panel.
 - 2026-12-23: **The tools are no longer cut off in a live map.** They move to a second header row when the header is
   too narrow, which at 1440 pixels hid every tool menu from an editor.
 - 2026-12-23: Reload on the "New version available" notice works when another tab has already loaded the new version,
   and in a tab opened by a hard refresh.
 - 2026-12-23: Leaving a live map has a confirmation.
-- 2026-12-23: Snapping stops above 75,000 vertices on screen, where it was 100,000. Building the index at 100,000 took
-  56 ms on a CI runner, and the limit is 50 ms.
+- 2026-12-23: The snapping index builds in less than half the time, 15 ms instead of 36 ms at 100,000 vertices on the
+  same machine, because the coordinates go to topoi as typed arrays and not as JSON text.
 - 2026-12-23: The comments button on a read-only live map is greyed out, with the reason, while there are no comments.
 - 2026-12-23: **Fly to lists the closest names when no place matches exactly.** It flew to the first one, so "new york"
   with a Toronto index went to New Yorkton Avenue in Markham. Routing does the same for its origin and destination.

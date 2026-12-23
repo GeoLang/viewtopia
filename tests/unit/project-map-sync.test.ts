@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   maps: new Map<
     string,
-    { id: string; map: unknown; unpushed?: boolean; base?: unknown }
+    { id: string; userId: string; map: unknown; unpushed?: boolean; base?: unknown }
   >(),
 }));
 
@@ -24,10 +24,11 @@ vi.mock('../../src/projects/api', async (importOriginal) => ({
 vi.mock('../../src/offline/db', () => ({
   projectMaps: {
     getAll: vi.fn(async () => [...state.maps.values()]),
-    get: vi.fn(async (id: string) => state.maps.get(id)),
+    get: vi.fn(async (_userId: string, id: string) => state.maps.get(id)),
     put: vi.fn(
       async (entry: {
         id: string;
+        userId: string;
         map: unknown;
         unpushed?: boolean;
         base?: unknown;
@@ -35,7 +36,7 @@ vi.mock('../../src/offline/db', () => ({
         state.maps.set(entry.id, entry);
       },
     ),
-    remove: vi.fn(async (id: string) => {
+    remove: vi.fn(async (_userId: string, id: string) => {
       state.maps.delete(id);
     }),
     clear: vi.fn(async () => {
@@ -61,6 +62,8 @@ import {
 } from '../../src/projects/mapSync';
 import { PtolemyRequestError } from '../../src/projects/api';
 import type { Role } from '../../src/projects/types';
+import { useAuthStore } from '../../src/features/auth/store';
+import { sessionToken } from './stubs/sessions';
 import { useLiveStore } from '../../src/live/liveStore';
 import { setSharedCamera } from '../../src/hooks/sharedCamera';
 import type { ViewtopiaProject } from '../../src/features/project/projectFile';
@@ -80,6 +83,7 @@ import { applyTilesetSection } from '../../src/features/scene/tilesetSection';
 import type { Cesium3DTileset } from 'cesium';
 
 const PROJECT = 'project-1';
+const USER = 'ada';
 
 function snapshot(savedAt: string, layers: AgentLayer[] = []): ViewtopiaProject {
   return {
@@ -162,6 +166,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.maps.clear();
   forgetUnsavedMaps();
+  useAuthStore.setState({ token: sessionToken(USER), lastUserId: USER });
   api.getProjectState.mockResolvedValue(null);
   api.replaceProjectState.mockResolvedValue('version-saved');
   api.getProjectAttachmentDataUrl.mockResolvedValue('data:image/png;base64,AA');
@@ -188,7 +193,7 @@ afterEach(() => {
 
 describe('loading a project map', () => {
   it('applies the server map and caches it when the server is ahead', async () => {
-    state.maps.set(PROJECT, { id: PROJECT, map: snapshot('2026-08-23T10:00:00Z') });
+    state.maps.set(PROJECT, { id: PROJECT, userId: USER, map: snapshot('2026-08-23T10:00:00Z') });
     api.getProjectState.mockResolvedValue({
       value: snapshot('2026-08-23T11:00:00Z', [canals]),
       updatedAt: '2026-08-23T11:00:00Z',
@@ -205,7 +210,7 @@ describe('loading a project map', () => {
 
   it('keeps the changes this browser has not sent yet, and sends them up', async () => {
     const mine = snapshot('2026-08-23T12:00:00Z', [canals]);
-    state.maps.set(PROJECT, { id: PROJECT, map: mine, unpushed: true });
+    state.maps.set(PROJECT, { id: PROJECT, userId: USER, map: mine, unpushed: true });
     api.getProjectState.mockResolvedValue({
       value: snapshot('2026-08-23T11:00:00Z'),
       updatedAt: '2026-08-23T11:00:00Z',
@@ -225,7 +230,7 @@ describe('loading a project map', () => {
 
   it('sends up a cached map the server has never seen', async () => {
     const mine = snapshot('2026-08-23T12:00:00Z', [canals]);
-    state.maps.set(PROJECT, { id: PROJECT, map: mine });
+    state.maps.set(PROJECT, { id: PROJECT, userId: USER, map: mine });
 
     await loadProjectMap(PROJECT);
 
@@ -233,7 +238,7 @@ describe('loading a project map', () => {
   });
 
   it('sends nothing up when the server already has the newer map', async () => {
-    state.maps.set(PROJECT, { id: PROJECT, map: snapshot('2026-08-23T10:00:00Z') });
+    state.maps.set(PROJECT, { id: PROJECT, userId: USER, map: snapshot('2026-08-23T10:00:00Z') });
     api.getProjectState.mockResolvedValue({
       value: snapshot('2026-08-23T11:00:00Z', [canals]),
       updatedAt: '2026-08-23T11:00:00Z',
@@ -246,7 +251,7 @@ describe('loading a project map', () => {
   });
 
   it('falls back to the cache when the server cannot be reached', async () => {
-    state.maps.set(PROJECT, { id: PROJECT, map: snapshot('2026-08-23T10:00:00Z', [canals]) });
+    state.maps.set(PROJECT, { id: PROJECT, userId: USER, map: snapshot('2026-08-23T10:00:00Z', [canals]) });
     api.getProjectState.mockRejectedValue(new Error('offline'));
 
     await loadProjectMap(PROJECT);
@@ -397,8 +402,8 @@ describe('a save the server refused', () => {
     expect(state.maps.has(PROJECT)).toBe(true);
   });
 
-  it('is not sent again after a 403, which the server answers every time', async () => {
-    api.replaceProjectState.mockRejectedValue(new PtolemyRequestError(403, '', 'PUT', '/state/map'));
+  it.each([403, 404])('is not sent again after a %i, which the server answers every time', async (status) => {
+    api.replaceProjectState.mockRejectedValue(new PtolemyRequestError(status, '', 'PUT', '/state/map'));
     await saveProjectMap(PROJECT, 'Venice');
 
     await pushUnsavedMaps();
@@ -619,7 +624,7 @@ describe('a live map on screen', () => {
       updatedAt: 'version-1',
     });
 
-    await restoreProjectMap(PROJECT);
+    await restoreProjectMap(activeProject());
 
     expect(layerIdsOnScreen()).toEqual(['shared']);
   });
@@ -628,7 +633,7 @@ describe('a live map on screen', () => {
     let answer: (state: unknown) => void = () => {};
     api.getProjectState.mockReturnValue(new Promise((resolve) => (answer = resolve)));
 
-    const restoring = restoreProjectMap(PROJECT);
+    const restoring = restoreProjectMap(activeProject());
     await vi.advanceTimersByTimeAsync(0);
     useLiveStore.setState({ documentId: 'doc-1' });
     useAgentLayerStore.getState().addLayer(layerNamed('shared'));
@@ -671,7 +676,7 @@ describe('a live map on screen', () => {
 describe('a cached map a previous session left unpushed', () => {
   it('goes up when watching starts, for a project that is not the open one', async () => {
     const stale = snapshot('2026-08-23T09:00:00Z', [canals]);
-    state.maps.set('project-2', { id: 'project-2', map: stale, unpushed: true });
+    state.maps.set('project-2', { id: 'project-2', userId: USER, map: stale, unpushed: true });
 
     watch(activeProject);
     await vi.runAllTimersAsync();
@@ -683,6 +688,7 @@ describe('a cached map a previous session left unpushed', () => {
   it('is left alone when the server already took it', async () => {
     state.maps.set(PROJECT, {
       id: PROJECT,
+      userId: USER,
       map: snapshot('2026-08-23T09:00:00Z'),
       unpushed: false,
     });

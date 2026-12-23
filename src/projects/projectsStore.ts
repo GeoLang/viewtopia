@@ -3,7 +3,7 @@
  */
 import { create } from 'zustand';
 import { projectMaps } from '../offline/db';
-import { useAuthStore } from '../features/auth/store';
+import { signedInUserId, useAuthStore } from '../features/auth/store';
 import { createProject, deleteProject, listProjects, listWorkspaceProjects, updateProject } from './api';
 import {
   loadProjectMap,
@@ -41,10 +41,8 @@ export interface ProjectsActions {
   load: () => Promise<void>;
   /** Load projects for a specific workspace */
   loadByWorkspace: (workspaceId: string) => Promise<void>;
-  /** Set the active project, leaving the map alone */
-  setActive: (projectId: string | null) => void;
-  /** Save the outgoing project's map, then put the incoming project's on screen. */
-  switchTo: (projectId: string) => Promise<void>;
+  /** Save the outgoing project's map, then put the incoming project's on screen, if there is one. */
+  switchTo: (projectId: string | null) => Promise<void>;
   /** Create a new project */
   create: (params: {
     workspaceId: string;
@@ -79,7 +77,8 @@ export const useProjectsStore = create<ProjectsState & ProjectsActions>((set, ge
         savedId && items.some((project) => project.id === savedId) ? savedId : items[0]?.id ?? null;
       set({ items, activeProjectId });
       startMapSaving();
-      if (activeProjectId) await restoreProjectMap(activeProjectId);
+      const activeProject = get().getActive();
+      if (activeProject) await restoreProjectMap(activeProject);
     } finally {
       if (currentSession(token)) set({ loading: false });
     }
@@ -101,16 +100,7 @@ export const useProjectsStore = create<ProjectsState & ProjectsActions>((set, ge
     }
   },
 
-  setActive(projectId: string | null) {
-    set({ activeProjectId: projectId });
-    if (projectId) {
-      localStorage.setItem('viewtopia-active-project', projectId);
-    } else {
-      localStorage.removeItem('viewtopia-active-project');
-    }
-  },
-
-  async switchTo(projectId: string) {
+  async switchTo(projectId) {
     const { activeProjectId, items } = get();
     if (activeProjectId === projectId) return;
 
@@ -118,7 +108,12 @@ export const useProjectsStore = create<ProjectsState & ProjectsActions>((set, ge
     if (leaving && canEdit(leaving.role)) await saveProjectMap(leaving.id, leaving.name);
     await pushUnsavedMaps();
 
-    get().setActive(projectId);
+    set({ activeProjectId: projectId });
+    if (projectId === null) {
+      localStorage.removeItem('viewtopia-active-project');
+      return;
+    }
+    localStorage.setItem('viewtopia-active-project', projectId);
     await loadProjectMap(projectId);
   },
 
@@ -139,8 +134,9 @@ export const useProjectsStore = create<ProjectsState & ProjectsActions>((set, ge
 
   async remove(id) {
     const token = useAuthStore.getState().token;
+    const userId = signedInUserId();
     await deleteProject(id);
-    await projectMaps.remove(id);
+    if (userId !== null) await projectMaps.remove(userId, id);
     if (!currentSession(token)) return;
     set((s) => ({
       items: s.items.filter((p) => p.id !== id),

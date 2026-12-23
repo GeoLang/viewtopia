@@ -92,6 +92,7 @@ describe('dataset credits in exports', () => {
   const context = {
     save: vi.fn(),
     restore: vi.fn(),
+    translate: vi.fn(),
     drawImage: vi.fn(),
     fillRect: vi.fn(),
     measureText: (text: string) => ({ width: text.length * 6 }),

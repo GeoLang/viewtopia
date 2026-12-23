@@ -462,7 +462,9 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
   let previousOrder = lastOrder(entries);
   for (const overlay of overlays) {
     if (isUnshared(overlay.id)) continue;
-    const bitmap = overlayBitmaps.get(overlay.id);
+    const current = entries[overlay.id];
+    const bitmap =
+      current?.source?.kind === 'image' ? current.source : overlayBitmaps.get(overlay.id);
     if (bitmap === undefined) {
       void publishOverlayBitmap(overlay);
       continue;
@@ -473,7 +475,6 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
       url: bitmap.url,
       corners: overlay.corners,
     };
-    const current = entries[overlay.id];
     const order = current?.order ?? generateIndexBetween(previousOrder, null);
     const entry = overlayEntry(overlay, order, source);
     if (current && sameLayerEntry(current, entry)) continue;
@@ -700,37 +701,21 @@ function materializeLayer(entry: LiveLayerEntry, geojson: GeoJSON.FeatureCollect
   );
 }
 
-/** Whether the overlay on screen already says what the entry says. */
-function overlayMatchesEntry(entry: LiveLayerEntry, source: LiveLayerImageSource): boolean {
-  const overlay = useAgentLayerStore
-    .getState()
-    .rasterLayers.find((candidate) => candidate.id === entry.layerId);
-  return (
-    overlay !== undefined &&
-    overlay.name === entry.name &&
-    overlay.visible === entry.visible &&
-    overlay.opacity === entry.opacity &&
-    overlay.url === attachmentSourceUrl(source.url) &&
-    sameJson(overlay.corners, source.corners)
-  );
-}
-
-/**
- * A peer's overlay, drawn from the attachment rather than a bitmap of our own.
- * Adding under the document's id replaces the overlay, so a corner drag moves
- * the one that is there.
- */
 function materializeOverlay(entry: LiveLayerEntry, source: LiveLayerImageSource): void {
-  applyFromDocument(() =>
-    useAgentLayerStore.getState().addRasterLayer({
-      id: entry.layerId,
-      name: entry.name,
-      url: attachmentSourceUrl(source.url),
-      corners: source.corners,
-      opacity: entry.opacity,
-      visible: entry.visible,
-    }),
-  );
+  const { rasterLayers, addRasterLayer } = useAgentLayerStore.getState();
+  const onScreen = rasterLayers.find((candidate) => candidate.id === entry.layerId);
+  const uploadedHere = overlayBitmaps.has(entry.layerId);
+  const overlay: AgentRasterLayer = {
+    ...onScreen,
+    id: entry.layerId,
+    name: entry.name,
+    url: onScreen && uploadedHere ? onScreen.url : attachmentSourceUrl(source.url),
+    corners: source.corners,
+    opacity: entry.opacity,
+    visible: entry.visible,
+  };
+  if (sameJson(onScreen, overlay)) return;
+  applyFromDocument(() => addRasterLayer(overlay));
 }
 
 /** Whether the OGC layer on screen already says what the entry says. */
@@ -854,9 +839,7 @@ function applySourcesFromDocument(document: LiveDocument): void {
     if (!source) continue;
     if (source.kind === 'image') {
       documentSources.set(entry.layerId, source);
-      // our own overlay is already on screen, from the bitmap we still hold
-      if (overlayBitmaps.has(entry.layerId)) continue;
-      if (!overlayMatchesEntry(entry, source)) materializeOverlay(entry, source);
+      materializeOverlay(entry, source);
       continue;
     }
     if (source.kind === 'service') {
@@ -880,16 +863,10 @@ function applySourcesFromDocument(document: LiveDocument): void {
   }
 }
 
-/**
- * Materializing does not always reach a layer already on screen: our own
- * overlay keeps the bitmap we hold, and a vector layer waits for a new source.
- */
 function applyVisibilityFromDocument(document: LiveDocument): void {
-  const { layers, rasterLayers, setLayerVisible } = useAgentLayerStore.getState();
+  const { layers, setLayerVisible } = useAgentLayerStore.getState();
   for (const entry of Object.values(document.layers)) {
-    const drawn =
-      layers.find((layer) => layer.id === entry.layerId) ??
-      rasterLayers.find((overlay) => overlay.id === entry.layerId);
+    const drawn = layers.find((layer) => layer.id === entry.layerId);
     if (!drawn || (drawn.visible ?? true) === entry.visible) continue;
     applyFromDocument(() => setLayerVisible(entry.layerId, entry.visible));
   }

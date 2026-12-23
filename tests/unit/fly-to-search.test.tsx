@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { FlyToSearch } from '../../src/components/FlyToSearch';
 import { useSpaceTimeStore } from '../../src/features/spacetime/store';
 
@@ -27,10 +28,11 @@ const place = (display_name: string, lon: number, lat: number, match_type: strin
   match_type,
 });
 
-function search(query: string, results: unknown[]) {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ results })));
+function search(query: string, results: unknown[], status = 200) {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ results }, { status })));
   render(
     <MantineProvider>
+      <Notifications />
       <FlyToSearch />
     </MantineProvider>,
   );
@@ -64,5 +66,13 @@ describe('fly to a place', () => {
 
     fireEvent.click(second);
     expect(flyTo).toHaveBeenCalledExactlyOnceWith(-79.3909, 43.6486, 12);
+  });
+
+  it('says the search failed when the geocoder is down', async () => {
+    search('yorkdale', [], 502);
+
+    expect(await screen.findByText('Geocoding failed')).toBeInTheDocument();
+    expect(screen.getByText('place search answered HTTP 502')).toBeInTheDocument();
+    expect(screen.queryByText('Not found')).not.toBeInTheDocument();
   });
 });

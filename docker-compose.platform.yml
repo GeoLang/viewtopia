@@ -196,6 +196,9 @@ services:
       - "3002:3000"
     environment:
       RUST_LOG: info
+      # GTFS-Realtime feeds, URLs separated by spaces, see data/README.md
+      GTFS_TRIP_UPDATES_URLS: ${GTFS_TRIP_UPDATES_URLS:-}
+      GTFS_SERVICE_ALERTS_URLS: ${GTFS_SERVICE_ALERTS_URLS:-}
     # no `user:` needed: itinera's entrypoint starts as root and drops to the
     # owner of /data, so the auto-import can write graph.bin into ./data
     volumes:
@@ -349,12 +352,14 @@ services:
       - geolang-user-data:/app/geolang/user_data
       - geolang-live-data:/app/geolang/live_data
       - geolang-natural-earth:/app/geolang/natural_earth
+      - geodukt-state:/app/geolang/.geodukt
     command:
       - /bin/sh
       - -ec
       - >-
         chown "$$DOCKER_UID:$$DOCKER_GID" /app/geolang/outputs
         /app/geolang/user_data /app/geolang/live_data /app/geolang/natural_earth
+        /app/geolang/.geodukt
 
   # started by hand, it downloads 322 MB
   geolang-population-init:
@@ -401,6 +406,7 @@ services:
       - geolang-user-data:/app/geolang/user_data
       - geolang-live-data:/app/geolang/live_data
       - geolang-natural-earth:/app/geolang/natural_earth:ro
+      - geodukt-state:/app/geolang/.geodukt
     depends_on:
       geolang-data-init:
         condition: service_completed_successfully
@@ -484,6 +490,7 @@ services:
       context: ../geolang
       dockerfile: Dockerfile
     image: geolang-platform:latest
+    user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
     ports:
       - "8080:8080"
     volumes:
@@ -509,6 +516,8 @@ services:
       PLATFORM_JWT_SECRET: ${PLATFORM_JWT_SECRET:-}
       GEOLANG_EXECUTOR_URL: http://geolang-executor:8081
       GEOLANG_EXECUTOR_SECRET: ${GEOLANG_EXECUTOR_SECRET:-}
+      # the run-as uid has no passwd entry, so HOME would be an unwritable /
+      HOME: /tmp
     depends_on:
       geolang-data-init:
         condition: service_completed_successfully
@@ -627,6 +636,7 @@ volumes:
   speech-models:
   geolang-live-data:
   geolang-natural-earth:
+  geodukt-state:
   geolang-population:
   geolang-osm:
   sibyl-data:

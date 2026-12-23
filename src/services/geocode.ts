@@ -1,4 +1,5 @@
 import { offlineFetch } from '../offline/cache';
+import { requireOnline } from '../offline/network';
 
 type MatchType = 'exact' | 'prefix' | 'fuzzy';
 
@@ -51,9 +52,14 @@ function geokodeLabel(a: GeokodeAddress, fallback: string): string {
   return parts.length ? parts.join(', ') : fallback;
 }
 
-async function geokodeForward(q: string, limit: number): Promise<GeoHit[]> {
+export async function geocode(query: string, limit = 1): Promise<GeoHit[]> {
+  const q = query.trim();
+  if (!q) return [];
   const res = await offlineFetch(`/api/geocode/forward?q=${encodeURIComponent(q)}&limit=${limit}`);
-  if (!res.ok) return [];
+  if (!res.ok) {
+    requireOnline('place search');
+    throw new Error(`place search answered HTTP ${res.status}`);
+  }
   const data = (await res.json()) as { results?: GeokodeResult[] };
   return (data.results ?? [])
     .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon))
@@ -64,16 +70,6 @@ async function geokodeForward(q: string, limit: number): Promise<GeoHit[]> {
       type: r.kind,
       matchType: r.match_type,
     }));
-}
-
-export async function geocode(query: string, limit = 1): Promise<GeoHit[]> {
-  const q = query.trim();
-  if (!q) return [];
-  try {
-    return await geokodeForward(q, limit);
-  } catch {
-    return [];
-  }
 }
 
 // geokode refuses a longer batch

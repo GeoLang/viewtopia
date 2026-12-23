@@ -6,8 +6,11 @@ const CENTRE = { lat: 43.7311, lng: 7.4197 };
 
 const bands = (page) =>
   page.evaluate(
-    () =>
-      window.__viewtopiaMap?.getSource('agent-layer-travel-time-service-area')?.serialize().data.features ?? [],
+    () => {
+      const map = window.__viewtopiaMap;
+      const id = Object.keys(map?.getStyle()?.sources ?? {}).find((source) => source.startsWith('agent-layer-travel-time-service-area'));
+      return id ? map.getSource(id).serialize().data.features : [];
+    },
   );
 
 test('how far the monaco buses reach is drawn as one area per band', async ({ page }) => {

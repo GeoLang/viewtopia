@@ -136,3 +136,17 @@ export function mergeProjectMaps({
     ...(deal ? { deal } : {}),
   };
 }
+
+export function addToProjectMap(added: ViewtopiaProject, map: ViewtopiaProject): ViewtopiaProject {
+  const base: ViewtopiaProject = {
+    ...added,
+    agentLayers: [],
+    markers: [],
+    ogcLayers: [],
+    tiles3dLayers: [],
+    imageOverlays: [],
+    modelStatesByAsset: {},
+    deal: added.deal && map.deal ? { ...added.deal, shortlist: [], commentIds: [] } : undefined,
+  };
+  return mergeProjectMaps({ base, ours: added, theirs: map });
+}

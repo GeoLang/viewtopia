@@ -196,6 +196,8 @@ export async function loadWfsLayer(layer: OGCLayer): Promise<number> {
   if (!collection || collection.features.length === 0) {
     throw new Error('WFS returned no features');
   }
+  const listed = useOgcLayerStore.getState().layers.find(({ id }) => id === layer.id);
+  if (!listed) throw new Error(`${layer.name} was removed while it loaded`);
   useAgentLayerStore
     .getState()
     .addLayer(
@@ -203,6 +205,7 @@ export async function loadWfsLayer(layer: OGCLayer): Promise<number> {
         id: wfsAgentLayerId(layer),
         name: layer.name,
         geojson: collection,
+        visible: ogcLayerVisible(listed),
         ...(layer.attribution ? { attribution: layer.attribution } : {}),
       },
       true,

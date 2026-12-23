@@ -63,7 +63,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Terrain Profile** | Cross-section elevation profiles |
 | **Shadow Analysis** | Cesium shadow display with time controls. This is not a sun-position analysis engine |
 | **Viewshed** | Line-of-sight visibility analysis |
-| **Routing** | itinera point-to-point directions by car (public OSRM demo fallback), and trips by bus, tram, train and ferry when itinera has a GTFS feed, leaving at or arriving by a chosen time. With Leave at, a trip that arrives over an hour after the earliest one is left out. Later departures adds an hour of departures at a time, and in those hours a trip is left out when one that leaves with it or after it arrives over an hour earlier. With Arrive by, a trip that leaves over an hour before the latest one is left out. The panel says how many were left out |
+| **Routing** | itinera point-to-point directions by car (public OSRM demo fallback), and trips by bus, tram, train and ferry when itinera has a GTFS feed, leaving at or arriving by a chosen time. With Leave at, a trip that arrives over an hour after the earliest one is left out. Later departures adds an hour of departures at a time, and in those hours a trip is left out when one that leaves with it or after it arrives over an hour earlier. With Arrive by, a trip that leaves over an hour before the latest one is left out. The panel says how many were left out. Wheelchair plans step-free trips and lists how many trips, stops and station entrances have no accessibility information. When itinera reads live feeds, a ride with a live time is marked Live, and the agency's alerts for its route and stops are shown under it. Alerts for a whole agency, like a strike, are shown once above the trips, also when no trip is found. All are as of the search |
 | **Travel Time** | itinera service-area bands from a point by road or by public transit at a given time, and OD matrices between two point layers |
 | **Charts** | Bar or histogram, line, and pie over a layer's attributes |
 | **Simulate** | Weather and wind from open-meteo, flood level over terrain, lighting, solar irradiance, and traffic tiles from your own provider key or a labelled demo mode |
@@ -184,10 +184,10 @@ projicio's, in the browser.
   CRS needs an EPSG code. The parcel's `entered_deed` is the form as it was typed, and Open
   deed fills the table from it. If a saved measurement or setting was changed in another
   program since, the table is filled from the lines, in degrees, minutes and seconds.
+  A parcel and its lines are saved together through ptolemy's `POST /api/v1/commits`.
   Project owners and editors get Save changes on an opened parcel. It replaces the polygon
-  and its lines together through ptolemy's `POST /api/v1/commits`, and keeps the parcel's id
-  and its other attributes. If someone changed the parcel after it was opened, nothing is
-  saved and the panel says so.
+  and its lines, and keeps the parcel's id and its other attributes. If someone changed the
+  parcel after it was opened, nothing is saved and the panel says so.
 
 ### Data & Layers
 | Feature | Description |
@@ -234,8 +234,8 @@ projicio's, in the browser.
 | **Right-Click Menu** | Context actions at any location |
 | **Minimap** | Overview map with viewport rectangle |
 | **Export PNG** | Actions tab: the map as it is on screen, the 2D tab included |
-| **Export Map** | PNG or JPEG of the 3D tab's view with an optional title, scale bar and north arrow (the Export Map plugin) |
-| **Print Layout** | Compose a page at a chosen size and margin with a title, scale bar, north arrow and layer legend, and save it as PDF. PNG and JPEG export the map image alone. Atlas mode writes one PDF page per feature of a coverage layer |
+| **Export Map** | PNG or JPEG of the 3D tab's view with an optional title, scale bar and north arrow (the Export Map plugin). The map keeps its shape inside the chosen width and height |
+| **Print Layout** | Compose a page at a chosen size and margin with a title, scale bar, north arrow and layer legend, and save it as PDF. PNG and JPEG export the map image alone, in its own shape inside the chosen size. Atlas mode writes one PDF page per feature of a coverage layer |
 | **Tour** | 7-step onboarding walkthrough |
 | **Stories** | Guided fly-through presentations, with a second presenter window |
 | **Collaboration** | Room-based presence and chat over tiletopia's relay |
@@ -246,7 +246,7 @@ projicio's, in the browser.
 | Feature | Description |
 |---------|-------------|
 | **Local-first storage** | Offline browser state uses IndexedDB and localStorage. Not all data is available without network |
-| **Operation queue** | A Dataset Editor feature edit queues locally and commits to its Ptolemy branch on sync. Other resources have no server path and are not queued |
+| **Operation queue** | A Dataset Editor feature edit queues locally and commits to its Ptolemy branch on sync, only while the user who made it is signed in. Other resources have no server path and are not queued |
 | **Auto-sync** | Attempts to push queued operations when the browser reconnects. A sync that got no response, a 429 or a 5xx runs again after 2 seconds, doubling, five attempts in all |
 | **API response cache** | GET responses cached with TTL for offline fallback |
 | **Offline areas** | The Offline panel downloads basemap tiles for the current view, from the current zoom a few levels deeper. Tiles are capped at 200 MB, and only tiles outside a saved area are dropped to get under it. Basemaps drawn from `tile.openstreetmap.org` cannot be downloaded, because its [usage policy](https://operations.osmfoundation.org/policies/tiles/) forbids it. Without a Carto key that includes Dark, Liberty, Bright, Positron and Self-hosted |
@@ -306,7 +306,7 @@ and drawn gray, and so is one that is not significant.
 ### Field Data, Indoor and Pipelines
 | Feature | Description |
 |---------|-------------|
-| **Field Data** | Pick a collecta form and draw its submissions as a layer, geometry taken from the form's first geo field and falling back to the device location. Attachments show inline, and publishing copies the submissions into a Ptolemy dataset, only the new ones on a repeat call |
+| **Field Data** | Pick a collecta form and draw its submissions as a layer, geometry taken from the form's first geo field and falling back to the device location. Attachments show inline, and publishing copies the submissions into a Ptolemy dataset, only the new ones on a repeat call. After a publish it lists the submissions Ptolemy refused, how many were not tried yet, and the fields whose new type the dataset could not take |
 | **Indoor** | Load an interiora venue, switch floors, and upload an indoor map document with the editor or admin role |
 | **Run History** | Every geodukt pipeline run the platform kept, not only this session's, with each run's steps, their outcomes and the manifest it ran |
 | **Workflow plans** | The agent's `plan_workflow` tool streams a geodukt manifest as a plan for you to read before anything runs. Approving posts the manifest back to the approval route and then to `run_workflow`, which refuses a manifest with no approval |
@@ -998,7 +998,7 @@ ptolemy at `PTOLEMY_URL` (default `http://localhost:3000`), and
 Bare letters open the tool's panel and arm that mode. The same letter again
 disarms it. None of them fire while a text field has focus. Embeds have no
 shortcuts, chat mode keeps only `Ctrl+.`, and view-only links drop the draw
-keys and `Ctrl+B`.
+keys and `Ctrl+B`. A view-only link also has no chat and imports no dropped file.
 
 | Key | Action |
 |-----|--------|

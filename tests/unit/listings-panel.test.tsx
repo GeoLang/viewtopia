@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { useAuthStore } from '../../src/features/auth/store';
 import { ListingsPanel } from '../../src/features/listings/ListingsPanel';
-import { webLink } from '../../src/features/listings/listings';
+import { webLink } from '../../src/lib/webLink';
 import { setSharedCamera } from '../../src/hooks/sharedCamera';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';

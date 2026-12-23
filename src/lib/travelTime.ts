@@ -34,9 +34,11 @@ export interface OdEntry {
 
 export class TravelTimeError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  body: unknown;
+  constructor(status: number, message: string, body?: unknown) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -45,7 +47,7 @@ async function failure(res: Response): Promise<TravelTimeError> {
   const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
   const message =
     typeof body?.error === 'string' && body.error ? body.error : `HTTP ${res.status}`;
-  return new TravelTimeError(res.status, message);
+  return new TravelTimeError(res.status, message, body);
 }
 
 export async function request(url: string, init?: RequestInit): Promise<unknown> {

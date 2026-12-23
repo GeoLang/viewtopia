@@ -41,5 +41,16 @@ minute, and keeps the old timetable when the new one does not load:
 
 Restart itinera after the first feed is added to an empty `data/gtfs/`.
 
+Live delays, cancellations and alerts come from GTFS-Realtime feeds, which itinera reads every
+30 s. Set their URLs before `platform-up.sh`, or in `.env.platform`. For Toronto:
+
+```bash
+export GTFS_TRIP_UPDATES_URLS='https://gtfsrt.ttc.ca/trips/update?format=binary https://gtfsrt.ttc.ca/trips/subway?format=binary'
+export GTFS_SERVICE_ALERTS_URLS='https://gtfsrt.ttc.ca/alerts/all?format=binary'
+```
+
+With several zips in `data/gtfs/`, put the name of the zip before each URL, like
+`toronto.zip=https://...`. `docker compose logs itinera` has the reason when a feed is not used.
+
 Without `region.osm.pbf` and `graph.bin`, itinera's container starts no server,
 so routing, isochrones, travel time and delivery ordering all fail.

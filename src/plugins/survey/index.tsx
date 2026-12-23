@@ -42,9 +42,6 @@ import { ParcelFields } from './ParcelFields';
 import { SettingsFields } from './SettingsFields';
 import { errorText, useAction } from './useAction';
 
-const DEED_LAYER = 'survey-deed';
-const GAP_LAYER = 'survey-closing-gap';
-
 const UNITS = [
   { value: 'us-survey-foot', label: 'US survey foot', plural: 'US ft' },
   { value: 'foot', label: 'International foot', plural: 'ft' },
@@ -269,6 +266,9 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
   const [error, setError] = useState<string | null>(null);
   const [isPickingStart, setIsPickingStart] = useState(false);
   const framedStart = useRef('');
+  // members of a live map with the same layer ids overwrite each other's deed
+  const [deedLayerId] = useState(() => `survey-deed-${randomUuid()}`);
+  const [gapLayerId] = useState(() => `survey-closing-gap-${randomUuid()}`);
 
   const change = (changes: Partial<Deed>) => setDeed((current) => ({ ...current, ...changes }));
   const changeCourse = (id: string, changes: Partial<CourseRow>) =>
@@ -303,14 +303,14 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
 
   useEffect(() => {
     if (!plotted) {
-      removeLayer(DEED_LAYER);
-      removeLayer(GAP_LAYER);
+      removeLayer(deedLayerId);
+      removeLayer(gapLayerId);
       return;
     }
     const line = plotted.drawnLine;
     const { crs, easting, northing, adjustment } = plotted.deed;
     const start = `${crs} ${easting} ${northing}`;
-    addGeoJsonLayer(DEED_LAYER, lineFeature(line), {
+    addGeoJsonLayer(deedLayerId, lineFeature(line), {
       name: 'Deed',
       color: '#2563eb',
       lineWidth: 3,
@@ -318,23 +318,23 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
     });
     framedStart.current = start;
     if (adjustment === 'none') {
-      addGeoJsonLayer(GAP_LAYER, lineFeature([line[line.length - 1], line[0]]), {
+      addGeoJsonLayer(gapLayerId, lineFeature([line[line.length - 1], line[0]]), {
         name: 'Closing gap',
         color: '#e03131',
         lineWidth: 4,
         fit: false,
       });
     } else {
-      removeLayer(GAP_LAYER);
+      removeLayer(gapLayerId);
     }
-  }, [plotted, addGeoJsonLayer, removeLayer]);
+  }, [plotted, addGeoJsonLayer, removeLayer, deedLayerId, gapLayerId]);
 
   useEffect(
     () => () => {
-      removeLayer(DEED_LAYER);
-      removeLayer(GAP_LAYER);
+      removeLayer(deedLayerId);
+      removeLayer(gapLayerId);
     },
-    [removeLayer],
+    [removeLayer, deedLayerId, gapLayerId],
   );
 
   useEffect(() => {

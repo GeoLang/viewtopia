@@ -966,8 +966,17 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   attachments and the snapshot names them, with `overlayImages` as the local cache, so a member who
   has never seen a picture still draws the overlay. An overlay whose bitmap has not arrived is in
   `missingOverlays`, which every save includes. A project with no stored map keeps what is on screen,
-  so creating one forks the current map rather than clearing it. While a live document is joined the
-  project map is neither drawn nor saved, and leaving the document reads it from the server again.
+  so creating one forks the current map rather than clearing it. At sign-in `restoreProjectMap`
+  decides what happens to the map on screen. If it is the same project, changes made after the session
+  ended are merged with the server's map like any other local change. If it is work saved in no project,
+  the user is asked to add it to the project or drop it, and a viewer is offered a file instead. When
+  a different user signs in, `watchAccount` in `projects/accountChange.ts` leaves any live map and
+  clears every store with map or session content before a project opens. Annotations, bookmarks, chat
+  sessions and favorite STAC catalogs exist only in this browser, so they are set aside under the
+  leaving user's id and come back at that user's next sign-in. Notebooks, DuckDB
+  tables and settings belong to the browser and stay as they are. `projectMaps` entries and queued
+  dataset edits have a user id, and only the signed in user's are sent. While a live document is
+  joined the project map is neither drawn nor saved, and leaving the document reads it from the server again.
   Switching projects inside a live document imports the project into it, because the outbound sync
   watches the stores `applyProject` writes. Dashboards sit in the same store under
   the project's `dashboards` state key rather than in localStorage, so they follow the project

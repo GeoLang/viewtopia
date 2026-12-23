@@ -1,8 +1,7 @@
 # GeoLang Real Estate MVP
 
 A self-hosted real estate panel prototype. Parcel and sales search read
-the Ptolemy datasets you pick in the panel. Nothing checks the
-resulting geometry at commit time.
+the Ptolemy datasets you pick in the panel.
 
 ## Architecture
 
@@ -17,7 +16,7 @@ resulting geometry at commit time.
 │   ptolemy (API)        │ │  geokode          │
 │   Datasets, Branches,  │ │  Geocoding API    │
 │   Parcel search, MVT,  │ └───────────────────┘
-│   ST_Split             │
+│   Parcel split, merge  │
 └────────────────────────┘ ┌───────────────────┐
                            │  itinera          │
                            │  Routing +        │
@@ -154,11 +153,15 @@ To read a branch other than `main`, put its id in Settings, Real Estate, under
 ### Parcel Editing (ParcelEditPanel)
 - **Split**: Draw a line across a parcel to subdivide it
 - **Merge**: Select 2+ adjacent parcels to combine
-- Split posts the cut line to ptolemy's `/geoprocessing/split`, which runs
-  ST_Split. Merge unions the polygons with turf in the browser
-- Split and merge compute new geometry. The parcel panel does not run parcel
-  topology rules. Ptolemy's separate PostGIS topology endpoints require the
-  topology extension.
+- Ptolemy cuts or joins the parcels and commits the result in one step, through
+  `POST /api/v1/branches/{id}/parcels/split` and `/parcels/merge`. A parcel with
+  surveyed coordinates is cut in its own CRS, and the corners the cut does not touch
+  keep their coordinates
+- The commit runs the dataset's rules, topology rules included
+- `split_from`, `merged_from` and `source_parcel_ids` record the parcels a new one was
+  made from. Its area fields are measured again
+- Refused with the reason: a line that does not cross the parcel, parcels that do not
+  share a boundary, a parcel of several parts, and a parcel saved by the Survey plugin
 
 ### Deal (DealPanel)
 - One deal per project: a name, a status and a shortlist of candidate parcels
@@ -184,7 +187,9 @@ To read a branch other than `main`, put its id in Settings, Real Estate, under
 - One weight slider per measure. Letting go of one re-ranks the sites in the browser
   as a weighted mean of their 0 to 100 scores, the formula `score_sites` uses, with
   no call to the agent. The new ranks and weights are written into the layer, so the
-  map, a saved project and a shared live map have them too
+  map, a saved project and a shared live map have them too. A deal is not shared, so in a
+  live map its shortlist changes the panel only, and the layer keeps the ranks of the last
+  weight change
 - The table has the real figure of each measure with its score below it. A `trade_area`
   layer has figures only, so each one is scaled 0 to 100 across the sites, fewer
   competitors scoring higher. A figure missing for any site is left out

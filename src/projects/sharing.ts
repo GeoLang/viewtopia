@@ -88,7 +88,7 @@ export async function joinProjectFromToken(token: string): Promise<void> {
     if (firstProject) {
       await useProjectsStore.getState().switchTo(firstProject.id);
     } else {
-      useProjectsStore.getState().setActive(null);
+      await useProjectsStore.getState().switchTo(null);
     }
   }
   const url = new URL(location.href);

@@ -14,6 +14,7 @@ import {
   tradeAreas,
   writeRankingToLayer,
 } from '../../features/siteRanking/siteRanking';
+import { isLiveDocumentActive } from '../../live/liveStore';
 import { lightPrintBasemap } from '../../hooks/basemapTiles';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useAppStore } from '../../store/app';
@@ -54,7 +55,8 @@ function ShortlistWeights({ shortlist, comps }: { shortlist: SiteShortlist; comp
 
   // the deal shortlist changes in another tab, and the map numbers have to follow it
   useEffect(() => {
-    if (shortlist.source !== 'score_sites') return;
+    // useDealStore is not shared, so members with different deals rank the same sites differently
+    if (shortlist.source !== 'score_sites' || isLiveDocumentActive()) return;
     const current = rankSites(rankedSites, shortlist.weights);
     const rankByRow = new Map(current.map((site) => [site.row, site.rank]));
     if (rankingDiffersFromLayer(shortlist.sites, rankByRow)) {

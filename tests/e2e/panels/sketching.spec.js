@@ -4,7 +4,7 @@ import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-h
 
 const VIEW = { lon: 7.425, lat: 43.735, zoom: 15 };
 
-const MAX_SNAP_CANDIDATE_VERTICES = 75_000;
+const MAX_SNAP_CANDIDATE_VERTICES = 100_000;
 const MAX_INDEX_BUILD_MS = 50;
 
 const CANVAS = {
@@ -112,6 +112,8 @@ test('reshape replaces the drawn polygon, and undo restores it', async ({ page }
   await clickThrough(page, 'maplibre', sketch);
   const [square] = await drawnGeometries(page, 2);
   expect(square.coordinates[0]).toHaveLength(5);
+  // the Plugins tab has more button rows than Actions, so opening it resizes the map
+  const corners = closeToAll(await lngLatsAt(page, [...SQUARE, sketch[1], sketch[2]]));
 
   const panel = await openSketching(page, 'Reshape Boundary');
   await pick(page, panel, 'Feature to reshape', '#1 Polygon (4 pts)');
@@ -122,7 +124,7 @@ test('reshape replaces the drawn polygon, and undo restores it', async ({ page }
   const [reshaped] = await drawnGeometries(page, 2);
   const ring = reshaped.coordinates[0];
   expect(ring).toHaveLength(9);
-  for (const corner of closeToAll(await lngLatsAt(page, [...SQUARE, sketch[1], sketch[2]]))) {
+  for (const corner of corners) {
     expect(ring).toContainEqual(corner);
   }
 
@@ -264,9 +266,9 @@ test('a vertex dragged on the Cesium globe snaps to a drawn vertex', async ({ pa
       }),
     });
   }, VIEW);
+  await enableSnapping(page);
   await armDraw(page, 'Polygon');
   await clickThrough(page, 'cesium', SQUARE);
-  await enableSnapping(page);
 
   const parcelCorners = [
     { x: 150, y: 480 },

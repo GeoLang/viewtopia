@@ -44,11 +44,11 @@ const type = (placeholder: string, value: string) =>
 const NO_FEEDS = { timezone: null, load_error: null, feeds: [] };
 const TORONTO_FEEDS = { timezone: 'America/Toronto', load_error: null, feeds: [{ file: 'ttc.zip' }] };
 
-function answerTransit(answers: { feeds: unknown; plan?: unknown; status?: number }) {
+function answerTransit(answers: { feeds: unknown; plan?: object; status?: number }) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url.startsWith('/api/transit/feeds')) return Response.json(answers.feeds);
     if (url.startsWith('/api/transit/plan')) {
-      return Response.json(answers.plan, { status: answers.status ?? 200 });
+      return Response.json({ alerts: [], ...answers.plan }, { status: answers.status ?? 200 });
     }
     throw new Error(`unexpected request to ${url}`);
   });
@@ -102,6 +102,19 @@ describe('RoutingPanel', () => {
 
     cleanup();
     expect(routeLines()).toEqual([]);
+  });
+
+  it('leaves the route of another member of a live map alone', async () => {
+    await findRoute();
+    const [theirs] = useAgentLayerStore.getState().layers;
+    cleanup();
+    useAgentLayerStore.getState().addLayer(theirs);
+
+    await findRoute();
+    expect(useAgentLayerStore.getState().layers).toHaveLength(2);
+
+    cleanup();
+    expect(useAgentLayerStore.getState().layers).toEqual([theirs]);
   });
 
   it('takes the last route off the map when the next search finds none', async () => {
@@ -201,6 +214,8 @@ const ride = (route: string, color: string | null, departure: string, arrival: s
   route: { short_name: route, long_name: 'Line', type: 3, color, agency: 'TTC' },
   headsign: `${route} eastbound`,
   headway_s: null,
+  live: false,
+  alerts: [] as unknown[],
   from: { ...stop('First St', -79.4), pickup_type: 0 },
   to: { ...stop('Last St', -79.3), drop_off_type: 0 },
   stops_between: [stop('Middle St', -79.35)],
@@ -247,6 +262,12 @@ const HOURS_LATER = {
   arrival: '2026-12-23T02:42:49-05:00',
   duration_s: 19506,
 };
+
+const alert = (header: string, url: string) => ({
+  header: [{ language: 'en', text: header }],
+  description: [{ language: 'en', text: `${header} until Friday` }],
+  url: [{ language: 'en', text: url }],
+});
 
 async function planTrip() {
   renderPanel();
@@ -314,6 +335,99 @@ describe('RoutingPanel transit', () => {
     await waitFor(() => expect(strokes()).toEqual(['#0054A6']));
     cleanup();
     expect(strokes()).toEqual([]);
+  });
+
+  it('marks a live ride and shows its alerts, with a link only to a web page', async () => {
+    const [scheduled, walk, second] = FASTEST.legs;
+    const live = {
+      ...second,
+      live: true,
+      alerts: [alert('Detour', 'https://ttc.ca/detour'), alert('Elevator closed', 'javascript:alert(1)')],
+    };
+    answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: { journeys: [{ ...FASTEST, legs: [scheduled, walk, live] }] },
+    });
+    await planTrip();
+
+    const legs = within(await screen.findByRole('list', { name: 'Trip legs' })).getAllByRole('listitem');
+    expect(within(legs[0]).queryByText('Live')).toBeNull();
+    expect(within(legs[0]).queryByRole('note')).toBeNull();
+    expect(within(legs[2]).getByText('Live')).toBeInTheDocument();
+    const [detour, elevator] = within(legs[2]).getAllByRole('note');
+    expect(detour).toHaveTextContent('Detour until Friday');
+    expect(within(detour).getByRole('link')).toHaveAttribute('href', 'https://ttc.ca/detour');
+    expect(elevator).toHaveTextContent('Elevator closed until Friday');
+    expect(within(elevator).queryByRole('link')).toBeNull();
+  });
+
+  it('shows the alerts of a whole agency once above the trips', async () => {
+    const strike = alert('Strike', 'https://ttc.ca/strike');
+    const french = { language: 'fr', text: 'Grève' };
+    answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: {
+        journeys: [FASTEST, TWENTY_MINUTES_LATER],
+        alerts: [{ ...strike, header: [french, ...strike.header] }, alert('Storm', 'javascript:alert(1)')],
+      },
+    });
+    await planTrip();
+
+    const firstTrip = await screen.findByRole('button', { name: /21:17 to 22:27/ });
+    const [shownStrike, storm, ...others] = screen.getAllByRole('note');
+    expect(others).toEqual([]);
+    expect(shownStrike).toHaveTextContent('StrikeStrike until Friday');
+    expect(within(shownStrike).getByRole('link')).toHaveAttribute('href', 'https://ttc.ca/strike');
+    expect(within(storm).queryByRole('link')).toBeNull();
+    expect(storm.compareDocumentPosition(firstTrip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows the alerts of a whole agency and the reason when no trip is found', async () => {
+    answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: {
+        error: 'no trip found in the 24 hours after the departure',
+        alerts: [alert('Strike', 'https://ttc.ca/strike')],
+      },
+      status: 404,
+    });
+    await planTrip();
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Strike until Friday');
+    expect(notifications.show).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'no trip found in the 24 hours after the departure' }),
+    );
+    expect(screen.queryByRole('button', { name: /Later departures/ })).toBeNull();
+    expect(route).not.toHaveBeenCalled();
+  });
+
+  it('plans for a wheelchair and says what is left out', async () => {
+    const fetchMock = answerTransit({
+      feeds: TORONTO_FEEDS,
+      plan: {
+        journeys: [FASTEST],
+        left_out_for_wheelchair: {
+          trips_without_information: 1,
+          stops_without_information: 5,
+          entrances_without_information: 0,
+          accessible_stops_without_step_free_way: 70,
+        },
+      },
+    });
+    await planTrip();
+    await screen.findByRole('button', { name: /21:17 to 22:27/ });
+    expect(fetchMock.mock.calls.at(-1)?.[0]).not.toContain('wheelchair');
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Wheelchair' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find Route' }));
+
+    await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toContain('&wheelchair=true'));
+    expect(
+      await screen.findByText('Left out, accessibility unknown: 1 trip, 5 stops'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Accessible stops without a listed step-free way: 70'),
+    ).toBeInTheDocument();
   });
 
   it('leaves out a trip that arrives hours after the first one and says so', async () => {

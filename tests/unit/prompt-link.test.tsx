@@ -56,7 +56,7 @@ vi.mock('../../src/projects/api', () => ({
 vi.mock('../../src/offline/db', () => ({
   hasIndexedDb: () => false,
   projectMaps: { getAll: vi.fn(async () => []), get: vi.fn(), put: vi.fn(), remove: vi.fn() },
-  pendingOps: { count: vi.fn(async () => 0), getAll: vi.fn(async () => []) },
+  pendingOps: { getAll: vi.fn(async () => []) },
 }));
 
 import { App } from '../../src/App';

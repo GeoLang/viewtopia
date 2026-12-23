@@ -41,11 +41,6 @@ export async function searchListings(words: string, { inView }: { inView: boolea
   return (await response.json()) as DatasetListing[];
 }
 
-export function webLink(url: string): string | undefined {
-  if (!URL.canParse(url)) return undefined;
-  return ['http:', 'https:'].includes(new URL(url).protocol) ? url : undefined;
-}
-
 const COVERAGE_LAYER_ID = 'dataset-coverage';
 
 export function showCoverage(listing: DatasetListing): void {

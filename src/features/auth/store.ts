@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { notifications } from '@mantine/notifications';
-import { isSessionToken, jwtExpired } from '../../lib/jwt';
+import { isSessionToken, jwtExpired, jwtSubject } from '../../lib/jwt';
 
 /**
  * Authentication state (ported from vanilla auth.js). JWT auth against the
@@ -18,6 +18,7 @@ interface AuthState {
   loggedIn: boolean;
   user: AuthUser | null;
   token: string | null;
+  lastUserId: string | null;
   error: string | null;
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
@@ -27,6 +28,7 @@ interface AuthState {
 }
 
 const KEY = 'viewtopia_auth';
+const LAST_USER_KEY = 'viewtopia_last_user';
 
 function persist(user: AuthUser | null, token: string | null): void {
   if (user && token) {
@@ -34,6 +36,18 @@ function persist(user: AuthUser | null, token: string | null): void {
   } else {
     localStorage.removeItem(KEY);
   }
+}
+
+function userIdOf(token: string): string {
+  // API keys have no subject claim
+  return jwtSubject(token) ?? `api-key-${token.slice(-6)}`;
+}
+
+function startSession(user: AuthUser, token: string) {
+  const lastUserId = userIdOf(token);
+  persist(user, token);
+  localStorage.setItem(LAST_USER_KEY, lastUserId);
+  return { loggedIn: true, user, token, lastUserId, error: null };
 }
 
 // A stored token outlives the tab, so a session left overnight comes back dead.
@@ -60,6 +74,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   loggedIn: !!init.token,
   user: init.user,
   token: init.token,
+  lastUserId: init.token ? userIdOf(init.token) : localStorage.getItem(LAST_USER_KEY),
   error: null,
 
   login: async (email, password) => {
@@ -75,9 +90,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
       if (res.ok) {
         const data = await res.json();
-        const user: AuthUser = data.user || { email };
-        persist(user, data.token);
-        set({ loggedIn: true, user, token: data.token, error: null });
+        set(startSession(data.user || { email }, data.token));
         return true;
       }
       const err = await res.json().catch(() => ({ message: 'Login failed' }));
@@ -99,9 +112,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (res.ok) {
         // signup returns { token, user }; log the new user straight in.
         const data = await res.json();
-        const user: AuthUser = data.user || { name, email };
-        persist(user, data.token);
-        set({ loggedIn: true, user, token: data.token, error: null });
+        set(startSession(data.user || { name, email }, data.token));
         return true;
       }
       const err = await res.json().catch(() => ({ message: 'Registration failed' }));
@@ -116,9 +127,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   loginWithApiKey: (key) => {
     const trimmed = key.trim();
     if (!trimmed) return;
-    const user: AuthUser = { name: 'API Key User' };
-    persist(user, trimmed);
-    set({ loggedIn: true, user, token: trimmed, error: null });
+    set(startSession({ name: 'API Key User' }, trimmed));
   },
 
   logout: () => {
@@ -169,6 +178,11 @@ export function endRefusedSession(): void {
   const { token } = useAuthStore.getState();
   if (token === null || !isSessionToken(token)) return;
   endSession();
+}
+
+export function signedInUserId(): string | null {
+  const { token } = useAuthStore.getState();
+  return token === null ? null : userIdOf(token);
 }
 
 /** Whether a user is authenticated (mirrors vanilla isAuthenticated). */

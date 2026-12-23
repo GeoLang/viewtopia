@@ -393,8 +393,9 @@ export const useLiveStore = create<LiveState>((set, get) => ({
           const pending = { ...state.pending };
           delete pending[message.clientSeq];
           // the ack places our edits after everything already applied, so restate them
+          const unconfirmed = pendingInOrder(pending).flatMap((frame) => frame.operations);
           const document = acked
-            ? applyOperations(state.document, acked.operations)
+            ? applyOperations(state.document, [...acked.operations, ...unconfirmed])
             : state.document;
           // agora also sends our own operations back, so past this seq they are in there already
           const confirmedDocument =

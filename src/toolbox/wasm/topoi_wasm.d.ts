@@ -4,8 +4,14 @@
 export class SnapIndex {
     free(): void;
     [Symbol.dispose](): void;
-    constructor(fc_json: string, kinds_json: string);
+    constructor(coordinates: Float64Array | number[], parts: Uint32Array | number[], kinds_json: string);
     snap(x: number, y: number, tolerance: number, extra_lines_json: string): string | undefined;
+}
+
+export enum SnapPartKind {
+    Points = 0,
+    Line = 1,
+    Ring = 2,
 }
 
 /**
@@ -199,7 +205,7 @@ export interface InitOutput {
     readonly polygonsIntersect: (a: any, b: any) => [number, number, number];
     readonly reshapeFeature: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly simplifyLine: (a: any, b: number) => [number, number, number];
-    readonly snapindex_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly snapindex_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly snapindex_snap: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly splitPolygon: (a: any, b: any) => [number, number, number];
     readonly trimLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];

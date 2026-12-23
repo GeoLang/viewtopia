@@ -213,6 +213,7 @@ function PeopleAndAccount() {
   const documentId = useLiveStore((s) => s.documentId);
   const guest = useLiveStore((s) => s.guest);
   const togglePanel = useAppStore((s) => s.togglePanel);
+  const settingsOpen = useAppStore((s) => s.activePanel === 'settings');
   const navOpened = useAppStore((s) => s.navOpened);
   const toggleNav = useAppStore((s) => s.toggleNav);
   const viewOnly = useViewOnlyLive();
@@ -253,7 +254,8 @@ function PeopleAndAccount() {
         </Tooltip>
       )}
       {!viewOnly && (
-        <Tooltip label="Settings">
+        // an open mantine tooltip takes the escape that closes the panel
+        <Tooltip label="Settings" opened={settingsOpen ? false : undefined}>
           <ActionIcon aria-label="Settings" variant="subtle" color="gray" onClick={() => togglePanel('settings')}>
             <IconSettings size={18} />
           </ActionIcon>

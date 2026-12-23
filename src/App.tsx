@@ -36,6 +36,7 @@ import { registerAppShellWorker } from './offline/appShellWorker';
 import { initSync } from './offline/sync';
 import { startDocumentBridge } from './live/documentBridge';
 import { useJoinLiveFromLink } from './live/joinFromLink';
+import { watchAccount } from './projects/accountChange';
 import { useJoinProjectFromLink } from './projects/joinFromLink';
 import { MapPresence } from './live/MapPresence';
 import { OverlayCornerHandles } from './overlay/OverlayCornerHandles';
@@ -88,6 +89,7 @@ export function App() {
     registerAppShellWorker();
   }, []);
 
+  useEffect(() => watchAccount(), []);
   // mirrors layers, annotations and bookmarks while a live document is open
   useEffect(() => startDocumentBridge(), []);
   useJoinLiveFromLink();
@@ -105,7 +107,7 @@ export function App() {
   // the header, the panel dock and the toolbars are all gone in chat mode, so
   // the map has the window to itself the way map only leaves it
   const chromeHidden = uiHidden || embed || chatMode;
-  const mobileSheetOpen = mobileChatOpen || chatMode;
+  const mobileSheetOpen = (mobileChatOpen && !viewOnly) || chatMode;
 
   const keyboardShortcuts = (): Record<string, () => void> => {
     if (embed) return {};
@@ -212,7 +214,7 @@ export function App() {
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               />
             )}
-            <ChatPanel initialInput={linkedPrompt} />
+            {!viewOnly && <ChatPanel initialInput={linkedPrompt} />}
           </AppShell.Aside>
 
           {/* Floating chat toggle: phones only, desktop has the header icon */}
@@ -300,7 +302,7 @@ export function App() {
             )}
             <MapPresence />
             {!embed && <WindowDropZone />}
-            {!embed && <TilesetOffer />}
+            {!embed && !viewOnly && <TilesetOffer />}
             {!chromeHidden && <FirstRunOverlay />}
             {!chromeHidden && <TourOverlay />}
             {embed && <EmbedBadge />}

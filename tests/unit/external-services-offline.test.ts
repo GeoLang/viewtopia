@@ -146,18 +146,18 @@ describe('geocoding', () => {
     expectSameOriginOnly();
   });
 
-  it('returns no hits where geokode is not deployed without asking anyone else', async () => {
+  it('raises where geokode is not deployed without asking anyone else', async () => {
     servePlatform({});
 
-    expect(await geocode('Eiffel Tower', 1)).toEqual([]);
+    await expect(geocode('Eiffel Tower', 1)).rejects.toThrow('HTTP 404');
     expect(fetchedUrls()).toHaveLength(1);
     expectSameOriginOnly();
   });
 
-  it('returns no hits when geokode is deployed but down without asking anyone else', async () => {
+  it('raises when geokode is deployed but down without asking anyone else', async () => {
     fetchMock.mockRejectedValue(new Error('connection refused'));
 
-    expect(await geocode('Eiffel Tower', 1)).toEqual([]);
+    await expect(geocode('Eiffel Tower', 1)).rejects.toThrow('HTTP 503');
     expect(fetchedUrls()).toHaveLength(1);
     expectSameOriginOnly();
   });
@@ -173,11 +173,11 @@ describe('geocoding', () => {
     expect(hits[0].label).toBe('10 Downing Street, Westminster, London');
   });
 
-  it('returns no hits offline for a query it has not cached, without touching the network', async () => {
+  it('says it is offline for a query it has not cached, without touching the network', async () => {
     setOffline(true);
     fetchMock.mockRejectedValue(new Error('network down'));
 
-    expect(await geocode('Eiffel Tower', 1)).toEqual([]);
+    await expect(geocode('Eiffel Tower', 1)).rejects.toThrow('You are offline');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

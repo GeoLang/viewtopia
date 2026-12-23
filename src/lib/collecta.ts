@@ -256,13 +256,20 @@ interface RefusedSubmission {
   reason: string;
 }
 
+interface SchemaConflict {
+  field: string;
+  message: string;
+}
+
 /** What collecta wrote into ptolemy for one form, and where it put it. */
 export interface PublishResult {
   datasetId: string;
   branchId: string;
   published: number;
   skipped: number;
+  schemaConflicts: SchemaConflict[];
   refused: RefusedSubmission[];
+  notTried: number;
   totalPublished: number;
 }
 
@@ -289,8 +296,10 @@ export async function publishForm(formId: string): Promise<PublishResult> {
     branchId: body.branch_id,
     published: count(body.published),
     skipped: count(body.skipped),
-    // collecta leaves it out when ptolemy took every submission
+    // collecta leaves out an empty list and a zero not_tried
+    schemaConflicts: (body.schema_conflicts as SchemaConflict[] | undefined) ?? [],
     refused: (body.refused as RefusedSubmission[] | undefined) ?? [],
+    notTried: count(body.not_tried),
     totalPublished: count(body.total_published),
   };
 }

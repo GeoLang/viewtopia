@@ -4,19 +4,12 @@ import { canonicalJson } from '../projects/mergeProjectMaps';
 import { drawnAtZoom, useAgentLayerStore, visibleLayers } from '../store/agentLayers';
 import { featuresToGeoJSON, useDrawStore, type SnapKinds } from '../store/draw';
 import { useSplitViewStore } from '../store/splitView';
-import {
-  frameFor,
-  projectFc,
-  toDegrees,
-  toMeters,
-  type Bbox,
-  type Frame,
-} from '../toolbox/projection';
+import { frameFor, toDegrees, toMeters, type Bbox, type Frame } from '../toolbox/projection';
 import { loadTopoi } from '../toolbox/topoi';
-import { SnapIndex } from '../toolbox/wasm/topoi_wasm';
+import { SnapIndex, SnapPartKind } from '../toolbox/wasm/topoi_wasm';
 import { forEachPosition } from './agentLayerBounds';
 
-export const MAX_SNAP_CANDIDATE_VERTICES = 75_000;
+export const MAX_SNAP_CANDIDATE_VERTICES = 100_000;
 
 export type LngLat = [number, number];
 type SnapLine = GeoJSON.Position[];
@@ -33,18 +26,56 @@ export function freeSnapIndex(): void {
   built = null;
 }
 
+interface GeometryPart {
+  path: number[];
+  positions: GeoJSON.Position[];
+  kind: SnapPartKind;
+}
+
+function geometryParts(geometry: GeoJSON.Geometry): GeometryPart[] {
+  const { Points, Line, Ring } = SnapPartKind;
+  switch (geometry.type) {
+    case 'Point':
+      return [{ path: [], positions: [geometry.coordinates], kind: Points }];
+    case 'MultiPoint':
+      return [{ path: [], positions: geometry.coordinates, kind: Points }];
+    case 'LineString':
+      return [{ path: [], positions: geometry.coordinates, kind: Line }];
+    case 'MultiLineString':
+      return geometry.coordinates.map((positions, i) => ({ path: [i], positions, kind: Line }));
+    case 'Polygon':
+      return geometry.coordinates.map((positions, i) => ({ path: [i], positions, kind: Ring }));
+    case 'MultiPolygon':
+      return geometry.coordinates.flatMap((rings, i) =>
+        rings.map((positions, j) => ({ path: [i, j], positions, kind: Ring })),
+      );
+    case 'GeometryCollection':
+      return geometry.geometries.flatMap((member, i) =>
+        geometryParts(member).map((part) => ({ ...part, path: [i, ...part.path] })),
+      );
+  }
+}
+
 export function buildSnapIndex(candidates: GeoJSON.Geometry[], view: Bbox, kinds: SnapKinds): void {
   const start = performance.now();
   freeSnapIndex();
   const frame = frameFor(view);
-  const planar = projectFc(
-    {
-      type: 'FeatureCollection',
-      features: candidates.map((geometry) => ({ type: 'Feature', properties: {}, geometry })),
-    },
-    frame,
+  const coordinates: number[] = [];
+  const parts: number[] = [];
+  candidates.forEach((geometry, feature) => {
+    for (const { kind, positions } of geometryParts(geometry)) {
+      parts.push(feature, kind, positions.length);
+      for (const position of positions) {
+        const [x, y] = toMeters(frame, position);
+        coordinates.push(x, y);
+      }
+    }
+  });
+  const index = new SnapIndex(
+    new Float64Array(coordinates),
+    new Uint32Array(parts),
+    JSON.stringify(kinds),
   );
-  const index = new SnapIndex(JSON.stringify(planar), JSON.stringify(kinds));
   built = { index, frame, candidates };
   performance.measure('snap-index-build', { start });
 }
@@ -120,40 +151,16 @@ export function pendingSnapLines(): SnapLine[] {
   return earlier.length > 0 ? [earlier] : [];
 }
 
-interface GeometryLine {
-  path: number[];
-  positions: GeoJSON.Position[];
-  ring: boolean;
-}
-
-function geometryLines(geometry: GeoJSON.Geometry): GeometryLine[] {
-  switch (geometry.type) {
-    case 'LineString':
-      return [{ path: [], positions: geometry.coordinates, ring: false }];
-    case 'MultiLineString':
-      return geometry.coordinates.map((positions, i) => ({ path: [i], positions, ring: false }));
-    case 'Polygon':
-      return geometry.coordinates.map((positions, i) => ({ path: [i], positions, ring: true }));
-    case 'MultiPolygon':
-      return geometry.coordinates.flatMap((rings, i) =>
-        rings.map((positions, j) => ({ path: [i, j], positions, ring: true })),
-      );
-    case 'GeometryCollection':
-      return geometry.geometries.flatMap((member, i) =>
-        geometryLines(member).map((line) => ({ ...line, path: [i, ...line.path] })),
-      );
-    default:
-      return [];
-  }
-}
-
 export function draggedVertexSnapLines(geometry: GeoJSON.Geometry, path: number[]): SnapLine[] {
   const dragged = path[path.length - 1];
   const draggedLinePath = path.slice(0, -1).join();
-  return geometryLines(geometry)
+  return geometryParts(geometry)
+    .filter((part) => part.kind !== SnapPartKind.Points)
     .flatMap((line) => {
       if (line.path.join() !== draggedLinePath) return [line.positions];
-      if (!line.ring) return [line.positions.slice(0, dragged), line.positions.slice(dragged + 1)];
+      if (line.kind === SnapPartKind.Line) {
+        return [line.positions.slice(0, dragged), line.positions.slice(dragged + 1)];
+      }
       const open = line.positions.slice(0, -1);
       const cut = dragged % open.length;
       return [[...open.slice(cut + 1), ...open.slice(0, cut)]];

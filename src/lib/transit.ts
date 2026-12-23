@@ -39,6 +39,17 @@ export interface TransitWalk extends TransitLegTimes {
   to: TransitPlace;
 }
 
+interface Translation {
+  language: string | null;
+  text: string;
+}
+
+export interface TransitAlert {
+  header: Translation[];
+  description: Translation[];
+  url: Translation[];
+}
+
 export interface TransitRide extends TransitLegTimes {
   kind: 'ride';
   route: {
@@ -49,6 +60,8 @@ export interface TransitRide extends TransitLegTimes {
   };
   headsign: string | null;
   headway_s: number | null;
+  live: boolean;
+  alerts: TransitAlert[];
   from: TransitPlace & { pickup_type: number };
   to: TransitPlace & { drop_off_type: number };
   stops_between: TransitPlace[];
@@ -62,6 +75,22 @@ export interface TransitJourney {
   duration_s: number;
   rides: number;
   legs: TransitLeg[];
+}
+
+export interface LeftOutForWheelchair {
+  trips_without_information: number;
+  stops_without_information: number;
+  entrances_without_information: number;
+  accessible_stops_without_step_free_way: number;
+}
+
+export function inViewerLanguage(translations: Translation[]): string | undefined {
+  // gtfs-realtime languages are bcp 47 codes, fr or fr-CA
+  const languageOf = (code: string) => code.split('-')[0].toLowerCase();
+  const wanted = translations.find(
+    ({ language }) => language && languageOf(language) === languageOf(navigator.language),
+  );
+  return (wanted ?? translations[0])?.text;
 }
 
 export async function transitService(): Promise<TransitService | null> {
@@ -117,30 +146,64 @@ export interface TripRequest {
   to: { lat: number; lng: number };
   timeIs: TripTime;
   time: string;
+  wheelchair: boolean;
+}
+
+interface PlanAnswer {
+  journeys: TransitJourney[];
+  alerts: TransitAlert[];
+  error?: string;
+  left_out_for_wheelchair?: LeftOutForWheelchair;
 }
 
 export interface TripPlan {
   request: TripRequest;
   found: TransitJourney[];
+  reasonForNoTrip: string | undefined;
+  agencyAlerts: TransitAlert[];
+  leftOutForWheelchair: LeftOutForWheelchair | undefined;
   departuresUntil: string;
 }
 
-async function journeysFor({ from, to }: TripRequest, times: Record<string, string>) {
+function answerWithoutTrip(error: unknown): PlanAnswer {
+  if (error instanceof TravelTimeError && error.status === NOT_FOUND) {
+    const body = error.body as { error: string; alerts?: TransitAlert[] } | null;
+    if (body?.alerts) return { journeys: [], alerts: body.alerts, error: body.error };
+  }
+  throw error;
+}
+
+async function answerFor(
+  { from, to, wheelchair }: TripRequest,
+  times: Record<string, string>,
+): Promise<PlanAnswer> {
   const params = new URLSearchParams({
     from: `${from.lat},${from.lng}`,
     to: `${to.lat},${to.lng}`,
     ...times,
+    ...(wheelchair && { wheelchair: 'true' }),
   });
-  const body = (await request(`${PLAN_URL}?${params}`)) as { journeys: TransitJourney[] };
-  return body.journeys.map((journey) => ({
+  const body = await request(`${PLAN_URL}?${params}`).then(
+    (answer) => answer as PlanAnswer,
+    answerWithoutTrip,
+  );
+  const journeys = body.journeys.map((journey) => ({
     ...journey,
     legs: journey.legs.map((leg) => ({ ...leg, geometry: latLonPairs(leg.geometry) })),
   }));
+  return { ...body, journeys };
 }
 
 export async function planTransit(request: TripRequest): Promise<TripPlan> {
-  const found = await journeysFor(request, { [request.timeIs]: request.time });
-  return { request, found, departuresUntil: request.time };
+  const answer = await answerFor(request, { [request.timeIs]: request.time });
+  return {
+    request,
+    found: answer.journeys,
+    reasonForNoTrip: answer.error,
+    agencyAlerts: answer.alerts,
+    leftOutForWheelchair: answer.left_out_for_wheelchair,
+    departuresUntil: request.time,
+  };
 }
 
 export async function withNextHour(plan: TripPlan): Promise<TripPlan> {
@@ -148,15 +211,19 @@ export async function withNextHour(plan: TripPlan): Promise<TripPlan> {
   const departuresUntil = new Date(Date.parse(`${departure}Z`) + HOUR_MS)
     .toISOString()
     .slice(0, MINUTE_LENGTH);
-  const later = await journeysFor(plan.request, { departure, window_minutes: '60' }).catch(
-    (error) => {
-      if (error instanceof TravelTimeError && error.status === NOT_FOUND) return [];
-      throw error;
-    },
-  );
+  const later = await answerFor(plan.request, { departure, window_minutes: '60' });
   // itinera repeats the walk without a ride in every answer
-  const rides = later.filter((journey) => journey.rides > 0);
-  return { ...plan, found: withoutWorse([...plan.found, ...rides]), departuresUntil };
+  const rides = later.journeys.filter((journey) => journey.rides > 0);
+  return {
+    ...plan,
+    found: withoutWorse([...plan.found, ...rides]),
+    agencyAlerts: withoutRepeats([...plan.agencyAlerts, ...later.alerts]),
+    departuresUntil,
+  };
+}
+
+function withoutRepeats(alerts: TransitAlert[]): TransitAlert[] {
+  return [...new Map(alerts.map((alert) => [JSON.stringify(alert), alert])).values()];
 }
 
 const departs = (journey: TransitJourney) => Date.parse(journey.departure);

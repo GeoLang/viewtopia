@@ -132,6 +132,19 @@ test.describe('React shell smoke', () => {
     await expect(html).toHaveAttribute('data-mantine-color-scheme', 'light', { timeout: BOOT_TIMEOUT });
   });
 
+  test('one escape closes the settings panel while the mouse is on the gear', async ({ page }) => {
+    // the panel asks for the model list, and this suite has no agent service
+    await page.route('**/agent/models', (route) => route.fulfill({ json: { active: null, profiles: [] } }));
+    await openShell(page);
+    const gear = page.getByRole('button', { name: 'Settings', exact: true });
+    await gear.hover();
+    await expect(page.getByRole('tooltip', { name: 'Settings' })).toBeVisible();
+    await gear.click();
+    await expect(page.getByText('Show Minimap')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Show Minimap')).toBeHidden();
+  });
+
   test('auth modal opens and switches between login / register', async ({ page }) => {
     await openShell(page);
     // Header trigger (aria-label "Login") opens the modal while logged out.

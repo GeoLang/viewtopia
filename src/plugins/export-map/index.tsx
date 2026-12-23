@@ -22,6 +22,7 @@ import {
 import { getSharedCamera } from '../../hooks/sharedCamera';
 import { MAPLIBRE_CDN } from '../../lib/maplibreCdn';
 import { activeMapCapture } from '../../features/printLayout/capture';
+import { mapRectOnImage } from '../../features/printLayout/imageExport';
 import { niceScaleBar } from '../../lib/scaleBar';
 
 type ExportFormat = 'png' | 'jpeg' | 'html-embed' | 'html-full';
@@ -76,8 +77,10 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
       canvas.height = height;
       const exportCtx = canvas.getContext('2d')!;
 
-      // Scale and draw map
-      exportCtx.drawImage(mapCanvas, 0, 0, width, height);
+      const map = mapRectOnImage({ width, height }, mapCanvas);
+      exportCtx.translate(map.x, map.y);
+      exportCtx.drawImage(mapCanvas, 0, 0, map.width, map.height);
+      const cssWidth = mapCanvas.clientWidth || mapCanvas.width;
 
       const camera = getSharedCamera();
 
@@ -94,26 +97,25 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
       drawAttributions(
         exportCtx,
         includeAttribution ? mapImageAttributions() : viewerAttributions(),
-        { width, height, outputPixelsPerCssPixel: width / (mapCanvas.clientWidth || width) },
+        { width: map.width, height: map.height, outputPixelsPerCssPixel: map.width / cssWidth },
       );
 
       // Add scale bar
       if (includeScaleBar) {
-        const cssWidth = mapCanvas.clientWidth || width;
-        const mpp = (capture.metersPerCssPixel() * cssWidth) / width;
+        const mpp = (capture.metersPerCssPixel() * cssWidth) / map.width;
         const bar = niceScaleBar(mpp, 100);
         exportCtx.fillStyle = '#333';
-        exportCtx.fillRect(20, height - 40, bar.length, 4);
-        exportCtx.fillRect(20, height - 44, 2, 8);
-        exportCtx.fillRect(20 + bar.length, height - 44, 2, 8);
+        exportCtx.fillRect(20, map.height - 40, bar.length, 4);
+        exportCtx.fillRect(20, map.height - 44, 2, 8);
+        exportCtx.fillRect(20 + bar.length, map.height - 44, 2, 8);
         exportCtx.font = '11px sans-serif';
-        exportCtx.fillText(bar.label, 20, height - 48);
+        exportCtx.fillText(bar.label, 20, map.height - 48);
       }
 
       // Add north arrow, rotated against the current bearing
       if (includeNorthArrow) {
         exportCtx.save();
-        exportCtx.translate(width - 40, 50);
+        exportCtx.translate(map.width - 40, 50);
         exportCtx.rotate((-camera.bearing * Math.PI) / 180);
         exportCtx.fillStyle = '#333';
         exportCtx.beginPath();
@@ -240,7 +242,7 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
 
         {!format.startsWith('html') && (
           <Text size="xs" c="dimmed">
-            Captures the live frame and scales it to the output size, so a bigger export is the same view, not more detail.
+            Captures the live frame and fits it inside the output size, so a bigger export is the same view, not more detail.
           </Text>
         )}
 

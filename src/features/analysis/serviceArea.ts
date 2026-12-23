@@ -13,9 +13,9 @@ import {
   type TravelPoint,
   type TravelProfile,
 } from '../../lib/travelTime';
+import { randomUuid } from '../../lib/randomUuid';
 import { useAgentLayerStore } from '../../store/agentLayers';
 
-export const SERVICE_AREA_LAYER_ID = 'travel-time-service-area';
 /** The bands drawn when nobody has said which. */
 export const DEFAULT_BAND_MINUTES = '5,10,15';
 
@@ -33,6 +33,11 @@ export interface DrawnServiceAreas {
   areas: ServiceArea[];
   /** what to say about the bands that did not draw, null when they all did */
   failure: string | null;
+}
+
+export function newServiceAreaLayerId(): string {
+  // members of a live map with the same layer id overwrite each other's bands
+  return `travel-time-service-area-${randomUuid()}`;
 }
 
 function message(reason: unknown): string {
@@ -62,6 +67,7 @@ export async function drawServiceAreaBands(
   centre: TravelPoint,
   bandMinutes: number[],
   travel: ServiceAreaTravel,
+  layerId: string,
 ): Promise<DrawnServiceAreas> {
   const settled = await Promise.allSettled(
     bandMinutes.map((minutes) => {
@@ -78,11 +84,11 @@ export async function drawServiceAreaBands(
   const store = useAgentLayerStore.getState();
 
   if (areas.length === 0) {
-    store.removeLayer(SERVICE_AREA_LAYER_ID);
+    store.removeLayer(layerId);
     return { areas, failure: failures[0] ?? 'no service area came back' };
   }
   store.addLayer({
-    id: SERVICE_AREA_LAYER_ID,
+    id: layerId,
     name: `Service area (${travelText(travel)})`,
     color: SERVICE_AREA_COLOR,
     geojson: serviceAreaCollection(areas),

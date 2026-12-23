@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // are the seam: the queue coalescing, the three-way merge and the requests the
 // sync engine sends all stay real
 const db = vi.hoisted(() => ({
-  ops: new Map<string, { id: string; createdAt: number; payload: unknown; attempts: number; type: string; resource: string; resourceId: string; lastError?: string }>(),
+  ops: new Map<string, { id: string; userId: string | null; createdAt: number; payload: unknown; attempts: number; type: string; resource: string; resourceId: string; lastError?: string }>(),
 }));
 
 vi.mock('../../src/offline/db', () => ({
@@ -19,8 +19,6 @@ vi.mock('../../src/offline/db', () => ({
     remove: async (id: string) => {
       db.ops.delete(id);
     },
-    clear: async () => db.ops.clear(),
-    count: async () => db.ops.size,
     updateAttempts: async (id: string, error: string) => {
       const op = db.ops.get(id);
       if (op) {
@@ -39,6 +37,7 @@ const shownNotifications = vi.hoisted(() => vi.fn());
 vi.mock('@mantine/notifications', () => ({ notifications: { show: shownNotifications } }));
 
 import { useAuthStore } from '../../src/features/auth/store';
+import { sessionToken } from './stubs/sessions';
 import {
   initSync,
   queueFeatureUpdate,
@@ -52,8 +51,8 @@ const BRANCH_ID = '11111111-1111-1111-1111-111111111111';
 const FEATURE_ID = '22222222-2222-2222-2222-222222222222';
 const SECOND_FEATURE_ID = '33333333-3333-3333-3333-333333333333';
 const OTHER_BRANCH_ID = '44444444-4444-4444-4444-444444444444';
-const OP_ID = `feature-update-${BRANCH_ID}-${FEATURE_ID}`;
-const SECOND_OP_ID = `feature-update-${BRANCH_ID}-${SECOND_FEATURE_ID}`;
+const OP_ID = `feature-update-null-${BRANCH_ID}-${FEATURE_ID}`;
+const SECOND_OP_ID = `feature-update-null-${BRANCH_ID}-${SECOND_FEATURE_ID}`;
 const POINT: GeoJSON.Geometry = { type: 'Point', coordinates: [1, 2] };
 // what geojsonToWkbHex writes for POINT
 const POINT_HEX = '0101000000000000000000f03f0000000000000040';
@@ -308,6 +307,7 @@ describe('a queued edit commits to its ptolemy branch', () => {
   it('discards an op queued before branch ids, which can never be sent', async () => {
     db.ops.set(OP_ID, {
       id: OP_ID,
+      userId: null,
       createdAt: 1,
       type: 'update',
       resource: 'feature',
@@ -625,5 +625,63 @@ describe('a sync that a retry can fix retries with exponential backoff', () => {
 
     expect(calls).toHaveLength(1);
     expect(getSyncState().status).toBe('conflicts');
+  });
+});
+
+describe('edits queued by another user of this browser', () => {
+  function signInAs(subject: string): void {
+    useAuthStore.setState({ token: sessionToken(subject), lastUserId: subject });
+  }
+
+  afterEach(() => useAuthStore.setState({ lastUserId: null }));
+
+  it('are neither sent nor dropped, and go out when that user is back', async () => {
+    signInAs('ada');
+    await queueEdit();
+    signInAs('grace');
+    const refused = refuseCommits(403, 'project editor required');
+
+    await syncNow();
+
+    expect(refused.calls).toEqual([]);
+    expect(db.ops.size).toBe(1);
+    expect(getSyncState().pendingCount).toBe(0);
+
+    signInAs('ada');
+    const { calls } = serveBranch(null);
+    await syncNow();
+    expect(commits(calls)).toHaveLength(1);
+    expect(db.ops.size).toBe(0);
+  });
+
+  it('are separate from an edit of the same feature, and stay when it is discarded', async () => {
+    signInAs('ada');
+    await queueEdit();
+    signInAs('grace');
+    await queueFeatureUpdate(BRANCH_ID, { id: FEATURE_ID, properties: { name: 'hers' } }, null);
+    expect(getSyncState().pendingCount).toBe(1);
+
+    await discardPending();
+
+    expect([...db.ops.values()].map((op) => (op.payload as { properties: unknown }).properties)).toEqual([
+      { name: 'mine' },
+    ]);
+  });
+
+  it('are not committed when the user changes while the branch is read', async () => {
+    signInAs('ada');
+    await queueEdit();
+    const { calls } = serveBranch(null);
+    const serve = fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const response = await serve(url, init);
+      signInAs('grace');
+      return response;
+    });
+
+    await syncNow();
+
+    expect(commits(calls)).toEqual([]);
+    expect(db.ops.size).toBe(1);
   });
 });

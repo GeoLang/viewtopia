@@ -1,5 +1,14 @@
-import { List, Paper, Stack, Text, UnstyledButton } from '@mantine/core';
-import type { TransitJourney, TransitLeg, TransitRide, TripTime } from '../../lib/transit';
+import { Anchor, Badge, List, Paper, Stack, Text, UnstyledButton } from '@mantine/core';
+import {
+  inViewerLanguage,
+  type LeftOutForWheelchair,
+  type TransitAlert,
+  type TransitJourney,
+  type TransitLeg,
+  type TransitRide,
+  type TripTime,
+} from '../../lib/transit';
+import { webLink } from '../../lib/webLink';
 import { distanceLabel } from './distanceLabel';
 
 const CLOCK_START = 'YYYY-MM-DDT'.length;
@@ -43,6 +52,40 @@ function rideNotes(ride: TransitRide): string[] {
   ].filter((note) => note !== null && note !== undefined);
 }
 
+function wheelchairNotes(leftOut: LeftOutForWheelchair): string[] {
+  const unknown = [
+    leftOut.trips_without_information && count(leftOut.trips_without_information, 'trip'),
+    leftOut.stops_without_information && count(leftOut.stops_without_information, 'stop'),
+    leftOut.entrances_without_information &&
+      count(leftOut.entrances_without_information, 'station entrance'),
+  ].filter(Boolean);
+  const withoutWay = leftOut.accessible_stops_without_step_free_way;
+  return [
+    unknown.length > 0 && `Left out, accessibility unknown: ${unknown.join(', ')}`,
+    withoutWay > 0 && `Accessible stops without a listed step-free way: ${withoutWay}`,
+  ].filter((note) => note !== false);
+}
+
+export function TransitAlertText({ alert }: { alert: TransitAlert }) {
+  const url = inViewerLanguage(alert.url);
+  const link = url && webLink(url);
+  return (
+    <Stack gap={0} role="note">
+      <Text size="xs" c="orange">
+        {inViewerLanguage(alert.header)}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {inViewerLanguage(alert.description)}
+      </Text>
+      {link && (
+        <Anchor size="xs" href={link} target="_blank" rel="noopener noreferrer">
+          More about this alert
+        </Anchor>
+      )}
+    </Stack>
+  );
+}
+
 function TransitLegItem({ leg }: { leg: TransitLeg }) {
   if (leg.kind === 'walk') {
     return (
@@ -59,10 +102,18 @@ function TransitLegItem({ leg }: { leg: TransitLeg }) {
         {route}
       </Text>{' '}
       from {leg.from.name} to {leg.to.name}, {clock(leg.departure)} to {clock(leg.arrival)},{' '}
-      {count(leg.stops_between.length + 1, 'stop')}
+      {count(leg.stops_between.length + 1, 'stop')}{' '}
+      {leg.live && (
+        <Badge size="xs" color="teal" variant="light">
+          Live
+        </Badge>
+      )}
       <Text size="xs" c="dimmed">
         {rideNotes(leg).join(', ')}
       </Text>
+      {leg.alerts.map((alert, index) => (
+        <TransitAlertText key={index} alert={alert} />
+      ))}
     </List.Item>
   );
 }
@@ -70,6 +121,7 @@ function TransitLegItem({ leg }: { leg: TransitLeg }) {
 export function TransitJourneys({
   journeys,
   leftOut,
+  leftOutForWheelchair,
   chosen,
   timeIs,
   requestedDate,
@@ -77,6 +129,7 @@ export function TransitJourneys({
 }: {
   journeys: TransitJourney[];
   leftOut: number;
+  leftOutForWheelchair: LeftOutForWheelchair | undefined;
   chosen: TransitJourney;
   timeIs: TripTime;
   requestedDate: string;
@@ -115,6 +168,12 @@ export function TransitJourneys({
           {count(leftOut, 'trip')} left out, {LEFT_OUT_REASONS[timeIs]}
         </Text>
       )}
+      {leftOutForWheelchair &&
+        wheelchairNotes(leftOutForWheelchair).map((note) => (
+          <Text key={note} size="xs" c="dimmed">
+            {note}
+          </Text>
+        ))}
       {agencies.size > 0 && (
         <Text size="xs" c="dimmed">
           Timetable: {[...agencies].join(', ')}

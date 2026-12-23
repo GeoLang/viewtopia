@@ -32,8 +32,6 @@ vi.mock('../../src/offline/db', () => ({
     remove: async (id: string) => {
       db.ops.delete(id);
     },
-    clear: async () => db.ops.clear(),
-    count: async () => db.ops.size,
     updateAttempts: async () => {},
   },
 }));
@@ -46,6 +44,7 @@ vi.mock('../../src/offline/network', () => ({
 vi.mock('../../src/features/auth/store', () => ({
   getAuthToken: () => 'test-token',
   endRefusedSession: () => {},
+  useAuthStore: { getState: () => ({ lastUserId: 'ada' }) },
 }));
 
 import { OfflineIndicator } from '../../src/offline/OfflineIndicator';

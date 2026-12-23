@@ -167,6 +167,57 @@ describe('the Field Data panel publishes a form to ptolemy', () => {
     );
   });
 
+  it('says how many submissions were not tried', async () => {
+    serve(
+      jsonResponse(200, {
+        dataset_id: DATASET_ID,
+        branch_id: BRANCH_ID,
+        published: 1,
+        skipped: 0,
+        not_tried: 30,
+        total_published: 1,
+      }),
+    );
+
+    fireEvent.click(await pickTheForm());
+
+    await waitFor(() =>
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: '30 submissions not tried yet',
+          message: expect.stringContaining('Publish again'),
+        }),
+      ),
+    );
+  });
+
+  it('shows the field whose type the dataset could not take', async () => {
+    const advice = "'poles' stays integer in the dataset. Add a field with a new name.";
+    serve(
+      jsonResponse(200, {
+        dataset_id: DATASET_ID,
+        branch_id: BRANCH_ID,
+        published: 1,
+        skipped: 0,
+        schema_conflicts: [
+          { field: 'poles', old_type: 'integer', new_type: 'string', message: advice, reason: '409' },
+        ],
+        total_published: 1,
+      }),
+    );
+
+    fireEvent.click(await pickTheForm());
+
+    await waitFor(() =>
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Field type not changed in the dataset: poles',
+          message: advice,
+        }),
+      ),
+    );
+  });
+
   it('shows what collecta refused with and draws nothing', async () => {
     serve(jsonResponse(503, { error: 'COLLECTA_PTOLEMY_URL is not set' }));
 

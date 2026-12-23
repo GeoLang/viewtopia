@@ -9,7 +9,11 @@ const PLACES = {
 
 const tripLines = (page) =>
   page.evaluate(
-    () => window.__viewtopiaMap?.getSource('agent-layer-routing-route')?.serialize().data.features ?? [],
+    () => {
+      const map = window.__viewtopiaMap;
+      const id = Object.keys(map?.getStyle()?.sources ?? {}).find((source) => source.startsWith('agent-layer-routing-route'));
+      return id ? map.getSource(id).serialize().data.features : [];
+    },
   );
 
 test('a transit trip is planned on the monaco feed and drawn in the colour of its route', async ({ page }) => {

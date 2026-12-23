@@ -196,7 +196,7 @@ describe('analysis.travel_time', () => {
       '/api/isochrone?lat=45.55&lon=-73.55&max_seconds=300&profile=bicycle',
       '/api/isochrone?lat=45.55&lon=-73.55&max_seconds=600&profile=bicycle',
     ]);
-    const layer = useAgentLayerStore.getState().layers.find((l) => l.id === SERVICE_AREA_LAYER);
+    const layer = useAgentLayerStore.getState().layers.find((l) => l.id.startsWith(SERVICE_AREA_LAYER));
     expect(layer?.name).toBe('Service area (bicycle)');
     expect(layer?.geojson.features.map((f) => f.properties?.minutes)).toEqual([10, 5]);
     // the same ring for both bands, so both areas read the same
@@ -213,7 +213,7 @@ describe('analysis.travel_time', () => {
     const result = await runAction('analysis.travel_time', { lon: -73.55, lat: 45.55, bands: '5, 10' });
 
     expect(
-      useAgentLayerStore.getState().layers.find((l) => l.id === SERVICE_AREA_LAYER)?.geojson.features,
+      useAgentLayerStore.getState().layers.find((l) => l.id.startsWith(SERVICE_AREA_LAYER))?.geojson.features,
     ).toHaveLength(1);
     expect(result.text).toContain('1 of 2 bands: no node found');
   });
@@ -248,7 +248,7 @@ describe('analysis.travel_time', () => {
       '/api/transit/isochrone?lat=45.55&lon=-73.55&departure=2026-12-22T08%3A30&max_seconds=900',
       '/api/transit/isochrone?lat=45.55&lon=-73.55&departure=2026-12-22T08%3A30&max_seconds=1800',
     ]);
-    const layer = useAgentLayerStore.getState().layers.find((l) => l.id === SERVICE_AREA_LAYER);
+    const layer = useAgentLayerStore.getState().layers.find((l) => l.id.startsWith(SERVICE_AREA_LAYER));
     expect(layer?.geojson.features).toHaveLength(2);
     expect(result.text).toBe(
       'By transit, leaving 2026-12-22 08:30 from -73.5500, 45.5500: 15 min 8658.56 ha, 30 min 8658.56 ha.',

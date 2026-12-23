@@ -1,6 +1,6 @@
 # topoi wasm (vendored)
 
-Built artifact of GeoLang/topoi `crates/topoi-wasm` at 0feb4ca, committed so the
+Built artifact of GeoLang/topoi `crates/topoi-wasm` at a9b62a8, committed so the
 app builds without a Rust toolchain.
 
 Regenerate after changing topoi, and update the commit above:

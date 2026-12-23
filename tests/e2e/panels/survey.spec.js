@@ -25,7 +25,11 @@ async function pick(page, panel, label, option) {
 
 const sourceFeatures = (page, source) =>
   page.evaluate(
-    (id) => window.__viewtopiaMap?.getSource(id)?.serialize().data.features ?? [],
+    (prefix) => {
+      const map = window.__viewtopiaMap;
+      const id = Object.keys(map?.getStyle()?.sources ?? {}).find((known) => known.startsWith(prefix));
+      return id ? map.getSource(id).serialize().data.features : [];
+    },
     source,
   );
 

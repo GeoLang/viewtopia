@@ -171,6 +171,7 @@ describe('loadWfsLayer', () => {
 
   beforeEach(() => {
     useAgentLayerStore.setState({ layers: [], markers: [] });
+    useOgcLayerStore.setState({ layers: [layer] });
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -213,6 +214,22 @@ describe('loadWfsLayer', () => {
     });
     await expect(loadWfsLayer(layer)).rejects.toThrow('no features');
     expect(useAgentLayerStore.getState().layers).toHaveLength(0);
+  });
+
+  it('draws nothing for an entry removed while its features load', async () => {
+    let answer = (_response: unknown) => {};
+    fetchMock.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const loading = loadWfsLayer(layer);
+    useOgcLayerStore.getState().removeLayer(layer.id);
+    answer(
+      Response.json({
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [1, 2] }, properties: {} }],
+      }),
+    );
+
+    await expect(loading).rejects.toThrow('removed while it loaded');
+    expect(useAgentLayerStore.getState().layers).toEqual([]);
   });
 
   it('is taken off the agent layers again when the ogc entry is removed', async () => {

@@ -1,18 +1,29 @@
 import { useState } from 'react';
 import { Loader, Stack, Text } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { IconUpload } from '@tabler/icons-react';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
 import { importFiles } from '../lib/importFiles';
 import { addImportedLayer } from '../features/dataSources/importIntoViewer';
+import { useViewOnlyLive } from '../live/liveStore';
 
 export function WindowDropZone() {
   const [importing, setImporting] = useState(0);
+  const viewOnly = useViewOnlyLive();
   const { dragging } = useWindowFileDrop((files) => {
+    if (viewOnly) {
+      notifications.show({
+        title: 'This live map is view only',
+        message: 'The file was not imported.',
+        color: 'gray',
+      });
+      return;
+    }
     setImporting(files.length);
     void importFiles(files, addImportedLayer).finally(() => setImporting(0));
   });
 
-  if (!dragging && !importing) return null;
+  if (viewOnly || (!dragging && !importing)) return null;
 
   return (
     <Stack

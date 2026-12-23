@@ -13,7 +13,7 @@ import { geojsonToWkbHex, wkbHexToGeojson } from './wkb';
 
 const API = '/api/v1';
 /** who ptolemy records as the author of everything the viewer writes */
-const BRANCH_AUTHOR = 'viewtopia';
+export const BRANCH_AUTHOR = 'viewtopia';
 /** the status of a request that never got a response */
 const NO_RESPONSE = 0;
 
@@ -381,9 +381,13 @@ export async function commitFeatureInserts(
   });
 }
 
-export async function fetchBranchHead(branchId: string): Promise<string> {
+export async function fetchHeadOrNull(branchId: string): Promise<string | null> {
   const response = await requestOk(`/branches/${branchId}`);
-  const { head } = (await response.json()) as { head: string | null };
+  return ((await response.json()) as { head: string | null }).head;
+}
+
+export async function fetchBranchHead(branchId: string): Promise<string> {
+  const head = await fetchHeadOrNull(branchId);
   if (!head) throw new Error(`branch ${branchId} has no commit`);
   return head;
 }
@@ -402,7 +406,8 @@ export async function fetchChangedFeatureIds(fromHead: string, toHead: string): 
 
 export interface BranchCommit {
   branchId: string;
-  expectedHead: string;
+  /** null for a branch without a commit */
+  expectedHead: string | null;
   operations: FeatureOperation[];
 }
 

@@ -17,8 +17,6 @@ vi.mock('../../src/offline/db', () => ({
     remove: async (id: string) => {
       queued.delete(id);
     },
-    clear: async () => queued.clear(),
-    count: async () => queued.size,
     updateAttempts: async () => {},
   },
 }));

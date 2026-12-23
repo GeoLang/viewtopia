@@ -47,6 +47,7 @@ export function ChatPanel({ initialInput = '' }: { initialInput?: string }) {
   } = useChatStore();
   const messages = activeMessages();
   const { send, abort } = useSSE();
+  useEffect(() => abort, [abort]);
   const [input, setInput] = useState(initialInput);
   const scrollRef = useRef<HTMLDivElement>(null);
 

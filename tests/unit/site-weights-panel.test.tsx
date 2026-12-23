@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { startDeal, addToShortlist } from '../../src/features/deals/deal';
 import { useDealStore } from '../../src/features/deals/store';
+import { useLiveStore } from '../../src/live/liveStore';
 import { siteLayer } from '../../src/features/siteRanking/siteRanking';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { SiteWeightsPanel } from '../../src/plugins/real-estate/SiteWeightsPanel';
@@ -61,6 +62,7 @@ describe('SiteWeightsPanel', () => {
   afterEach(() => {
     useAgentLayerStore.getState().clear();
     useDealStore.getState().setDeal(null);
+    useLiveStore.setState({ documentId: null });
   });
 
   it('says how to get a shortlist when no scored layer is on the map', () => {
@@ -136,5 +138,25 @@ describe('SiteWeightsPanel', () => {
     expect(siteOrder()).toEqual(['King West', 'Leslieville']);
     expect(ranksOnTheMap()).toEqual({ 'King West': 1, Leslieville: 2, Junction: null });
     expect(screen.getByText('Not in site_scores.gpkg: Liberty Village')).toBeInTheDocument();
+  });
+
+  it('leaves the layer of a live map as it is until a weight changes', () => {
+    showScoreSitesLayer();
+    useLiveStore.setState({ documentId: 'doc-1' });
+    useDealStore.getState().setDeal(
+      addToShortlist(startDeal('Toronto grocery'), [{ featureId: 'parcel-1', label: 'Leslieville' }]),
+    );
+    const shared = useAgentLayerStore.getState().layers;
+    render(
+      <MantineProvider>
+        <SiteWeightsPanel comps={[]} />
+      </MantineProvider>,
+    );
+
+    expect(siteOrder()).toEqual(['Leslieville']);
+    expect(useAgentLayerStore.getState().layers).toBe(shared);
+
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Competitors within 1 km weight' }), { key: 'ArrowRight' });
+    expect(ranksOnTheMap()).toEqual({ Leslieville: 1, 'King West': null, Junction: null });
   });
 });

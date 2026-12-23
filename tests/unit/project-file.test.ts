@@ -213,6 +213,13 @@ describe('project round trip', () => {
     expect(JSON.stringify(saved)).not.toContain('base64');
   });
 
+  it('forgets the attachment an image overlay had in the project it was saved from', () => {
+    const overlay = { id: 'plan', name: 'site plan.png', corners: cornersOfBbox([12, 45, 13, 46]), opacity: 1, visible: true };
+    const file = { ...serializeProject('site'), imageOverlays: [{ ...overlay, attachmentId: 'attachment-1' }] };
+
+    expect(parseProject(JSON.stringify(file)).imageOverlays).toEqual([overlay]);
+  });
+
   it('reads a project file written before image overlays existed', () => {
     const { imageOverlays: _dropped, ...older } = serializeProject('older');
     expect(parseProject(JSON.stringify(older)).imageOverlays).toEqual([]);

@@ -92,15 +92,19 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     }
 
     const load = async (layer: Tiles3dLayer) => {
+      const listed = () =>
+        useTiles3dLayerStore
+          .getState()
+          .layers.find((known) => known.id === layer.id && known.url === layer.url);
       drawn.loading.add(layer.id);
       drawn.urls.set(layer.id, layer.url);
       try {
         const tileset = await Cesium3DTileset.fromUrl(layer.url, {
           maximumScreenSpaceError: MAXIMUM_SCREEN_SPACE_ERROR,
         });
-        // the scene this was loaded for may be gone, and the layer may have a new url
-        const urlChanged = drawn.urls.get(layer.id) !== layer.url;
-        if (drawnRef.current !== drawn || viewer.isDestroyed() || urlChanged) {
+        // the scene and the layer this was loaded for may be gone by now
+        const current = listed();
+        if (drawnRef.current !== drawn || viewer.isDestroyed() || !current) {
           tileset.destroy();
           return;
         }
@@ -108,13 +112,13 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
           uniforms: { [REPLACE_TILE_COLOR_UNIFORM]: { type: UniformType.FLOAT, value: 0 } },
           fragmentShaderText: FACE_SHADING_GLSL,
         });
-        tileset.show = layer.visible;
+        tileset.show = current.visible;
         viewer.scene.primitives.add(tileset);
         drawn.tilesets.set(layer.id, tileset);
         useLayerLoadErrorStore.getState().clearError(layer.id);
         setLoaded(layer.id, tileset);
       } catch (failure) {
-        if (drawn.urls.get(layer.id) !== layer.url) return;
+        if (!listed()) return;
         drawn.failed.set(layer.id, reloadRequests);
         useLayerLoadErrorStore.getState().setError(layer.id, firstLine(failure));
       } finally {

@@ -60,3 +60,34 @@ it('drops a load that ends after the key was replaced', async () => {
   expect(drawnUrls()).toEqual([layer('new').url]);
   expect(destroyed).toEqual([layer('old').url]);
 });
+
+const startLoad = () => {
+  const destroy = vi.fn();
+  let finish = () => {};
+  fromUrl.mockImplementation(
+    (url: string) =>
+      new Promise((resolve) => {
+        finish = () => resolve({ url, destroy });
+      }),
+  );
+  renderHook(() => useTilesets3dCesium(viewerRef));
+  return { destroy, finish: () => act(async () => finish()) };
+};
+
+it('draws nothing for a layer removed while its tileset.json loads', async () => {
+  const { destroy, finish } = startLoad();
+  act(() => useTiles3dLayerStore.getState().removeLayer('a'));
+  await finish();
+
+  expect(drawn).toEqual([]);
+  expect(destroy).toHaveBeenCalledOnce();
+  expect(useTiles3dLayerStore.getState().loaded).toEqual({});
+});
+
+it('draws hidden a layer that was hidden while its tileset.json loads', async () => {
+  const { finish } = startLoad();
+  act(() => useTiles3dLayerStore.getState().setLayerVisible('a', false));
+  await finish();
+
+  expect(drawn).toMatchObject([{ show: false }]);
+});

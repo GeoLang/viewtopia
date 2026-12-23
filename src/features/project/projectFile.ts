@@ -221,7 +221,10 @@ export function parseProject(text: string): ViewtopiaProject {
     ogcLayers: requireArray(p.ogcLayers, 'ogcLayers') as OGCLayer[],
     tiles3dLayers: requireArray(p.tiles3dLayers, 'tiles3dLayers') as Tiles3dLayer[],
     modelStatesByAsset: readModelStates(p.modelStatesByAsset),
-    imageOverlays: requireArray(p.imageOverlays, 'imageOverlays') as ImageOverlayEntry[],
+    // ptolemy attachments are readable only through the project they were uploaded to
+    imageOverlays: (requireArray(p.imageOverlays, 'imageOverlays') as ImageOverlayEntry[]).map(
+      ({ attachmentId: _otherProject, ...overlay }) => overlay,
+    ),
     ...(p.deal === undefined ? {} : { deal: readDeal(p.deal) }),
   };
 }

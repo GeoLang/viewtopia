@@ -94,11 +94,18 @@ export function getSyncState(): SyncState {
   return syncState;
 }
 
-async function announceQueued(): Promise<void> {
-  setState({ pendingCount: await pendingOps.count() });
-  if (isOnline()) {
-    scheduleSyncSoon();
-  }
+function isQueuedByLastUser(op: PendingOperation): boolean {
+  return op.userId === null || op.userId === useAuthStore.getState().lastUserId;
+}
+
+async function operationsOfLastUser(): Promise<PendingOperation[]> {
+  return (await pendingOps.getAll()).filter(isQueuedByLastUser);
+}
+
+async function syncIfQueued(): Promise<void> {
+  const pendingCount = (await operationsOfLastUser()).length;
+  setState({ pendingCount });
+  if (pendingCount > 0 && isOnline()) scheduleSyncSoon();
 }
 
 /** Payload of a queued feature update, shaped for the three-way merge on sync. */
@@ -113,8 +120,8 @@ interface FeatureUpdatePayload {
   geometry?: GeoJSON.Geometry;
 }
 
-function featureUpdateOpId(branchId: string, featureId: string): string {
-  return `feature-update-${branchId}-${featureId}`;
+function featureUpdateOpId(userId: string | null, branchId: string, featureId: string): string {
+  return `feature-update-${userId}-${branchId}-${featureId}`;
 }
 
 /** The payload of a syncable op, or null for one this build cannot send. */
@@ -138,10 +145,12 @@ export async function queueFeatureUpdate(
 ): Promise<void> {
   if (!hasIndexedDb()) return;
 
-  const id = featureUpdateOpId(branchId, ours.id);
+  const userId = useAuthStore.getState().lastUserId;
+  const id = featureUpdateOpId(userId, branchId, ours.id);
   const revision = newRevision(id);
   await pendingOps.change(id, (queued) => ({
     id,
+    userId,
     createdAt: queued?.createdAt ?? Date.now(),
     type: 'update',
     resource: 'feature',
@@ -156,7 +165,7 @@ export async function queueFeatureUpdate(
     attempts: 0,
     revision,
   }));
-  await announceQueued();
+  await syncIfQueued();
 }
 
 /**
@@ -249,7 +258,7 @@ async function syncQueue(): Promise<void> {
 
   setState({ status: 'syncing', lastError: null });
 
-  const ops = await pendingOps.getAll();
+  const ops = await operationsOfLastUser();
   // Sort by creation time (FIFO)
   ops.sort((a, b) => a.createdAt - b.createdAt);
 
@@ -259,11 +268,13 @@ async function syncQueue(): Promise<void> {
   const conflicts: QueuedConflict[] = [];
 
   for (const op of ops) {
+    if (!isQueuedByLastUser(op)) break;
     try {
       await executeSync(op);
       announceCommitted(op);
       await removeCommitted(op);
     } catch (err) {
+      if (err instanceof UserChangedError) break;
       if (err instanceof UnsendableError) {
         console.warn(`[sync] discarding ${op.id}: ${err.message}`);
         await pendingOps.remove(op.id);
@@ -305,7 +316,7 @@ async function syncQueue(): Promise<void> {
     }
   }
 
-  const remaining = await pendingOps.count();
+  const remaining = (await operationsOfLastUser()).length;
   setState({
     status: statusAfterSync(conflicts.length, allSucceeded),
     pendingCount: remaining,
@@ -356,6 +367,7 @@ async function executeSync(op: PendingOperation): Promise<void> {
     }
   }
 
+  if (!isQueuedByLastUser(op)) throw new UserChangedError();
   await commitFeatureUpdate(update.branchId, op.resourceId, update.properties, update.geometry);
 }
 
@@ -370,6 +382,8 @@ export class ConflictError extends Error {
 
 /** A queue entry an older build wrote that this one has no way to send. */
 class UnsendableError extends Error {}
+
+class UserChangedError extends Error {}
 
 function isTransientError(err: unknown): boolean {
   return err instanceof PtolemyRequestError && isUnreachableStatus(err.status);
@@ -413,24 +427,18 @@ export function initSync(): void {
   });
 
   useAuthStore.subscribe((state, previous) => {
-    if (state.token !== null && state.token !== previous.token && syncState.pendingCount > 0) {
-      scheduleSyncSoon();
+    if (state.lastUserId !== previous.lastUserId) {
+      setState({ status: 'idle', lastError: null, conflicts: [] });
     }
+    if (state.token !== null && state.token !== previous.token) void syncIfQueued();
   });
 
-  // Update pending count on startup
-  pendingOps.count().then((count) => {
-    setState({ pendingCount: count });
-    // Auto-sync on startup if there are pending ops
-    if (count > 0 && isOnline()) {
-      scheduleSyncSoon();
-    }
-  });
+  void syncIfQueued();
 }
 
-/** Discard all pending operations (e.g. user wants to reset) */
+/** Discard the pending operations of this user (e.g. user wants to reset) */
 export async function discardPending(): Promise<void> {
-  await pendingOps.clear();
+  for (const op of await operationsOfLastUser()) await pendingOps.remove(op.id);
   if (syncTimer) clearTimeout(syncTimer);
   retriesSinceSuccess = 0;
   setState({ pendingCount: 0, status: 'idle', lastError: null, conflicts: [] });

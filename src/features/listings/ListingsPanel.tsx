@@ -17,13 +17,13 @@ import { IconDatabaseSearch, IconSearch } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
 import { BRANCH_TRUNCATED_NOTE, fetchBranchSample, type BranchFeature } from '../../lib/branchFeatures';
+import { webLink } from '../../lib/webLink';
 import { BRANCH_TILES_NOTE, drawDatasetBranch } from '../scenario/branchLayer';
 import {
   MAXIMUM_LISTINGS,
   hideCoverage,
   searchListings,
   showCoverage,
-  webLink,
   type DatasetListing,
 } from './listings';
 

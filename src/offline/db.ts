@@ -6,7 +6,7 @@
  */
 
 const DB_NAME = 'viewtopia-offline';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 export interface OfflineLayer {
   id: string;
@@ -40,6 +40,8 @@ export interface OfflineAnnotation {
 
 export interface PendingOperation {
   id: string;
+  // null for an edit made before anyone signed in
+  userId: string | null;
   /** Timestamp when the operation was created */
   createdAt: number;
   /** Operation type */
@@ -82,7 +84,7 @@ function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
 
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = ({ oldVersion }) => {
       const db = req.result;
 
       // Layers store
@@ -129,8 +131,9 @@ function openDb(): Promise<IDBDatabase> {
       }
 
       // The map each project was left showing
-      if (!db.objectStoreNames.contains('projectMaps')) {
-        db.createObjectStore('projectMaps', { keyPath: 'id' });
+      if (oldVersion < 6) {
+        if (db.objectStoreNames.contains('projectMaps')) db.deleteObjectStore('projectMaps');
+        db.createObjectStore('projectMaps', { keyPath: ['userId', 'id'] });
       }
 
     };
@@ -157,7 +160,7 @@ async function getAll<T>(storeName: string): Promise<T[]> {
   });
 }
 
-async function getById<T>(storeName: string, id: string): Promise<T | undefined> {
+async function getById<T>(storeName: string, id: IDBValidKey): Promise<T | undefined> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, 'readonly');
@@ -179,7 +182,7 @@ async function put<T>(storeName: string, item: T): Promise<void> {
   });
 }
 
-async function remove(storeName: string, id: string): Promise<void> {
+async function remove(storeName: string, id: IDBValidKey): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, 'readwrite');
@@ -266,18 +269,6 @@ export const pendingOps = {
   getAll: () => getAll<PendingOperation>('pendingOps'),
   change: changePendingOperation,
   remove: (id: string) => remove('pendingOps', id),
-  clear: () => clear('pendingOps'),
-
-  async count(): Promise<number> {
-    const db = await openDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('pendingOps', 'readonly');
-      const store = tx.objectStore('pendingOps');
-      const req = store.count();
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  },
 
   updateAttempts: (id: string, error: string) =>
     changePendingOperation(id, (queued) =>
@@ -422,6 +413,7 @@ import type { ViewtopiaProject } from '../features/project/projectFile';
  */
 export interface ProjectMap {
   id: string;
+  userId: string;
   map: ViewtopiaProject;
   /** the server has not taken this snapshot yet, so it is waiting for a retry */
   unpushed: boolean;
@@ -436,8 +428,8 @@ export interface ServerMap {
 
 export const projectMaps = {
   getAll: () => getAll<ProjectMap>('projectMaps'),
-  get: (id: string) => getById<ProjectMap>('projectMaps', id),
+  get: (userId: string, id: string) => getById<ProjectMap>('projectMaps', [userId, id]),
   put: (entry: ProjectMap) => put('projectMaps', entry),
-  remove: (id: string) => remove('projectMaps', id),
+  remove: (userId: string, id: string) => remove('projectMaps', [userId, id]),
   clear: () => clear('projectMaps'),
 };
