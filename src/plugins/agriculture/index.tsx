@@ -32,6 +32,7 @@ function AgriculturePanel({ ctx }: { ctx: PluginContext }) {
         lineWidth: 2,
         filled: true,
         stroked: true,
+        datasetId: field.datasetId,
         attribution: field.attribution,
       },
     );
@@ -75,6 +76,7 @@ function AgriculturePanel({ ctx }: { ctx: PluginContext }) {
           lineWidth: 1,
           filled: true,
           stroked: true,
+          datasetId: scored[0].datasetId,
           attribution: scored[0].attribution,
         },
       );

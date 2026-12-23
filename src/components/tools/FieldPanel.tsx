@@ -22,9 +22,9 @@ import {
   missingDatasetMessage,
 } from '../../lib/verticals';
 import type { NdviResponse } from '../../lib/verticals';
-import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry } from '../../lib/branchFeatures';
+import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry, type BranchDataset } from '../../lib/branchFeatures';
 
-interface Field {
+interface Field extends BranchDataset {
   id: string;
   name: string;
   crop: string;
@@ -35,16 +35,14 @@ interface Field {
   harvestDate: string | null;
   status: 'planted' | 'growing' | 'harvest-ready' | 'harvested' | 'fallow';
   geometry: GeoJSON.Geometry | null;
-  attribution: string | undefined;
 }
 
 /** What the map side needs to draw a field. */
-export interface FieldSelection {
+export interface FieldSelection extends BranchDataset {
   id: string;
   name: string;
   ndvi: number | null;
   geometry: GeoJSON.Geometry | null;
-  attribution: string | undefined;
 }
 
 interface FieldPanelProps {
@@ -110,6 +108,7 @@ export function FieldPanel({ onHighlightField, onShowNdvi, onClose }: FieldPanel
             harvestDate: str('harvest_date') || null,
             status: (str('status') || 'planted') as Field['status'],
             geometry: geometry.get(f.id) ?? null,
+            datasetId: branch.datasetId,
             attribution: branch.attribution,
           };
         }),

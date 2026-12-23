@@ -37,7 +37,11 @@ const incidentRow = async (cell: string) =>
 
 vi.mock('../../src/lib/verticals', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/verticals')>()),
-  discoverBranch: vi.fn(async () => ({ id: 'vertical-branch', attribution: 'Vertical licence' })),
+  discoverBranch: vi.fn(async () => ({
+    id: 'vertical-branch',
+    datasetId: 'vertical-dataset',
+    attribution: 'Vertical licence',
+  })),
   listFields: vi.fn(),
   fieldNdvi: vi.fn(),
   listSurveys: vi.fn(),
@@ -112,8 +116,9 @@ describe('vertical plugins draw API geometry', () => {
     // the ramp puts 0.8 and 0.2 in different classes, so each gets its own layer
     const healthy = layer('field-ndvi-2E7D32');
     const stressed = layer('field-ndvi-FF8F00');
-    expect(layer('field-highlight')!.attribution).toBe('Vertical licence');
-    expect(healthy!.attribution).toBe('Vertical licence');
+    for (const drawn of [layer('field-highlight'), healthy]) {
+      expect(drawn).toMatchObject({ datasetId: 'vertical-dataset', attribution: 'Vertical licence' });
+    }
     expect(healthy!.color).toBe('#2E7D32');
     expect(healthy!.geojson.features[0].geometry).toEqual(square(10, 50));
     expect(stressed!.color).toBe('#FF8F00');
@@ -171,7 +176,7 @@ describe('vertical plugins draw API geometry', () => {
     expect(layer('survey-compare-base')!.geojson.features[0].geometry).toEqual(square(10, 50));
     expect(layer('survey-compare-target')!.geojson.features[0].geometry).toEqual(square(11, 51));
     for (const id of ['survey-extent', 'survey-compare-base', 'survey-compare-target']) {
-      expect(layer(id)!.attribution).toBe('Vertical licence');
+      expect(layer(id)).toMatchObject({ datasetId: 'vertical-dataset', attribution: 'Vertical licence' });
     }
     expect(layer('survey-compare-base')!.color).not.toBe(layer('survey-compare-target')!.color);
   });
@@ -227,7 +232,7 @@ describe('vertical plugins draw API geometry', () => {
       coordinates: [[10, 50], [10.02, 50.02]],
     });
     for (const id of ['incident-affected-area', 'incident-assembly-points', 'incident-evac-routes']) {
-      expect(layer(id)!.attribution).toBe('Vertical licence');
+      expect(layer(id)).toMatchObject({ datasetId: 'vertical-dataset', attribution: 'Vertical licence' });
     }
   });
 

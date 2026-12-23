@@ -88,10 +88,14 @@ test('a layer whose tiles fail says so on its row and redraws on retry', async (
   await refuseEveryBackend(page);
   allowConsoleError(page, TILE_REQUEST_REFUSED);
 
-  let tilesAvailable = false;
-  let tilesServed = 0;
-  await page.route(`${TILE_HOST}/**`, (route) => {
-    if (!tilesAvailable) {
+  let tilesHeld = false;
+  let heldRequests = 0;
+  let answerHeldTiles;
+  const tilesBack = new Promise((resolve) => {
+    answerHeldTiles = resolve;
+  });
+  await page.route(`${TILE_HOST}/**`, async (route) => {
+    if (!tilesHeld) {
       return route.fulfill({
         status: TILE_UNAVAILABLE_STATUS,
         contentType: 'text/plain',
@@ -99,7 +103,8 @@ test('a layer whose tiles fail says so on its row and redraws on retry', async (
         headers: NO_STORE,
       });
     }
-    tilesServed += 1;
+    heldRequests += 1;
+    await tilesBack;
     return route.fulfill({
       status: 200,
       contentType: 'image/png',
@@ -124,10 +129,13 @@ test('a layer whose tiles fail says so on its row and redraws on retry', async (
   await expect(badge).toBeVisible();
   await expect(badge).toHaveAttribute('title', new RegExp(`${TILE_UNAVAILABLE_STATUS}`));
 
-  tilesAvailable = true;
+  // maplibre clears the error and its retry button when a tile it asked for earlier arrives
+  tilesHeld = true;
+  const requestsBeforeRetry = heldRequests;
   await panel.getByTestId('layer-retry').click();
   // the map is never touched, so only the retry can have asked for tiles again
-  await expect.poll(() => tilesServed).toBeGreaterThan(0);
+  await expect.poll(() => heldRequests).toBeGreaterThan(requestsBeforeRetry);
+  answerHeldTiles();
   await expect(badge).toHaveCount(0);
   await expect(panel.getByText(XYZ_TEMPLATE)).toBeVisible();
 });

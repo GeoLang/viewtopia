@@ -87,7 +87,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     mapRef.current.addGeoJsonLayer(
       SELECTION_LAYER,
       { type: 'FeatureCollection', features },
-      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, attribution: parcelsBranch?.attribution },
+      { color: '#be4bdb', opacity: 0.35, lineWidth: 2, datasetId: parcelsBranch?.datasetId, attribution: parcelsBranch?.attribution },
     );
   };
 
@@ -159,7 +159,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
     ctx.map.addGeoJsonLayer(
       PARCEL_LAYER,
       { type: 'Feature', geometry, properties: {} },
-      { color: '#f76707', opacity: 0.25, lineWidth: 2, attribution: parcelsBranch?.attribution },
+      { color: '#f76707', opacity: 0.25, lineWidth: 2, datasetId: parcelsBranch?.datasetId, attribution: parcelsBranch?.attribution },
     );
   };
 
@@ -181,7 +181,7 @@ function RealEstatePanel({ ctx }: { ctx: PluginContext }) {
           properties: {},
         })),
       },
-      { color: '#2f9e44', lineWidth: 2, attribution: salesBranch?.attribution },
+      { color: '#2f9e44', lineWidth: 2, datasetId: salesBranch?.datasetId, attribution: salesBranch?.attribution },
     );
   };
 

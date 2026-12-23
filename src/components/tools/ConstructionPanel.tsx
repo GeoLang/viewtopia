@@ -23,24 +23,22 @@ import {
   missingDatasetMessage,
   type ElevationStats,
 } from '../../lib/verticals';
-import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry } from '../../lib/branchFeatures';
+import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry, type BranchDataset } from '../../lib/branchFeatures';
 
-interface Survey {
+interface Survey extends BranchDataset {
   id: string;
   name: string;
   date: string;
   pointCount: number;
   meanElevation: number | null;
   geometry: GeoJSON.Geometry | null;
-  attribution: string | undefined;
 }
 
 /** What the map side needs to draw a survey. */
-export interface SurveySelection {
+export interface SurveySelection extends BranchDataset {
   id: string;
   name: string;
   geometry: GeoJSON.Geometry | null;
-  attribution: string | undefined;
 }
 
 interface ProgressMilestone {
@@ -95,6 +93,7 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
           pointCount: s.point_count ?? 0,
           meanElevation: s.mean_elevation,
           geometry: geometry.get(s.id) ?? null,
+          datasetId: branch.datasetId,
           attribution: branch.attribution,
         })),
       );

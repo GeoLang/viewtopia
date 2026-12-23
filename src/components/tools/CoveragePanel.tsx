@@ -19,8 +19,9 @@ import {
   TOWERS_DATASET,
   missingDatasetMessage,
 } from '../../lib/verticals';
+import type { BranchDataset } from '../../lib/branchFeatures';
 
-export interface TowerSite {
+export interface TowerSite extends BranchDataset {
   id: string;
   name: string;
   lat: number;
@@ -33,7 +34,6 @@ export interface TowerSite {
   beamwidth: number; // degrees
   coverageRadius: number; // meters
   status: 'active' | 'planned' | 'maintenance';
-  attribution: string | undefined;
 }
 
 interface CoveragePanelProps {
@@ -82,6 +82,7 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
             beamwidth: num('beamwidth'),
             coverageRadius: num('coverage_radius_m'),
             status: (status as TowerSite['status']),
+            datasetId: branch.datasetId,
             attribution: branch.attribution,
           };
         }),

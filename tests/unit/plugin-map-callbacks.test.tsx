@@ -29,16 +29,16 @@ window.ResizeObserver = class {
 
 vi.mock('../../src/lib/verticals', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/verticals')>()),
-  discoverBranch: vi.fn(async () => ({ id: 'towers-branch', attribution: 'Towers licence' })),
+  discoverBranch: vi.fn(async () => ({ id: 'towers-branch', datasetId: 'towers', attribution: 'Towers licence' })),
   listTowers: vi.fn(),
   optimizeDelivery: vi.fn(),
 }));
 
 vi.mock('../../src/lib/realEstate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/lib/realEstate')>()),
-  discoverBranch: vi.fn(async () => ({ id: 'sales-branch', attribution: 'Sales licence' })),
+  discoverBranch: vi.fn(async () => ({ id: 'sales-branch', datasetId: 'sales', attribution: 'Sales licence' })),
   discoverParcelSource: vi.fn(async () => ({
-    parcelsBranch: { id: 'parcels-branch', attribution: 'Toronto licence' },
+    parcelsBranch: { id: 'parcels-branch', datasetId: 'parcels', attribution: 'Toronto licence' },
     salesDataset: 'sales',
   })),
   searchParcels: vi.fn(),
@@ -109,7 +109,7 @@ describe('vertical plugin map callbacks', () => {
 
     const coverage = layer('telecom-coverage-simulated');
     expect(coverage).toBeDefined();
-    expect(coverage!.attribution).toBe('Towers licence');
+    expect(coverage).toMatchObject({ datasetId: 'towers', attribution: 'Towers licence' });
     const omni = coverage!.geojson.features[0];
     expect(omni.geometry.type).toBe('Polygon');
     // 4/3-earth radio horizon for a 30 m antenna
@@ -236,7 +236,7 @@ describe('vertical plugin map callbacks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find Comps' }));
 
     await waitFor(() => expect(layer('real-estate-comps')).toBeDefined());
-    expect(layer('real-estate-comps')!.attribution).toBe('Sales licence');
+    expect(layer('real-estate-comps')).toMatchObject({ datasetId: 'sales', attribution: 'Sales licence' });
   });
 
   it('real estate highlights the found parcel and splits it along the drawn line', async () => {
@@ -250,7 +250,7 @@ describe('vertical plugin map callbacks', () => {
 
     await waitFor(() => expect(layer('real-estate-parcel')).toBeDefined());
     expect(layer('real-estate-parcel')!.geojson.features[0].geometry).toEqual(parcel.geometry);
-    expect(layer('real-estate-parcel')!.attribution).toBe('Toronto licence');
+    expect(layer('real-estate-parcel')).toMatchObject({ datasetId: 'parcels', attribution: 'Toronto licence' });
 
     fireEvent.click(await screen.findByRole('button', { name: /add to selection/i }));
     expect(layer('real-estate-selection')!.geojson.features[0].properties?.apn).toBe('12');

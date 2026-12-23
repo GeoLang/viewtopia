@@ -21,7 +21,7 @@ import {
   IconUsers,
   IconPlus,
 } from '@tabler/icons-react';
-import type { CreditedBranch } from '../../lib/branchFeatures';
+import type { BranchDataset, CreditedBranch } from '../../lib/branchFeatures';
 import {
   discoverBranch,
   listIncidents,
@@ -31,7 +31,7 @@ import {
   missingDatasetMessage,
 } from '../../lib/verticals';
 
-interface Incident {
+interface Incident extends BranchDataset {
   id: string;
   type: string;
   description: string;
@@ -43,17 +43,15 @@ interface Incident {
   assignedUnits: string[];
   affectedPopulation: number;
   properties: Record<string, unknown>;
-  attribution: string | undefined;
 }
 
 /** What the map side needs to plot an incident. */
-export interface IncidentSelection {
+export interface IncidentSelection extends BranchDataset {
   id: string;
   type: string;
   lat: number | null;
   lng: number | null;
   properties: Record<string, unknown>;
-  attribution: string | undefined;
 }
 
 interface IncidentPanelProps {
@@ -77,7 +75,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
   const [newLng, setNewLng] = useState<number | string>('');
   const [loading, setLoading] = useState(false);
 
-  const toRow = (i: IncidentInfo, attribution: string | undefined): Incident => {
+  const toRow = (i: IncidentInfo, { datasetId, attribution }: BranchDataset): Incident => {
     const units = i.properties.assigned_units;
     const pop = i.properties.affected_population;
     return {
@@ -92,6 +90,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
       assignedUnits: Array.isArray(units) ? (units as string[]) : [],
       affectedPopulation: typeof pop === 'number' ? pop : 0,
       properties: i.properties,
+      datasetId,
       attribution,
     };
   };
@@ -108,7 +107,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
       }
       setIncidentsBranch(branch);
       const rows = await listIncidents(branch.id);
-      setIncidents(rows.map((row) => toRow(row, branch.attribution)));
+      setIncidents(rows.map((row) => toRow(row, branch)));
       setLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load incidents');
@@ -128,7 +127,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
       }
       setIncidentsBranch(branch);
     }
-    const { attribution } = branch;
+    const dataset = branch;
     try {
       const created = await createIncident({
         branchId: branch.id,
@@ -139,7 +138,7 @@ export function IncidentPanel({ onShowEvacRoutes, onShowAffectedArea, onClose }:
         description: newDesc.trim(),
         author: AUTHOR,
       });
-      setIncidents((prev) => [toRow(created, attribution), ...prev]);
+      setIncidents((prev) => [toRow(created, dataset), ...prev]);
       setNewDesc('');
       setLoaded(true);
     } catch (e) {
