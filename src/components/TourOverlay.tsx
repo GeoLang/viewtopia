@@ -63,9 +63,12 @@ const TOUR_STEPS: TourStep[] = [
   {
     title: 'Layers',
     content:
-      'Everything you import or the agent builds lands in this panel. Drop a file anywhere on the window to add your own data — GeoJSON, KML, CSV, GeoPackage, Shapefile and more.',
-    target: '.panel-dock',
-    enter: () => openPanel('layers'),
+      'Everything you import or the agent builds is listed here. Drop a file anywhere on the window to add your own data: GeoJSON, KML, CSV, GeoPackage, Shapefile and more.',
+    target: '[data-map-card], .panel-dock',
+    enter: () => {
+      openPanel(null);
+      openPanel('layers');
+    },
   },
   {
     title: 'Basemap & Renderer',

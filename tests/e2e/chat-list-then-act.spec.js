@@ -166,6 +166,7 @@ test.beforeEach(async ({ page }) => {
   await routePtolemy(page);
   await routeAgora(page);
   await routeAgent(page);
+  await page.route('**/tiles/v1/tilesets', (route) => json(route, []));
   await page.addInitScript((auth) => {
     localStorage.setItem('viewtopia-first-run', 'dismissed');
     localStorage.setItem('viewtopia-tour-done', '1');

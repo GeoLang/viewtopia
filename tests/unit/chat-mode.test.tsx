@@ -141,6 +141,7 @@ describe('the chat-only shell', () => {
     expect(screen.queryByTestId('overlay-handles')).not.toBeInTheDocument();
     expect(screen.queryByTestId('first-run')).not.toBeInTheDocument();
     expect(screen.queryByTestId('tour')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-map-card]')).toBeNull();
     expect(screen.getByTestId('viewer-area')).toBeInTheDocument();
     const box = screen.getByPlaceholderText('Type a message…');
     expect(box).toBeVisible();
@@ -198,6 +199,18 @@ describe('the chat-only shell', () => {
     expect(location.search).toBe('');
     expect(headerCollapsed()).toBe(false);
     expect(screen.getByTestId('tool-panels')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Layers (0)' })).toBeInTheDocument();
+  });
+
+  it('map only hides the layers card and brings it back', () => {
+    render(<App />);
+    expect(screen.getByRole('tab', { name: 'Layers (0)' })).toBeInTheDocument();
+
+    act(() => useAppStore.getState().toggleUiHidden());
+    expect(document.querySelector('[data-map-card]')).toBeNull();
+
+    act(() => useAppStore.getState().toggleUiHidden());
+    expect(screen.getByRole('tab', { name: 'Layers (0)' })).toBeInTheDocument();
   });
 
   it('enters the mode from the preferences menu', async () => {

@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { openTool } from './panel-helpers';
+import { openTool, MAP_CARD, openMapCardTab } from './panel-helpers';
 
 /**
  * Image overlays through the paths only a real browser has: a file dropped on
@@ -97,8 +97,8 @@ test('a dropped png drapes on the middle of the view with corner handles', async
     4,
   );
 
-  await openTool(page, 'Map', 'Layers');
-  await expect(page.locator(PANEL).filter({ hasText: 'Layers (' }).getByText('plan.png')).toBeVisible();
+  await openMapCardTab(page, 'Layers');
+  await expect(page.locator(MAP_CARD).getByText('plan.png')).toBeVisible();
 });
 
 test('dragging a corner handle moves that corner alone', async ({ page }) => {

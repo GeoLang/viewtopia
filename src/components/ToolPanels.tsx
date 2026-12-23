@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { IconListDetails, IconStack2 } from '@tabler/icons-react';
 import { useViewOnlyLive } from '../live/liveStore';
 import { useAppStore } from '../store/app';
 import { useSpaceTimeStore } from '../features/spacetime/store';
@@ -26,7 +27,8 @@ import { DrawPanel } from './tools/DrawPanel';
 import { AnnotatePanel } from './tools/AnnotatePanel';
 import { GeofencePanel } from './tools/GeofencePanel';
 import { BookmarkPanel } from './tools/BookmarkPanel';
-import { LayerManager } from './layers/LayerManager';
+import { LayerManager, useLayerRows } from './layers/LayerManager';
+import { PanelCard, PanelHeader } from './PanelCard';
 import { SiteRankingPanel } from '../features/siteRanking/SiteRankingPanel';
 import { opensInViewOnly } from './viewOnlyPanels';
 import { LegendPanel } from '../features/symbology/LegendPanel';
@@ -83,13 +85,8 @@ import { PrintLayoutPanel } from '../features/printLayout/PrintLayoutPanel';
 import { NotebookPanel } from '../notebooks/NotebookPanel';
 
 export function ToolPanels() {
-  const {
-    activePanel,
-    setActivePanel,
-    layers,
-    removeLayer,
-    reorderLayers,
-  } = useAppStore();
+  const { activePanel, setActivePanel } = useAppStore();
+  const { count: layerCount } = useLayerRows();
   const stacRasterUrl = useStacStore((s) => s.rasterAnalysisUrl);
   const flyTo = useSpaceTimeStore((s) => s.flyTo);
   // Space-Time lives in its own store but is one of the panels users open from
@@ -169,17 +166,20 @@ export function ToolPanels() {
       return <BookmarkPanel onClose={close} />;
     case 'layers':
       return (
-        <LayerManager
-          layers={layers}
-          onRemove={removeLayer}
-          onReorder={reorderLayers}
-          onClose={close}
-        />
+        <PanelCard width={300} maxHeight="60vh">
+          <PanelHeader icon={<IconStack2 size={16} />} title={`Layers (${layerCount})`} onClose={close} />
+          <LayerManager />
+        </PanelCard>
       );
     case 'siteRanking':
       return <SiteRankingPanel onClose={close} />;
     case 'legend':
-      return <LegendPanel onClose={close} />;
+      return (
+        <PanelCard width={260} maxHeight="60vh">
+          <PanelHeader icon={<IconListDetails size={16} />} title="Legend" onClose={close} />
+          <LegendPanel />
+        </PanelCard>
+      );
     case 'dataSources':
     case 'ogc':
     case 'import':

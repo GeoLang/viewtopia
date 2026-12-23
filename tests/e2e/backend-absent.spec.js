@@ -44,7 +44,7 @@ const SHELL_TIMEOUT = 30000;
 /** Load the viewer and wait for its header, which every test starts from. */
 async function bootViewer(page) {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible({
+  await expect(page.getByRole('tab', { name: 'Layers' })).toBeVisible({
     timeout: SHELL_TIMEOUT,
   });
 }

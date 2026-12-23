@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useAppStore } from '../store/app';
+import { MOBILE_QUERY } from '../theme';
 import { useSplitViewStore, type Pane } from '../store/splitView';
 import { getSharedCamera, setSharedCamera } from './sharedCamera';
 import { useFollowSharedCamera } from './cameraSync';
@@ -65,11 +66,15 @@ export function useLeaflet(opts: UseLeafletOptions = {}) {
     const map = L.map(container, {
       center: [cam.latitude, cam.longitude],
       zoom: cam.zoom,
-      zoomControl: true,
+      zoomControl: false,
       // a pane shares the camera with the 3D ones, so it has to hold the
       // fractional zoom they publish instead of snapping and dragging them along
       zoomSnap: isPane ? 0 : 1,
     });
+
+    // the top left corner has the map card on a wide window
+    const wide = !window.matchMedia(MOBILE_QUERY).matches;
+    L.control.zoom({ position: wide ? 'topright' : 'topleft' }).addTo(map);
 
     // 'move' rather than 'moveend' so the other split panes track a drag
     map.on('move', () => {

@@ -222,17 +222,16 @@ describe('the MapLibre listeners the OGC layers hook registers', () => {
 });
 
 describe('the Layers panel row of a layer that cannot load', () => {
-  const renderPanel = () =>
+  const renderPanel = () => {
+    useAppStore.setState({
+      layers: [{ id: 'w1', name: 'roads', type: 'raster', visible: true, opacity: 1 }],
+    });
     render(
       <MantineProvider>
-        <LayerManager
-          layers={[{ id: 'w1', name: 'roads', type: 'raster', visible: true, opacity: 1 }]}
-          onRemove={vi.fn()}
-          onReorder={vi.fn()}
-          onClose={vi.fn()}
-        />
+        <LayerManager />
       </MantineProvider>,
     );
+  };
 
   it('says the layer is unavailable and why', () => {
     useLayerLoadErrorStore.setState({ errors: { w1: 'tiles unavailable (503)' } });

@@ -1,6 +1,6 @@
 import { writeArrayBuffer } from 'geotiff';
 import { test, expect } from '../console-guard';
-import { PANEL, openApp, openTool } from '../panel-helpers';
+import { PANEL, openApp, openTool, MAP_CARD, openMapCardTab } from '../panel-helpers';
 
 /**
  * The raster panel computes in a worker over the terrano wasm bundle, and this
@@ -113,8 +113,8 @@ test('raster panel runs terrano wasm ops on an uploaded dem', async ({ page }) =
 
   // both results are real layers now, listed and removable rather than one
   // drape the next run replaces
-  await openTool(page, 'Map', 'Layers');
-  const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
+  await openMapCardTab(page, 'Layers');
+  const layerPanel = page.locator(MAP_CARD);
   await expect(layerPanel.getByText('polygons')).toBeVisible();
   await expect(layerPanel.getByText('contours')).toBeVisible();
 });
@@ -141,8 +141,8 @@ test('a raster result becomes a layer that stacks and can be removed', async ({ 
   await expect(panel.getByText('Result: aspect')).toBeVisible({ timeout: 30000 });
   await panel.getByRole('button', { name: 'Add as layer' }).click();
 
-  await openTool(page, 'Map', 'Layers');
-  const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
+  await openMapCardTab(page, 'Layers');
+  const layerPanel = page.locator(MAP_CARD);
   await expect(layerPanel.getByText('Layers (2)')).toBeVisible();
 
   await layerPanel.getByTestId('raster-layer-row').first().click();

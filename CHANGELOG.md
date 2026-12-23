@@ -26,6 +26,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-23: **Layers and the legend are tabs of one card at the top left of the map.** It stays open beside a tool
+  panel and folds to a button, and the browser remembers the fold and the open tab. Their ribbon buttons are gone.
+  Phones and chat-only mode open them as a panel. The zoom buttons of the Leaflet map are at the top right on a wide
+  window.
 - 2026-12-23: **Signing in keeps the work on screen.** The same user gets it merged into the open project. Work made
   before any sign-in is added to the project or dropped, as the user chooses.
 - 2026-12-23: Signing in as a different user clears the previous user's map. Annotations, bookmarks, chats and favorite

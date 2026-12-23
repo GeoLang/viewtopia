@@ -5,8 +5,9 @@ import { ActionIcon, Box, Group, Paper, Text } from '@mantine/core';
 import { IconChevronDown, IconChevronUp, IconX } from '@tabler/icons-react';
 import { useAppStore } from '../store/app';
 
-const PANEL_TOP = 60;
+export const PANEL_TOP = 'max(60px, calc(var(--app-shell-header-offset, 0px) + 12px))';
 const PANEL_SIDE = 16;
+export const BESIDE_MAP_CARD = `calc(${PANEL_SIDE}px + var(--map-card-space, 0px))`;
 // mantine draws dialogs at 200
 export const PANEL_Z_INDEX = 190;
 /** pointer travel that separates a click on the title bar from a drag of it */
@@ -14,8 +15,8 @@ const DRAG_THRESHOLD = 4;
 
 const ANCHOR_STYLE: Record<PanelAnchor, CSSProperties> = {
   right: { right: PANEL_SIDE },
-  left: { left: PANEL_SIDE },
-  center: { left: '50%', transform: 'translateX(-50%)' },
+  left: { left: BESIDE_MAP_CARD, maxWidth: `calc(100% - ${BESIDE_MAP_CARD} - ${PANEL_SIDE}px)` },
+  center: { left: 'calc(50% + var(--map-card-space, 0px) / 2)', transform: 'translateX(-50%)' },
 };
 
 export type PanelAnchor = 'right' | 'left' | 'center';
@@ -50,7 +51,7 @@ interface PanelCardProps {
   children: ReactNode;
 }
 
-const CARD_STYLE: CSSProperties = {
+export const PANEL_CARD_STYLE: CSSProperties = {
   background: 'var(--mantine-color-dark-7)',
   border: '1px solid var(--mantine-color-dark-5)',
   display: 'flex',
@@ -82,7 +83,7 @@ export function PanelCard({ width, anchor = 'right', maxHeight, testId, children
       data-panel-card=""
       data-testid={testId}
       style={{
-        ...CARD_STYLE,
+        ...PANEL_CARD_STYLE,
         maxHeight: minimized ? undefined : maxHeight,
         minHeight: bounded ? 0 : undefined,
         overflowY: bounded ? 'auto' : undefined,

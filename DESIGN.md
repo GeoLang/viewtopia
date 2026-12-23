@@ -737,11 +737,17 @@ scores the viewer action catalogue.
 **Shell layout.** The header is a ribbon: brand, project switcher and the live map's name left, the tabs of the
 tool groups (Map, Actions, Analysis, Simulate, Tools, Data, Plugins) in the middle, people, comments, Share, chat,
 settings, preferences and the account right, and under them the labelled tools of the open tab. Folded, it is one 48px row, and
-the open tab is in localStorage. The Map tab has layers, legend, measure, inspect, 2D/3D and fly-to. `Header` measures
+the open tab is in localStorage. The Map tab has measure, inspect, 2D/3D and fly-to. `Header` measures
 the three groups, and the tabs move to a second row when they are wider than the window. Theme, tour, plugin
 manager and chat-only mode are in the preferences menu. The chat sidebar starts closed and the
 chat panel owns session management. The renderer and basemap selects live in a popover behind a
-map-corner button, not in the ribbon. The minimap is opt-in via Settings. Ctrl+. (metaKey maps
+map-corner button, not in the ribbon. The minimap is opt-in via Settings.
+Layers and the legend are tabs of one card at the top left of the map (`MapCard`), drawn beside whatever tool
+panel is open. It folds to a button, and the fold and the open tab are in `viewtopia-app` in localStorage. With no
+layers it is open and 101px high. `setActivePanel` and `togglePanel` with `layers` or `legend` open the card at that
+tab, except on phones and in chat-only mode, which have no card and open them as a tool panel. While the card is
+open, `--map-card-space` in `global.css` moves left and centre panels right of it. When the map is too narrow for the
+card and the open panels, the card shows as its button, and clicking it closes those panels. Ctrl+. (metaKey maps
 to the same combo, so Cmd+. on mac) collapses header, aside, panels and map widgets for a
 map-only view, as does Map only in the ribbon, and a button on the map brings them back. On phones the toolbar is its own compact row under the header (tabs, fly-to,
 Layers and Inspect one tap away, everything else folded into one "All tools" menu) and chat is

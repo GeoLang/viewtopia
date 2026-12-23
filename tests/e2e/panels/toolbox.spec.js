@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { PANEL, openApp, openTool } from '../panel-helpers';
+import { PANEL, openApp, openTool, MAP_CARD, openMapCardTab } from '../panel-helpers';
 
 /**
  * The geoprocessing panel computes in a worker over the topoi wasm bundle, and
@@ -122,8 +122,8 @@ test('the toolbox runs topoi wasm tools on an imported layer', async ({ page }) 
   await panel.getByRole('button', { name: 'Run tool' }).click();
   await expect(panel.getByText('Square grid: 24 features')).toBeVisible({ timeout: 15000 });
 
-  await openTool(page, 'Map', 'Layers');
-  const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
+  await openMapCardTab(page, 'Layers');
+  const layerPanel = page.locator(MAP_CARD);
   await expect(layerPanel.getByText('Buffer')).toBeVisible();
   await expect(layerPanel.getByText('parcels.geojson')).toBeVisible();
 });
@@ -144,9 +144,9 @@ test('the validity report names the issue and hands the input to make valid', as
   await expect(panel.getByText('Make valid: 1 features')).toBeVisible({ timeout: 15000 });
   await panel.getByRole('button', { name: 'Add as layer' }).click();
 
-  await openTool(page, 'Map', 'Layers');
+  await openMapCardTab(page, 'Layers');
   await expect(
-    page.locator(PANEL).filter({ hasText: 'Layers (' }).getByText('Make valid'),
+    page.locator(MAP_CARD).getByText('Make valid'),
   ).toBeVisible();
 });
 
@@ -173,8 +173,8 @@ test('a batch feeds each step the one before it and stops at the first error', a
 
   // any step's own result is a layer on its own
   await panel.getByRole('button', { name: 'Add step 1 as layer' }).click();
-  await openTool(page, 'Map', 'Layers');
+  await openMapCardTab(page, 'Layers');
   await expect(
-    page.locator(PANEL).filter({ hasText: 'Layers (' }).getByText('Buffer'),
+    page.locator(MAP_CARD).getByText('Buffer'),
   ).toBeVisible();
 });

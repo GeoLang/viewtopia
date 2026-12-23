@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { PANEL, openApp, openBasemapRendererControl, openPreference, openMoreTool } from '../panel-helpers';
+import { PANEL, openApp, openBasemapRendererControl, openPreference, openMoreTool, MAP_CARD } from '../panel-helpers';
 
 /**
  * Functional smoke for the More menu panels against the live platform stack.
@@ -306,9 +306,11 @@ test.describe('More menu panels', () => {
     await expect(card).toContainText('Measure');
     await expect(dock.getByText('Measurement').first()).toBeVisible();
 
-    // step 5 opens the layers panel
+    // step 5 closes the measure panel and outlines the layers card
     await card.getByRole('button', { name: 'Next' }).click();
     await expect(card).toContainText('Layers');
+    await expect(dock.getByText('Measurement')).toHaveCount(0);
+    await expect.poll(() => outline(MAP_CARD)).toContain('2px');
 
     // Back returns to measuring
     await card.getByRole('button', { name: 'Back' }).click();

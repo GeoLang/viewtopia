@@ -10,6 +10,7 @@ import {
   NumberInput,
 } from '@mantine/core';
 import { IconChartAreaLine, IconX } from '@tabler/icons-react';
+import { BESIDE_MAP_CARD } from '../PanelCard';
 import {
   DEFAULT_PROFILE_SAMPLES,
   MAX_PROFILE_SAMPLES,
@@ -81,7 +82,7 @@ export function TerrainProfilePanel({ onClose }: { onClose: () => void }) {
       style={{
         position: 'absolute',
         bottom: 120,
-        left: 16,
+        left: BESIDE_MAP_CARD,
         right: 16,
         maxWidth: 600,
         background: 'var(--mantine-color-dark-7)',

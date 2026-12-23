@@ -18,6 +18,7 @@ import {
   IconSortAscending,
   IconSortDescending,
 } from '@tabler/icons-react';
+import { BESIDE_MAP_CARD } from '../PanelCard';
 import { useAttributeLayers, type AttributeRow } from '../../lib/attributeLayers';
 import {
   agentLayerId,
@@ -187,7 +188,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
       style={{
         position: 'absolute',
         bottom: 16,
-        left: 16,
+        left: BESIDE_MAP_CARD,
         right: 16,
         maxHeight: tool ? '60vh' : '40vh',
         background: 'var(--mantine-color-dark-7)',

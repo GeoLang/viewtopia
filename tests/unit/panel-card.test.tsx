@@ -226,7 +226,7 @@ describe('panel placement state', () => {
   });
 
   it('resets when another panel opens', () => {
-    useAppStore.getState().setActivePanel('layers');
+    useAppStore.getState().setActivePanel('draw');
 
     expect(useAppStore.getState().panelPlacements).toEqual({});
   });
@@ -239,7 +239,7 @@ describe('panel placement state', () => {
   });
 
   it('stays out of the persisted state', () => {
-    useAppStore.getState().setActivePanel('layers');
+    useAppStore.getState().setActivePanel('draw');
     const persisted = JSON.parse(window.localStorage.getItem('viewtopia-app') ?? '{}');
 
     expect(persisted.state).toHaveProperty('basemap');

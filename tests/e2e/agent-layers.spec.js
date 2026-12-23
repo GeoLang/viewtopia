@@ -352,7 +352,7 @@ test.describe('feature picker on agent layers', () => {
     await page.getByLabel('Close feature info').click();
     await expect(featureInfo(page)).toBeHidden();
     await expect
-      .poll(() => page.evaluate(() => !!document.querySelector('input[role="switch"]')))
+      .poll(() => page.evaluate(() => !!document.querySelector('.panel-dock input[role="switch"]')))
       .toBe(false);
 
     await clickAt(page, cesiumProject);

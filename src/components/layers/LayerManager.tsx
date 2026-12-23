@@ -17,10 +17,8 @@ import {
   IconArrowUp,
   IconChevronRight,
   IconDownload,
-  IconStack2,
 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
-import { PanelCard, PanelHeader } from '../PanelCard';
 import { LayerLoadError } from './LayerLoadError';
 import { ShareLayerButton } from './ShareLayerButton';
 import { downloadOutput } from '../../features/workflow/plan';
@@ -30,6 +28,7 @@ import {
   type AgentLayer,
   type AgentRasterLayer,
 } from '../../store/agentLayers';
+import { useAppStore } from '../../store/app';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
@@ -56,14 +55,6 @@ function exportPmtiles(layer: AgentLayer): void {
       color: 'red',
     });
   }
-}
-
-export interface LayerItem {
-  id: string;
-  name: string;
-  type: 'raster' | 'vector' | 'tiles3d' | 'terrain' | 'geojson';
-  visible: boolean;
-  opacity: number;
 }
 
 /**
@@ -420,46 +411,40 @@ function Tiles3dLayerRow({
   );
 }
 
-interface LayerManagerProps {
-  layers: LayerItem[];
-  onRemove: (id: string) => void;
-  onReorder: (from: number, to: number) => void;
-  onClose: () => void;
-}
-
-export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+export function useLayerRows() {
+  const layers = useAppStore((s) => s.layers);
   const agentLayers = useAgentLayerStore((s) => s.layers);
   const rasterLayers = useAgentLayerStore((s) => s.rasterLayers);
-  const removeAgentLayer = useAgentLayerStore((s) => s.removeLayer);
-  const removeRasterLayer = useAgentLayerStore((s) => s.removeRasterLayer);
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
-  const removeTiles3dLayer = useTiles3dLayerStore((s) => s.removeLayer);
-  const unreadableLayerIds = useUnreadableLayerIds();
-  const viewOnly = useViewOnlyLive();
   // one row per layer: a plugin or live-document layer sits in both this list
   // and the store the renderers draw from, and only that store's row reaches
   // the map
   const drawn = new Set([...agentLayers, ...rasterLayers, ...tiles3dLayers].map((l) => l.id));
   const listedLayers = layers.filter((l) => !drawn.has(l.id));
-  const total =
+  const count =
     listedLayers.length + agentLayers.length + rasterLayers.length + tiles3dLayers.length;
+  return { listedLayers, agentLayers, rasterLayers, tiles3dLayers, count };
+}
+
+export function LayerManager() {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { listedLayers, agentLayers, rasterLayers, tiles3dLayers, count } = useLayerRows();
+  const removeLayer = useAppStore((s) => s.removeLayer);
+  const removeAgentLayer = useAgentLayerStore((s) => s.removeLayer);
+  const removeRasterLayer = useAgentLayerStore((s) => s.removeRasterLayer);
+  const removeTiles3dLayer = useTiles3dLayerStore((s) => s.removeLayer);
+  const unreadableLayerIds = useUnreadableLayerIds();
+  const viewOnly = useViewOnlyLive();
 
   return (
-    <PanelCard width={300} maxHeight="60vh">
-      <PanelHeader
-        icon={<IconStack2 size={16} />}
-        title={`Layers (${total})`}
-        onClose={onClose}
-      />
-
+    <>
+      {count === 0 && (
+        <Text c="dimmed" size="xs" ta="center" py="xs">
+          No layers loaded
+        </Text>
+      )}
       <ScrollArea flex={1}>
         <Stack gap={4}>
-          {total === 0 && (
-            <Text c="dimmed" size="xs" ta="center" py="md">
-              No layers loaded
-            </Text>
-          )}
           {listedLayers.map((layer) => (
             <Paper
               key={layer.id}
@@ -528,7 +513,7 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
                     color="red"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onRemove(layer.id);
+                      removeLayer(layer.id);
                     }}
                   >
                     Remove
@@ -545,7 +530,7 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
               onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
               onRemove={() => {
                 removeAgentLayer(layer.id);
-                onRemove(layer.id);
+                removeLayer(layer.id);
               }}
             />
           ))}
@@ -559,7 +544,7 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
               onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
               onRemove={() => {
                 removeRasterLayer(layer.id);
-                onRemove(layer.id);
+                removeLayer(layer.id);
               }}
             />
           ))}
@@ -571,13 +556,13 @@ export function LayerManager({ layers, onRemove, onClose }: LayerManagerProps) {
               onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
               onRemove={() => {
                 removeTiles3dLayer(layer.id);
-                onRemove(layer.id);
+                removeLayer(layer.id);
               }}
             />
           ))}
           {!viewOnly && <TilesetsSection />}
         </Stack>
       </ScrollArea>
-    </PanelCard>
+    </>
   );
 }

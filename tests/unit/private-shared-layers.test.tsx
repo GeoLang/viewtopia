@@ -157,14 +157,7 @@ function openSharedMap(platformToken: string | null): void {
 }
 
 function openLayerList(): void {
-  draw(
-    <LayerManager
-      layers={useAppStore.getState().layers}
-      onRemove={() => {}}
-      onReorder={() => {}}
-      onClose={() => {}}
-    />,
-  );
+  draw(<LayerManager />);
 }
 
 function openLiveShareDialog(): void {

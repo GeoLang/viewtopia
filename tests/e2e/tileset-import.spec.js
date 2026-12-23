@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { PANEL, openTool } from './panel-helpers';
+import { PANEL, openTool, MAP_CARD, openMapCardTab } from './panel-helpers';
 import { mintToken } from '../../scripts/platform-token.mjs';
 
 /**
@@ -133,8 +133,8 @@ test('a vector file becomes a server tileset, a layer, and then nothing', async 
   // an empty tile is a 204, so either says the map reached the archive
   expect([200, 204]).toContain((await tile).status());
 
-  await openTool(page, 'Map', 'Layers');
-  const layerPanel = page.locator(PANEL).filter({ hasText: 'Layers (' });
+  await openMapCardTab(page, 'Layers');
+  const layerPanel = page.locator(MAP_CARD);
   const row = layerPanel.getByTestId('tileset-row').filter({ hasText: FILE_NAME });
   await expect(row).toHaveCount(1);
   await expect(row.getByText('ready')).toBeVisible();

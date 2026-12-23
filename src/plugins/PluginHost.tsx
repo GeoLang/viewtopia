@@ -9,7 +9,7 @@
  */
 
 import { useMemo } from 'react';
-import { PANEL_Z_INDEX } from '../components/PanelCard';
+import { PANEL_TOP, PANEL_Z_INDEX } from '../components/PanelCard';
 import { useAppStore } from '../store/app';
 import { addGeoJsonLayer, removeGeoJsonLayer } from '../lib/mapLayers';
 import { useSpaceTimeStore } from '../features/spacetime/store';
@@ -110,10 +110,10 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
     <div
       style={{
         position: 'absolute',
-        top: 60,
+        top: PANEL_TOP,
         right: 16,
         zIndex: PANEL_Z_INDEX,
-        maxHeight: 'calc(100% - 76px)',
+        maxHeight: `calc(100% - ${PANEL_TOP} - 16px)`,
         overflowY: 'auto',
       }}
     >

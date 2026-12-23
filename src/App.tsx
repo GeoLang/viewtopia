@@ -15,6 +15,7 @@ import { useAppStore } from './store/app';
 import { theme, MOBILE_QUERY } from './theme';
 import { Header, HEADER_ROW_HEIGHT } from './components/Header';
 import { ChatPanel } from './components/ChatPanel';
+import { MapCard } from './components/MapCard';
 import { PhoneToolbar } from './components/PhoneToolbar';
 import { CommandPalette } from './components/CommandPalette';
 import { WindowDropZone } from './components/WindowDropZone';
@@ -259,6 +260,7 @@ export function App() {
                 <PhoneToolbar />
               </Group>
             )}
+            {!isMobile && !chromeHidden && <MapCard />}
             <ErrorBoundary fallbackMessage="Map viewer encountered an error">
               <ViewerArea />
             </ErrorBoundary>

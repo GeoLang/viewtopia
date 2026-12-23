@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { openTool } from './panel-helpers';
+import { openMapCardTab } from './panel-helpers';
 
 // a cold vite compile, or a box running the other suites, boots slower than
 // the 5 s an assertion waits by default
@@ -26,7 +26,7 @@ test('first visit offers the demo dataset and hands over to the tour', async ({ 
   await expect(page.getByText('Welcome to ViewTopia').first()).toBeVisible();
 
   // the demo layer joined the agent layers
-  await openTool(page, 'Map', 'Layers');
+  await openMapCardTab(page, 'Layers');
   await expect(page.getByText('San Francisco landmarks').first()).toBeVisible();
 });
 
@@ -38,7 +38,7 @@ test('dismissing the first-run overlay persists across reloads', async ({ page }
   await expect(overlay).not.toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible({ timeout: BOOT_TIMEOUT });
+  await expect(page.getByRole('tab', { name: 'Layers' })).toBeVisible({ timeout: BOOT_TIMEOUT });
   await expect(page.getByTestId('first-run-overlay')).not.toBeVisible();
 });
 

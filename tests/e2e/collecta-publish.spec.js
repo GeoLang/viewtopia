@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './console-guard';
 import { mintToken } from '../../scripts/platform-token.mjs';
-import { openTool } from './panel-helpers';
+import { openTool, openMapCardTab } from './panel-helpers';
 
 /**
  * Publishing field data end to end against the live platform stack: one form
@@ -133,7 +133,7 @@ test.describe('the Field Data panel publishes a form into ptolemy', () => {
     await expect(page.getByTestId('collecta-published')).toHaveText('1 in dataset');
     await expect(page.getByTestId('collecta-publish')).toHaveText('Publish again');
 
-    await openTool(page, 'Map', 'Layers');
+    await openMapCardTab(page, 'Layers');
     await expect(page.getByText(`ptolemy-branch-${published.branch_id}`)).toBeVisible();
 
     const features = await call(PTOLEMY, `/branches/${published.branch_id}/features`, token);

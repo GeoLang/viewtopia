@@ -11,6 +11,15 @@ import { expect } from '@playwright/test';
 export const PANEL =
   'main > [class*="mantine-Paper-root"], .panel-dock [class*="mantine-Paper-root"]:not([class*="mantine-Paper-root"] *), [class*="mantine-Modal-content"]';
 
+export const MAP_CARD = '[data-map-card]';
+
+export async function openMapCardTab(page, label) {
+  const card = page.locator(MAP_CARD);
+  await expect(card).toBeVisible();
+  if ((await card.getAttribute('data-map-card')) === 'folded') await card.click();
+  await card.getByRole('tab', { name: label }).click();
+}
+
 /**
  * The renderer and basemap selects live in a popover behind the map-corner
  * button. Selecting an option closes it (the select's dropdown is a portal,
@@ -77,6 +86,11 @@ export async function openApp(page) {
   // suites seed tokens agora's secret never signed, so the real answer is a
   // 401 chrome logs as a console error. No mentions is the honest stub.
   await page.route('**/agora/notifications', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+
+  // same reason: the layers card lists the server tilesets as soon as a test signs in
+  await page.route('**/tiles/v1/tilesets', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   );
 

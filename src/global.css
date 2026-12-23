@@ -138,6 +138,48 @@
   flex-shrink: 0;
 }
 
+/* The layers and legend card, and the button it folds to */
+.map-card,
+.map-card-button {
+  position: absolute;
+  top: calc(var(--app-shell-header-offset, 0px) + 8px);
+  left: 8px;
+  z-index: 190;
+}
+
+.map-card {
+  width: 300px;
+  /* clears the basemap button and the credits at the bottom left */
+  max-height: min(60vh, calc(100% - var(--app-shell-header-offset, 0px) - 120px));
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-xl);
+}
+
+/* mantine's light theme draws tabs black, and the card is dark in both themes */
+.map-card [role='tablist'] {
+  --tab-hover-color: var(--mantine-color-dark-6);
+  --tab-border-color: var(--mantine-color-dark-4);
+  color: var(--mantine-color-dark-0);
+}
+
+.map-card [role='tab'] {
+  color: inherit;
+}
+
+.map-card-contents {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* the width left-anchored panels move right by, so they open beside the card */
+main:has(.map-card) {
+  --map-card-space: 308px;
+}
+
 @media (max-width: 48em) {
   .panel-dock {
     left: 8px;

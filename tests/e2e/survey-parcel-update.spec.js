@@ -103,7 +103,7 @@ async function routePtolemy(page) {
 
 async function routeOtherServices(page) {
   await page.route(
-    (url) => /^\/(agora|agent)\//.test(url.pathname),
+    (url) => /^\/(agora|agent|tiles)\//.test(url.pathname),
     (route, request) => {
       const { pathname } = new URL(request.url());
       if (pathname.endsWith('/health')) return json(route, { status: 'stubbed' });

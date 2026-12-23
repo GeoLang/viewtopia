@@ -1,6 +1,6 @@
 import { ALL_TOOL_MENU_ITEMS, TOOLBAR_PANEL_ITEMS } from '../components/toolMenus';
 import { getPlugin } from '../plugins/registry';
-import { useAppStore, type ToolPanel } from '../store/app';
+import { opensInMapCard, useAppStore, type ToolPanel } from '../store/app';
 import { ActionError, registerAction } from './registry';
 
 const PANEL_ITEMS = [...TOOLBAR_PANEL_ITEMS, ...ALL_TOOL_MENU_ITEMS];
@@ -29,7 +29,11 @@ registerAction({
       throw new ActionError(`No panel is called ${panel}. The ids are: ${PANEL_IDS.join(', ')}.`);
     }
     const store = useAppStore.getState();
-    if (store.activePanel === panel) {
+    const { tab, folded } = store.mapCard;
+    const alreadyOpen = opensInMapCard(store, panel)
+      ? tab === panel && !folded && !store.mapCardCrowdedOut
+      : store.activePanel === panel;
+    if (alreadyOpen) {
       throw new ActionError(`The ${panelLabel(panel)} panel is already open.`);
     }
     store.setActivePanel(panel as ToolPanel);
@@ -43,6 +47,11 @@ registerAction({
   parameters: {},
   run: () => {
     const store = useAppStore.getState();
+    const { tab, folded } = store.mapCard;
+    if (!store.activePanel && opensInMapCard(store, tab) && !folded) {
+      store.foldMapCard();
+      return { text: 'Folded the layers and legend card.' };
+    }
     if (!store.activePanel) throw new ActionError('No panel is open.');
     const label = panelLabel(store.activePanel);
     store.setActivePanel(null);

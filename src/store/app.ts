@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { isChatModeRequested, setChatModeInUrl } from '../actions/chatMode';
 import type { BackendName } from '../offline/backends';
+import { useSpaceTimeStore } from '../features/spacetime/store';
+import { MOBILE_QUERY } from '../theme';
 import type { CameraState } from './cameraViews';
 import {
   DEFAULT_BASEMAP,
@@ -109,6 +111,8 @@ export type ToolPanel =
   | 'siteRanking'
   | 'real-estate';
 
+export type MapCardTab = 'layers' | 'legend';
+
 /** minimizing and dragging last only as long as the panel that was minimized or dragged */
 export interface PanelPlacement {
   minimized: boolean;
@@ -194,6 +198,11 @@ interface AppState {
   setPanelPosition: (cardId: string, position: { x: number; y: number }) => void;
   forgetPanelPlacement: (cardId: string) => void;
 
+  mapCard: { tab: MapCardTab; folded: boolean };
+  foldMapCard: () => void;
+  mapCardCrowdedOut: boolean;
+  setMapCardCrowdedOut: (crowdedOut: boolean) => void;
+
   // Backends
   backendStatus: Record<BackendName, BackendStatus>;
   setBackendStatus: (name: BackendName, status: Exclude<BackendStatus, 'unknown'>) => void;
@@ -264,9 +273,14 @@ export function restoreLocalBookmarks(): void {
   if (held) useAppStore.setState({ bookmarks: held });
 }
 
+export function opensInMapCard(state: AppState, panel: string | null): panel is MapCardTab {
+  if (panel !== 'layers' && panel !== 'legend') return false;
+  return !state.chatMode && !window.matchMedia(MOBILE_QUERY).matches;
+}
+
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       navOpened: false,
       toggleNav: () => set((s) => ({ navOpened: !s.navOpened })),
       asideWidth: 340,
@@ -291,9 +305,19 @@ export const useAppStore = create<AppState>()(
       setLocalBasemap: (localBasemap) => set({ localBasemap, basemap: 'local' }),
 
       activePanel: null,
-      setActivePanel: (activePanel) => set({ activePanel, panelPlacements: {} }),
-      togglePanel: (p) =>
-        set((s) => ({ activePanel: s.activePanel === p ? null : p, panelPlacements: {} })),
+      setActivePanel: (panel) => {
+        const state = get();
+        if (!opensInMapCard(state, panel)) {
+          set({ activePanel: panel, panelPlacements: {} });
+          return;
+        }
+        set({ mapCard: { tab: panel, folded: false } });
+        if (state.mapCardCrowdedOut) useSpaceTimeStore.getState().closePanel();
+        if (state.mapCardCrowdedOut || state.activePanel === panel) {
+          set({ activePanel: null, panelPlacements: {} });
+        }
+      },
+      togglePanel: (p) => get().setActivePanel(get().activePanel === p ? null : p),
       panelPlacements: {},
       togglePanelMinimized: (cardId) =>
         set((s) => ({
@@ -319,6 +343,11 @@ export const useAppStore = create<AppState>()(
           delete panelPlacements[cardId];
           return { panelPlacements };
         }),
+
+      mapCard: { tab: 'layers', folded: false },
+      foldMapCard: () => set((s) => ({ mapCard: { ...s.mapCard, folded: true } })),
+      mapCardCrowdedOut: false,
+      setMapCardCrowdedOut: (mapCardCrowdedOut) => set({ mapCardCrowdedOut }),
 
       backendStatus: UNPROBED_BACKENDS,
       setBackendStatus: (name, status) =>
@@ -387,6 +416,7 @@ export const useAppStore = create<AppState>()(
         bookmarks: localBookmarks ?? state.bookmarks,
         settings: state.settings,
         asideWidth: state.asideWidth,
+        mapCard: state.mapCard,
       }),
       // deep-merge settings so a persisted object from an older build backfills
       // any settings key added since (a missing key would crash the panel), and

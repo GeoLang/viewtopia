@@ -54,8 +54,7 @@ describe('view-only ribbon', () => {
     renderRibbon();
     expect(screen.getByText('View only')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Measure' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Layers' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Legend' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Inspect' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Data' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Show chat' })).not.toBeInTheDocument();
@@ -72,11 +71,11 @@ describe('view-only ribbon', () => {
   it('folds, and opens again on the tab that is clicked', () => {
     renderRibbon();
     fireEvent.click(screen.getByRole('button', { name: 'Fold the ribbon' }));
-    expect(screen.queryByRole('button', { name: 'Layers' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Measure' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
     expect(screen.getByRole('button', { name: 'STAC Browser' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Layers' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Measure' })).not.toBeInTheDocument();
   });
 });
 

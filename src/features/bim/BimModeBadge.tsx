@@ -21,7 +21,7 @@ export function BimModeBadge() {
       data-testid="bim-mode-badge"
       p="xs"
       shadow="sm"
-      style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 5, maxWidth: 420 }}
+      style={{ position: 'absolute', top: 8, left: 'calc(50% + var(--map-card-space, 0px) / 2)', transform: 'translateX(-50%)', zIndex: 5, maxWidth: 'min(420px, calc(100% - var(--map-card-space, 0px) - 16px))' }}
     >
       <Group gap="xs" wrap="nowrap" align="flex-start">
         <Stack gap={2}>

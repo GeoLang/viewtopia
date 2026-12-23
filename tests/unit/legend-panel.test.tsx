@@ -38,7 +38,7 @@ const scored = (values: number[]): AgentLayer => ({
 const renderPanel = () =>
   render(
     <MantineProvider>
-      <LegendPanel onClose={vi.fn()} />
+      <LegendPanel />
     </MantineProvider>,
   );
 

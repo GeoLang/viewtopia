@@ -1,6 +1,6 @@
 import { test, expect } from './console-guard';
 import { mintToken } from '../../scripts/platform-token.mjs';
-import { openTool } from './panel-helpers';
+import { openTool, openMapCardTab } from './panel-helpers';
 
 /**
  * P0 item 3 end to end against the live platform stack: edit one feature's
@@ -105,7 +105,7 @@ test.describe('the dataset editor commits an attribute edit', () => {
     await expect(page.getByTestId('dataset-editor-feature')).toHaveText('site A renamed');
 
     await page.getByRole('button', { name: 'Show on map' }).click();
-    await openTool(page, 'Map', 'Layers');
+    await openMapCardTab(page, 'Layers');
     await expect(page.getByText(`ptolemy-branch-${branch.json.id}`)).toBeVisible();
 
     // a session that never saw the browser reads the edit back

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import { LayerManager } from '../../src/components/layers/LayerManager';
+import { MapCard } from '../../src/components/MapCard';
 import { layerStyle, useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
@@ -56,12 +56,7 @@ const layer = (id: string, path?: string): AgentLayer => ({
 const renderPanel = () =>
   render(
     <MantineProvider>
-      <LayerManager
-        layers={[]}
-        onRemove={vi.fn()}
-        onReorder={vi.fn()}
-        onClose={vi.fn()}
-      />
+      <MapCard />
     </MantineProvider>,
   );
 
@@ -210,17 +205,15 @@ describe('LayerManager agent layers', () => {
   it('shows a plugin layer once, as the row whose switch reaches the map', () => {
     // the plugin host registers the same id in both stores
     useAgentLayerStore.getState().setLayers([layer('plugin-1')]);
+    useAppStore.getState().addLayer({
+      id: 'plugin-1',
+      name: 'plugin-1',
+      type: 'geojson',
+      visible: true,
+      opacity: 1,
+    });
 
-    render(
-      <MantineProvider>
-        <LayerManager
-          layers={[{ id: 'plugin-1', name: 'plugin-1', type: 'geojson', visible: true, opacity: 1 }]}
-          onRemove={vi.fn()}
-          onReorder={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </MantineProvider>,
-    );
+    renderPanel();
 
     expect(screen.getByText('Layers (1)')).toBeInTheDocument();
     expect(screen.getAllByTestId('agent-layer-row')).toHaveLength(1);
@@ -263,16 +256,7 @@ describe('LayerManager agent layers', () => {
       opacity: 1,
     });
 
-    render(
-      <MantineProvider>
-        <LayerManager
-          layers={useAppStore.getState().layers}
-          onRemove={vi.fn()}
-          onReorder={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </MantineProvider>,
-    );
+    renderPanel();
 
     fireEvent.click(screen.getByLabelText('Show plugin-1'));
 
@@ -292,16 +276,7 @@ describe('LayerManager agent layers', () => {
       opacity: 1,
     });
 
-    render(
-      <MantineProvider>
-        <LayerManager
-          layers={useAppStore.getState().layers}
-          onRemove={vi.fn()}
-          onReorder={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </MantineProvider>,
-    );
+    renderPanel();
 
     await act(async () => fireEvent.click(screen.getByText('roads')));
     fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowLeft' });

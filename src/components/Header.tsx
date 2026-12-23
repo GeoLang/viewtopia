@@ -21,7 +21,6 @@ import {
   IconDownload,
   IconGlobe,
   IconLayoutNavbarCollapse,
-  IconListDetails,
   IconLogout,
   IconMaximize,
   IconMessage,
@@ -33,7 +32,6 @@ import {
   IconSchool,
   IconSettings,
   IconShare,
-  IconStack2,
   IconSun,
 } from '@tabler/icons-react';
 import { useElementSize, useLocalStorage, useMediaQuery } from '@mantine/hooks';
@@ -96,8 +94,6 @@ function useHeaderTools() {
   const map: HeaderToolGroup = {
     name: 'Map',
     tools: [
-      tool('layers', 'Layers', <IconStack2 size={18} />, () => togglePanel('layers')),
-      tool('legend', 'Legend', <IconListDetails size={18} />, () => togglePanel('legend')),
       tool('measure', 'Measure', <IconRuler size={18} />, () => togglePanel('measure')),
       tool('featurePicker', 'Inspect', <IconClick size={18} />, toggleInspectPanel),
     ],

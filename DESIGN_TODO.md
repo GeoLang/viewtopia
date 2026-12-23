@@ -27,7 +27,6 @@ stay with the owner. An entry is deleted when its track is pushed.
 
 First wave:
 
-- [ ] `card` viewtopia: layers and legend in one card at the top left, with a tab for each. After the ribbon.
 - [ ] `audit` read-only: four bug reviews of the code pushed since 2026-12-17. Confirmed bugs get a fix.
 
 Second wave, as slots free up: nubis LAZ and more LAS formats and variogram fits, geodukt's GeoJSON and GeoPackage

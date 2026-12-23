@@ -15,6 +15,7 @@ import {
   IconPlayerPause,
   IconZoomScan,
 } from '@tabler/icons-react';
+import { BESIDE_MAP_CARD } from '../PanelCard';
 import { ClockRange, JulianDate } from 'cesium';
 import type { Viewer } from 'cesium';
 import { getActiveCesiumViewer } from '../../viewer/registry';
@@ -117,7 +118,7 @@ export function TimelinePanel({ onClose }: { onClose: () => void }) {
         style={{
           position: 'absolute',
           bottom: 16,
-          left: 16,
+          left: BESIDE_MAP_CARD,
           right: 16,
           maxWidth: 700,
           background: 'var(--mantine-color-dark-7)',
@@ -173,7 +174,7 @@ export function TimelinePanel({ onClose }: { onClose: () => void }) {
       style={{
         position: 'absolute',
         bottom: 16,
-        left: 16,
+        left: BESIDE_MAP_CARD,
         right: 16,
         maxWidth: 700,
         background: 'var(--mantine-color-dark-7)',

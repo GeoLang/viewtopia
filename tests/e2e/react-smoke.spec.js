@@ -26,7 +26,7 @@ const BOOT_TIMEOUT = 60000;
 /** Load the app and wait for its shell, however long the first boot takes. */
 async function openShell(page) {
   await page.goto(REACT_URL);
-  await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible({ timeout: BOOT_TIMEOUT });
+  await expect(page.getByRole('tab', { name: 'Layers' })).toBeVisible({ timeout: BOOT_TIMEOUT });
 }
 
 // the first-visit welcome card is default-boot.spec.js's subject, not this one's
@@ -41,10 +41,10 @@ test.describe('React shell smoke', () => {
 
     await openShell(page);
 
-    // Core shell rendered: a header toolbar button + the Cesium renderer container.
+    // Core shell rendered: the layers card + the Cesium renderer container.
     // (Don't assert `#react-root > *` first — Mantine injects a non-visible <style>
     // as the first child, which is never "visible".)
-    await expect(page.getByRole('button', { name: 'Layers' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Layers' })).toBeVisible();
     await expect(page.locator('#cesium-container')).toBeAttached();
 
     // No uncaught runtime errors (failed backend probes / Cesium WebGL warnings
