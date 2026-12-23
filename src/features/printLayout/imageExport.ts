@@ -1,4 +1,4 @@
-import { drawAttributions, viewerAttributions } from '../attribution/attributions';
+import { drawAttributions, mapImageAttributions } from '../attribution/attributions';
 import type { MapCapture } from './capture';
 
 /** CSS reference resolution: at 96 DPI the requested pixels are the output pixels. */
@@ -48,7 +48,7 @@ export async function mapImageDataUrl(
   }
   const map = capture.canvas();
   ctx.drawImage(map, 0, 0, out.width, out.height);
-  drawAttributions(ctx, viewerAttributions(), {
+  drawAttributions(ctx, mapImageAttributions(), {
     ...size,
     outputPixelsPerCssPixel: size.width / (map.clientWidth || map.width),
   });

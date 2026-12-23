@@ -358,7 +358,7 @@ describe('FlythroughPanel recording', () => {
     expect(screen.queryByTestId('flythrough-recording')).toBeNull();
   });
 
-  it('writes the credits of the visible datasets into every recorded frame', async () => {
+  it('writes the credits of the basemap and the visible datasets into every recorded frame', async () => {
     const viewer = twoWaypoints();
     viewer.scene.canvas.width = 800;
     const drawFrame = () => {
@@ -378,11 +378,11 @@ describe('FlythroughPanel recording', () => {
     expect(captureStream.mock.contexts[0]).not.toBe(viewer.scene.canvas);
     drawFrame();
     expect(videoContext.drawImage).toHaveBeenLastCalledWith(viewer.scene.canvas, 0, 0);
-    expect(videoText).toEqual([]);
+    expect(videoText).toEqual(['© OpenStreetMap']);
 
     useAgentLayerStore.setState({ layers: [parcels] });
     drawFrame();
-    expect(videoText).toEqual(['Toronto licence']);
+    expect(videoText).toEqual(['Toronto licence', '© OpenStreetMap']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     await flushDownload();

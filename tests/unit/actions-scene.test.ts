@@ -416,7 +416,11 @@ describe('scene.screenshot', () => {
         downloaded.push(this);
       });
 
+    const { basemap } = useAppStore.getState();
+    // jsdom has no 2D context to draw a basemap credit with, and a local basemap has none
+    useAppStore.setState({ basemap: 'local' });
     const result = await runAction('scene.screenshot', {});
+    useAppStore.setState({ basemap });
 
     expect(viewer.renders).toBe(1);
     expect(downloaded.map((anchor) => [anchor.download, anchor.href])).toEqual([

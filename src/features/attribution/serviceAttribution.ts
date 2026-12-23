@@ -4,6 +4,7 @@ import {
   fetchDatasets,
 } from '../../lib/branchFeatures';
 import { absolute, fetchWithPlatformToken, takesPlatformToken } from '../../lib/platformToken';
+import { attributionText } from './attributions';
 import { setParam, wfsTypeNames, wmsLayerNames, type OGCLayer } from '../../store/ogcLayers';
 
 const BRANCH_TILE_PATH = /^\/api\/v1\/branches\/([^/]+)\/tiles\//;
@@ -81,8 +82,7 @@ async function tileJsonAttribution(url: string): Promise<string | undefined> {
   const { attribution } = (await response.json()) as { attribution?: unknown };
   if (typeof attribution !== 'string') return undefined;
   // TileJSON attributions are html
-  const { body } = new DOMParser().parseFromString(attribution, 'text/html');
-  return singleLine(body.textContent) || undefined;
+  return attributionText(attribution) || undefined;
 }
 
 export async function fetchServiceAttribution(layer: OGCLayer): Promise<string | undefined> {

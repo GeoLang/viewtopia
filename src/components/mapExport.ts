@@ -1,25 +1,20 @@
 import { notifications } from '@mantine/notifications';
-import { mapImageWithAttributions, viewerAttributions } from '../features/attribution/attributions';
-import { rasterTiles } from '../hooks/basemapTiles';
+import { mapImageAttributions, mapImageWithAttributions } from '../features/attribution/attributions';
+import { activeMapCapture } from '../features/printLayout/capture';
 import { useAppStore } from '../store/app';
 import { leafletMapImage } from './leafletMapImage';
 
 async function viewerMapImage(): Promise<HTMLCanvasElement> {
-  const { activeTab, basemap, customBasemap } = useAppStore.getState();
-  if (activeTab === 'map') {
+  if (useAppStore.getState().activeTab === 'map') {
     const container = document.getElementById('leaflet-container');
     if (!container) throw new Error('the 2D map is not on the page');
-    const basemapAttribution = rasterTiles(basemap, customBasemap)?.attr;
-    return leafletMapImage(container, [
-      ...viewerAttributions(),
-      ...(basemapAttribution ? [basemapAttribution] : []),
-    ]);
+    return leafletMapImage(container, mapImageAttributions());
   }
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '#cesium-container canvas, #maplibre-container canvas',
-  );
-  if (!canvas) throw new Error('no map has been drawn yet');
-  return mapImageWithAttributions(canvas);
+  const capture = activeMapCapture();
+  if (!capture) throw new Error('no map has been drawn yet');
+  // browsers clear a WebGL canvas after showing it
+  capture.renderFrame();
+  return mapImageWithAttributions(capture.canvas());
 }
 
 export async function exportMapPng(): Promise<void> {

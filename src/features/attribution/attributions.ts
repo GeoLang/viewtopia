@@ -1,7 +1,9 @@
+import { rasterTiles } from '../../hooks/basemapTiles';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useAppStore, type Renderer } from '../../store/app';
 import { isDrawnOnCesium, useOgcLayerStore, type OGCLayer } from '../../store/ogcLayers';
 import { useVectorTileSourceStore, type VectorTileSource } from '../../store/vectorTileSources';
+import { getActiveMapLibre } from '../../viewer/registry';
 
 interface CreditedLayer {
   attribution?: string;
@@ -36,6 +38,28 @@ export function viewerAttributions(): string[] {
       useVectorTileSourceStore.getState().sources,
     ),
   ]);
+}
+
+export function attributionText(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  return (body.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function basemapAttributions(): string[] {
+  const { activeTab, renderer, basemap, customBasemap } = useAppStore.getState();
+  if (activeTab === 'globe' && renderer === 'maplibre') {
+    const map = getActiveMapLibre();
+    if (!map) return [];
+    return Object.keys(map.getStyle().sources)
+      .map((id) => attributionText(map.getSource(id)?.attribution ?? ''))
+      .filter((text) => text !== '');
+  }
+  const attribution = rasterTiles(basemap, customBasemap)?.attr;
+  return attribution ? [attribution] : [];
+}
+
+export function mapImageAttributions(): string[] {
+  return [...new Set([...viewerAttributions(), ...basemapAttributions()])];
 }
 
 const FONT_PIXELS = 11;
@@ -109,7 +133,7 @@ export function drawMapWithAttributions(
 }
 
 export function mapImageWithAttributions(map: HTMLCanvasElement): HTMLCanvasElement {
-  const attributions = viewerAttributions();
+  const attributions = mapImageAttributions();
   if (attributions.length === 0) return map;
   const image = document.createElement('canvas');
   drawMapWithAttributions(map, image, attributions);

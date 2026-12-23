@@ -98,9 +98,8 @@ export function useMapLibre(opts: UseMapLibreOptions = {}) {
       pitch: cam.pitch,
       bearing: cam.bearing,
       maxPitch: 85,
-      preserveDrawingBuffer: true,
       transformRequest: platformTileRequest,
-    } as maplibregl.MapOptions);
+    });
 
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
 

@@ -47,6 +47,7 @@ import { useShareLinkHash } from '../hooks/useShareLinkHash';
 import { MapCommentsOverlay } from '../live/MapCommentsOverlay';
 import { CesiumNavControl } from './CesiumNavControl';
 import { Minimap } from './Minimap';
+import { NoWebglNotice } from './NoWebglNotice';
 import { CoordReadout } from './CoordReadout';
 import { AssetTimeBar } from '../live/AssetTimeBar';
 import { setPanelDockElement } from './PanelCard';
@@ -347,6 +348,8 @@ export function ViewerArea() {
               activeTab === 'globe' && renderer === 'maplibre' ? 'block' : 'none',
           }}
         />
+
+        {activeTab === 'globe' && <NoWebglNotice />}
 
         {/* Leaflet 2D Map */}
         <div

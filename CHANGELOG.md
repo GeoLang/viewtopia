@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-23: **The 3D tab says when the browser cannot draw it**, with a button to the 2D map, where it was black.
 - 2026-12-22: **`?prompt=TEXT` opens the chat with the text in the message box**, for the user to send. It is cut at 500
   characters, removed from the address bar on load, and ignored with `embed`, `live` or `doc`.
 - 2026-12-22: **Export PNG works on the 2D tab**, with the layers, labels and credits. A failed export shows why.
@@ -22,6 +23,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: **Export PNG on the 3D tab has the map in MapLibre**, where the file was an empty picture.
+- 2026-12-23: PNG, JPEG and PDF exports and flythrough videos of the 3D tab have the basemap's credit.
 - 2026-12-22: **The scale bar is right on the Cesium globe.** It was 47% off at Toronto in a 1200 pixel wide view. It is
   measured at the ground in the middle of the view.
 - 2026-12-22: Saving a survey parcel works again after an earlier save failed while making the project's survey datasets.

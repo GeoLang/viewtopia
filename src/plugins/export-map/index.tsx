@@ -7,7 +7,11 @@ import { useState } from 'react';
 import { Paper, Text, Stack, Button, Group, Badge, Select, NumberInput, TextInput, Switch, Code } from '@mantine/core';
 import { IconPhoto, IconShare } from '@tabler/icons-react';
 import type { PluginDefinition, PluginContext } from '../sdk';
-import { drawAttributions, viewerAttributions } from '../../features/attribution/attributions';
+import {
+  drawAttributions,
+  mapImageAttributions,
+  viewerAttributions,
+} from '../../features/attribution/attributions';
 import { useAppStore } from '../../store/app';
 import {
   standaloneRasterStyle,
@@ -87,13 +91,9 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
       }
 
       // Add attribution of the datasets and the basemap actually on screen
-      const basemapAttribution = rasterTiles(basemap, customBasemap)?.attr;
       drawAttributions(
         exportCtx,
-        [
-          ...viewerAttributions(),
-          ...(includeAttribution && basemapAttribution ? [basemapAttribution] : []),
-        ],
+        includeAttribution ? mapImageAttributions() : viewerAttributions(),
         { width, height, outputPixelsPerCssPixel: width / (mapCanvas.clientWidth || width) },
       );
 

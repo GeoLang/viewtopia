@@ -133,6 +133,60 @@ test('Export PNG on the 2D tab has the tiles, the layers and the credit', async 
   expect(credit.dark).toBeGreaterThan(0.02);
 });
 
+for (const renderer of ['maplibre', 'cesium']) {
+  test(`Export PNG on the 3D tab has the map and the basemap credit in ${renderer}`, async ({ page }, testInfo) => {
+    await openApp(page);
+    const tile = Buffer.from(await solidTile(page), 'base64');
+    await page.route('https://tile.openstreetmap.org/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'image/png', body: tile }),
+    );
+    await page.evaluate(async (renderer) => {
+      const { useAppStore } = await import('/src/store/app.ts');
+      useAppStore.setState({ renderer, basemap: 'osm', activeTab: 'globe' });
+    }, renderer);
+    await page.waitForFunction(
+      (renderer) => (renderer === 'maplibre' ? window.__viewtopiaMap : window.__viewtopiaViewer),
+      renderer,
+    );
+    await page.evaluate(({ renderer, longitude, latitude }) => {
+      if (renderer === 'maplibre') {
+        window.__viewtopiaMap.jumpTo({ center: [longitude, latitude], zoom: 14, pitch: 0 });
+        return;
+      }
+      const { camera, scene } = window.__viewtopiaViewer;
+      const radians = (degrees) => (degrees * Math.PI) / 180;
+      camera.setView({
+        destination: scene.globe.ellipsoid.cartographicToCartesian({
+          longitude: radians(longitude),
+          latitude: radians(latitude),
+          height: 3000,
+        }),
+      });
+    }, { renderer, ...VIEW });
+    await page.waitForFunction(
+      (renderer) =>
+        renderer === 'maplibre'
+          ? window.__viewtopiaMap.loaded() && window.__viewtopiaMap.areTilesLoaded()
+          : window.__viewtopiaViewer.scene.globe.tilesLoaded,
+      renderer,
+    );
+    await page.waitForTimeout(500);
+
+    await page.getByRole('button', { name: 'Actions' }).click();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: 'Export PNG' }).click();
+    const exported = testInfo.outputPath('export.png');
+    await (await downloading).saveAs(exported);
+    await testInfo.attach('export', { path: exported, contentType: 'image/png' });
+
+    const { colors, credit } = await pixelsOf(page, await readFile(exported), [{ x: 700, y: 500 }]);
+    colors[0].forEach((part, index) => expect(Math.abs(part - TILE_COLOR[index])).toBeLessThan(12));
+    // cesium draws one pixel per css pixel, so its credit fills a quarter of the corner
+    expect(credit.white).toBeGreaterThan(0.2);
+    expect(credit.dark).toBeGreaterThan(0.005);
+  });
+}
+
 test('the Cesium scale is the ground between two points on a two pixel ratio screen', async ({ page }) => {
   await openApp(page);
   const { shown, measured } = await page.evaluate(async ({ longitude, latitude }) => {

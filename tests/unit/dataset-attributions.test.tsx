@@ -125,7 +125,7 @@ describe('dataset credits in exports', () => {
   });
 
   it('are drawn into the map of a PDF page', async () => {
-    useAppStore.setState({ renderer: 'cesium' });
+    useAppStore.setState({ renderer: 'cesium', basemap: 'satellite' });
     useAgentLayerStore.setState({ layers: [layer({ attribution: 'City of Toronto' })] });
 
     const [page] = await buildPdfPages(capture, {
@@ -138,6 +138,6 @@ describe('dataset credits in exports', () => {
       dpi: 96,
     });
 
-    expect(page.mapImage).toBe('City of Toronto');
+    expect(page.mapImage).toBe('City of Toronto © Esri');
   });
 });

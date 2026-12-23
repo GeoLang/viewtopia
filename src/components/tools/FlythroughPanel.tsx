@@ -37,7 +37,7 @@ import {
   startCanvasRecording,
   type CanvasRecording,
 } from '../../lib/canvasRecorder';
-import { drawMapWithAttributions, viewerAttributions } from '../../features/attribution/attributions';
+import { drawMapWithAttributions, mapImageAttributions } from '../../features/attribution/attributions';
 import { randomUuid } from '../../lib/randomUuid';
 
 interface Waypoint extends PathPoint {
@@ -136,7 +136,7 @@ export function FlythroughPanel({ onClose }: { onClose: () => void }) {
     if (!viewer || recorder.current) return;
     const scene = viewer.scene;
     const videoFrame = document.createElement('canvas');
-    const copyFrame = () => drawMapWithAttributions(scene.canvas, videoFrame, viewerAttributions());
+    const copyFrame = () => drawMapWithAttributions(scene.canvas, videoFrame, mapImageAttributions());
     copyFrame();
     const started = startCanvasRecording(videoFrame);
     if (!started) {

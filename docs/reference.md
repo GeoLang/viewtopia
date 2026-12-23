@@ -201,7 +201,7 @@ projicio's, in the browser.
 | **Layer Manager** | Reorder, toggle visibility, opacity, remove |
 | **GeoJSON Editor** | Edit the properties of shapes drawn in this browser |
 | **Datasets** | Search the datasets published in Ptolemy by words and by map view, with the licence, version and size of each. Selecting one draws its coverage rectangle and lists ten sample rows. One with over 50,000 features is drawn as tiles, from zoom 13 and in MapLibre only |
-| **Layer credits** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos. That includes Ptolemy data added by hand through Fenestra's `/ogc/` addresses or the Vector Tiles panel. Another service's credit comes from its WMS capabilities, or from the TileJSON at a tile template without its `/{z}/{x}/{y}`. When the request fails, the panel shows the reason and the layer is added without a credit |
+| **Layer credits** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos, which have the basemap's credit too. That includes Ptolemy data added by hand through Fenestra's `/ogc/` addresses or the Vector Tiles panel. Another service's credit comes from its WMS capabilities, or from the TileJSON at a tile template without its `/{z}/{x}/{y}`. When the request fails, the panel shows the reason and the layer is added without a credit |
 | **Dataset Editor** | Pick a Ptolemy dataset and branch, edit a feature's properties, redraw its geometry or drag single vertices, and commit to the branch |
 | **Scenario** | Draw a base branch and a scenario branch one per split-view pane, with each side's buffered coverage area and the difference between them |
 
@@ -361,7 +361,7 @@ colour and values it had then until you press Live.
 
 - The current Node.js 22 release used by CI and pnpm, pinned in
   `packageManager`, so `corepack enable` picks the right version
-- A browser with WebGL2
+- A browser with WebGL2 for the 3D tab, which shows a message when the browser cannot draw it. The 2D tab works without it
 
 **Full platform, built from source:**
 
