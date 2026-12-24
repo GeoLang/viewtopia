@@ -742,16 +742,30 @@ Owner call 2026-12-23: DWG and ACIS solids come in, with no GPL or AGPL code fro
 - [ ] `acis`: 3DSOLID, BODY and REGION in DXF and DWG, their SAT or SAB data turned into triangles.
   `acis-core` (MIT) is the crate to test first.
 
-After the second round, a study and no code yet:
-
-- [ ] `world-imagery`: an open world layer from Sentinel-2, 10 m pixels, read with geoplumb. Work out the
-  downloads, the storage, how clouds are removed and the licence terms. Bing Maps ends on 2028-06-30 at
-  the latest, and it has been the default imagery of Cesium apps. tiletopia has only a tile URL to configure.
-
 Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
 
 Placement against a real Ion asset is the blocked `ion-compare.sh` item above, which needs
 `CESIUM_ION_TOKEN`.
+
+### Open world imagery from Sentinel-2
+
+tiletopia has only a tile URL to configure. Bing Maps, the default imagery of Cesium apps, ends on
+2028-06-30 at the latest. Not started, work in geoplumb.
+
+- Source: Copernicus publishes a cloudless mosaic every quarter, 10 m, as COGs in UTM tiles. STAC collection
+  `sentinel-2-global-mosaics` at `https://stac.dataspace.copernicus.eu/v1`, files under `s3://eodata`.
+- Measured from the catalogue on 2026-12-23: 2025 Q3 has 29,513 tiles, 12.7 TB for B02, B03 and B04.
+- EOX's ready mosaic is no way around it: its recent versions are non-commercial.
+
+- [ ] Read the Copernicus legal notice for commercial use and the credit line, and check the download quota,
+  which seems to be 12 TB in 30 days.
+- [ ] JPEG or WebP tiles in `geoplumb pyramid`, which writes PNG only.
+- [ ] Sample: Toronto and southern Ontario at zoom 14. Settles colour, seams, haze, tile size and speed.
+- [ ] World at zoom 12, about 38 m. From the files' overviews if they go that far, near 0.8 TB of downloads.
+  Summer of each hemisphere, gaps filled from other quarters, one PMTiles file. hercules and spark1 have
+  250 to 300 GB free, so go region by region and delete the source files.
+- [ ] The default background in tiletopia and ViewTopia, and where the file is hosted.
+- [ ] Zoom 14 only where someone needs it. The whole world is a guess of 0.5 to 1 TB of tiles.
 
 ### Chat-only viewer mode
 
