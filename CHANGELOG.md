@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+### Changed
+
+- 2026-12-24: the release bundle runs tiletopia v0.8.0, which writes point clouds as glTF points in `.glb` files. The scan
+  page does too, also in its 3D Tiles download.
+
 ### Fixed
 
 - 2026-12-24: styles work on glTF point clouds. CesiumJS 1.148.1 failed on a style that calculates with a point's intensity or height.

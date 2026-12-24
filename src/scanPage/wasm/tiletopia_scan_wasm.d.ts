@@ -9,7 +9,7 @@ export class Scan {
     placeOnEarth(epsg_code: number | null | undefined, on_tile: Function): string;
     placeOnEmptyBackground(metres_per_unit: number, on_tile: Function): string;
     projectionsNear(longitude: number, latitude: number): string;
-    slice(from: Float64Array, to: Float64Array, width_metres: number): Slice;
+    slice(from: Float64Array | number[], to: Float64Array | number[], width_metres: number): Slice;
     readonly summary: string;
 }
 
@@ -24,7 +24,7 @@ export class Slice {
     readonly places: Float32Array;
 }
 
-export function openScan(names: string[], lengths: Float64Array, read_slices: Function[], most_points: number, on_progress: Function, on_preview: Function): Scan;
+export function openScan(names: string[], lengths: Float64Array | number[], read_slices: Function[], most_points: number, on_progress: Function, on_preview: Function): Scan;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -46,11 +46,12 @@ export interface InitOutput {
     readonly slice_places: (a: number) => [number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
+    readonly __externref_drop_slice: (a: number, b: number) => void;
     readonly __externref_table_dealloc: (a: number) => void;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

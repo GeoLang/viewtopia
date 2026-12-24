@@ -10,7 +10,7 @@ services:
 
   tiletopia:
     build: !reset null
-    image: ghcr.io/geolang/tiletopia:v0.7.0
+    image: ghcr.io/geolang/tiletopia:v0.8.0
     # no ids-check image is published, so tiletopia answers IDS checks with 503
     environment:
       TILETOPIA_IDS_CHECK_URL: !reset null

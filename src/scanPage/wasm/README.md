@@ -1,6 +1,6 @@
 # tiletopia scan wasm (vendored)
 
-Built artifact of GeoLang/tiletopia `crates/tiletopia-scan-wasm` at 0d23833, committed
+Built artifact of GeoLang/tiletopia `crates/tiletopia-scan-wasm` at 9dc2ac2, committed
 so the page builds without a Rust toolchain.
 
 Regenerate after changing tiletopia, with clang and wasm-pack installed, and update the
