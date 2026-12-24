@@ -53,6 +53,8 @@ async function routePtolemy(page) {
     role: 'editor',
   };
 
+  let savedMap = null;
+
   await page.route(
     (url) => url.pathname.startsWith('/api/v1/'),
     (route, request) => {
@@ -62,6 +64,12 @@ async function routePtolemy(page) {
       if (path === '/workspaces') return json(route, []);
       if (path === '/projects') return json(route, [project]);
       if (path === '/datasets') return json(route, datasets);
+      if (path === `/projects/${PROJECT_ID}/state/map`) {
+        if (request.method() === 'PUT') {
+          savedMap = { value: body, updated_at: new Date().toISOString(), updated_by: 'ada' };
+        }
+        return savedMap ? json(route, savedMap) : json(route, { error: 'not found' }, 404);
+      }
       if (path === '/commits') {
         const written = body.branches.map((branch) => ({
           ...branch,
