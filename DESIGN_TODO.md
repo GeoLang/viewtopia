@@ -742,6 +742,12 @@ Owner call 2026-12-23: DWG and ACIS solids come in, with no GPL or AGPL code fro
 - [ ] `acis`: 3DSOLID, BODY and REGION in DXF and DWG, their SAT or SAB data turned into triangles.
   `acis-core` (MIT) is the crate to test first.
 
+After the second round, a study and no code yet:
+
+- [ ] `world-imagery`: an open world layer from Sentinel-2, 10 m pixels, read with geoplumb. Work out the
+  downloads, the storage, how clouds are removed and the licence terms. Bing Maps ends on 2028-06-30 at
+  the latest, and it has been the default imagery of Cesium apps. tiletopia has only a tile URL to configure.
+
 Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
 
 Placement against a real Ion asset is the blocked `ion-compare.sh` item above, which needs
