@@ -257,6 +257,15 @@ projicio's, in the browser.
 | **Three-way merge** | On sync the branch head is read and merged against what the branch held when the feature was opened, then committed as one `update` operation |
 | **Column-level resolution** | Changes to different properties merge without asking. Same-property changes on both sides open the resolver from the sync indicator, where you pick a side per property or in bulk |
 
+### Accounts
+| Feature | Description |
+|---------|-------------|
+| **Log in** | Password, or single sign-on through OpenID Connect when TileTopia has a provider. The map on screen is kept through both |
+| **Password** | Change it under Your account. A forgotten one is reset through a mailed link when TileTopia has a mail server |
+| **Log out** | Ends the session on TileTopia, here or everywhere. Other services accept the token until it expires, up to 24 hours |
+| **Organization** | Owners invite by link, set roles, remove a member and choose who gets their assets, and can require single sign-on |
+| **Access tokens** | Tokens for CesiumJS and other apps, with scopes, chosen assets, allowed pages and a last day, and their use per day. The value is shown once |
+
 ### Projects & Workspaces
 | Feature | Description |
 |---------|-------------|
@@ -604,7 +613,7 @@ The app only talks to nginx on 5174, same-origin. Routes:
 | `/api/` | Ptolemy |
 | `/api/v1/auth/`, `/api/v1/realtime/` | TileTopia |
 | `/tiles/` (including `/tiles/v1/analysis`), `/martin/` | TileTopia |
-| `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |
+| `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/v2/tokens`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |
 | `/api/route`, `/api/transit/`, `/api/isochrone`, `/api/network/`, `/api/delivery/` | Itinera |
 | `/api/geocode/` | Geokode |
 | `/agent/` | GeoLang API |
@@ -647,6 +656,18 @@ TileTopia locks an account after ten wrong passwords from one client address, an
 reads that address from the `X-Forwarded-For` entry nginx appends. With one more
 proxy in front of nginx, set `TILETOPIA_TRUSTED_PROXY_HOPS=2` in `.env.platform`,
 have that proxy append to `X-Forwarded-For`, and block direct access to 5174.
+
+Single sign-on and mailed password links are off until `.env.platform` configures them:
+
+- `TILETOPIA_ACCOUNT_PAGES`: the viewer's address, such as `https://maps.example.com/`.
+  Single sign-on, password links and invitation links return there. Required for the two below
+- `TILETOPIA_OIDC_ISSUER`, `TILETOPIA_OIDC_CLIENT_ID`, `TILETOPIA_OIDC_CLIENT_SECRET`: the
+  OpenID Connect provider. Set `TILETOPIA_OIDC_REDIRECT_URL` to
+  `<origin>/api/v1/auth/sso/callback` and register it at the provider
+- `TILETOPIA_SMTP_HOST`, `TILETOPIA_SMTP_FROM`: the mail server
+
+TileTopia's reference has the rest of the `TILETOPIA_OIDC_*` and `TILETOPIA_SMTP_*` names, and
+`TILETOPIA_SSO_ONLY`. Browsers allow single sign-on only over https or on localhost.
 
 The population tools take totals from the WorldPop API until the stack has a raster.
 Running the `geolang-population-init` service once downloads the global 1 km GHS-POP
@@ -809,6 +830,8 @@ chat is the only control. The header icon and the command palette set the same
 mode, and toggling either way rewrites the URL, so a reload stays where it was.
 
 The rest of the URL scheme: `?live=TOKEN` opens a live map from a share link,
+`#password_reset=TOKEN` and `#invitation=TOKEN` open the links tiletopia mails or an organization
+owner copies, and leave the address bar before anything else loads.
 `?invite=TOKEN` joins the project the invite names once you are signed in, and
 `?presenter=1` is the second window Stories opens for the presenter view.
 `?prompt=TEXT` opens the chat with the text in the message box. The user has to

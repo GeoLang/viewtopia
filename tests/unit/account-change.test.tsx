@@ -85,7 +85,12 @@ import { startDocumentBridge } from '../../src/live/documentBridge';
 import { emptyLiveDocument } from '../../src/live/types';
 import { useLiveStore } from '../../src/live/liveStore';
 import { watchAccount } from '../../src/projects/accountChange';
-import { forgetUnsavedMaps, saveProjectMap } from '../../src/projects/mapSync';
+import {
+  captureMapOnScreen,
+  forgetUnsavedMaps,
+  restoreMapOnScreen,
+  saveProjectMap,
+} from '../../src/projects/mapSync';
 import { useProjectsStore } from '../../src/projects/projectsStore';
 import { useWorkspacesStore } from '../../src/projects/workspacesStore';
 import { ProjectSwitcher } from '../../src/projects/ProjectSwitcher';
@@ -316,6 +321,23 @@ describe('the same user signing in again', () => {
   ])('keeps what was drawn after %s, merged with what others saved', async (_name, endSession) => {
     endSession();
     draw('sketch');
+    saveOnServer(HARBOUR, 'docks', 'cranes');
+
+    await signIn('ada');
+    await projectOpened(HARBOUR);
+
+    expect(layerIdsOnScreen()).toEqual(['cranes', 'docks', 'sketch']);
+    expect(layerIdsOnServer(HARBOUR)).toEqual(['cranes', 'docks', 'sketch']);
+    expect(screen.queryByText(QUESTION)).toBeNull();
+  });
+
+  it('keeps it through a single sign-on, which loads the page again', async () => {
+    act(() => endRefusedSession());
+    draw('sketch');
+    const kept = await captureMapOnScreen();
+    forgetUnsavedMaps();
+    act(() => useAgentLayerStore.getState().clear());
+    act(() => restoreMapOnScreen(structuredClone(kept)));
     saveOnServer(HARBOUR, 'docks', 'cranes');
 
     await signIn('ada');

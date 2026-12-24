@@ -21,6 +21,7 @@ import {
   type Viewer,
 } from 'cesium';
 import {
+  FRAMED_AT_START_GENERATION,
   useAgentLayerStore,
   drawnAtZoom,
   layerColor,
@@ -195,7 +196,7 @@ export function useAgentLayersCesium(
     [layers, hiddenLayerIds],
   );
   const viewer = viewerRef.current;
-  const framedRef = useRef(-1);
+  const framedRef = useRef(FRAMED_AT_START_GENERATION);
 
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return;

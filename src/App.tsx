@@ -35,6 +35,7 @@ import { useCallback, useRef, useEffect, useState } from 'react';
 import { initNetworkMonitor } from './offline/network';
 import { registerAppShellWorker } from './offline/appShellWorker';
 import { initSync } from './offline/sync';
+import { useAccountDialogStore } from './features/auth/accountDialog';
 import { startDocumentBridge } from './live/documentBridge';
 import { useJoinLiveFromLink } from './live/joinFromLink';
 import { watchAccount } from './projects/accountChange';
@@ -72,6 +73,7 @@ export function App() {
   // phones get their own chat flag so the persisted desktop width and open
   // state don't leave the map as a sliver on first load
   const [mobileChatOpen, setMobileChatOpen] = useState(linkedPrompt !== '');
+  const accountDialogOpen = useAccountDialogStore((s) => s.dialog !== null);
   const chatOpen = isMobile ? mobileChatOpen : navOpened;
   const toggleChat = useCallback(() => {
     if (isMobile) setMobileChatOpen((o) => !o);
@@ -219,7 +221,7 @@ export function App() {
           </AppShell.Aside>
 
           {/* Floating chat toggle: phones only, desktop has the header icon */}
-          {isMobile && !chromeHidden && !viewOnly && (
+          {isMobile && !chromeHidden && !viewOnly && !accountDialogOpen && (
             <Tooltip label={chatOpen ? 'Hide chat (Ctrl+B)' : 'Show chat (Ctrl+B)'} position="left">
               <ActionIcon
                 aria-label={chatOpen ? 'Hide chat' : 'Show chat'}

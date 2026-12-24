@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useAppStore } from './app';
-import { getAuthToken } from '../features/auth/store';
+import { endRefusedSession, getAuthToken, useAuthStore } from '../features/auth/store';
+import { readAccount } from '../features/auth/accountApi';
 import { BEARER_SUBPROTOCOL } from '../lib/apiAuth';
 import { jwtSubject } from '../lib/jwt';
 
@@ -26,6 +27,8 @@ import { jwtSubject } from '../lib/jwt';
 
 // tiletopia's ROOM_LIMIT_CLOSE_CODE, a retry gets the same refusal
 const ROOM_LIMIT_CLOSE_CODE = 4029;
+// tiletopia's SESSION_ENDED_CLOSE_CODE
+const SESSION_ENDED_CLOSE_CODE = 4401;
 export const MAX_USER_NAME_CHARS = 64;
 const ROOM_LIMIT_ERROR = `Too many collaboration rooms open, or your name is over ${MAX_USER_NAME_CHARS} characters. Leave a room or shorten your name.`;
 // keyed on the close reason tiletopia sends with ROOM_LIMIT_CLOSE_CODE
@@ -41,6 +44,7 @@ const ROOM_LIMIT_ERRORS_BY_REASON = new Map([
     'This account has too many collaboration connections open. Close a tab or leave a room.',
   ],
 ]);
+const SESSION_ENDED_ERROR = 'You left the room because your session ended. Join again.';
 const UNREACHABLE_ERROR = 'Could not reach the realtime service.';
 
 /**
@@ -61,6 +65,7 @@ function closeError(event: CloseEvent, opened: boolean): string | null {
   if (event.code === ROOM_LIMIT_CLOSE_CODE) {
     return ROOM_LIMIT_ERRORS_BY_REASON.get(event.reason) ?? ROOM_LIMIT_ERROR;
   }
+  if (event.code === SESSION_ENDED_CLOSE_CODE) return SESSION_ENDED_ERROR;
   return opened ? null : UNREACHABLE_ERROR;
 }
 
@@ -174,6 +179,11 @@ export const useCollabStore = create<CollabState>()((set, get) => ({
         userId: null,
         error: closeError(event, opened),
       });
+      // a sign-in since the handshake made a new session, which this close says nothing about
+      if (useAuthStore.getState().token !== token) return;
+      if (event.code === SESSION_ENDED_CLOSE_CODE) endRefusedSession();
+      // browsers hide the 401 of a refused handshake, and this request shows it
+      else if (!opened) readAccount().catch(() => undefined);
     });
 
     socket.addEventListener('error', () => {

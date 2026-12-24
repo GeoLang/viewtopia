@@ -191,11 +191,21 @@ test.describe('React shell smoke', () => {
   });
 
   test('auth modal opens and switches between login / register', async ({ page }) => {
+    await page.route('**/api/v1/auth/methods', (route) =>
+      route.fulfill({
+        json: {
+          password: true,
+          signup: true,
+          password_reset_email: false,
+          single_sign_on: { name: 'Example', start: '/api/v1/auth/sso/start' },
+        },
+      }),
+    );
     await openShell(page);
     // Header trigger (aria-label "Login") opens the modal while logged out.
     await page.getByRole('button', { name: 'Login' }).click();
     await expect(page.getByLabel('Email or username')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Use API Key' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in with Example' })).toBeVisible();
     // Switch to the register view → confirm-password field appears.
     await page.getByText('Create account').click();
     await expect(page.getByLabel('Confirm password')).toBeVisible();

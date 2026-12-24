@@ -1,17 +1,22 @@
 import { create } from 'zustand';
-import { notifications } from '@mantine/notifications';
-import { isSessionToken, jwtExpired, jwtSubject } from '../../lib/jwt';
+import { jwtExpired, jwtSubject } from '../../lib/jwt';
+import { useAccountDialogStore } from './accountDialog';
+import { accountRequest, AccountRequestError, UNAUTHORIZED } from './accountRequest';
 
 /**
- * Authentication state (ported from vanilla auth.js). JWT auth against the
- * TileTopia backend: POST /api/v1/auth/login and /api/v1/auth/signup, both
- * returning `{ token, user }`. Also an API-key path. The session is persisted
- * to localStorage under `viewtopia_auth` and restored on load.
+ * Authentication state. JWT auth against tiletopia, whose sign-in routes all
+ * answer `{ token, user }`. The session is persisted to localStorage under
+ * `viewtopia_auth` and restored on load.
  */
 
 export interface AuthUser {
   name?: string;
   email?: string;
+}
+
+interface Session {
+  token: string;
+  user?: AuthUser;
 }
 
 interface AuthState {
@@ -22,8 +27,12 @@ interface AuthState {
   error: string | null;
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
-  loginWithApiKey: (key: string) => void;
+  exchangeSignOnCode: (code: string, verifier: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** forgets the session in this browser only */
   logout: () => void;
+  /** also ends the session on tiletopia, or every session of the account */
+  signOut: (scope: 'here' | 'everywhere') => Promise<void>;
   setError: (error: string | null) => void;
 }
 
@@ -38,15 +47,10 @@ function persist(user: AuthUser | null, token: string | null): void {
   }
 }
 
-function userIdOf(token: string): string {
-  // API keys have no subject claim
-  return jwtSubject(token) ?? `api-key-${token.slice(-6)}`;
-}
-
 function startSession(user: AuthUser, token: string) {
-  const lastUserId = userIdOf(token);
+  const lastUserId = jwtSubject(token);
   persist(user, token);
-  localStorage.setItem(LAST_USER_KEY, lastUserId);
+  if (lastUserId !== null) localStorage.setItem(LAST_USER_KEY, lastUserId);
   return { loggedIn: true, user, token, lastUserId, error: null };
 }
 
@@ -70,11 +74,21 @@ function restore(): { user: AuthUser | null; token: string | null } {
 
 const init = restore();
 
-export const useAuthStore = create<AuthState>((set) => ({
+function signInRefusal(failure: unknown): string {
+  if (!(failure instanceof AccountRequestError)) throw failure;
+  return failure.status === UNAUTHORIZED
+    ? 'That email and password do not match an account.'
+    : failure.message;
+}
+
+// tiletopia ends the old session before it answers a password change with the new token
+let isPasswordChanging = false;
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   loggedIn: !!init.token,
   user: init.user,
   token: init.token,
-  lastUserId: init.token ? userIdOf(init.token) : localStorage.getItem(LAST_USER_KEY),
+  lastUserId: init.token ? jwtSubject(init.token) : localStorage.getItem(LAST_USER_KEY),
   error: null,
 
   login: async (email, password) => {
@@ -83,51 +97,52 @@ export const useAuthStore = create<AuthState>((set) => ({
       return false;
     }
     try {
-      const res = await fetch('/api/v1/auth/login', {
+      const { token, user } = await accountRequest<Session>('/api/v1/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: { email, password },
       });
-      if (res.ok) {
-        const data = await res.json();
-        set(startSession(data.user || { email }, data.token));
-        return true;
-      }
-      const err = await res.json().catch(() => ({ message: 'Login failed' }));
-      set({ error: err.error || err.message || 'Invalid credentials' });
-      return false;
-    } catch (e) {
-      set({ error: `Connection error: ${(e as Error).message}` });
+      set(startSession(user || { email }, token));
+      return true;
+    } catch (failure) {
+      set({ error: signInRefusal(failure) });
       return false;
     }
   },
 
   register: async (name, email, password) => {
     try {
-      const res = await fetch('/api/v1/auth/signup', {
+      const { token, user } = await accountRequest<Session>('/api/v1/auth/signup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name }),
+        body: { email, password, name },
       });
-      if (res.ok) {
-        // signup returns { token, user }; log the new user straight in.
-        const data = await res.json();
-        set(startSession(data.user || { name, email }, data.token));
-        return true;
-      }
-      const err = await res.json().catch(() => ({ message: 'Registration failed' }));
-      set({ error: err.error || err.message || 'Registration failed' });
-      return false;
-    } catch (e) {
-      set({ error: `Connection error: ${(e as Error).message}` });
+      set(startSession(user || { name, email }, token));
+      return true;
+    } catch (failure) {
+      set({ error: signInRefusal(failure) });
       return false;
     }
   },
 
-  loginWithApiKey: (key) => {
-    const trimmed = key.trim();
-    if (!trimmed) return;
-    set(startSession({ name: 'API Key User' }, trimmed));
+  exchangeSignOnCode: async (code, verifier) => {
+    const { token, user } = await accountRequest<Session>('/api/v1/auth/sso/exchange', {
+      method: 'POST',
+      body: { code, code_verifier: verifier },
+    });
+    set(startSession(user || {}, token));
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    isPasswordChanging = true;
+    try {
+      const { token, user } = await accountRequest<Session>('/api/v1/auth/password/change', {
+        method: 'POST',
+        body: { current_password: currentPassword, new_password: newPassword },
+        token: get().token,
+      });
+      set(startSession(user || {}, token));
+    } finally {
+      isPasswordChanging = false;
+    }
   },
 
   logout: () => {
@@ -135,23 +150,36 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ loggedIn: false, user: null, token: null, error: null });
   },
 
+  signOut: async (scope) => {
+    const { token, logout } = get();
+    logout();
+    try {
+      await accountRequest(scope === 'here' ? '/api/v1/auth/logout' : '/api/v1/auth/logout-all', {
+        method: 'POST',
+        token,
+      });
+    } catch (failure) {
+      const hadEnded = failure instanceof AccountRequestError && failure.status === UNAUTHORIZED;
+      // after a 401 the other sessions of the account are still open
+      if (scope === 'everywhere' || !hadEnded) throw failure;
+    }
+  },
+
   setError: (error) => set({ error }),
 }));
 
-const EXPIRED_NOTIFICATION_ID = 'auth-session-expired';
-
-/**
- * Both ways a session can end land here, so the user is signed out and told
- * once however many calls were in flight. The id is what makes a second call
- * replace the toast instead of stacking another one.
- */
 function endSession(): void {
+  const stored = restore();
+  // a password change in another tab stores a new token there while this tab has the ended one
+  if (stored.user && stored.token && stored.token !== useAuthStore.getState().token) {
+    useAuthStore.setState(startSession(stored.user, stored.token));
+    return;
+  }
   useAuthStore.getState().logout();
-  notifications.show({
-    id: EXPIRED_NOTIFICATION_ID,
-    title: 'Session expired',
-    message: 'Sign in again to continue.',
-    color: 'yellow',
+  useAccountDialogStore.getState().open({
+    kind: 'sign-in',
+    view: 'login',
+    notice: 'Your session ended. Log in again to continue. Your map stays as it is.',
   });
 }
 
@@ -165,24 +193,22 @@ export function getAuthToken(): string | null {
   const { token } = useAuthStore.getState();
   if (token === null || !jwtExpired(token)) return token;
   endSession();
-  return null;
+  return useAuthStore.getState().token;
 }
 
 /**
  * A platform service refused a call the viewer had signed. Anything the client
  * clock hid from `getAuthToken` shows up here instead, so the session ends the
- * same way. Only a session token can end: an API key that is wrong or revoked
- * is a different failure, and an anonymous read has no session to lose.
+ * same way. An anonymous read has no session to lose.
  */
 export function endRefusedSession(): void {
-  const { token } = useAuthStore.getState();
-  if (token === null || !isSessionToken(token)) return;
+  if (useAuthStore.getState().token === null || isPasswordChanging) return;
   endSession();
 }
 
 export function signedInUserId(): string | null {
   const { token } = useAuthStore.getState();
-  return token === null ? null : userIdOf(token);
+  return token === null ? null : jwtSubject(token);
 }
 
 /** Whether a user is authenticated (mirrors vanilla isAuthenticated). */

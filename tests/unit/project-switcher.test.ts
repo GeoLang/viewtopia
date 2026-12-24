@@ -38,6 +38,7 @@ vi.mock('../../src/offline/db', () => ({
 
 import { useProjectsStore } from '../../src/projects/projectsStore';
 import { useAuthStore } from '../../src/features/auth/store';
+import { sessionToken } from './stubs/sessions';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { setSharedCamera } from '../../src/hooks/sharedCamera';
@@ -82,7 +83,7 @@ beforeEach(() => {
   api.listProjects.mockResolvedValue(state.projects);
   api.getProjectState.mockResolvedValue(null);
   api.replaceProjectState.mockResolvedValue('2026-08-22T12:00:00Z');
-  useAuthStore.setState({ loggedIn: true, user: { email: 'owner@example.com' }, token: 'account-a', error: null });
+  useAuthStore.setState({ loggedIn: true, user: { email: 'owner@example.com' }, token: sessionToken('account-a'), error: null });
   useProjectsStore.setState({ items: [], activeProjectId: null, loading: false });
   useAppStore.setState({ renderer: 'maplibre', basemap: 'liberty', layers: [] });
   useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });

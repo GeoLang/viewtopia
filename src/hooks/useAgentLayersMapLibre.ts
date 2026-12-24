@@ -3,6 +3,7 @@ import type { MutableRefObject } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { ExpressionFilterSpecification, ExpressionSpecification } from 'maplibre-gl';
 import {
+  FRAMED_AT_START_GENERATION,
   useAgentLayerStore,
   layerColor,
   layerStyle,
@@ -161,7 +162,7 @@ export function useAgentLayersMapLibre(
     [layers, hiddenLayerIds],
   );
   const map = mapRef.current;
-  const framedRef = useRef(-1);
+  const framedRef = useRef(FRAMED_AT_START_GENERATION);
 
   // Markers are DOM overlays, so they survive basemap setStyle; just rebuild
   // the small set whenever the store changes or the map remounts.

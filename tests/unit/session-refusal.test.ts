@@ -1,18 +1,15 @@
 /**
  * A session that dies while the tab is open. The viewer signs the user out and
- * says so once, rather than letting whichever service refuses first surface its
- * own wording as a broken feature.
+ * opens the sign-in dialog, rather than letting whichever service refuses first
+ * surface its own wording as a broken feature.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { getAuthToken, useAuthStore } from '../../src/features/auth/store';
+import { useAccountDialogStore } from '../../src/features/auth/accountDialog';
 import { listLiveDocuments, markNotificationsRead } from '../../src/live/api';
-
-const notify = vi.hoisted(() => vi.fn());
-vi.mock('@mantine/notifications', () => ({ notifications: { show: notify } }));
 
 const KEY = 'viewtopia_auth';
 const HOUR_SECONDS = 3600;
-const API_KEY = 'tk_live_plain_api_key';
 const USER = { email: 'a@b.c' };
 
 const base64url = (value: unknown) =>
@@ -44,7 +41,7 @@ function refuseWith(status: number): void {
 
 beforeEach(() => {
   localStorage.clear();
-  notify.mockClear();
+  useAccountDialogStore.getState().close();
   useAuthStore.setState({ loggedIn: false, user: null, token: null, error: null });
 });
 
@@ -53,7 +50,7 @@ afterEach(() => {
 });
 
 describe('a service refuses a call the viewer signed', () => {
-  it('signs the user out and says so once, however many calls were refused', async () => {
+  it('signs the user out and opens the dialog, however many calls were refused', async () => {
     signIn(liveToken());
     refuseWith(401);
 
@@ -62,19 +59,10 @@ describe('a service refuses a call the viewer signed', () => {
     expect(useAuthStore.getState().loggedIn).toBe(false);
     expect(useAuthStore.getState().token).toBeNull();
     expect(localStorage.getItem(KEY)).toBeNull();
-    expect(notify).toHaveBeenCalledTimes(1);
-    expect(notify.mock.calls[0][0]).toMatchObject({ title: 'Session expired' });
-  });
-
-  it('leaves an api key session alone, since a refused key is a different failure', async () => {
-    signIn(API_KEY);
-    refuseWith(401);
-
-    await Promise.allSettled([listLiveDocuments()]);
-
-    expect(useAuthStore.getState().loggedIn).toBe(true);
-    expect(useAuthStore.getState().token).toBe(API_KEY);
-    expect(notify).not.toHaveBeenCalled();
+    expect(useAccountDialogStore.getState().dialog).toMatchObject({
+      kind: 'sign-in',
+      notice: expect.stringContaining('session ended'),
+    });
   });
 
   it('has nothing to end when the call went out anonymous', async () => {
@@ -83,7 +71,7 @@ describe('a service refuses a call the viewer signed', () => {
     await Promise.allSettled([listLiveDocuments()]);
 
     expect(useAuthStore.getState().loggedIn).toBe(false);
-    expect(notify).not.toHaveBeenCalled();
+    expect(useAccountDialogStore.getState().dialog).toBeNull();
   });
 
   it('keeps the session through a refusal that is not about the credential', async () => {
@@ -94,7 +82,7 @@ describe('a service refuses a call the viewer signed', () => {
     await Promise.allSettled([listLiveDocuments()]);
 
     expect(useAuthStore.getState().token).toBe(held);
-    expect(notify).not.toHaveBeenCalled();
+    expect(useAccountDialogStore.getState().dialog).toBeNull();
   });
 
   it('does not leak the token into the refusal it reports', async () => {
@@ -117,23 +105,20 @@ describe('reading the token for a request', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('says so once however many requests read the token', () => {
+  it('takes over the token another tab stored instead of ending', () => {
     signIn(deadToken());
+    const renewed = liveToken();
+    localStorage.setItem(KEY, JSON.stringify({ user: USER, token: renewed }));
 
-    getAuthToken();
-    getAuthToken();
-
-    expect(notify).toHaveBeenCalledTimes(1);
+    expect(getAuthToken()).toBe(renewed);
+    expect(useAccountDialogStore.getState().dialog).toBeNull();
   });
 
-  it('hands out a live session token and an api key untouched', () => {
+  it('hands out a live session token untouched', () => {
     const held = liveToken();
     signIn(held);
     expect(getAuthToken()).toBe(held);
 
-    signIn(API_KEY);
-    expect(getAuthToken()).toBe(API_KEY);
-
-    expect(notify).not.toHaveBeenCalled();
+    expect(useAccountDialogStore.getState().dialog).toBeNull();
   });
 });

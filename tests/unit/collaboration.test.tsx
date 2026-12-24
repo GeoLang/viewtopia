@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { useCollabStore } from '../../src/store/collaboration';
 import { CollaborationPanel } from '../../src/components/tools/CollaborationPanel';
+import { useAccountDialogStore } from '../../src/features/auth/accountDialog';
 import { useAuthStore } from '../../src/features/auth/store';
 import { useAppStore } from '../../src/store/app';
 
@@ -131,8 +132,7 @@ describe('collaboration handshake', () => {
   });
 
   it('opens no socket for a session token that carries no subject', () => {
-    // the api-key login path stores an opaque key, which the realtime route rejects
-    useAuthStore.setState({ loggedIn: true, token: 'opaque-api-key', user: null });
+    useAuthStore.setState({ loggedIn: true, token: 'not-a-jwt', user: null });
     useCollabStore.getState().connect('room-1');
     expect(FakeSocket.instances).toHaveLength(0);
     expect(useCollabStore.getState().userId).toBeNull();
@@ -227,6 +227,47 @@ describe('room limit refusal', () => {
     signIn();
     joinRoom('room-1').close();
     expect(useCollabStore.getState().error).toBeNull();
+  });
+});
+
+describe('a session that ended on the server', () => {
+  // tiletopia's SESSION_ENDED_CLOSE_CODE
+  const SESSION_ENDED = 4401;
+
+  afterEach(() => {
+    useAccountDialogStore.getState().close();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the sign-in dialog and no second socket', () => {
+    signIn();
+    joinRoom('room-1').close(SESSION_ENDED, 'session ended');
+
+    expect(useAuthStore.getState().token).toBeNull();
+    expect(useAccountDialogStore.getState().dialog).toMatchObject({ kind: 'sign-in' });
+    expect(useCollabStore.getState().error).toMatch(/session ended/i);
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
+  it('leaves a session that started after the handshake alone', () => {
+    signIn();
+    const socket = joinRoom('room-1');
+    const renewed = jwt('auth0|alice-again');
+    useAuthStore.setState({ token: renewed });
+    socket.close(SESSION_ENDED, 'session ended');
+
+    expect(useAuthStore.getState().token).toBe(renewed);
+    expect(useAccountDialogStore.getState().dialog).toBeNull();
+  });
+
+  it('asks tiletopia about the session when a handshake is refused', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 401 })));
+    signIn();
+    useCollabStore.getState().connect('room-1');
+    FakeSocket.instances.at(-1)!.close();
+
+    await waitFor(() => expect(useAuthStore.getState().token).toBeNull());
+    expect(useAccountDialogStore.getState().dialog).toMatchObject({ kind: 'sign-in' });
   });
 });
 

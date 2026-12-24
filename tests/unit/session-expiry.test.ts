@@ -35,11 +35,6 @@ describe('reading a token the viewer holds', () => {
     expect(jwtExpired(token({ sub: 'u1', exp: secondsFromNow(HOUR_SECONDS) }))).toBe(false);
   });
 
-  it('never calls an api key expired, since it is not a jwt', () => {
-    expect(jwtExpired('tk_live_plain_api_key')).toBe(false);
-    expect(jwtExpired('')).toBe(false);
-  });
-
   it('leaves a token carrying no exp alone', () => {
     expect(jwtExpired(token({ sub: 'u1' }))).toBe(false);
   });
@@ -71,17 +66,5 @@ describe('restoring a session on load', () => {
     expect(store.getState().loggedIn).toBe(false);
     expect(store.getState().token).toBeNull();
     expect(localStorage.getItem(KEY)).toBeNull();
-  });
-
-  it('keeps an api key session, which carries no expiry', async () => {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({ user: { name: 'API Key User' }, token: 'tk_live_plain_api_key' }),
-    );
-
-    const store = await storeAfterReload();
-
-    expect(store.getState().loggedIn).toBe(true);
-    expect(store.getState().token).toBe('tk_live_plain_api_key');
   });
 });

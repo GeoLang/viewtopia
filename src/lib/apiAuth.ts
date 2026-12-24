@@ -20,7 +20,7 @@ export function apiHeaders(base?: HeadersInit): Headers {
 /**
  * What a platform response says about the session, to be called on every reply
  * to a request that carried the bearer. A 401 means the credential itself was
- * refused, and for a session token that means it is over.
+ * refused, so the session is over.
  */
 export function noticeRefusal(status: number): void {
   if (status === UNAUTHORIZED) endRefusedSession();

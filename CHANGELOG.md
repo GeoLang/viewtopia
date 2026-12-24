@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-23: **Log in with single sign-on, reset a forgotten password and answer an invitation in the viewer.** The
+  map on screen is kept. Needs a tiletopia with `/api/v1/auth/methods`.
+- 2026-12-23: An account screen with password, organization and access tokens.
 - 2026-12-23: **netCDF assets are drawn as voxels on the Cesium globe**, with variable, value range, palette, legend and
   the values of a clicked cell.
 - 2026-12-23: **Uploaded vector files are draped over the terrain**, and a click lists a feature's attributes. Points stay
@@ -33,6 +36,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-23: **Logging out ends the session on tiletopia**, in this browser or everywhere. An ended session opens the
+  login dialog over the map.
 - 2026-12-23: **Layers and the legend are tabs of one card at the top left of the map.** It stays open beside a tool
   panel and folds to a button, and the browser remembers the fold and the open tab. Their ribbon buttons are gone.
   Phones and chat-only mode open them as a panel. The zoom buttons of the Leaflet map are at the top right on a wide
@@ -72,10 +77,12 @@ All notable changes to this project will be documented in this file.
 
 ### Removed
 
+- 2026-12-23: "Use API Key" in the login dialog.
 - 2026-12-23: The proxy location `/api/v1/auth/oidc/`. Ptolemy's single sign-on is deleted.
 
 ### Fixed
 
+- 2026-12-23: Typed text is readable in the light theme.
 - 2026-12-23: Feature Info leaves out properties with no value, where it showed `undefined`.
 - 2026-12-23: The platform stack runs geolang-api as the user geolang-executor runs as. An upload made the user's output
   folder as root, so every tool run after it failed to write its result.

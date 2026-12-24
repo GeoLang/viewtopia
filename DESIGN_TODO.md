@@ -337,10 +337,6 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       `updated_at`), and live refresh of the published layer for other viewers
       (dataset layers are pull-based).
 
-- [ ] **tiletopia API keys on write routes** (owner call 2026-08-24): keys stay
-      read-only until a machine writer exists. Feeding keys into
-      `require_editor` changes that middleware's contract.
-
 - [ ] **native vector-to-3D-Tiles** (owner call 2026-08-24): mago stays for
       GeoJSON/GeoPackage/KML as a subprocess, same call as tippecanoe. Build a
       native extrusion tiler only if the jar/JRE cost or a real workload
@@ -744,6 +740,8 @@ Owner call 2026-12-23: DWG and ACIS solids come in, with no GPL or AGPL code fro
 
 - [ ] Points in vector tiles stay at sea level, since CesiumJS drapes only lines and polygons. In a tilted view over
   mountains they are off their place. tiletopia could write terrain heights into the point tiles.
+
+- [ ] Use the vertical CRS a DEM names by default, as ion does. Today it is ignored unless `heightReference` is set.
 
 Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
 

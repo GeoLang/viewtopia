@@ -274,6 +274,9 @@ function sanitizeMarkers(markers: AgentMarker[]): AgentMarker[] {
     .map((marker) => ({ ...marker, color: asColor(marker.color, DEFAULT_LAYER_COLOR) }));
 }
 
+// renderers move the view to the layers when the generation is not the last one they framed
+export const FRAMED_AT_START_GENERATION = -1;
+
 export const useAgentLayerStore = create<AgentLayerState>((set) => ({
   layers: [],
   rasterLayers: [],

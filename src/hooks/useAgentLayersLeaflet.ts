@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import L from 'leaflet';
 import {
+  FRAMED_AT_START_GENERATION,
   useAgentLayerStore,
   drawnAtZoom,
   layerColor,
@@ -106,7 +107,7 @@ export function useAgentLayersLeaflet(
     [layers, hiddenLayerIds],
   );
   const map = mapRef.current;
-  const framedRef = useRef(-1);
+  const framedRef = useRef(FRAMED_AT_START_GENERATION);
 
   useEffect(() => {
     if (!map) return;

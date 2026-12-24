@@ -76,8 +76,9 @@ expands at run time:
   infrastructure, so the remaining risk is the untested live path.
 - **nginx splits tiletopia.** `/tiles/` rewrites to tiletopia `/api/`. `/api/v1/auth/`,
   `/api/v1/realtime/`, `/api/v1/assets` and `/api/v1/terrain/` are special
-  locations to tiletopia. Everything else under `/api/` is ptolemy. Asset and export calls from
-  the viewer must use `/tiles/v1`.
+  locations to tiletopia, and `/v1/assets` and `/v2/tokens` reach it unchanged. Everything else
+  under `/api/` is ptolemy. Asset, export, organization, user and token usage calls from the
+  viewer must use `/tiles/v1`.
 
 ---
 
@@ -565,11 +566,14 @@ ViewTopia sends the active project id when it creates a live document.
   The asset listing shows the caller's own assets plus ownerless legacy rows, admins all.
   Tiles stay public by asset id, which the CDN cache TTLs depend on, so the boundary protects
   metadata and writes rather than tile bytes.
-- tiletopia API keys are a second read credential beside the JWT: admin-minted (`ttk_` plus
-  32 random bytes, shown once, SHA-256 at rest in SQLite), scoped by permission to read/
-  terrain/analytics/export route classes, fed through a per-key token-bucket rate limit.
-  A key reaches no write, admin, or user-scoped route, and a request carrying `X-Api-Key`
-  is judged by the key alone, a bearer token in the same request adds nothing.
+- tiletopia access tokens follow Ion's `/v2/tokens`. Any account makes them, with scopes, chosen
+  assets, allowed page URLs and an expiry. The value is shown once and stored as its SHA-256. A
+  token never does more than its account may at the time of the request, writes included, and it
+  ends with the account. The viewer signs in with an account only, an access token is for other
+  apps.
+- A tiletopia sign-in is a row in its `sessions` table, and every request to tiletopia looks it up,
+  so a log out, demotion or removal works there at once. The other services check only the
+  signature and accept the token until it expires, up to 24 hours.
 - tiletopia's premium compute routes are real, not demo payloads: STAC search proxies
   `TILETOPIA_STAC_API`, COG windows read `TILETOPIA_COG_SOURCES` through range requests,
   static maps render the server's DEM to PNG/JPEG/WebP/SVG/PDF, geostatistics solves the
@@ -1015,6 +1019,25 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   five statuses and the moves each allows, so a closed deal stays closed and a dropped one only
   reopens into prospecting. The comments stay in agora and the deal holds only their ids, so
   their text shows only while a live map holding them is joined.
+- The account dialogs are in `features/auth`, one Modal for the `dialog` of
+  `useAccountDialogStore`. The sign-in dialog shows what `GET /api/v1/auth/methods` offers:
+  password, new account, forgotten password and single sign-on. `main.tsx` takes `#sso_code`,
+  `#sso_error`, `#password_reset` and `#invitation` out of the address bar before the app loads.
+  Single sign-on leaves the page, so `startSingleSignOn` keeps the PKCE verifier and the page's
+  query in sessionStorage and the map in IndexedDB (`mapsBeforeSignOn`): layers, camera,
+  drawings, measurements and which project was open. They are put back when the page loads again,
+  also when the user comes back without signing on. A `.pmtiles` file opened from disk has to be
+  picked again. A sign-on whose email has a password account ends in a password login and an
+  offer to connect the two.
+- A 401 to a signed call, or close code 4401 on the collaboration socket, ends the session here and
+  opens the sign-in dialog over the map, which stays. The socket is not opened again. If another tab
+  stored a newer token, that one is used instead. During a password change 401 and 4401 are ignored,
+  because tiletopia ends the old session before it answers with the new token.
+- The account screen has three tabs. Account: password, single sign-on and log out, here or
+  everywhere. Organization: members see the list and may leave, owners and server admins also set
+  roles, remove a member and choose who gets the assets, make and withdraw invitation links,
+  rename it and require single sign-on. Access tokens: make, change, renew and delete, and use
+  per day. Users, storage and the audit trail are in tiletopia's dashboard.
 - Imported points with a timestamp property and GPX tracks with `coordTimes` also become playable
   CZML with availability, beside the ordinary layer, so Timeline Fit-to-Data works through the UI.
 - SQL exports go through `COPY (...) TO '<temp>'` and `copyFileToBuffer`, then drop the temp file.

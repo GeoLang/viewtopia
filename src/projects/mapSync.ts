@@ -22,7 +22,7 @@ import {
 } from '../features/project/projectFile';
 import { liveDocumentTakesScreen, useLiveStore } from '../live/liveStore';
 import { useAppStore } from '../store/app';
-import { useAgentLayerStore, type AgentRasterLayer } from '../store/agentLayers';
+import { FRAMED_AT_START_GENERATION, useAgentLayerStore, type AgentRasterLayer } from '../store/agentLayers';
 import { useOgcLayerStore } from '../store/ogcLayers';
 import { useSplitViewStore } from '../store/splitView';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
@@ -51,6 +51,11 @@ interface ProjectOnScreen {
   userId: string;
   base: ServerMap | null | undefined;
   savedContent: string | null;
+}
+
+export interface MapOnScreen {
+  map: ViewtopiaProject;
+  project: ProjectOnScreen | null;
 }
 
 let projectOnScreen: ProjectOnScreen | null = null;
@@ -258,6 +263,18 @@ export async function restoreProjectMap(project: SavableProject): Promise<void> 
       answer === 'add' ? drawProjectMapWithScreen(project) : drawProjectMap(project.id),
     );
   });
+}
+
+export async function captureMapOnScreen(): Promise<MapOnScreen> {
+  await storeOverlayImages(useAgentLayerStore.getState().rasterLayers);
+  return { map: serializeProject(''), project: projectOnScreen };
+}
+
+export function restoreMapOnScreen({ map, project }: MapOnScreen): void {
+  applyProject(map, project?.id);
+  // the view goes to the kept camera, and not to the layers
+  useAgentLayerStore.setState({ generation: FRAMED_AT_START_GENERATION });
+  projectOnScreen = project;
 }
 
 export function clearMap(): void {

@@ -37,6 +37,23 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
     }
 
+    location /tiles/ {
+        error_log /var/log/nginx/error.log crit;
+        set $tiletopia tiletopia;
+        rewrite ^/tiles/(.*)$ /api/$1 break;
+        proxy_pass http://$tiletopia:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ~ ^/(v1/assets|v2/tokens) {
+        error_log /var/log/nginx/error.log crit;
+        set $tiletopia tiletopia;
+        proxy_pass http://$tiletopia:3000$request_uri;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
     location /agent/ {
         set $geolang geolang;
         rewrite ^/agent/(.*)$ /$1 break;

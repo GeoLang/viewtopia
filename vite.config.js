@@ -9,7 +9,7 @@ import react from '@vitejs/plugin-react';
 // rewrites. Proxying to it rather than to each service keeps dev from having to
 // mirror per-service ports, which drift.
 const PLATFORM_STACK = 'http://localhost:5174';
-const BACKEND_PREFIXES = ['/agent', '/agora', '/api', '/ogc', '/plumb', '/tiles', '/v1/assets', '/v1/change-reports', '/jupyter', '/speech'];
+const BACKEND_PREFIXES = ['/agent', '/agora', '/api', '/ogc', '/plumb', '/tiles', '/v1/assets', '/v1/change-reports', '/v2/tokens', '/jupyter', '/speech'];
 // the hosted demo landing page, served from s3 behind the same cloudfront host
 const DEMO_LANDING_PAGE_PREFIX = '/try';
 const ION_CLIENT_PREFIXES = ['/v1', '/tiletopia_ion_uploads'];

@@ -6,7 +6,7 @@
  */
 
 const DB_NAME = 'viewtopia-offline';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 export interface OfflineLayer {
   id: string;
@@ -134,6 +134,11 @@ function openDb(): Promise<IDBDatabase> {
       if (oldVersion < 6) {
         if (db.objectStoreNames.contains('projectMaps')) db.deleteObjectStore('projectMaps');
         db.createObjectStore('projectMaps', { keyPath: ['userId', 'id'] });
+      }
+
+      // The map on screen when the browser left for single sign-on
+      if (!db.objectStoreNames.contains('mapsBeforeSignOn')) {
+        db.createObjectStore('mapsBeforeSignOn', { keyPath: 'id' });
       }
 
     };
@@ -406,6 +411,9 @@ export const cachedRegions = {
 };
 
 import type { ViewtopiaProject } from '../features/project/projectFile';
+import type { MapOnScreen } from '../projects/mapSync';
+import type { DrawnFeature } from '../store/draw';
+import type { MeasureResult } from '../store/measure';
 
 /**
  * What a project was showing when it was last left, shaped like a saved project
@@ -432,4 +440,20 @@ export const projectMaps = {
   put: (entry: ProjectMap) => put('projectMaps', entry),
   remove: (userId: string, id: string) => remove('projectMaps', [userId, id]),
   clear: () => clear('projectMaps'),
+};
+
+export interface MapBeforeSignOn {
+  id: string;
+  keptAt: number;
+  // null while a live document was on screen, which agora has
+  onScreen: MapOnScreen | null;
+  drawnFeatures: DrawnFeature[];
+  measurements: MeasureResult[];
+}
+
+export const mapsBeforeSignOn = {
+  getAll: () => getAll<MapBeforeSignOn>('mapsBeforeSignOn'),
+  get: (id: string) => getById<MapBeforeSignOn>('mapsBeforeSignOn', id),
+  put: (kept: MapBeforeSignOn) => put('mapsBeforeSignOn', kept),
+  remove: (id: string) => remove('mapsBeforeSignOn', id),
 };
