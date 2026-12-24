@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 
 - 2026-12-23: **Log in with single sign-on, reset a forgotten password and answer an invitation in the viewer.** The

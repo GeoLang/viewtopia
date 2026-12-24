@@ -6,11 +6,11 @@
 services:
   ptolemy:
     build: !reset null
-    image: ghcr.io/geolang/ptolemy:v0.4.0
+    image: ghcr.io/geolang/ptolemy:v0.5.0
 
   tiletopia:
     build: !reset null
-    image: ghcr.io/geolang/tiletopia:v0.6.0
+    image: ghcr.io/geolang/tiletopia:v0.7.0
     # no ids-check image is published, so tiletopia answers IDS checks with 503
     environment:
       TILETOPIA_IDS_CHECK_URL: !reset null
@@ -22,34 +22,34 @@ services:
 
   fenestra:
     build: !reset null
-    image: ghcr.io/geolang/fenestra:v0.4.0
+    image: ghcr.io/geolang/fenestra:v0.5.0
 
   geokode-index:
-    image: ghcr.io/geolang/geokode:v0.5.0
+    image: ghcr.io/geolang/geokode:v0.5.1
 
   geokode:
     build: !reset null
-    image: ghcr.io/geolang/geokode:v0.5.0
+    image: ghcr.io/geolang/geokode:v0.5.1
 
   itinera:
     build: !reset null
-    image: ghcr.io/geolang/itinera:v0.4.0
+    image: ghcr.io/geolang/itinera:v0.5.0
 
   interiora:
     build: !reset null
-    image: ghcr.io/geolang/interiora:v0.3.0
+    image: ghcr.io/geolang/interiora:v0.3.1
 
   agora:
     build: !reset null
-    image: ghcr.io/geolang/agora:v0.2.0
+    image: ghcr.io/geolang/agora:v0.2.1
 
   collecta:
     build: !reset null
-    image: ghcr.io/geolang/collecta:v0.2.0
+    image: ghcr.io/geolang/collecta:v0.3.0
 
   geoplumb:
     build: !reset null
-    image: ghcr.io/geolang/geoplumb:v0.3.0
+    image: ghcr.io/geolang/geoplumb:v0.4.0
 
   sibyl:
     build: !reset null
@@ -61,27 +61,27 @@ services:
 
   geodukt:
     build: !reset null
-    image: ghcr.io/geolang/geodukt:v0.4.0
+    image: ghcr.io/geolang/geodukt:v0.5.0
 
   geolang-data-init:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.3.0
+    image: ghcr.io/geolang/geolang:v0.4.0
 
   geolang-osm-init:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.3.0
+    image: ghcr.io/geolang/geolang:v0.4.0
 
   geolang-executor:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.3.0
+    image: ghcr.io/geolang/geolang:v0.4.0
 
   geolang-api:
     build: !reset null
-    image: ghcr.io/geolang/geolang:v0.3.0
+    image: ghcr.io/geolang/geolang:v0.4.0
     env_file: !override
       - path: ./geolang.env
         required: false
 
   viewtopia:
     build: !reset null
-    image: ghcr.io/geolang/viewtopia:v0.4.0
+    image: ghcr.io/geolang/viewtopia:v0.5.0

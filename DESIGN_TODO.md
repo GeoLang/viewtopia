@@ -285,6 +285,11 @@ other documents citing "P0 item 5" still land on the right one.
 - [ ] Escape on a dialog also closes the tool panel under it, so half-typed text there is lost. The listener is in
   `src/components/ToolPanels.tsx`, and the login dialog opens without a click when a session ends.
 
+- [ ] geoplumb: keep the chunks a running pull still needs in the cache. With three or more chained neighbourhood ops
+  and a cache too small for them, evicted chunks are computed again. `geoplumb pyramid` has a 2 GiB cache since
+  2026-12-24, the server and `geoplumb run` have 256 MiB: one served tile with six ops takes 34 s in place of 7 s on
+  4 cores. Timings are in `~/tmp/geolang-fix/many-cores/`.
+
 ## Wait for demand
 
 Parked until a real user, a real feed, or a real customer file exists. The
