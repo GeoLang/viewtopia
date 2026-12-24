@@ -192,7 +192,10 @@ projicio's, in the browser.
 ### Data & Layers
 | Feature | Description |
 |---------|-------------|
-| **Asset Catalogue** | Browse TileTopia tilesets, and add one to the globe as a layer with a row of its own. In a live map every member loads it too |
+| **Asset Catalogue** | Upload files for TileTopia to tile, browse the results, and add one to the globe as a layer with a row of its own. In a live map every member loads it too. **File formats** in the panel lists what an upload can be. A row shows how far its tiling job is, and its stop button cancels the job |
+| **Vector tilesets** | An uploaded Shapefile, file geodatabase, GeoPackage, KML, KMZ or GeoJSON becomes 3D Tiles whose lines and polygons are draped over the globe's terrain, and a click lists a feature's attributes. Points are drawn at sea level, so over high ground they are off their place in a tilted view |
+| **Voxel grids** | A netCDF upload is drawn as voxels on the Cesium globe. Its layer row picks the variable, the value range and the palette, cells outside the range are hidden, and the Legend tab shows the colours. With Inspect on, a click shows the values of a cell. The choice is saved in projects and shared in live maps |
+| **Hosted KML and GeoJSON** | An upload can also be kept as it is, and is then opened on the Cesium globe from the Assets panel. It is not a layer of a project or a live map |
 | **BIM mode** | Entered from the Model Elements panel of an IFC model on the Cesium globe. Orbit turns about a double-clicked point. Walk stands 1.6 m above a clicked floor and moves with W A S D or the arrow keys, with drag to look. It stops 0.3 m from walls or slides along them, steps up to 0.3 m, drops to lower floors, and passes through hidden elements. A click on a wall does not set a floor |
 | **Cesium Ion** | Connect your Ion account and load assets |
 | **OGC Layers** | Import WMS, WMTS, WFS, and XYZ tile services |

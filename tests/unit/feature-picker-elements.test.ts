@@ -16,24 +16,37 @@ vi.mock('cesium', async (importOriginal) => {
       handlerActions.clear();
     }
   }
-  class Cesium3DTileFeature {
-    color: unknown = undefined;
-    constructor(
-      readonly tileset: unknown,
-      readonly properties: Record<string, unknown>,
-    ) {}
-    getProperty(name: string) {
-      return this.properties[name];
-    }
-    getPropertyIds() {
-      return Object.keys(this.properties);
-    }
-  }
-  return { ...real, ScreenSpaceEventHandler, Cesium3DTileFeature };
+  // cesium's two feature classes do not inherit from each other
+  const featureClass = () =>
+    class {
+      color: unknown = undefined;
+      constructor(
+        readonly tileset: unknown,
+        readonly properties: Record<string, unknown>,
+      ) {}
+      getProperty(name: string) {
+        return this.properties[name];
+      }
+      getPropertyIds() {
+        return Object.keys(this.properties);
+      }
+    };
+  const Cesium3DTileFeature = featureClass();
+  const Cesium3DTileVectorFeature = featureClass();
+  class VoxelPrimitive {}
+  return {
+    ...real,
+    ScreenSpaceEventHandler,
+    Cesium3DTileFeature,
+    Cesium3DTileVectorFeature,
+    VoxelPrimitive,
+  };
 });
 
 import {
   Cesium3DTileFeature,
+  Cesium3DTileVectorFeature,
+  VoxelPrimitive,
   KeyboardEventModifier,
   ScreenSpaceEventType,
   type Viewer,
@@ -49,6 +62,7 @@ const MODEL_LAYER = { id: 'model', name: 'model.ifc', url: '/tiles/v1/assets/mod
 const TILESET = { name: 'the model tileset' };
 
 const pick = vi.fn();
+const pickVoxel = vi.fn();
 
 function tileFeature(properties: Record<string, unknown>, tileset: unknown = TILESET) {
   const FeatureClass = Cesium3DTileFeature as unknown as new (
@@ -61,7 +75,7 @@ function tileFeature(properties: Record<string, unknown>, tileset: unknown = TIL
 function armPicker() {
   const viewer = {
     isDestroyed: () => false,
-    scene: { canvas: document.createElement('canvas'), pick },
+    scene: { canvas: document.createElement('canvas'), pick, pickVoxel },
     clock: {},
   } as unknown as Viewer;
   useFeaturePickerStore.setState({ enabled: true, selected: null });
@@ -87,6 +101,35 @@ beforeEach(() => {
   });
   useTiles3dLayerStore.setState({ layers: [MODEL_LAYER], loaded: { model: TILESET as never } });
   useAppStore.setState({ activePanel: 'modelElements', renderer: 'cesium' });
+});
+
+describe('picking other tiles', () => {
+  it('shows and highlights a line of a vector tileset, without its empty properties', () => {
+    armPicker();
+    const VectorFeature = Cesium3DTileVectorFeature as unknown as new (
+      tileset: unknown,
+      properties: Record<string, unknown>,
+    ) => Cesium3DTileFeature;
+    const border = new VectorFeature(TILESET, { name: 'Rhine', scale: undefined });
+
+    click(border);
+
+    expect(useFeaturePickerStore.getState().selected).toEqual([{ id: 'name', value: 'Rhine' }]);
+    expect(border.color).toBeDefined();
+  });
+
+  it('shows the values of a voxel cell, and nothing where cesium has dropped its tile', () => {
+    armPicker();
+    const grid = { primitive: new VoxelPrimitive() };
+    pickVoxel.mockReturnValueOnce({ getNames: () => ['temperature'], getProperty: () => Float32Array.of(4.5) });
+
+    click(grid);
+    expect(useFeaturePickerStore.getState().selected).toEqual([{ id: 'temperature', value: '4.5' }]);
+
+    pickVoxel.mockReturnValueOnce(undefined);
+    click(grid);
+    expect(useFeaturePickerStore.getState().selected).toBeNull();
+  });
 });
 
 describe('picking an element in the scene', () => {

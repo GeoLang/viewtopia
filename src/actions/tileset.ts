@@ -15,7 +15,7 @@ import {
   tilesetSectionRange,
 } from '../features/scene/tilesetSection';
 import { ASSET_ID_PROPERTY } from '../live/types';
-import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { layersWithFeatures, useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
 import { elementIdColumn } from '../viewer/tilesetStyle';
 import {
   colorByClassification,
@@ -161,7 +161,7 @@ const ELEMENT_CHOICE_PARAMETERS: Record<string, ActionParameter> = {
 };
 
 function modelLayer(wanted: string | undefined): Tiles3dLayer {
-  const { layers } = useTiles3dLayerStore.getState();
+  const layers = layersWithFeatures(useTiles3dLayerStore.getState());
   if (wanted !== undefined) {
     const resolved = resolveViewerLayer(wanted);
     const layer = layers.find((known) => known.id === resolved.id);

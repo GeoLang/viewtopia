@@ -3,6 +3,18 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 
+const FakeDataSource = vi.hoisted(
+  () =>
+    class {
+      document: unknown;
+      constructor(readonly name: unknown) {}
+      async load(document: unknown) {
+        this.document = document;
+        return this;
+      }
+    },
+);
+
 // only the asset API plumbing is under test, so the WebGL bundle stays out
 vi.mock('cesium', () => ({
   Cesium3DTileset: { fromUrl: vi.fn(async (url: string) => ({ tileset: url })) },
@@ -19,17 +31,9 @@ vi.mock('cesium', () => ({
     }
   },
   Math: { toRadians: (degrees: number) => degrees },
-  CzmlDataSource: class {
-    name: string;
-    document: unknown;
-    constructor(name: string) {
-      this.name = name;
-    }
-    async load(document: unknown) {
-      this.document = document;
-      return this;
-    }
-  },
+  CzmlDataSource: FakeDataSource,
+  KmlDataSource: FakeDataSource,
+  GeoJsonDataSource: FakeDataSource,
 }));
 
 vi.mock('../../src/viewer/registry', () => ({
@@ -45,7 +49,7 @@ import { useAppStore } from '../../src/store/app';
 import { useAuthStore } from '../../src/features/auth/store';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
-import { useOpenCzmlAssetStore } from '../../src/store/openCzmlAssets';
+import { useOpenDocumentAssetStore } from '../../src/store/openDocumentAssets';
 import { useElementStore } from '../../src/features/elements/store';
 
 window.matchMedia = vi.fn().mockReturnValue({
@@ -146,7 +150,7 @@ function respond(handler: (url: string, init?: RequestInit) => unknown) {
 function fakeViewer() {
   return {
     terrainProvider: null as unknown,
-    scene: { primitives: { add: vi.fn() } },
+    scene: { primitives: { add: vi.fn() }, camera: {}, canvas: {} },
     dataSources: { add: vi.fn(async () => {}), remove: vi.fn(() => true) },
     flyTo: vi.fn(async () => {}),
     camera: { heading: 0 },
@@ -188,7 +192,7 @@ beforeEach(() => {
   useAppStore.setState({ renderer: 'cesium' });
   useTiles3dLayerStore.setState({ layers: [], loaded: {} });
   useOgcLayerStore.setState({ layers: [] });
-  useOpenCzmlAssetStore.setState({ openAssets: {} });
+  useOpenDocumentAssetStore.setState({ openAssets: {} });
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
   respond(() => jsonOk([]));
 });
@@ -523,6 +527,61 @@ describe('AssetsPanel', () => {
       expect(screen.getByTestId('assets-placement-error')).toHaveTextContent(problem);
     });
 
+    it.each([
+      ['plan.dxf', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
+      ['plan.dwg', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
+      ['plan.dxf', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
+      ['city.gml', { CRS: '25832' }, { crs: '25832' }],
+      ['splats.spz', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
+      ['dem.asc', {}, {}],
+      ['dem.img', { CRS: 'EPSG:26711' }, { crs: 'EPSG:26711' }],
+      ['ocean.nc', {}, {}],
+      [
+        'ocean.nc4',
+        { Variables: 't_an, s_an', 'Time step': '3' },
+        { voxel_variables: 't_an, s_an', time_step: '3' },
+      ],
+      ['roads.geojson', {}, {}],
+    ])('sends %s with %o', async (file, texts, fields) => {
+      await renderPanel();
+      selectFile(file);
+      expect(FakeXHR.last).toBeNull();
+
+      for (const [label, value] of Object.entries(texts)) fill(label, value);
+      uploadFile();
+
+      expect(sentFields()).toEqual(fields);
+    });
+
+    it.each([
+      ['plan.dxf', {}, 'Longitude must be'],
+      ['plan.dxf', { CRS: 'EPSG:32632', Longitude: '7', Latitude: '43' }, 'give one of them'],
+      ['ocean.nc', { 'Time step': 'first' }, 'whole number'],
+    ])('holds back %s with %o', async (file, texts, problem) => {
+      await renderPanel();
+      selectFile(file);
+      for (const [label, value] of Object.entries(texts)) fill(label, value);
+      uploadFile();
+
+      expect(FakeXHR.last).toBeNull();
+      expect(screen.getByTestId('assets-placement-error')).toHaveTextContent(problem);
+    });
+
+    it.each([
+      ['places.kml', 'kml'],
+      ['places.kmz', 'kml'],
+      ['quakes.geojson', 'geojson'],
+      ['quakes.json', 'geojson'],
+      ['quakes.topojson', 'geojson'],
+    ])('hosts %s as uploaded when asked to', async (file, assetType) => {
+      await renderPanel();
+      selectFile(file);
+      fireEvent.click(screen.getByRole('radio', { name: 'File as it is' }));
+      uploadFile();
+
+      expect(sentFields()).toEqual({ asset_type: assetType });
+    });
+
     it('sends an .ifc with no placement, for a file that names its site', async () => {
       await renderPanel();
       selectFile('plant.ifc');
@@ -719,6 +778,22 @@ describe('AssetsPanel', () => {
       expect(jobRequests()).toHaveLength(1);
     });
 
+    it('reports on the job before a cancelled one, whose tiles are the ones served', async () => {
+      respond((url) =>
+        url === JOBS_URL
+          ? jsonOk([
+              { id: 'job-2', status: 'cancelled', error: 'the job was cancelled' },
+              { id: 'job-1', status: 'done', error: LOST },
+            ])
+          : jsonOk([IFC]),
+      );
+      await renderPanel();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tiling report of tower.ifc' }));
+
+      expect(await screen.findByTestId('assets-tiling-warning-f1a2')).toHaveTextContent(LOST);
+    });
+
     it('says nothing was lost when the job has no error text', async () => {
       respond((url) => (url === JOBS_URL ? jsonOk([{ id: 'job-1', error: null }]) : jsonOk([IFC])));
       await renderPanel();
@@ -829,6 +904,7 @@ describe('AssetsPanel', () => {
       await act(async () => {
         selectFile('survey.zip');
       });
+      fireEvent.click(screen.getByRole('radio', { name: 'Photos' }));
     }
 
     function startPhotoSetUpload() {
@@ -943,6 +1019,23 @@ describe('AssetsPanel', () => {
 
       expect(screen.queryByTestId('assets-photo-set-refused')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Upload photo set' })).toBeEnabled();
+    });
+
+    it('uploads a zip of map data without asking for NodeODM', async () => {
+      respond((url) =>
+        url === '/tiles/v1/photogrammetry/presets'
+          ? jsonOk({ ...PRESETS, configured: false })
+          : jsonOk([]),
+      );
+      await renderPanel();
+      await act(async () => {
+        selectFile('roads.zip');
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Upload zip' }));
+
+      expect(FakeXHR.last?.body?.get('file')).toHaveProperty('name', 'roads.zip');
+      expect(FakeXHR.last?.body?.has('photogrammetry_preset')).toBe(false);
     });
 
     it('cancels a picked zip without uploading it', async () => {
@@ -1090,6 +1183,84 @@ describe('AssetsPanel', () => {
     expect(screen.getByRole('button', { name: 'Add scene.czml to globe' })).toBeEnabled();
   });
 
+  it.each([
+    ['places.kmz', 'kml', 'doc.kmz'],
+    ['places.kml', 'kml', 'doc.kml'],
+    ['quakes.json', 'geojson', 'doc.geojson'],
+  ])('opens the hosted file %s as a data source', async (name, assetType, document) => {
+    const viewer = fakeViewer();
+    vi.mocked(getActiveCesiumViewer).mockReturnValue(viewer as never);
+    respond(() => jsonOk([{ ...SCENE, name, asset_type: assetType }]));
+    await renderPanel();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: `Add ${name} to globe` }));
+    });
+
+    expect(viewer.dataSources.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        document: `/tiles/v1/assets/b9c0/documents/${document}?tile_key=old-key`,
+      }),
+    );
+  });
+
+  describe('cancelling a tiling job', () => {
+    const TILING = { ...READY, status: 'tiling' };
+    const CANCEL_URL = '/tiles/v1/jobs/job-9/cancel';
+
+    async function cancelWith(cancelStatus: number) {
+      respond((url) => {
+        if (url === '/tiles/v1/assets') return jsonOk([TILING]);
+        if (url === '/tiles/v1/assets/a1b2') return jsonOk(TILING);
+        if (url === '/tiles/v1/assets/a1b2/jobs') return jsonOk([{ id: 'job-9' }]);
+        if (url === CANCEL_URL) return jsonOk({ status: 'running' }, cancelStatus);
+        return jsonOk({ status: 'running', progress: 0.25, error: null });
+      });
+      await renderPanel();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel tiling quarry.las' }));
+      });
+    }
+
+    it('posts the cancel, then shows cancelled as an end state and stops polling', async () => {
+      await cancelWith(202);
+      expect(fetchMock).toHaveBeenCalledWith(CANCEL_URL, expect.objectContaining({ method: 'POST' }));
+      expect(screen.getByTestId('assets-row-a1b2')).toHaveTextContent('Cancelling');
+      expect(screen.getByRole('button', { name: 'Cancel tiling quarry.las' })).toBeDisabled();
+
+      respond((url) =>
+        url === '/tiles/v1/assets/a1b2'
+          ? jsonOk({ ...READY, status: 'error' })
+          : jsonOk({ status: 'cancelled', progress: 0.3, error: 'the job was cancelled' }),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+      });
+      expect(screen.getByTestId('assets-row-a1b2')).toHaveTextContent('cancelled');
+      expect(screen.queryByTestId('assets-tiling-error-a1b2')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancel tiling quarry.las' })).not.toBeInTheDocument();
+
+      const afterCancel = fetchMock.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(POLL_MS * 3);
+      });
+      expect(fetchMock.mock.calls.length).toBe(afterCancel);
+    });
+
+    it('says nothing when the job had already ended, and says why when the server refuses', async () => {
+      await cancelWith(409);
+      expect(screen.queryByTestId('assets-error')).not.toBeInTheDocument();
+      cleanup();
+
+      await cancelWith(403);
+      expect(screen.getByTestId('assets-error')).toHaveTextContent('failed with HTTP 403');
+      expect(screen.getByRole('button', { name: 'Cancel tiling quarry.las' })).toBeEnabled();
+    });
+  });
+
   it('still offers to remove an open CZML asset after the panel is closed and reopened', async () => {
     vi.mocked(getActiveCesiumViewer).mockReturnValue(fakeViewer() as never);
     respond(() => jsonOk([SCENE]));
@@ -1135,7 +1306,7 @@ describe('AssetsPanel', () => {
     });
 
     expect(viewer.dataSources.remove).toHaveBeenCalledTimes(1);
-    expect(useOpenCzmlAssetStore.getState().openAssets).toEqual({});
+    expect(useOpenDocumentAssetStore.getState().openAssets).toEqual({});
   });
 
   async function deleteAsset(name: string) {

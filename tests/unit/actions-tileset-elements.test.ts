@@ -237,6 +237,23 @@ describe('choosing which model', () => {
     );
   });
 
+  it('does not count a voxel grid as a model', async () => {
+    const grid = { ...other, name: 'ocean.nc' };
+    useTiles3dLayerStore.setState({
+      layers: [MODEL_LAYER, grid],
+      loaded: { a1b2: tileset },
+      loadedVoxels: { c3d4: {} as never },
+    });
+    server.answer = () => ({ body: page(1) });
+
+    await runAction('tileset.hide_elements', { filter: DOOR_FILTER });
+    expect(server.requests[0].path).toContain('a1b2');
+    await expect(runAction('tileset.hide_elements', { layer: 'ocean.nc', ids: ['a'] })).rejects.toThrow(
+      'ocean.nc is not a 3D model layer',
+    );
+    useTiles3dLayerStore.setState({ loadedVoxels: {} });
+  });
+
   it('takes the layer it is named, and asks that model of the server', async () => {
     useTiles3dLayerStore.setState({ layers: [MODEL_LAYER, other], loaded: { a1b2: tileset, c3d4: fakeTileset() } });
     server.answer = () => ({ body: page(1) });

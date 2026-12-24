@@ -43,7 +43,7 @@ const asset = (overrides: Partial<AssetState> = {}): AssetState => ({
 
 describe('the 3D tileset layer store', () => {
   beforeEach(() => {
-    useTiles3dLayerStore.setState({ layers: [], loaded: {} });
+    useTiles3dLayerStore.setState({ layers: [], loaded: {}, loadedVoxels: {} });
   });
 
   it('replaces a layer written under an id it already holds', () => {
@@ -146,7 +146,7 @@ describe('useAssetColorsCesium', () => {
   beforeEach(() => {
     cleanup();
     useAssetStateStore.getState().clear();
-    useTiles3dLayerStore.setState({ layers: [], loaded: {} });
+    useTiles3dLayerStore.setState({ layers: [], loaded: {}, loadedVoxels: {} });
     useLiveStore.setState({ document: { ...emptyLiveDocument(), assets: { rule: RULE } } });
   });
 
@@ -259,7 +259,7 @@ describe('a 3D tileset in a live document', () => {
   beforeEach(() => {
     useAppStore.setState({ layers: [] });
     useAgentLayerStore.setState({ layers: [], rasterLayers: [] });
-    useTiles3dLayerStore.setState({ layers: [], loaded: {} });
+    useTiles3dLayerStore.setState({ layers: [], loaded: {}, loadedVoxels: {} });
     server = new FakeAgoraServer();
     server.document = emptyLiveDocument('shared map');
     server.install();
@@ -299,6 +299,19 @@ describe('a 3D tileset in a live document', () => {
     store.removeLayer('a1b2');
 
     expect(entryFor('a1b2')).toBeUndefined();
+  });
+
+  it('shares how a voxel tileset is drawn, both ways', () => {
+    const salinity = { variable: 'salinity', minimum: 34, maximum: 36, ramp: 'plasma' as const };
+    goLive();
+    const store = useTiles3dLayerStore.getState();
+    store.putLayer({ id: 'a1b2', name: 'ocean', url: TILESET_URL, visible: true });
+    store.setVoxelStyle('a1b2', salinity);
+    expect(entryFor('a1b2').styleOverrides).toEqual({ voxels: salinity });
+
+    const plain = { ...salinity, ramp: 'grays' as const };
+    server.applyFromPeer('ada', 'layers/a1b2', { ...entryFor('a1b2'), styleOverrides: { voxels: plain } });
+    expect(tiles3dLayer('a1b2')?.voxelStyle).toEqual(plain);
   });
 
   it('draws a peer model under the id the document gave it', () => {

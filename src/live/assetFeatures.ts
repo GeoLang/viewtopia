@@ -1,5 +1,5 @@
 import type { AgentLayer } from '../store/agentLayers';
-import { toRow, type FeatureProp } from '../store/featurePicker';
+import { propsToRows, type FeatureProp } from '../store/featurePicker';
 import { ASSET_ID_PROPERTY } from './types';
 
 /**
@@ -29,8 +29,5 @@ export function withAssetProperties(
 ): FeatureProp[] {
   if (!properties) return rows;
   const known = new Set(rows.map((row) => row.id));
-  const added = Object.entries(properties)
-    .filter(([id]) => !known.has(id))
-    .map(([id, value]) => toRow(id, value));
-  return [...rows, ...added];
+  return [...rows, ...propsToRows(properties).filter((row) => !known.has(row.id))];
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Accordion,
   Text,
   Stack,
   Group,
@@ -10,6 +11,7 @@ import {
   CopyButton,
   FileButton,
   Progress,
+  SegmentedControl,
   Select,
   Textarea,
   TextInput,
@@ -32,19 +34,31 @@ import {
   IconWorldUpload,
   IconPhoto,
   IconMountain,
+  IconPlayerStop,
 } from '@tabler/icons-react';
-import { CzmlDataSource, type Viewer } from 'cesium';
+import {
+  CzmlDataSource,
+  GeoJsonDataSource,
+  KmlDataSource,
+  type DataSource,
+  type Viewer,
+} from 'cesium';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { flyToTileset } from '../../viewer/flyToTileset';
 import { getAuthToken } from '../../features/auth/store';
 import { noticeRefusal } from '../../lib/apiAuth';
 import { useAppStore } from '../../store/app';
-import { jobErrorText, newestAssetJob } from '../../features/elements/assetJobs';
+import {
+  isCancelledJob,
+  jobErrorText,
+  newestAssetJob,
+  readTilingWarning,
+} from '../../features/elements/assetJobs';
 import { isIfcFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
-import { useOpenCzmlAssetStore } from '../../store/openCzmlAssets';
+import { useOpenDocumentAssetStore } from '../../store/openDocumentAssets';
 import {
   removeTerrainBundle,
   setTerrainBundle,
@@ -55,8 +69,28 @@ import { withTileKey } from '../../lib/tiletopiaAssets';
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
 const API = '/tiles/v1';
 const POLL_MS = 3000;
-const ACCEPT =
-  '.las,.laz,.e57,.ply,.tif,.tiff,.hgt,.dt0,.dt1,.dt2,.gltf,.glb,.obj,.fbx,.ifc,.ifczip,.dae,.jpg,.jpeg,.png,.jp2,.j2k,.czml,.zip';
+const JOB_HAS_ENDED = 409;
+const FORMAT_GROUPS = [
+  { kind: 'Point clouds and splats', extensions: ['las', 'laz', 'e57', 'ply', 'spz'] },
+  {
+    kind: 'Models',
+    extensions: ['ifc', 'ifczip', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml'],
+  },
+  {
+    kind: 'Vector files',
+    extensions: ['geojson', 'json', 'topojson', 'gpkg', 'kml', 'kmz', 'czml'],
+  },
+  {
+    kind: 'Elevation and images',
+    extensions: [
+      'tif', 'tiff', 'img', 'asc', 'hgt', 'dt0', 'dt1', 'dt2', 'jpg', 'jpeg', 'png', 'jp2', 'j2k',
+    ],
+  },
+  { kind: 'Voxel grids', extensions: ['nc', 'nc4'] },
+];
+const ACCEPT = [...FORMAT_GROUPS.flatMap(({ extensions }) => extensions), 'zip']
+  .map((extension) => `.${extension}`)
+  .join(',');
 
 type AssetStatus = 'uploading' | 'tiling' | 'ready' | 'error';
 
@@ -68,6 +102,9 @@ interface Asset {
   sizeBytes: number;
   public: boolean;
   tileKey: string;
+  jobId?: string;
+  isCancelling?: boolean;
+  isCancelled?: boolean;
   /** How far its tiling job has got, 0..1. Unset until the job reports. */
   tilingProgress?: number;
   tilingError?: string;
@@ -132,6 +169,8 @@ function parsePhotoSetPresetNames(raw: unknown): string[] {
   return presets.flatMap((preset) => (typeof preset?.name === 'string' ? [preset.name] : []));
 }
 
+const fileExtension = (name: string) => name.toLowerCase().split('.').pop() ?? '';
+
 function formatSize(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
@@ -153,12 +192,43 @@ function layersOfAsset<Layer extends { url: string }>(layers: Layer[], assetId: 
   return layers.filter((layer) => layer.url.includes(`/v1/assets/${assetId}/`));
 }
 
+const tilingPercent = ({ tilingProgress = 0 }: Asset) => Math.round(tilingProgress * 100);
+
+const isTiling = ({ status }: Asset) => status === 'uploading' || status === 'tiling';
+
+const wasCancelled = ({ status, isCancelled }: Asset) => status === 'error' && isCancelled === true;
+
 const STATUS_COLOR: Record<AssetStatus, string> = {
   uploading: 'yellow',
   tiling: 'yellow',
   ready: 'green',
   error: 'red',
 };
+
+type DocumentLoader = (asset: Asset, viewer: Viewer) => Promise<DataSource>;
+
+const DOCUMENT_LOADERS = new Map<string, DocumentLoader>([
+  [
+    'czml',
+    // CzmlDataSource.load names an unnamed data source after the url's last segment, "czml" here
+    (asset) => new CzmlDataSource(asset.name).load(assetTileUrl(asset, 'czml')),
+  ],
+  [
+    'kml',
+    (asset, { scene }) =>
+      new KmlDataSource({ camera: scene.camera, canvas: scene.canvas }).load(
+        assetTileUrl(asset, `documents/doc.${fileExtension(asset.name)}`),
+        { clampToGround: true },
+      ),
+  ],
+  [
+    'geojson',
+    (asset) =>
+      new GeoJsonDataSource(asset.name).load(assetTileUrl(asset, 'documents/doc.geojson'), {
+        clampToGround: true,
+      }),
+  ],
+]);
 
 function ImageryServiceUrls({ asset }: { asset: Asset }) {
   const services = [
@@ -193,8 +263,10 @@ function ImageryServiceUrls({ asset }: { asset: Asset }) {
   );
 }
 
+type StepKind = 'model' | 'image' | 'drawing' | 'raster' | 'grid' | 'document';
+
 interface PlacementStep {
-  kind: 'model' | 'image';
+  kind: StepKind;
   required: boolean;
 }
 
@@ -206,12 +278,21 @@ const IMAGE_NEEDS_PLACEMENT: PlacementStep = { kind: 'image', required: true };
 // tiletopia falls back to a JPEG 2000 file's GeoJP2 and GMLJP2 boxes
 const IMAGE_MAY_HOLD_PLACEMENT: PlacementStep = { kind: 'image', required: false };
 
+const DRAWING_NEEDS_PLACEMENT: PlacementStep = { kind: 'drawing', required: true };
+const RASTER_MAY_BE_ELEVATION: PlacementStep = { kind: 'raster', required: false };
+const GRID_MAY_NAME_ITS_PLACE: PlacementStep = { kind: 'grid', required: false };
+const DOCUMENT_MAY_BE_HOSTED: PlacementStep = { kind: 'document', required: false };
+
 const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
   ['gltf', MODEL_NEEDS_PLACEMENT],
   ['glb', MODEL_NEEDS_PLACEMENT],
   ['obj', MODEL_NEEDS_PLACEMENT],
   ['fbx', MODEL_NEEDS_PLACEMENT],
   ['dae', MODEL_NEEDS_PLACEMENT],
+  ['spz', MODEL_NEEDS_PLACEMENT],
+  ['dxf', DRAWING_NEEDS_PLACEMENT],
+  ['dwg', DRAWING_NEEDS_PLACEMENT],
+  ['gml', DRAWING_NEEDS_PLACEMENT],
   ['ifc', MODEL_MAY_NAME_ITS_SITE],
   ['ifczip', MODEL_MAY_NAME_ITS_SITE],
   ['jpg', IMAGE_NEEDS_PLACEMENT],
@@ -219,18 +300,48 @@ const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
   ['png', IMAGE_NEEDS_PLACEMENT],
   ['jp2', IMAGE_MAY_HOLD_PLACEMENT],
   ['j2k', IMAGE_MAY_HOLD_PLACEMENT],
+  ['asc', RASTER_MAY_BE_ELEVATION],
+  ['img', RASTER_MAY_BE_ELEVATION],
+  ['nc', GRID_MAY_NAME_ITS_PLACE],
+  ['nc4', GRID_MAY_NAME_ITS_PLACE],
+  ['geojson', DOCUMENT_MAY_BE_HOSTED],
+  ['json', DOCUMENT_MAY_BE_HOSTED],
+  ['topojson', DOCUMENT_MAY_BE_HOSTED],
+  ['kml', DOCUMENT_MAY_BE_HOSTED],
+  ['kmz', DOCUMENT_MAY_BE_HOSTED],
 ]);
 
-const PLACEMENT_HINT = {
-  model: {
-    required: 'This file has no placement. Give the longitude and latitude to put it at.',
-    optional: 'Leave these blank if the IFC file names its site coordinates.',
-  },
-  image: {
-    required: 'This image has no placement. Give bounds or a world file, with a CRS.',
-    optional: 'Leave these blank if the file holds its placement in GeoJP2 or GMLJP2 boxes.',
-  },
-};
+const PLACEMENT_HINT = new Map<PlacementStep, string>([
+  [MODEL_NEEDS_PLACEMENT, 'This file has no placement. Give the longitude and latitude to put it at.'],
+  [MODEL_MAY_NAME_ITS_SITE, 'Leave these blank if the IFC file names its site coordinates.'],
+  [IMAGE_NEEDS_PLACEMENT, 'This image has no placement. Give bounds or a world file, with a CRS.'],
+  [
+    IMAGE_MAY_HOLD_PLACEMENT,
+    'Leave these blank if the file holds its placement in GeoJP2 or GMLJP2 boxes.',
+  ],
+  [
+    DRAWING_NEEDS_PLACEMENT,
+    'Give the CRS its coordinates are in, or the longitude and latitude to put it at.',
+  ],
+  [RASTER_MAY_BE_ELEVATION, 'One band is read as elevation. The CRS is needed if the file has none.'],
+  [
+    GRID_MAY_NAME_ITS_PLACE,
+    'Leave these blank for all variables at the first time step. A grid in metres that names no CRS needs a place.',
+  ],
+  [
+    DOCUMENT_MAY_BE_HOSTED,
+    '3D Tiles suit many features. A hosted file is drawn as it is, with the styles of a KML.',
+  ],
+]);
+
+// the $INSUNITS names tiletopia takes, without the ones no site plan is drawn in
+const DRAWING_UNITS = [
+  'millimetres', 'centimetres', 'metres', 'kilometres', 'inches', 'feet', 'us-survey-feet', 'yards', 'miles',
+];
+const RASTER_USES = [
+  { value: 'terrain', label: 'Elevation' },
+  { value: 'imagery', label: 'Image' },
+];
 
 interface PlacementText {
   longitude: string;
@@ -238,6 +349,11 @@ interface PlacementText {
   bounds: string;
   worldFile: string;
   crs: string;
+  units: string | null;
+  rasterUse: string | null;
+  isHosted: boolean;
+  variables: string;
+  timeStep: string;
 }
 
 const EMPTY_PLACEMENT: PlacementText = {
@@ -246,6 +362,11 @@ const EMPTY_PLACEMENT: PlacementText = {
   bounds: '',
   worldFile: '',
   crs: '',
+  units: null,
+  rasterUse: null,
+  isHosted: false,
+  variables: '',
+  timeStep: '',
 };
 
 class PlacementError extends Error {}
@@ -295,6 +416,42 @@ function checkWorldFile(worldFile: string): void {
   }
 }
 
+function checkCrs(crs: string): void {
+  if (!/^(EPSG:)?\d+$/i.test(crs)) {
+    throw new PlacementError('CRS must be an EPSG code such as EPSG:32632.');
+  }
+}
+
+function optionalCrsField(text: PlacementText): Record<string, string> {
+  const crs = text.crs.trim();
+  if (!crs) return {};
+  checkCrs(crs);
+  return { crs };
+}
+
+function drawingFields(text: PlacementText): Record<string, string> {
+  const crsField = optionalCrsField(text);
+  const pointFields = modelPlacementFields(text, !crsField.crs);
+  if (crsField.crs && pointFields.longitude) {
+    throw new PlacementError('A CRS and a longitude and latitude both place the file, give one of them.');
+  }
+  return { ...crsField, ...pointFields, ...(text.units ? { units: text.units } : {}) };
+}
+
+function gridFields(text: PlacementText): Record<string, string> {
+  const variables = text.variables.trim();
+  const timeStep = text.timeStep.trim();
+  if (timeStep && !/^\d+$/.test(timeStep)) {
+    throw new PlacementError('The time step must be a whole number, counted from 0.');
+  }
+  return {
+    ...optionalCrsField(text),
+    ...modelPlacementFields(text, false),
+    ...(variables ? { voxel_variables: variables } : {}),
+    ...(timeStep ? { time_step: timeStep } : {}),
+  };
+}
+
 function imagePlacementFields(text: PlacementText, required: boolean): Record<string, string> {
   const bounds = text.bounds.trim();
   const worldFile = text.worldFile.trim();
@@ -306,9 +463,7 @@ function imagePlacementFields(text: PlacementText, required: boolean): Record<st
   if (required && !bounds && !worldFile) {
     throw new PlacementError('This image needs bounds or a world file.');
   }
-  if (!/^(EPSG:)?\d+$/i.test(crs)) {
-    throw new PlacementError('CRS must be an EPSG code such as EPSG:32632.');
-  }
+  checkCrs(crs);
   if (bounds) checkBounds(bounds);
   if (worldFile) checkWorldFile(worldFile);
   return {
@@ -317,6 +472,43 @@ function imagePlacementFields(text: PlacementText, required: boolean): Record<st
     ...(worldFile ? { world_file: worldFile } : {}),
   };
 }
+
+const HOSTED_TYPE_BY_EXTENSION = new Map([
+  ['kml', 'kml'],
+  ['kmz', 'kml'],
+  ['geojson', 'geojson'],
+  ['json', 'geojson'],
+  ['topojson', 'geojson'],
+]);
+
+function documentFields({ isHosted }: PlacementText, extension: string): Record<string, string> {
+  const hostedType = HOSTED_TYPE_BY_EXTENSION.get(extension);
+  return isHosted && hostedType ? { asset_type: hostedType } : {};
+}
+
+function readUploadFields(
+  { kind, required }: PlacementStep,
+  text: PlacementText,
+  extension: string,
+): Record<string, string> {
+  switch (kind) {
+    case 'model':
+      return modelPlacementFields(text, required);
+    case 'image':
+      return imagePlacementFields(text, required);
+    case 'drawing':
+      return drawingFields(text);
+    case 'raster':
+      return { ...optionalCrsField(text), ...(text.rasterUse ? { asset_type: text.rasterUse } : {}) };
+    case 'grid':
+      return gridFields(text);
+    case 'document':
+      return documentFields(text, extension);
+  }
+}
+
+const TAKES_POINT: StepKind[] = ['model', 'drawing', 'grid'];
+const TAKES_CRS: StepKind[] = ['image', 'drawing', 'raster', 'grid'];
 
 function PlacementForm({
   file,
@@ -332,16 +524,16 @@ function PlacementForm({
   const [text, setText] = useState(EMPTY_PLACEMENT);
   const [idsFile, setIdsFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const inputProps = (name: keyof PlacementText) => ({
+  const extension = fileExtension(file.name);
+  const inputProps = (name: 'longitude' | 'latitude' | 'bounds' | 'worldFile' | 'crs' | 'variables' | 'timeStep') => ({
     size: 'xs',
     value: text[name],
     onChange: (event: { currentTarget: { value: string } }) =>
       setText({ ...text, [name]: event.currentTarget.value }),
   });
   const submit = () => {
-    const readFields = step.kind === 'model' ? modelPlacementFields : imagePlacementFields;
     try {
-      onUpload(readFields(text, step.required), idsFile);
+      onUpload(readUploadFields(step, text, extension), idsFile);
     } catch (failure) {
       if (!(failure instanceof PlacementError)) throw failure;
       setProblem(failure.message);
@@ -350,14 +542,44 @@ function PlacementForm({
   return (
     <Stack gap={4} mb="xs" data-testid="assets-placement">
       <Text size="xs" c="dimmed">
-        {file.name}: {PLACEMENT_HINT[step.kind][step.required ? 'required' : 'optional']}
+        {file.name}: {PLACEMENT_HINT.get(step)}
       </Text>
-      {step.kind === 'model' ? (
+      {step.kind === 'document' && (
+        <SegmentedControl
+          size="xs"
+          aria-label="How the file is served"
+          data={[
+            { value: 'tiles', label: '3D Tiles' },
+            { value: 'hosted', label: 'File as it is' },
+          ]}
+          value={text.isHosted ? 'hosted' : 'tiles'}
+          onChange={(use) => setText({ ...text, isHosted: use === 'hosted' })}
+        />
+      )}
+      {step.kind === 'raster' && (
+        <Select
+          size="xs"
+          label="Use as"
+          placeholder="Decided by its bands"
+          clearable
+          data={RASTER_USES}
+          value={text.rasterUse}
+          onChange={(rasterUse) => setText({ ...text, rasterUse })}
+        />
+      )}
+      {step.kind === 'grid' && (
+        <>
+          <TextInput label="Variables" placeholder="temperature, salinity" {...inputProps('variables')} />
+          <TextInput label="Time step" placeholder="0" {...inputProps('timeStep')} />
+        </>
+      )}
+      {TAKES_POINT.includes(step.kind) && (
         <Group gap={4} wrap="nowrap" grow>
           <TextInput label="Longitude" placeholder="12.35" {...inputProps('longitude')} />
           <TextInput label="Latitude" placeholder="45.45" {...inputProps('latitude')} />
         </Group>
-      ) : (
+      )}
+      {step.kind === 'image' && (
         <>
           <TextInput
             label="Bounds"
@@ -365,8 +587,21 @@ function PlacementForm({
             {...inputProps('bounds')}
           />
           <Textarea label="World file" rows={3} {...inputProps('worldFile')} />
-          <TextInput label="CRS" placeholder="EPSG:32632" {...inputProps('crs')} />
         </>
+      )}
+      {TAKES_CRS.includes(step.kind) && (
+        <TextInput label="CRS" placeholder="EPSG:32632" {...inputProps('crs')} />
+      )}
+      {(extension === 'dxf' || extension === 'dwg') && (
+        <Select
+          size="xs"
+          label="Units"
+          placeholder="As the drawing says"
+          clearable
+          data={DRAWING_UNITS}
+          value={text.units}
+          onChange={(units) => setText({ ...text, units })}
+        />
       )}
       {isIfcFileName(file.name) && (
         <FileButton onChange={setIdsFile} accept=".ids">
@@ -403,8 +638,9 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [replacingKeyId, setReplacingKeyId] = useState<string | null>(null);
   const [serviceUrlsAssetId, setServiceUrlsAssetId] = useState<string | null>(null);
-  const [openingCzmlAssetId, setOpeningCzmlAssetId] = useState<string | null>(null);
-  const [pendingPhotoSet, setPendingPhotoSet] = useState<File | null>(null);
+  const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
+  const [pendingZip, setPendingZip] = useState<File | null>(null);
+  const [zipHoldsPhotos, setZipHoldsPhotos] = useState(false);
   const [photoSetPresetNames, setPhotoSetPresetNames] = useState<string[]>([]);
   const [photoSetPresetName, setPhotoSetPresetName] = useState<string | null>(null);
   const [nodeOdmMissing, setNodeOdmMissing] = useState(false);
@@ -415,7 +651,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const resetFileInput = useRef<() => void>(null);
   const added = useTiles3dLayerStore((s) => s.layers);
   const ogcLayers = useOgcLayerStore((s) => s.layers);
-  const openCzmlAssets = useOpenCzmlAssetStore((s) => s.openAssets);
+  const openDocumentAssets = useOpenDocumentAssetStore((s) => s.openAssets);
 
   const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
   const renderer = useAppStore((s) => s.renderer);
@@ -456,7 +692,8 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       );
       if (res) noticeRefusal(res.status);
       if (res?.status === 404) stopOnRefusal(res.status);
-      if (!res?.ok) return null;
+      if (!res?.ok || !jobId) return null;
+      const currentJobId = jobId;
       const job = await res.json().catch(() => null);
       const progress = parseJobProgress(job);
       const tilingError = jobErrorText(job);
@@ -467,6 +704,8 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                 ...a,
                 tilingProgress: progress ?? a.tilingProgress,
                 tilingError: tilingError ?? a.tilingError,
+                jobId: currentJobId,
+                isCancelled: isCancelledJob(job),
               }
             : a,
         ),
@@ -600,7 +839,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
         setError('The server returned an asset we could not read.');
         return;
       }
-      const created = asset;
+      const created = { ...asset, ...(jobId ? { jobId } : {}) };
       setAssets((prev) => [...prev.filter((a) => a.id !== created.id), created]);
       if (created.status !== 'ready' && created.status !== 'error') poll(created, jobId);
     };
@@ -626,15 +865,16 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     // browsers fire no change event when the file already in the input is picked again
     resetFileInput.current?.();
     if (!file) return;
-    setPendingPhotoSet(null);
+    setPendingZip(null);
     setPendingPlacement(null);
     if (file.name.toLowerCase().endsWith('.zip')) {
       setError(null);
-      setPendingPhotoSet(file);
+      setPendingZip(file);
+      setZipHoldsPhotos(false);
       void loadPhotoSetPresetNames();
       return;
     }
-    const step = PLACEMENT_STEP_BY_EXTENSION.get(file.name.toLowerCase().split('.').pop() ?? '');
+    const step = PLACEMENT_STEP_BY_EXTENSION.get(fileExtension(file.name));
     if (step) {
       setError(null);
       setPendingPlacement({ file, step });
@@ -666,6 +906,26 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     if (!changed) throw new Error(`the asset service answered no asset for ${asset.name}`);
     setAssets((prev) => prev.map((a) => (a.id === changed.id ? { ...a, ...changed } : a)));
     return changed;
+  };
+
+  const cancelTiling = async (asset: Asset) => {
+    const setCancelling = (isCancelling: boolean) =>
+      setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, isCancelling } : a)));
+    setError(null);
+    setCancelling(true);
+    const res = await fetch(`${API}/jobs/${asset.jobId}/cancel`, {
+      method: 'POST',
+      headers: authHeaders(),
+    }).catch(() => null);
+    if (res) noticeRefusal(res.status);
+    // the next poll reads how a job that had already ended turned out
+    if (res?.ok || res?.status === JOB_HAS_ENDED) return;
+    setCancelling(false);
+    setError(
+      res
+        ? `Cancelling ${asset.name} failed with HTTP ${res.status}`
+        : 'The asset service is unreachable.',
+    );
   };
 
   const setPublic = (asset: Asset, isPublic: boolean) =>
@@ -702,7 +962,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     if (t) clearInterval(t);
     timers.current.delete(id);
     setAssets((prev) => prev.filter((a) => a.id !== id));
-    useOpenCzmlAssetStore.getState().closeAsset(id);
+    useOpenDocumentAssetStore.getState().closeAsset(id);
     const services = useOgcLayerStore.getState();
     for (const layer of layersOfAsset(services.layers, id)) services.removeLayer(layer.id);
     const models = useTiles3dLayerStore.getState();
@@ -727,7 +987,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const readTilingReport = async (asset: Asset) => {
     setError(null);
     try {
-      const tilingWarning = jobErrorText(await newestAssetJob(asset.id)) ?? undefined;
+      const tilingWarning = (await readTilingWarning(asset.id)) ?? undefined;
       setAssets((prev) =>
         prev.map((a) => (a.id === asset.id ? { ...a, tilingWarning, tilingReportRead: true } : a)),
       );
@@ -753,43 +1013,41 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const openCzml = async (asset: Asset) => {
+  const openDocument = async (asset: Asset, load: DocumentLoader) => {
     if (!viewer) return;
     setError(null);
-    setOpeningCzmlAssetId(asset.id);
+    setOpeningDocumentId(asset.id);
     try {
-      // CzmlDataSource.load names an unnamed data source after the url's last segment, "czml" here
-      const dataSource = await new CzmlDataSource(asset.name).load(
-        assetTileUrl(asset, 'czml'),
-      );
+      const dataSource = await load(asset, viewer);
       await viewer.dataSources.add(dataSource);
-      useOpenCzmlAssetStore.getState().putOpenAsset(asset.id, { viewer, dataSource });
+      useOpenDocumentAssetStore.getState().putOpenAsset(asset.id, { viewer, dataSource });
       await viewer.flyTo(dataSource);
     } catch (failure) {
       // cesium's rejections carry the inner error on later lines, often as a bare "undefined"
       const message = (failure instanceof Error ? failure.message : String(failure)).split('\n')[0];
       setError(`${asset.name} did not load: ${message}`);
     } finally {
-      setOpeningCzmlAssetId(null);
+      setOpeningDocumentId(null);
     }
   };
 
   const addAction = (asset: Asset) => {
     const notReady = asset.status !== 'ready';
-    if (asset.assetType === 'czml') {
-      if (openCzmlAssets[asset.id]?.viewer === viewer) {
+    const loadDocument = DOCUMENT_LOADERS.get(asset.assetType);
+    if (loadDocument) {
+      if (openDocumentAssets[asset.id]?.viewer === viewer) {
         return {
           label: `Remove ${asset.name} from globe`,
           icon: <IconWorldOff size={14} />,
           disabled: false,
-          run: () => useOpenCzmlAssetStore.getState().closeAsset(asset.id),
+          run: () => useOpenDocumentAssetStore.getState().closeAsset(asset.id),
         };
       }
       return {
         label: `Add ${asset.name} to globe`,
         icon: <IconWorldUpload size={14} />,
-        disabled: notReady || !viewer || openingCzmlAssetId === asset.id,
-        run: () => void openCzml(asset),
+        disabled: notReady || !viewer || openingDocumentId === asset.id,
+        run: () => void openDocument(asset, loadDocument),
       };
     }
     if (asset.assetType === 'imagery') {
@@ -882,50 +1140,86 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
               </Button>
             )}
           </FileButton>
+          <Accordion variant="default" mb="xs" styles={{ control: { padding: 0 }, content: { padding: 0 }, label: { padding: 4 }, chevron: { color: 'var(--mantine-color-dark-2)' } }}>
+            <Accordion.Item value="formats" style={{ border: 0 }}>
+              <Accordion.Control>
+                <Text size="xs" c="dimmed">
+                  File formats
+                </Text>
+              </Accordion.Control>
+              <Accordion.Panel>
+                {FORMAT_GROUPS.map(({ kind, extensions }) => (
+                  <Text key={kind} size="xs" c="dimmed">
+                    {kind}: {extensions.join(', ')}
+                  </Text>
+                ))}
+                <Text size="xs" c="dimmed">
+                  Zip: shapefiles, file geodatabases, a .flt with its .hdr, or photos
+                </Text>
+              </Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
 
-          {pendingPhotoSet && (
-            <Stack gap={4} mb="xs" data-testid="assets-photo-set">
-              <Text size="xs" c="dimmed">
-                {pendingPhotoSet.name} uploads as a photo set: a .zip of .jpg or .jpeg photos with
-                EXIF GPS. Its reconstruction can run for hours.
-              </Text>
-              {nodeOdmMissing && (
-                <Text size="xs" c="red" data-testid="assets-photo-set-refused">
-                  This server cannot reconstruct a photo set: TILETOPIA_NODEODM_URL is not set on
-                  tiletopia.
+          {pendingZip && (
+            <Stack gap={4} mb="xs" data-testid="assets-zip">
+              <SegmentedControl
+                size="xs"
+                aria-label="What the zip holds"
+                data={[
+                  { value: 'data', label: 'Map data' },
+                  { value: 'photos', label: 'Photos' },
+                ]}
+                value={zipHoldsPhotos ? 'photos' : 'data'}
+                onChange={(contents) => setZipHoldsPhotos(contents === 'photos')}
+              />
+              {zipHoldsPhotos ? (
+                <Stack gap={4} data-testid="assets-photo-set">
+                  <Text size="xs" c="dimmed">
+                    {pendingZip.name} uploads as a photo set: a .zip of .jpg or .jpeg photos with
+                    EXIF GPS. Its reconstruction can run for hours.
+                  </Text>
+                  {nodeOdmMissing && (
+                    <Text size="xs" c="red" data-testid="assets-photo-set-refused">
+                      This server cannot reconstruct a photo set: TILETOPIA_NODEODM_URL is not set on
+                      tiletopia.
+                    </Text>
+                  )}
+                  {photoSetPresetNames.length > 0 && !nodeOdmMissing && (
+                    <Select
+                      size="xs"
+                      label="Preset"
+                      placeholder="default"
+                      data={photoSetPresetNames}
+                      value={photoSetPresetName}
+                      onChange={setPhotoSetPresetName}
+                    />
+                  )}
+                </Stack>
+              ) : (
+                <Text size="xs" c="dimmed">
+                  {pendingZip.name} holds shapefiles or file geodatabases, or one .asc, .flt or .img
+                  raster, each with all of its files.
                 </Text>
               )}
-              {photoSetPresetNames.length > 0 && !nodeOdmMissing && (
-                <Select
-                  size="xs"
-                  label="Preset"
-                  placeholder="default"
-                  data={photoSetPresetNames}
-                  value={photoSetPresetName}
-                  onChange={setPhotoSetPresetName}
-                />
-              )}
               <Group gap={4} wrap="nowrap">
-                {!nodeOdmMissing && (
+                {!(zipHoldsPhotos && nodeOdmMissing) && (
                   <Button
                     size="compact-xs"
                     color="violet"
                     onClick={() => {
                       upload(
-                        pendingPhotoSet,
-                        photoSetPresetName ? { photogrammetry_preset: photoSetPresetName } : {},
+                        pendingZip,
+                        zipHoldsPhotos && photoSetPresetName
+                          ? { photogrammetry_preset: photoSetPresetName }
+                          : {},
                       );
-                      setPendingPhotoSet(null);
+                      setPendingZip(null);
                     }}
                   >
-                    Upload photo set
+                    {zipHoldsPhotos ? 'Upload photo set' : 'Upload zip'}
                   </Button>
                 )}
-                <Button
-                  size="compact-xs"
-                  variant="default"
-                  onClick={() => setPendingPhotoSet(null)}
-                >
+                <Button size="compact-xs" variant="default" onClick={() => setPendingZip(null)}>
                   Cancel
                 </Button>
               </Group>
@@ -985,8 +1279,12 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                         <Badge size="xs" variant="light">
                           {asset.assetType}
                         </Badge>
-                        <Badge size="xs" variant="light" color={STATUS_COLOR[asset.status]}>
-                          {asset.status}
+                        <Badge
+                          size="xs"
+                          variant="light"
+                          color={wasCancelled(asset) ? 'gray' : STATUS_COLOR[asset.status]}
+                        >
+                          {wasCancelled(asset) ? 'cancelled' : asset.status}
                         </Badge>
                         {asset.public && (
                           <Badge size="xs" variant="light" color="orange">
@@ -997,16 +1295,24 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                           {formatSize(asset.sizeBytes)}
                         </Text>
                       </Group>
-                      {asset.tilingProgress !== undefined && asset.status === 'tiling' && (
-                        <Progress
-                          size="xs"
-                          color="violet"
-                          value={Math.round(asset.tilingProgress * 100)}
-                          aria-label={`Tiling ${asset.name}`}
-                          data-testid={`assets-tiling-${asset.id}`}
-                        />
+                      {isTiling(asset) && (asset.tilingProgress !== undefined || asset.isCancelling) && (
+                        <Group gap={4} wrap="nowrap">
+                          <Progress
+                            size="xs"
+                            flex={1}
+                            color="violet"
+                            value={tilingPercent(asset)}
+                            aria-label={`Tiling ${asset.name}`}
+                            data-testid={`assets-tiling-${asset.id}`}
+                          />
+                          <Text size="xs" c="dimmed">
+                            {asset.isCancelling
+                              ? 'Cancelling'
+                              : `${tilingPercent(asset)}%`}
+                          </Text>
+                        </Group>
                       )}
-                      {asset.status === 'error' && asset.tilingError && (
+                      {asset.status === 'error' && !asset.isCancelled && asset.tilingError && (
                         <Text
                           size="xs"
                           c="red"
@@ -1119,6 +1425,18 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                               <IconHierarchy2 size={14} />
                             </ActionIcon>
                           </>
+                        )}
+                        {asset.jobId !== undefined && isTiling(asset) && (
+                          <ActionIcon
+                            size="sm"
+                            variant="subtle"
+                            color="red"
+                            title={`Cancel tiling ${asset.name}`} aria-label={`Cancel tiling ${asset.name}`}
+                            disabled={asset.isCancelling}
+                            onClick={() => void cancelTiling(asset)}
+                          >
+                            <IconPlayerStop size={14} />
+                          </ActionIcon>
                         )}
                         {addButton(asset)}
                         <ActionIcon

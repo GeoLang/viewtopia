@@ -572,6 +572,7 @@ function tiles3dLayerEntry(
     visible: layer.visible,
     opacity: 1,
     order,
+    ...(layer.voxelStyle ? { styleOverrides: { voxels: layer.voxelStyle } } : {}),
     source,
   };
 }
@@ -772,7 +773,8 @@ function tiles3dLayerMatchesEntry(entry: LiveLayerEntry, source: LiveLayerTiles3
     layer !== undefined &&
     layer.name === entry.name &&
     layer.url === source.url &&
-    layer.visible === entry.visible
+    layer.visible === entry.visible &&
+    sameJson(layer.voxelStyle, entry.styleOverrides?.voxels)
   );
 }
 
@@ -784,6 +786,7 @@ function materializeTiles3dLayer(entry: LiveLayerEntry, source: LiveLayerTiles3d
       name: entry.name,
       url: source.url,
       visible: entry.visible,
+      ...(entry.styleOverrides?.voxels ? { voxelStyle: entry.styleOverrides.voxels } : {}),
     }),
   );
 }

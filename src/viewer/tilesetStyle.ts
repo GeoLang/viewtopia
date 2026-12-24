@@ -13,7 +13,8 @@ export function tileHighlightColor(): Color {
 
 export interface TileStyleDefinition {
   color?: string | { conditions: string[][] };
-  pointSize?: string;
+  pointSize?: string | number;
+  lineWidth?: number;
 }
 
 export interface ElementStyle {
@@ -26,6 +27,7 @@ export interface ElementStyle {
 }
 
 export interface TilesetStyleInputs {
+  defaults?: TileStyleDefinition;
   base?: TileStyleDefinition;
   assetColorConditions?: (fallbackColor: string | undefined) => string[][];
   elements?: ElementStyle;
@@ -57,12 +59,14 @@ export function elementIdColumn(tileset: Cesium3DTileset): ElementIdColumn {
 }
 
 function definitionWithAssetColors({
+  defaults,
   base,
   assetColorConditions,
 }: TilesetStyleInputs): TileStyleDefinition | undefined {
-  if (!assetColorConditions) return base;
-  const fallbackColor = typeof base?.color === 'string' ? base.color : undefined;
-  return { ...base, color: { conditions: assetColorConditions(fallbackColor) } };
+  const definition = defaults ? { ...defaults, ...base } : base;
+  if (!assetColorConditions) return definition;
+  const fallbackColor = typeof definition?.color === 'string' ? definition.color : undefined;
+  return { ...definition, color: { conditions: assetColorConditions(fallbackColor) } };
 }
 
 const IDS_FAILURE = Color.RED.withAlpha(TILE_HIGHLIGHT_ALPHA);

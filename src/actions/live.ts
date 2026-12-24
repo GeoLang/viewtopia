@@ -20,7 +20,7 @@ import {
 } from '../live/types';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { drawnFeatureGeometry, useDrawStore } from '../store/draw';
-import { useTiles3dLayerStore } from '../store/tiles3dLayers';
+import { layersWithFeatures, useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { bboxPolygon, readBbox } from './bbox';
 import { ActionError, registerAction } from './registry';
 import { labelOf, resolveOne, type Named } from './resolve';
@@ -90,9 +90,11 @@ function watchThreshold(
 
 /** The layers an asset rule can colour: the ones drawn per feature or per tile. */
 function assetLayers(): Named[] {
-  return [...useAgentLayerStore.getState().layers, ...useTiles3dLayerStore.getState().layers].map(
-    (layer) => ({ id: layer.id, name: layer.name }),
-  );
+  const tilesets = layersWithFeatures(useTiles3dLayerStore.getState());
+  return [...useAgentLayerStore.getState().layers, ...tilesets].map((layer) => ({
+    id: layer.id,
+    name: layer.name,
+  }));
 }
 
 registerAction({

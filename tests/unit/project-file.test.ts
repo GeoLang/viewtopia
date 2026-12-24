@@ -239,6 +239,21 @@ describe('project round trip', () => {
       expect(useTiles3dLayerStore.getState().layers).toEqual([MODEL]);
     });
 
+    it('come back with the style of a voxel grid', () => {
+      const grid = {
+        ...MODEL,
+        voxelStyle: { variable: 'salinity', minimum: 34, maximum: 36, ramp: 'plasma' as const },
+      };
+      useTiles3dLayerStore.getState().putLayer(grid);
+
+      const saved = JSON.stringify(serializeProject('ocean'));
+      resetStores();
+      applyProject(parseProject(saved));
+      flushCameraPoll();
+
+      expect(useTiles3dLayerStore.getState().layers).toEqual([grid]);
+    });
+
     it('save only the layer, not the loaded primitive', () => {
       useTiles3dLayerStore.getState().putLayer(MODEL);
       useTiles3dLayerStore.getState().setLoaded('a1b2', { name: 'primitive' } as never);

@@ -1,5 +1,6 @@
 import type { Corners } from '../overlay/georeference';
 import type { Symbology } from '../features/symbology/symbology';
+import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import type { AgentLayerStyle, ZoomRange } from '../store/agentLayers';
 import type { LayerItem } from '../store/app';
 import type { OGCType, TilesetSource } from '../store/ogcLayers';
@@ -14,6 +15,8 @@ export interface LiveLayerStyleOverrides {
   symbology?: Symbology | null;
   /** the zoom levels the publisher limited the layer to */
   zoomRange?: ZoomRange | null;
+  /** the variable, range and palette of a voxel tileset */
+  voxels?: VoxelStyle;
 }
 
 /**

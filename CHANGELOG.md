@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-23: **netCDF assets are drawn as voxels on the Cesium globe**, with variable, value range, palette, legend and
+  the values of a clicked cell.
+- 2026-12-23: **Uploaded vector files are draped over the terrain**, and a click lists a feature's attributes. Points stay
+  at sea level.
+- 2026-12-23: The Assets panel takes DXF, DWG, GML, SPZ, netCDF, Shapefile and geodatabase zips, GeoPackage, KML, KMZ,
+  GeoJSON, TopoJSON, .img, .asc and zipped .flt. KML, KMZ and GeoJSON can also be hosted as uploaded.
+- 2026-12-23: Tiling jobs show a percentage and can be cancelled.
 - 2026-12-23: The Routing panel shows alerts for a whole agency, like a strike, once above the trips, also when no
   trip is found. Needs an itinera with the top-level `alerts`.
 - 2026-12-23: The Field Data panel shows how many submissions a publish did not try yet, and the fields whose new type
@@ -69,6 +76,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-23: Feature Info leaves out properties with no value, where it showed `undefined`.
 - 2026-12-23: The platform stack runs geolang-api as the user geolang-executor runs as. An upload made the user's output
   folder as root, so every tool run after it failed to write its result.
 - 2026-12-23: The first save of a survey parcel writes its lines and polygon in one transaction.

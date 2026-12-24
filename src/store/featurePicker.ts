@@ -9,12 +9,18 @@ export interface FeatureProp {
 
 export const toRow = (id: string, val: unknown): FeatureProp => ({
   id,
-  value: typeof val === 'object' && val !== null ? JSON.stringify(val) : String(val),
+  value:
+    typeof val === 'object'
+      ? // JSON.stringify raises on a BigInt, which cesium answers for INT64 properties
+        JSON.stringify(val, (_key, nested) => (typeof nested === 'bigint' ? String(nested) : nested))
+      : String(val),
 });
 
-/** Flatten a feature's property bag into display rows. */
+/** Flatten a feature's property bag into display rows, without the properties that have no value. */
 export function propsToRows(bag: Record<string, unknown>): FeatureProp[] {
-  return Object.entries(bag).map(([id, val]) => toRow(id, val));
+  return Object.entries(bag)
+    .filter(([, val]) => val !== undefined && val !== null)
+    .map(([id, val]) => toRow(id, val));
 }
 
 interface FeaturePickerState {

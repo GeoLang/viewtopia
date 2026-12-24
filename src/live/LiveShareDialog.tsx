@@ -19,7 +19,7 @@ import { LiveMapDataWarning } from '../features/datasetAccess/PrivateDataWarning
 import { cameraHashFragment } from '../hooks/useShareLinkHash';
 import { useUserNames } from '../lib/tiletopiaUsers';
 import { useAgentLayerStore } from '../store/agentLayers';
-import { useTiles3dLayerStore } from '../store/tiles3dLayers';
+import { layersWithFeatures, useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { useAppStore } from '../store/app';
 import {
   agoraErrorText,
@@ -108,7 +108,7 @@ export function LiveShareDialog({
   };
 
   const agentLayers = useAgentLayerStore((state) => state.layers);
-  const tiles3dLayers = useTiles3dLayerStore((state) => state.layers);
+  const tiles3dLayers = layersWithFeatures(useTiles3dLayerStore());
   const rule = useLiveStore((state) => state.document.assets[ASSET_RULE_ID]);
 
   const renderer = useAppStore((state) => state.renderer);

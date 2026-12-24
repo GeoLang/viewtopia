@@ -1,6 +1,8 @@
 import { Group, ScrollArea, Stack, Text } from '@mantine/core';
 import { layerColor, useAgentLayerStore } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
+import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
+import { usableVoxelStyle, voxelLegend } from '../voxels/voxelStyle';
 import { legendEntries, symbologyField, type LegendEntry } from './symbology';
 
 const SWATCH = 14;
@@ -17,6 +19,17 @@ function swatchStyle(entry: LegendEntry) {
   };
 }
 
+function LegendRow({ entry }: { entry: LegendEntry }) {
+  return (
+    <Group gap={6} wrap="nowrap" data-testid="legend-entry">
+      <div data-testid="legend-swatch" style={swatchStyle(entry)} />
+      <Text size="xs" c="dark.0" lineClamp={1}>
+        {entry.label}
+      </Text>
+    </Group>
+  );
+}
+
 /**
  * Auto-generated legend over every agent layer: one swatch per symbology class,
  * or the layer's single colour when it has none.
@@ -24,11 +37,14 @@ function swatchStyle(entry: LegendEntry) {
 export function LegendPanel() {
   const layers = useAgentLayerStore((s) => s.layers);
   const { columnLabel } = useColumnLabels();
+  const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
+  const loadedVoxels = useTiles3dLayerStore((s) => s.loadedVoxels);
+  const voxelLayers = tiles3dLayers.filter((layer) => loadedVoxels[layer.id]);
 
   return (
     <ScrollArea flex={1} data-testid="legend-panel">
       <Stack gap="sm">
-        {layers.length === 0 && (
+        {layers.length === 0 && voxelLayers.length === 0 && (
           <Text c="dimmed" size="xs" ta="center" py="xs">
             No layers loaded
           </Text>
@@ -50,12 +66,7 @@ export function LegendPanel() {
               </Text>
               {sym ? (
                 legendEntries(sym).map((entry) => (
-                  <Group key={`${entry.color}-${entry.label}`} gap={6} wrap="nowrap" data-testid="legend-entry">
-                    <div data-testid="legend-swatch" style={swatchStyle(entry)} />
-                    <Text size="xs" c="dark.0" lineClamp={1}>
-                      {entry.label}
-                    </Text>
-                  </Group>
+                  <LegendRow key={`${entry.color}-${entry.label}`} entry={entry} />
                 ))
               ) : (
                 <Group gap={6} wrap="nowrap" data-testid="legend-entry">
@@ -68,6 +79,23 @@ export function LegendPanel() {
                   </Text>
                 </Group>
               )}
+            </Stack>
+          );
+        })}
+        {voxelLayers.map((layer) => {
+          const style = usableVoxelStyle(layer.voxelStyle, loadedVoxels[layer.id].provider);
+          return (
+            <Stack key={layer.id} gap={4} data-testid="legend-layer">
+              <Text size="xs" fw={600} c="white" lineClamp={1}>
+                {layer.name}
+                <Text span size="xs" c="dimmed">
+                  {' '}
+                  by {style.variable}
+                </Text>
+              </Text>
+              {voxelLegend(style).map((entry) => (
+                <LegendRow key={entry.color} entry={entry} />
+              ))}
             </Stack>
           );
         })}

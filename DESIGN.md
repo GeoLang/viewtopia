@@ -811,6 +811,29 @@ map, plus a synced split view. Picking/draw/measure/agent-layers survive rendere
   offers the server route for supported files and requires it over 50 MB
   (`BROWSER_IMPORT_LIMIT_BYTES` in `src/features/tilesets/api.ts`).
 
+**3D Tiles layers.** `useTilesets3dCesium` draws every entry of `src/store/tiles3dLayers.ts`: an asset from the
+Assets panel, a URL from the chat, a project's layers and a live map's. Its `extensionsUsed` in tileset.json says
+which of three kinds a tileset is, so a layer entry has no kind of its own:
+
+- `3DTILES_content_voxels`: a `VoxelPrimitive`, because `Cesium3DTileset` refuses the extension. It is in
+  `loadedVoxels` instead of `loaded`, and `layersWithFeatures` leaves it out wherever a model is needed: the
+  `tileset.*` actions and the asset rule. The layer's `voxelStyle` (variable, minimum, maximum, ramp) is written once
+  someone changes it, and is part of the project file and of the live entry's `styleOverrides.voxels`. The shader is
+  generated from it, so `voxelShaderText` refuses a variable that is not in the grid, a range that is not two numbers
+  and an unknown ramp: a project file or a peer can send any text. A grid that reaches below height 0 is drawn
+  without a depth test, since the globe would cover it. `patches/cesium@1.148.1.patch` rounds the values CesiumJS
+  reads from its octree texture: on an NVIDIA GPU they were one too low, and every ray hit the same cell. pnpm
+  refuses to install another CesiumJS version until the patch is made again or deleted.
+- `3DTILES_content_gltf_vector`: a `Cesium3DTileset` with `heightReference: CLAMP_TO_TERRAIN`, orange until it is
+  styled. A style is always set, because CesiumJS 1.148 fails when a vector tileset's style is removed. Its picked
+  features are `Cesium3DTileVectorFeature`, which CesiumJS leaves out of its type declarations
+  (`src/types/cesium.d.ts`). CesiumJS drapes lines and polygons and leaves points on the ellipsoid.
+- any other: a `Cesium3DTileset` at its own heights.
+
+The Assets panel polls a tiling job until the asset is `ready`, or is `error` with the job's error text. A
+`cancelled` job ends the same way and is shown as cancelled. The tiling report skips cancelled jobs, since
+tiletopia serves the tiles of the job before.
+
 **Editing a branch feature.** The Dataset Editor edits properties, redraws a whole geometry
 through the draw tool, and moves one vertex at a time by dragging handles the map draws over
 the open feature, with every released drag queued as one update against the version the row

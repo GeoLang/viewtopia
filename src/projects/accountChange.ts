@@ -19,7 +19,7 @@ import { useCollabStore } from '../store/collaboration';
 import { useDrawStore } from '../store/draw';
 import { useFlythroughStore } from '../store/flythrough';
 import { useMeasureStore } from '../store/measure';
-import { useOpenCzmlAssetStore } from '../store/openCzmlAssets';
+import { useOpenDocumentAssetStore } from '../store/openDocumentAssets';
 import { removeVectorTileSource, useVectorTileSourceStore } from '../store/vectorTileSources';
 import { cacheUnsavedMap, clearMap } from './mapSync';
 import { useProjectsStore } from './projectsStore';
@@ -78,8 +78,8 @@ function resetStore<State>(store: StoreApi<State>): void {
 
 function clearSessionContent(): void {
   stopCompare();
-  for (const assetId of Object.keys(useOpenCzmlAssetStore.getState().openAssets)) {
-    useOpenCzmlAssetStore.getState().closeAsset(assetId);
+  for (const assetId of Object.keys(useOpenDocumentAssetStore.getState().openAssets)) {
+    useOpenDocumentAssetStore.getState().closeAsset(assetId);
   }
   for (const source of useVectorTileSourceStore.getState().sources) removeVectorTileSource(source);
   useCollabStore.getState().disconnect();

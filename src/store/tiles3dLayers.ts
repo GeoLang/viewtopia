@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { Cesium3DTileset } from 'cesium';
+import type { Cesium3DTileset, VoxelPrimitive } from 'cesium';
+import type { VoxelStyle } from '../features/voxels/voxelStyle';
 
 /**
  * 3D Tiles tilesets on the globe: an uploaded model the Assets panel added, or
@@ -13,22 +14,38 @@ export interface Tiles3dLayer {
   /** the tileset.json url, which is what a peer loads too */
   url: string;
   visible: boolean;
+  /** set once someone changes how a voxel tileset is drawn */
+  voxelStyle?: VoxelStyle;
 }
 
 interface Tiles3dLayerState {
   layers: Tiles3dLayer[];
   /** the primitive drawing each layer, put here once the Cesium hook has loaded it */
   loaded: Record<string, Cesium3DTileset>;
+  /** the same for a voxel tileset, which cesium draws with a primitive of another kind */
+  loadedVoxels: Record<string, VoxelPrimitive>;
   /** Put a layer in under its own id; a known id replaces that layer. */
   putLayer: (layer: Tiles3dLayer) => void;
   removeLayer: (id: string) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
+  setVoxelStyle: (id: string, voxelStyle: VoxelStyle) => void;
   setLoaded: (id: string, tileset: Cesium3DTileset | null) => void;
+  setLoadedVoxels: (id: string, voxels: VoxelPrimitive | null) => void;
+}
+
+function withEntry<Primitive>(
+  entries: Record<string, Primitive>,
+  id: string,
+  primitive: Primitive | null,
+): Record<string, Primitive> {
+  const { [id]: _replaced, ...others } = entries;
+  return primitive ? { ...others, [id]: primitive } : others;
 }
 
 export const useTiles3dLayerStore = create<Tiles3dLayerState>((set) => ({
   layers: [],
   loaded: {},
+  loadedVoxels: {},
 
   putLayer: (layer) =>
     set((state) => ({
@@ -40,9 +57,11 @@ export const useTiles3dLayerStore = create<Tiles3dLayerState>((set) => ({
   removeLayer: (id) =>
     set((state) => {
       if (!state.layers.some((layer) => layer.id === id)) return state;
-      const loaded = { ...state.loaded };
-      delete loaded[id];
-      return { layers: state.layers.filter((layer) => layer.id !== id), loaded };
+      return {
+        layers: state.layers.filter((layer) => layer.id !== id),
+        loaded: withEntry(state.loaded, id, null),
+        loadedVoxels: withEntry(state.loadedVoxels, id, null),
+      };
     }),
 
   // every layer switch on the panel comes through here, so an id this store
@@ -58,14 +77,20 @@ export const useTiles3dLayerStore = create<Tiles3dLayerState>((set) => ({
         : state,
     ),
 
-  setLoaded: (id, tileset) =>
-    set((state) => {
-      const loaded = { ...state.loaded };
-      if (tileset) loaded[id] = tileset;
-      else delete loaded[id];
-      return { loaded };
-    }),
+  setVoxelStyle: (id, voxelStyle) =>
+    set((state) => ({
+      layers: state.layers.map((layer) => (layer.id === id ? { ...layer, voxelStyle } : layer)),
+    })),
+
+  setLoaded: (id, tileset) => set((state) => ({ loaded: withEntry(state.loaded, id, tileset) })),
+
+  setLoadedVoxels: (id, voxels) =>
+    set((state) => ({ loadedVoxels: withEntry(state.loadedVoxels, id, voxels) })),
 }));
+
+export function layersWithFeatures({ layers, loadedVoxels }: Tiles3dLayerState): Tiles3dLayer[] {
+  return layers.filter((layer) => !loadedVoxels[layer.id]);
+}
 
 /** How long a caller that wants to fly to a tileset waits for it to load. */
 export const TILESET_LOAD_TIMEOUT_MS = 60_000;
@@ -79,8 +104,9 @@ export const TILESET_LOAD_TIMEOUT_MS = 60_000;
 export function loadedTileset(
   id: string,
   timeoutMs = TILESET_LOAD_TIMEOUT_MS,
-): Promise<Cesium3DTileset | null> {
-  const known = useTiles3dLayerStore.getState().loaded[id];
+): Promise<Cesium3DTileset | VoxelPrimitive | null> {
+  const drawing = ({ loaded, loadedVoxels }: Tiles3dLayerState) => loaded[id] ?? loadedVoxels[id];
+  const known = drawing(useTiles3dLayerStore.getState());
   if (known) return Promise.resolve(known);
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -88,7 +114,7 @@ export function loadedTileset(
       resolve(null);
     }, timeoutMs);
     const unsubscribe = useTiles3dLayerStore.subscribe((state) => {
-      const tileset = state.loaded[id];
+      const tileset = drawing(state);
       if (!tileset) return;
       clearTimeout(timer);
       unsubscribe();

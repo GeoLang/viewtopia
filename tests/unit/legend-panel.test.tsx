@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { LegendPanel } from '../../src/features/symbology/LegendPanel';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
+import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import {
   applySymbology,
   buildExpression,
@@ -93,5 +94,18 @@ describe('LegendPanel', () => {
 
     expect(screen.getAllByTestId('legend-entry')).toHaveLength(1);
     expect(screen.getByText('single colour')).toBeInTheDocument();
+  });
+
+  it('lists the range of a voxel layer under its variable', () => {
+    const grid = { id: 'ocean', name: 'ocean.nc', url: '/ocean/tileset.json', visible: true };
+    const provider = { names: ['temperature'], minimumValues: [[2]], maximumValues: [[28]] };
+    useTiles3dLayerStore.setState({ layers: [grid], loadedVoxels: { ocean: { provider } as never } });
+    renderPanel();
+
+    expect(screen.getByTestId('legend-layer')).toHaveTextContent('ocean.nc by temperature');
+    expect(screen.getAllByTestId('legend-entry').map((entry) => entry.textContent)).toEqual([
+      '2', '8.5', '15', '21.5', '28',
+    ]);
+    useTiles3dLayerStore.setState({ layers: [], loadedVoxels: {} });
   });
 });

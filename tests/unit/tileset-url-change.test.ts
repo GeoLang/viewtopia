@@ -8,7 +8,7 @@ const fromUrl = vi.hoisted(() => vi.fn());
 
 vi.mock('cesium', async (importOriginal) => ({
   ...(await importOriginal<typeof import('cesium')>()),
-  Cesium3DTileset: { fromUrl },
+  Cesium3DTileset: { fromUrl, loadJson: async () => ({ asset: { version: '1.1' } }) },
   CustomShader: class {},
 }));
 
@@ -54,6 +54,7 @@ it('drops a load that ends after the key was replaced', async () => {
   );
   renderHook(() => useTilesets3dCesium(viewerRef));
   act(() => useTiles3dLayerStore.getState().putLayer(layer('new')));
+  await waitFor(() => expect(finish.size).toBe(2));
   await act(async () => finish.get(layer('new').url)?.());
   await act(async () => finish.get(layer('old').url)?.());
 
@@ -61,7 +62,7 @@ it('drops a load that ends after the key was replaced', async () => {
   expect(destroyed).toEqual([layer('old').url]);
 });
 
-const startLoad = () => {
+const startLoad = async () => {
   const destroy = vi.fn();
   let finish = () => {};
   fromUrl.mockImplementation(
@@ -70,12 +71,14 @@ const startLoad = () => {
         finish = () => resolve({ url, destroy });
       }),
   );
+  fromUrl.mockClear();
   renderHook(() => useTilesets3dCesium(viewerRef));
+  await waitFor(() => expect(fromUrl).toHaveBeenCalled());
   return { destroy, finish: () => act(async () => finish()) };
 };
 
 it('draws nothing for a layer removed while its tileset.json loads', async () => {
-  const { destroy, finish } = startLoad();
+  const { destroy, finish } = await startLoad();
   act(() => useTiles3dLayerStore.getState().removeLayer('a'));
   await finish();
 
@@ -85,7 +88,7 @@ it('draws nothing for a layer removed while its tileset.json loads', async () =>
 });
 
 it('draws hidden a layer that was hidden while its tileset.json loads', async () => {
-  const { finish } = startLoad();
+  const { finish } = await startLoad();
   act(() => useTiles3dLayerStore.getState().setLayerVisible('a', false));
   await finish();
 

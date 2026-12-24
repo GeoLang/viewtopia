@@ -30,3 +30,8 @@ overrides:
 # openlayers, a geotiff beta and zarrita. only the geojson module is used.
 ignoredOptionalDependencies:
   - ol
+
+# cesium 1.148.1 reads its voxel octree texture as int(value * 255.0), which is one too low on an NVIDIA GPU,
+# so every ray hits the same cell
+patchedDependencies:
+  cesium@1.148.1: patches/cesium@1.148.1.patch

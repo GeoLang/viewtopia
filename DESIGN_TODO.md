@@ -742,6 +742,9 @@ Owner call 2026-12-23: DWG and ACIS solids come in, with no GPL or AGPL code fro
 - [ ] `acis`: 3DSOLID, BODY and REGION in DXF and DWG, their SAT or SAB data turned into triangles.
   `acis-core` (MIT) is the crate to test first.
 
+- [ ] Points in vector tiles stay at sea level, since CesiumJS drapes only lines and polygons. In a tilted view over
+  mountains they are off their place. tiletopia could write terrain heights into the point tiles.
+
 Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
 
 Placement against a real Ion asset is the blocked `ion-compare.sh` item above, which needs

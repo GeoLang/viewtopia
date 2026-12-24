@@ -8,6 +8,8 @@ import {
   ScreenSpaceEventType,
   KeyboardEventModifier,
   Cesium3DTileFeature,
+  Cesium3DTileVectorFeature,
+  VoxelPrimitive,
   defined,
 } from 'cesium';
 import type { Cartesian2, Cesium3DTileset } from 'cesium';
@@ -15,6 +17,7 @@ import { useBimModeStore } from '../features/bim/store';
 import { elementIdOf, useElementStore } from '../features/elements/store';
 import { SectionCapPick } from '../features/scene/sectionCut';
 import { armedFaceClipTileset } from '../features/scene/tilesetSection';
+import { voxelCellRows } from '../features/voxels/voxelPrimitive';
 import { assetFeatureProperties, withAssetProperties } from '../live/assetFeatures';
 import { ASSET_ID_PROPERTY } from '../live/types';
 import { useAgentLayerStore } from '../store/agentLayers';
@@ -52,7 +55,8 @@ function withPtolemyAssetRows(rows: FeatureProp[], assetId: string): FeatureProp
  * attributes of the ptolemy asset with the same asset id.
  */
 function tileFeatureRows(feature: Cesium3DTileFeature): FeatureProp[] {
-  const rows = feature.getPropertyIds().map((id) => toRow(id, feature.getProperty(id)));
+  const properties = feature.getPropertyIds().map((id) => [id, feature.getProperty(id)]);
+  const rows = propsToRows(Object.fromEntries(properties));
   const assetId = feature.getProperty(ASSET_ID_PROPERTY);
   if (typeof assetId !== 'string') return rows;
   return withPtolemyAssetRows(rows, assetId);
@@ -130,7 +134,9 @@ export function useFeaturePickerCesium(
         if (useBimModeStore.getState().navigation === 'walk') return;
         clearHighlight();
         const picked = v.scene.pick(position);
-        if (defined(picked) && picked instanceof Cesium3DTileFeature) {
+        const isTileFeature =
+          picked instanceof Cesium3DTileFeature || picked instanceof Cesium3DTileVectorFeature;
+        if (isTileFeature) {
           pickTileFeature(picked, additive);
           return;
         }
@@ -139,6 +145,11 @@ export function useFeaturePickerCesium(
           return;
         }
         if (!additive) useElementStore.getState().clearSelection();
+        if (defined(picked) && picked.primitive instanceof VoxelPrimitive) {
+          const cell = v.scene.pickVoxel(position);
+          useFeaturePickerStore.getState().setSelected(cell ? voxelCellRows(cell) : null);
+          return;
+        }
         if (defined(picked) && picked.id instanceof Entity) {
           const entity: Entity = picked.id;
           const bag = entity.properties?.getValue(v.clock.currentTime) ?? {};

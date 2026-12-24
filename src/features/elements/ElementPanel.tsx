@@ -12,7 +12,7 @@ import { BimModeControls } from '../bim/BimModeControls';
 import { BcfIssues } from '../coordination/BcfIssues';
 import { ModelIdsCheck } from '../coordination/ModelIdsCheck';
 import { ModelVersions } from '../coordination/ModelVersions';
-import { jobErrorText, newestAssetJob } from './assetJobs';
+import { readTilingWarning } from './assetJobs';
 import {
   TiletopiaElementService,
   elementFilter,
@@ -149,9 +149,9 @@ function ModelElements({
 
   useEffect(() => {
     let cancelled = false;
-    newestAssetJob(assetId)
-      .then((job) => {
-        if (!cancelled) setTilingWarning(jobErrorText(job));
+    readTilingWarning(assetId)
+      .then((warning) => {
+        if (!cancelled) setTilingWarning(warning);
       })
       .catch(onError);
     return () => {

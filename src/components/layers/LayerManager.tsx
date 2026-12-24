@@ -36,6 +36,7 @@ import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { VoxelStyleEditor } from '../../features/voxels/VoxelStyleEditor';
 
 /** Tile and download the layer's features as a .pmtiles archive. */
 function exportPmtiles(layer: AgentLayer): void {
@@ -351,6 +352,7 @@ function Tiles3dLayerRow({
   onExpand: () => void;
   onRemove: () => void;
 }) {
+  const voxels = useTiles3dLayerStore((s) => s.loadedVoxels[layer.id]);
   return (
     <Paper
       p="xs"
@@ -384,15 +386,20 @@ function Tiles3dLayerRow({
             {layer.name}
           </Text>
         </Group>
-        <Group gap={4} wrap="nowrap">
+        <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
-            3D tiles
+            {voxels ? 'voxels' : '3D tiles'}
           </Badge>
         </Group>
       </Group>
 
+      {expanded && voxels && (
+        <Box onClick={(e) => e.stopPropagation()}>
+          <VoxelStyleEditor layer={layer} primitive={voxels} />
+        </Box>
+      )}
       {expanded && (
         <Button
           size="xs"

@@ -1,20 +1,46 @@
 import { useEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
-import { Cesium3DTileset, CustomShader, UniformType, type Viewer } from 'cesium';
+import {
+  Cesium3DTileset,
+  CustomShader,
+  HeightReference,
+  UniformType,
+  type Scene,
+  type Viewer,
+  type VoxelPrimitive,
+} from 'cesium';
+import { applyVoxelStyle, isVoxelTileset, loadVoxelPrimitive } from '../features/voxels/voxelPrimitive';
+import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
-import { REPLACE_TILE_COLOR_UNIFORM } from '../viewer/tilesetStyle';
+import {
+  REPLACE_TILE_COLOR_UNIFORM,
+  setTilesetStyleInputs,
+  type TileStyleDefinition,
+} from '../viewer/tilesetStyle';
 
 /** What this hook has on one scene, so a store change reaches the primitives it already put there. */
 interface DrawnTilesets {
   viewer: Viewer | null;
   tilesets: Map<string, Cesium3DTileset>;
+  voxels: Map<string, { primitive: VoxelPrimitive; style: VoxelStyle | undefined }>;
   /** the url each layer id was last loaded from, which changes with the asset's tile key */
   urls: Map<string, string>;
   /** ids whose tileset.json is still in flight, so a second pass does not load it again */
   loading: Set<string>;
   /** ids whose load failed, at the retry count they failed at */
   failed: Map<string, number>;
+}
+
+function nothingDrawn(viewer: Viewer | null): DrawnTilesets {
+  return {
+    viewer,
+    tilesets: new Map(),
+    voxels: new Map(),
+    urls: new Map(),
+    loading: new Set(),
+    failed: new Map(),
+  };
 }
 
 function firstLine(failure: unknown): string {
@@ -46,6 +72,30 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
 #endif
 }`;
 
+const VECTOR_EXTENSION = '3DTILES_content_gltf_vector';
+
+const VECTOR_STYLE: TileStyleDefinition = {
+  color: "color('#f28e2b', 0.6)",
+  lineWidth: 3,
+  pointSize: 8,
+};
+
+async function loadTileset(url: string, tilesetJson: object, scene: Scene): Promise<Cesium3DTileset> {
+  const { extensionsUsed } = tilesetJson as { extensionsUsed?: string[] };
+  const isVector = extensionsUsed?.includes(VECTOR_EXTENSION) ?? false;
+  const tileset = await Cesium3DTileset.fromUrl(url, {
+    maximumScreenSpaceError: MAXIMUM_SCREEN_SPACE_ERROR,
+    // vector tiles lie on the ellipsoid, which raised terrain covers
+    ...(isVector ? { scene, heightReference: HeightReference.CLAMP_TO_TERRAIN } : {}),
+  });
+  tileset.customShader = new CustomShader({
+    uniforms: { [REPLACE_TILE_COLOR_UNIFORM]: { type: UniformType.FLOAT, value: 0 } },
+    fragmentShaderText: FACE_SHADING_GLSL,
+  });
+  if (isVector) setTilesetStyleInputs(tileset, { defaults: VECTOR_STYLE });
+  return tileset;
+}
+
 /**
  * Draws the 3D tilesets the layer store holds on a Cesium viewer. Loading is
  * reconciled rather than redone: a visibility change sets `show` on the
@@ -58,38 +108,46 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
   // useCesium renders again with the new instance whenever the tab or the
   // renderer changes, so the viewer read here is the one to draw on
   const viewer = viewerRef.current;
-  const drawnRef = useRef<DrawnTilesets>({
-    viewer: null,
-    tilesets: new Map(),
-    urls: new Map(),
-    loading: new Set(),
-    failed: new Map(),
-  });
+  const drawnRef = useRef<DrawnTilesets>(nothingDrawn(null));
 
   useEffect(() => {
-    const { setLoaded } = useTiles3dLayerStore.getState();
+    const { setLoaded, setLoadedVoxels } = useTiles3dLayerStore.getState();
+    const { setError, clearError } = useLayerLoadErrorStore.getState();
     const previous = drawnRef.current;
     // a renderer or tab switch builds a new viewer, and the old scene took its
     // primitives with it
     if (previous.viewer !== viewer) {
       for (const id of previous.tilesets.keys()) setLoaded(id, null);
-      drawnRef.current = {
-        viewer,
-        tilesets: new Map(),
-        urls: new Map(),
-        loading: new Set(),
-        failed: new Map(),
-      };
+      for (const id of previous.voxels.keys()) setLoadedVoxels(id, null);
+      drawnRef.current = nothingDrawn(viewer);
     }
     const drawn = drawnRef.current;
     if (!viewer || viewer.isDestroyed()) return;
 
+    const isListed = (id: string) =>
+      layers.some((layer) => layer.id === id && layer.url === drawn.urls.get(id));
     for (const [id, tileset] of [...drawn.tilesets]) {
-      if (layers.some((layer) => layer.id === id && layer.url === drawn.urls.get(id))) continue;
+      if (isListed(id)) continue;
       drawn.tilesets.delete(id);
       setLoaded(id, null);
       viewer.scene.primitives.remove(tileset);
     }
+    for (const [id, { primitive }] of [...drawn.voxels]) {
+      if (isListed(id)) continue;
+      drawn.voxels.delete(id);
+      setLoadedVoxels(id, null);
+      viewer.scene.primitives.remove(primitive);
+    }
+
+    const drawVoxelsWithStyle = (layer: Tiles3dLayer, primitive: VoxelPrimitive) => {
+      drawn.voxels.set(layer.id, { primitive, style: layer.voxelStyle });
+      try {
+        applyVoxelStyle(primitive, layer.voxelStyle);
+        clearError(layer.id);
+      } catch (failure) {
+        setError(layer.id, firstLine(failure));
+      }
+    };
 
     const load = async (layer: Tiles3dLayer) => {
       const listed = () =>
@@ -99,34 +157,45 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       drawn.loading.add(layer.id);
       drawn.urls.set(layer.id, layer.url);
       try {
-        const tileset = await Cesium3DTileset.fromUrl(layer.url, {
-          maximumScreenSpaceError: MAXIMUM_SCREEN_SPACE_ERROR,
-        });
+        const tilesetJson = await Cesium3DTileset.loadJson(layer.url);
+        const loaded = isVoxelTileset(tilesetJson)
+          ? { voxels: await loadVoxelPrimitive(layer.url) }
+          : { tileset: await loadTileset(layer.url, tilesetJson, viewer.scene) };
+        const primitive = loaded.voxels ?? loaded.tileset;
         // the scene and the layer this was loaded for may be gone by now
         const current = listed();
         if (drawnRef.current !== drawn || viewer.isDestroyed() || !current) {
-          tileset.destroy();
+          primitive.destroy();
           return;
         }
-        tileset.customShader = new CustomShader({
-          uniforms: { [REPLACE_TILE_COLOR_UNIFORM]: { type: UniformType.FLOAT, value: 0 } },
-          fragmentShaderText: FACE_SHADING_GLSL,
-        });
-        tileset.show = current.visible;
-        viewer.scene.primitives.add(tileset);
-        drawn.tilesets.set(layer.id, tileset);
-        useLayerLoadErrorStore.getState().clearError(layer.id);
-        setLoaded(layer.id, tileset);
+        primitive.show = current.visible;
+        viewer.scene.primitives.add(primitive);
+        if (loaded.voxels) {
+          drawVoxelsWithStyle(current, loaded.voxels);
+          setLoadedVoxels(layer.id, loaded.voxels);
+        } else {
+          clearError(layer.id);
+          drawn.tilesets.set(layer.id, loaded.tileset);
+          setLoaded(layer.id, loaded.tileset);
+        }
       } catch (failure) {
         if (!listed()) return;
         drawn.failed.set(layer.id, reloadRequests);
-        useLayerLoadErrorStore.getState().setError(layer.id, firstLine(failure));
+        setError(layer.id, firstLine(failure));
       } finally {
         if (drawn.urls.get(layer.id) === layer.url) drawn.loading.delete(layer.id);
       }
     };
 
     for (const layer of layers) {
+      const voxels = drawn.voxels.get(layer.id);
+      if (voxels) {
+        voxels.primitive.show = layer.visible;
+        if (voxels.style !== layer.voxelStyle) drawVoxelsWithStyle(layer, voxels.primitive);
+        const { loadedVoxels } = useTiles3dLayerStore.getState();
+        if (loadedVoxels[layer.id] !== voxels.primitive) setLoadedVoxels(layer.id, voxels.primitive);
+        continue;
+      }
       const known = drawn.tilesets.get(layer.id);
       if (known) {
         known.show = layer.visible;

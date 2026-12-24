@@ -1,18 +1,18 @@
 import { create } from 'zustand';
-import type { CzmlDataSource, Viewer } from 'cesium';
+import type { DataSource, Viewer } from 'cesium';
 
-interface OpenCzmlAsset {
+interface OpenDocumentAsset {
   viewer: Viewer;
-  dataSource: CzmlDataSource;
+  dataSource: DataSource;
 }
 
-interface OpenCzmlAssetState {
-  openAssets: Record<string, OpenCzmlAsset>;
-  putOpenAsset: (assetId: string, openAsset: OpenCzmlAsset) => void;
+interface OpenDocumentAssetState {
+  openAssets: Record<string, OpenDocumentAsset>;
+  putOpenAsset: (assetId: string, openAsset: OpenDocumentAsset) => void;
   closeAsset: (assetId: string) => void;
 }
 
-export const useOpenCzmlAssetStore = create<OpenCzmlAssetState>((set, get) => ({
+export const useOpenDocumentAssetStore = create<OpenDocumentAssetState>((set, get) => ({
   openAssets: {},
 
   putOpenAsset: (assetId, openAsset) =>
