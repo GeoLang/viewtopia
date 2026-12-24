@@ -26,6 +26,13 @@ function publishPaneMap(index: number, map: L.Map | null): void {
   window.__viewtopiaPaneLeaflets = Object.fromEntries(paneMaps);
 }
 
+export function fitLeafletToContainer(map: L.Map): void {
+  const { clientWidth, clientHeight } = map.getContainer();
+  // leaflet's invalidateSize rounds the centre to a whole pixel even when the size is the same
+  if (map.getSize().equals([clientWidth, clientHeight])) return;
+  map.invalidateSize();
+}
+
 interface UseLeafletOptions {
   containerId?: string;
   /**
@@ -150,9 +157,9 @@ export function useLeaflet(opts: UseLeafletOptions = {}) {
     if (!map) return;
     const cam = getSharedCamera();
     map.setView([cam.latitude, cam.longitude], cam.zoom, { animate: false });
-    // leaving the tab destroys the map, and invalidateSize on a destroyed one
+    // leaving the tab destroys the map, and fitting a destroyed one
     // throws on its missing pane
-    const timer = setTimeout(() => map.invalidateSize(), 100);
+    const timer = setTimeout(() => fitLeafletToContainer(map), 100);
     return () => clearTimeout(timer);
   }, [activeTab, isPane]);
 

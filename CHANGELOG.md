@@ -82,6 +82,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-24: Zooming a Leaflet pane in a split view no longer moves the other maps. At zoom 2 one click moved them
+  about 15 km.
 - 2026-12-23: Typed text is readable in the light theme.
 - 2026-12-23: Feature Info leaves out properties with no value, where it showed `undefined`.
 - 2026-12-23: The platform stack runs geolang-api as the user geolang-executor runs as. An upload made the user's output

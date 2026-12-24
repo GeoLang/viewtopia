@@ -10,7 +10,7 @@ import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useCesium } from '../hooks/useCesium';
 import { useMapLibre } from '../hooks/useMapLibre';
 import { useDeckOverlay } from '../hooks/useDeckOverlay';
-import { useLeaflet } from '../hooks/useLeaflet';
+import { fitLeafletToContainer, useLeaflet } from '../hooks/useLeaflet';
 import { useSpaceTimeTracks } from '../hooks/useSpaceTimeTracks';
 import { useSpaceTimeDeckLayers } from '../hooks/useSpaceTimeDeckLayers';
 import { useSpaceTimeCesium } from '../hooks/useSpaceTimeCesium';
@@ -297,7 +297,7 @@ export function ViewerArea() {
           maplibreRef.current.resize();
         }
       } else if (activeTab === 'map' && leafletRef.current) {
-        leafletRef.current.invalidateSize();
+        fitLeafletToContainer(leafletRef.current);
       }
     }, 150);
     return () => clearTimeout(timer);

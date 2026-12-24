@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { DatasetAttributions } from '../features/attribution/DatasetAttributions';
 import { useCesium } from '../hooks/useCesium';
 import { useMapLibre } from '../hooks/useMapLibre';
-import { useLeaflet } from '../hooks/useLeaflet';
+import { fitLeafletToContainer, useLeaflet } from '../hooks/useLeaflet';
 import { useAgentLayersCesium } from '../hooks/useAgentLayersCesium';
 import { useAgentLayersMapLibre } from '../hooks/useAgentLayersMapLibre';
 import { useAssetColorsMapLibre } from '../hooks/useAssetColorsMapLibre';
@@ -47,7 +47,7 @@ export function SplitPane({
       const viewer = cesiumRef.current;
       if (viewer && !viewer.isDestroyed()) viewer.resize();
       maplibreRef.current?.resize();
-      leafletRef.current?.invalidateSize();
+      if (leafletRef.current) fitLeafletToContainer(leafletRef.current);
     }, 150);
     return () => clearTimeout(timer);
   }, [pane.renderer, layout, cesiumRef, maplibreRef, leafletRef]);

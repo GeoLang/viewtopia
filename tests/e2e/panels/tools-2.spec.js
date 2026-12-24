@@ -262,37 +262,60 @@ test.describe('Tools panels (batch 2)', () => {
     await expect(panel).toHaveCount(0);
   });
 
-  // The console guard is off for this one: Chrome logs a rejected WebSocket
-  // handshake as a console error, and that rejection is what the test asserts.
+  // The console guard is off for these two: Chrome logs a failed WebSocket
+  // handshake as a console error, and that failure is what they assert.
   unguarded(
     'Collaborate: an unreachable realtime service leaves the panel on its join form',
     async ({ page }) => {
       await signIn(page);
+      await page.addInitScript(() => {
+        const settings = { tiletopiaUrl: 'http://tiletopia.invalid/api/v1' };
+        localStorage.setItem('viewtopia-app', JSON.stringify({ state: { settings }, version: 0 }));
+      });
+      await page.route('**/tiles/v1/users/me', (route) => route.abort());
       await openApp(page);
       await openPanel(page, 'Collaborate');
 
       const panel = page.locator(PANEL).filter({ hasText: 'Collaboration' });
       await panel.getByLabel('Room ID').fill('tools-2-live');
+      const sessionCheck = page.waitForEvent('requestfailed', (request) =>
+        request.url().endsWith('/tiles/v1/users/me'),
+      );
       await panel.getByRole('button', { name: 'Join Room' }).click();
+      await sessionCheck;
 
-      // The deployed tiletopia container predates the realtime route, so
-      // /api/v1/realtime/<room> 404s before the upgrade; once it ships, this
-      // unsigned token is a 401 there instead. Both are the same graceful state,
-      // so this case holds either side of the rebuild.
-      await expect(panel.getByTestId('collab-error')).toBeVisible();
+      await expect(panel.getByTestId('collab-error')).toHaveText(
+        'Could not reach the realtime service.',
+      );
       await expect(panel.getByRole('button', { name: 'Join Room' })).toBeVisible();
       await expect(panel.getByText('Users')).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: 'Login' })).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem('viewtopia_auth'))).toContain(TOKEN);
 
       await page.keyboard.press('Escape');
       await expect(panel).toHaveCount(0);
     },
   );
 
+  unguarded('Collaborate: a refused session opens the login dialog', async ({ page }) => {
+    await signIn(page);
+    await openApp(page);
+    await openPanel(page, 'Collaborate');
+
+    const panel = page.locator(PANEL).filter({ hasText: 'Collaboration' });
+    await panel.getByLabel('Room ID').fill('tools-2-live');
+    await panel.getByRole('button', { name: 'Join Room' }).click();
+
+    await expect(page.getByRole('dialog', { name: 'Login' })).toContainText('Your session ended.');
+    await expect(panel.getByTestId('collab-signin')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Join Room' })).toHaveCount(0);
+  });
+
   test('Collaborate: joining a room lists peers and round-trips a chat message', async ({
     page,
   }) => {
-    // The room socket is the panel's only data path and the deployed container
-    // does not serve it yet, so stand in for the server here: the frames the panel
+    // The room socket is the panel's only data path and the live service refuses
+    // this unsigned token, so stand in for the server here: the frames the panel
     // sends are recorded, and the replies are the shapes tiletopia's realtime
     // module defines, sender ids included.
     const sent = [];

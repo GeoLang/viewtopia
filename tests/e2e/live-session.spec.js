@@ -266,12 +266,14 @@ test.describe('Live multiplayer — live platform stack', () => {
     );
 
     await memberSocketClosed;
+    const loginForm = page.getByRole('dialog', { name: 'Login' });
+    await loginForm.waitFor();
+    await page.keyboard.press('Escape');
     await annotate(page, 'member, signed out');
     await page.route('**/api/v1/auth/login', (route) =>
       route.fulfill({ json: { token: lastingToken, user: { name: BROWSER_USER } } }),
     );
     await page.getByRole('button', { name: 'Login', exact: true }).click();
-    const loginForm = page.getByRole('dialog', { name: 'Login' });
     await loginForm.getByLabel('Email or username').fill(BROWSER_USER);
     await loginForm.getByLabel('Password').fill('not checked here');
     await loginForm.getByRole('button', { name: 'Login', exact: true }).click();
