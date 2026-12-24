@@ -30,6 +30,8 @@ export default defineConfig({
     'digital-twin-scenario.spec.js',
   ],
   timeout: 30000,
+  // pages that start slowly on a busy CI runner join a live map after 3 to 8 seconds
+  expect: { timeout: 20000 },
   use: {
     baseURL: 'http://localhost:5174',
     headless: true,
