@@ -598,7 +598,7 @@ The app only talks to nginx on 5174, same-origin. Routes:
 
 | Path | Service |
 |------|---------|
-| `/api/`, `/api/v1/auth/oidc/` | Ptolemy |
+| `/api/` | Ptolemy |
 | `/api/v1/auth/`, `/api/v1/realtime/` | TileTopia |
 | `/tiles/` (including `/tiles/v1/analysis`), `/martin/` | TileTopia |
 | `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |

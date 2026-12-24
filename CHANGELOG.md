@@ -63,6 +63,10 @@ All notable changes to this project will be documented in this file.
 - 2026-12-22: The platform compose file mounts the natural earth volume read-only on geodukt and passes
   `--shared-source-root natural_earth`, so a chat workflow reads those files without a copy or a second approval.
 
+### Removed
+
+- 2026-12-23: The proxy location `/api/v1/auth/oidc/`. Ptolemy's single sign-on is deleted.
+
 ### Fixed
 
 - 2026-12-23: The platform stack runs geolang-api as the user geolang-executor runs as. An upload made the user's output
