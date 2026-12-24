@@ -427,12 +427,18 @@ test('a private model draws for a guest with its layer url, until its key is rep
   const panel = await openAssets(page);
   const asset = await uploadUntilReady(page, panel, await ifcFile(), MODEL_PLACEMENT);
   const ownerResponses = tileResponses(page, asset.id);
-  const tilesets = (responses) =>
-    responses.filter(({ url, status }) => url.pathname.endsWith('tileset.json') && status === 200);
+  // the viewer reads a tileset.json for its kind before cesium reads it again
+  const tilesetUrls = (responses) => [
+    ...new Set(
+      responses
+        .filter(({ url, status }) => url.pathname.endsWith('tileset.json') && status === 200)
+        .map(pathAndQuery),
+    ),
+  ];
   const tiles = (responses) => responses.filter(({ url }) => url.pathname.endsWith('.glb'));
   await asset.row.getByRole('button', { name: `Add ${asset.name} to globe` }).click();
-  await expect.poll(() => tilesets(ownerResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBe(1);
-  const sharedUrl = pathAndQuery(tilesets(ownerResponses)[0]);
+  await expect.poll(() => tilesetUrls(ownerResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBe(1);
+  const [sharedUrl] = tilesetUrls(ownerResponses);
 
   const guest = await openAsGuest(browser, 'cesium');
   const guestResponses = tileResponses(guest, asset.id);
@@ -447,9 +453,8 @@ test('a private model draws for a guest with its layer url, until its key is rep
   await asset.row.getByRole('button', { name: `Replace the key of ${asset.name}` }).click();
   await expect(asset.row).toContainText('Maps already shared or saved with it no longer show it');
   await asset.row.getByRole('button', { name: 'Replace key', exact: true }).click();
-  await expect.poll(() => tilesets(ownerResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBe(2);
-  const newUrl = pathAndQuery(tilesets(ownerResponses)[1]);
-  expect(newUrl).not.toBe(sharedUrl);
+  await expect.poll(() => tilesetUrls(ownerResponses).length, { timeout: ACTION_TIMEOUT_MS }).toBe(2);
+  const [, newUrl] = tilesetUrls(ownerResponses);
   await pollValue(tilesetCount, page).toBe(1);
   for (const oldUrl of [sharedUrl, pathAndQuery(tile)]) {
     expect((await guest.request.get(oldUrl)).status(), oldUrl).toBe(404);
