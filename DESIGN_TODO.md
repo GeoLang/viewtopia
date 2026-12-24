@@ -726,23 +726,19 @@ First, side by side:
 
 - [ ] `terrain`: vertex normals and water mask on global terrain, and a builder for the coarse world
   elevation file of levels 0 to 6, with sea floor.
-- [ ] `buildings`: building parts, multipolygons and roof shapes, from a local OpenStreetMap extract as
-  well as Overpass. A tile answers 503 when Overpass fails twice, and CesiumJS does not ask again.
 - [ ] `largemesh`: meshes larger than one job's memory, with texture atlases.
 - [ ] `inputs`: Shapefile, file geodatabase, KMZ, Erdas Imagine, ASCII grid and FLT uploads, KML and
   GeoJSON hosted as uploaded.
 - [ ] `cad`: binary DXF, DXF colours, entities extruded by a thickness.
 - [ ] `splats`: SPZ uploads, merged splats at coarser levels.
-- [ ] `voxels`: NetCDF to 3D Tiles voxels.
-- [ ] `tokens`: ion's token, account, label and coordinate system routes, allowed URLs, use per token.
 - [ ] `archives`: ion's archives, exports to S3, uploads from S3, clips of an asset.
 - [ ] `jobs`: progress, cancelling, several workers, several point clouds, rasters or vector files in one asset.
-- [ ] `mcp`: a Model Context Protocol server.
-- [ ] `signin`: single sign-on through OpenID Connect, password reset, ending sessions.
 - [ ] `stories`: a story editor and embed page in the dashboard, use and job status for admins.
 
 After those, since they change the same files: element snap and property values, `clampToTerrain` and the
 other upload options that answer 400, tiles in object storage, 3D Tiles 2.0 once OGC adopts it.
+Also a height in `position`, which is refused unless it is 0, and then the location, heading and scale an
+SPZ file can have in `SPZ_NIANTIC_georeference`.
 
 Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
 
