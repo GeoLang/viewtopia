@@ -826,7 +826,9 @@ which of three kinds a tileset is, so a layer entry has no kind of its own:
   generated from it, so `voxelShaderText` refuses a variable that is not in the grid, a range that is not two numbers
   and an unknown ramp: a project file or a peer can send any text. A grid that reaches below height 0 is drawn
   without a depth test, since the globe would cover it. `patches/cesium@1.148.1.patch` rounds the values CesiumJS
-  reads from its octree texture: on an NVIDIA GPU they were one too low, and every ray hit the same cell. pnpm
+  reads from its octree texture: on an NVIDIA GPU they were one too low, and every ray hit the same cell. It also applies
+  styles to glTF points per point, as CesiumJS does for `.pnts`, because the scan page colours points by height and
+  intensity. pnpm
   refuses to install another CesiumJS version until the patch is made again or deleted.
 - `3DTILES_content_gltf_vector`: a `Cesium3DTileset` with `heightReference: CLAMP_TO_TERRAIN`, orange until it is
   styled. A style is always set, because CesiumJS 1.148 fails when a vector tileset's style is removed. Its picked

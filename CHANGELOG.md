@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-24: styles work on glTF point clouds. CesiumJS 1.148.1 failed on a style that calculates with a point's intensity or height.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

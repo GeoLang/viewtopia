@@ -11,11 +11,11 @@ const TRUE_HEIGHT = LOWERED.map((value) => value + 100);
 
 const tileset = (): TilesetJson => ({
   asset: { version: '1.1', tilesetVersion: '1.0.0' },
-  root: { content: { uri: 'root.pnts' }, transform: LOWERED, children: [{ content: { uri: '0.pnts' } }] },
+  root: { content: { uri: 'root.glb' }, transform: LOWERED, children: [{ content: { uri: '0.glb' } }] },
 });
 const contentByName = new Map([
-  ['root.pnts', new Blob([new Uint8Array([1])])],
-  ['0.pnts', new Blob([new Uint8Array([2, 2])])],
+  ['root.glb', new Blob([new Uint8Array([1])])],
+  ['0.glb', new Blob([new Uint8Array([2, 2])])],
 ]);
 
 it('draws every tile from a blob url and leaves the tileset for the download alone', async () => {
@@ -50,11 +50,11 @@ it('downloads a scan at its true height with every tile under its name', async (
   const zip = await tilesetZip({ placed, contentByName });
 
   const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
-  expect(Object.keys(files).sort()).toEqual(['0.pnts', 'root.pnts', 'tileset.json']);
-  expect([...files['0.pnts']]).toEqual([2, 2]);
+  expect(Object.keys(files).sort()).toEqual(['0.glb', 'root.glb', 'tileset.json']);
+  expect([...files['0.glb']]).toEqual([2, 2]);
   const written: TilesetJson = JSON.parse(new TextDecoder().decode(files['tileset.json']));
   expect(written.root.transform).toEqual(TRUE_HEIGHT);
-  expect(written.root.content?.uri).toBe('root.pnts');
+  expect(written.root.content?.uri).toBe('root.glb');
 });
 
 it('measures the straight, horizontal and vertical distance', () => {
