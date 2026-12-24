@@ -630,7 +630,7 @@ from the full-extent pull with its source geometry, cut by the clips it went thr
 
 ### BIM, IFC first
 
-Not promised: Revit, DWG, DGN or iModel parity. DGN V8 and iModel have no open route,
+Not promised: Revit, DGN or iModel parity. DGN V8 and iModel have no open route,
 ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
 
 - [ ] After That Open Platform launches on 2026-11-23: read its docs and platform and
@@ -716,7 +716,7 @@ Wait for demand: 4D schedules, clash detection, bSDD, and `rvt-rs` as a Revit pr
 
 ### Cesium Ion, what is left
 
-Owner call 2026-11-13: RVT, DWG and DGN stay out, and so do 4D schedules, clash detection, bSDD and
+Owner call 2026-11-13: RVT and DGN stay out, and so do 4D schedules, clash detection, bSDD and
 the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
 Each item is one track in tiletopia, worktree `.worktrees/tiletopia-ion-<track>`, rules in
 `~/tmp/geolang-fix/ion-wave-rules.md`, reports in `~/tmp/geolang-fix/build-day-reports/ion-<track>.md`.
@@ -727,18 +727,20 @@ First, side by side:
 - [ ] `terrain`: vertex normals and water mask on global terrain, and a builder for the coarse world
   elevation file of levels 0 to 6, with sea floor.
 - [ ] `largemesh`: meshes larger than one job's memory, with texture atlases.
-- [ ] `inputs`: Shapefile, file geodatabase, KMZ, Erdas Imagine, ASCII grid and FLT uploads, KML and
-  GeoJSON hosted as uploaded.
-- [ ] `cad`: binary DXF, DXF colours, entities extruded by a thickness.
-- [ ] `splats`: SPZ uploads, merged splats at coarser levels.
-- [ ] `archives`: ion's archives, exports to S3, uploads from S3, clips of an asset.
-- [ ] `jobs`: progress, cancelling, several workers, several point clouds, rasters or vector files in one asset.
 - [ ] `stories`: a story editor and embed page in the dashboard, use and job status for admins.
 
 After those, since they change the same files: element snap and property values, `clampToTerrain` and the
 other upload options that answer 400, tiles in object storage, 3D Tiles 2.0 once OGC adopts it.
 Also a height in `position`, which is refused unless it is 0, and then the location, heading and scale an
 SPZ file can have in `SPZ_NIANTIC_georeference`.
+
+Owner call 2026-12-23: DWG and ACIS solids come in, with no GPL or AGPL code from others:
+
+- [ ] `dwg`: DWG uploads through the DXF tiler. Test the `opendwg` crate (MIT or Apache-2.0) on real drawings
+  against the same drawings as DXF. If it is not good enough, write a reader from the Open Design
+  Alliance's public DWG specification.
+- [ ] `acis`: 3DSOLID, BODY and REGION in DXF and DWG, their SAT or SAB data turned into triangles.
+  `acis-core` (MIT) is the crate to test first.
 
 Not planned: iModel import, and content ion licenses from others (Bing, Google, Vexcel).
 
