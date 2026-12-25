@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-24
+
+### Fixed
+
+- 2026-12-24: the release bundle runs the viewer of its own release. 0.6.0 has no bundle, its compose file named the 0.5.0 viewer.
+
 ## [0.6.0] - 2026-12-24
 
 ### Changed
