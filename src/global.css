@@ -183,6 +183,22 @@
   overscroll-behavior: contain;
 }
 
+.embed-legend {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 190;
+  max-width: min(240px, 50%);
+  max-height: 60%;
+  overflow-y: auto;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+}
+
+.embed-legend summary {
+  cursor: pointer;
+}
+
 /* the width left-anchored panels move right by, so they open beside the card */
 main:has(.map-card) {
   --map-card-space: 308px;

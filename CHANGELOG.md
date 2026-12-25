@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-25: **An embedded map has a legend, and a click on a feature shows its attributes.** On a view link the click
+  works without turning on Inspect first.
+
+### Fixed
+
+- 2026-12-25: Feature Info leaves out the colours a style writes onto features.
+- 2026-12-25: The legend leaves out layers that are switched off.
+- 2026-12-25: A click while measuring no longer replaces the Measure panel with Feature Info when Inspect is on.
+
 ## [0.6.1] - 2026-12-24
 
 ### Fixed

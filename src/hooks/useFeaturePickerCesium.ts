@@ -28,6 +28,7 @@ import {
   propsToRows,
   type FeatureProp,
 } from '../store/featurePicker';
+import { useMeasureStore } from '../store/measure';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { tileHighlightColor } from '../viewer/tilesetStyle';
 
@@ -130,6 +131,7 @@ export function useFeaturePickerCesium(
       const handler = new ScreenSpaceEventHandler(v.scene.canvas);
       const onClick = (position: Cartesian2, additive: boolean) => {
         if (armedFaceClipTileset()) return;
+        if (useMeasureStore.getState().mode !== null) return;
         // walking takes every left click as a floor to stand on
         if (useBimModeStore.getState().navigation === 'walk') return;
         clearHighlight();

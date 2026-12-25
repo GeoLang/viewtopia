@@ -4,7 +4,12 @@ import type * as maplibregl from 'maplibre-gl';
 import { useAppStore } from '../store/app';
 import { useFeaturePickerStore, propsToRows, toRow } from '../store/featurePicker';
 import { getActiveDeckOverlay } from '../viewer/registry';
-import { AGENT_LAYER_SOURCE_PREFIX as AGENT_PREFIX } from '../store/agentLayerNames';
+import {
+  AGENT_LAYER_SOURCE_PREFIX as AGENT_PREFIX,
+  OGC_LAYER_SOURCE_PREFIX,
+} from '../store/agentLayerNames';
+import { useMapVisitor } from '../live/visitor';
+import { useMeasureStore } from '../store/measure';
 
 /** Agent points draw at a 5px radius; querying a bare point makes them near-unclickable. */
 const PICK_TOLERANCE = 8;
@@ -39,6 +44,7 @@ export function useFeaturePickerMapLibre(
 ) {
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
+  const visitor = useMapVisitor();
 
   useEffect(() => {
     const map = mapRef.current;
@@ -69,6 +75,7 @@ export function useFeaturePickerMapLibre(
 
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (!useFeaturePickerStore.getState().enabled) return;
+      if (useMeasureStore.getState().mode !== null) return;
 
       // A deck layer draws over the basemap, so it answers the click first
       const deckProps = pickDeckProps(e.point);
@@ -79,7 +86,8 @@ export function useFeaturePickerMapLibre(
 
       const hits = map.queryRenderedFeatures(pickBox(e.point));
       const feature =
-        hits.find((f) => f.layer?.id?.startsWith(AGENT_PREFIX)) ?? hits[0];
+        hits.find((f) => f.layer?.id?.startsWith(AGENT_PREFIX)) ??
+        (visitor ? hits.find((f) => f.layer?.id?.startsWith(OGC_LAYER_SOURCE_PREFIX)) : hits[0]);
 
       if (!feature) {
         useFeaturePickerStore.getState().setSelected(null);
@@ -98,5 +106,5 @@ export function useFeaturePickerMapLibre(
       map.off('mousemove', onMouseMove);
       useFeaturePickerStore.getState().setHovering(false);
     };
-  }, [mapRef, renderer, activeTab]);
+  }, [mapRef, renderer, activeTab, visitor]);
 }

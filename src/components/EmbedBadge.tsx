@@ -2,7 +2,6 @@ import { Anchor, Group, Text } from '@mantine/core';
 import { fullViewerUrl } from '../lib/embedMode';
 import { useLiveStore } from '../live/liveStore';
 
-/** The one piece of chrome an embed keeps: what this is, and a way out. */
 export function EmbedBadge() {
   const documentName = useLiveStore((s) => s.document.meta.name);
 

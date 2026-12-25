@@ -1,5 +1,5 @@
 import { Group, ScrollArea, Stack, Text } from '@mantine/core';
-import { layerColor, useAgentLayerStore } from '../../store/agentLayers';
+import { layerColor, useAgentLayerStore, visibleLayers } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { usableVoxelStyle, voxelLegend } from '../voxels/voxelStyle';
@@ -35,7 +35,7 @@ function LegendRow({ entry }: { entry: LegendEntry }) {
  * or the layer's single colour when it has none.
  */
 export function LegendPanel() {
-  const layers = useAgentLayerStore((s) => s.layers);
+  const layers = visibleLayers(useAgentLayerStore((s) => s.layers));
   const { columnLabel } = useColumnLabels();
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
   const loadedVoxels = useTiles3dLayerStore((s) => s.loadedVoxels);

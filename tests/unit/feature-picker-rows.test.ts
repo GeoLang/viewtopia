@@ -17,3 +17,9 @@ it('writes BigInt values, alone and inside lists', () => {
     { id: 'tags', value: '{"osm":"7"}' },
   ]);
 });
+
+it('leaves out the colours a style writes onto a feature', () => {
+  expect(propsToRows({ visitors: 900, fill: 'rgb(253,231,37)', 'marker-radius': 8 })).toEqual([
+    { id: 'visitors', value: '900' },
+  ]);
+});

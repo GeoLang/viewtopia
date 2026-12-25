@@ -820,8 +820,9 @@ the JWT `sub` on every frame it relays. The frames this client sends and reads:
 
 ## Embedding
 
-`?embed=1` renders the viewer with no app chrome, just the map and a badge
-linking back to the full app. Pair it with a view-role share link (live map)
+`?embed=1` renders the viewer with no app chrome, just the map, a legend that
+folds, and a badge linking back to the full app. A click on a layer's feature
+shows its attributes, here and on a view link. Pair it with a view-role share link (live map)
 or a `#cam=` hash (static view). The share dialog copies a ready iframe
 snippet for view links.
 

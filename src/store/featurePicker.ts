@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { SIMPLESTYLE_KEYS } from '../features/symbology/symbology';
 import { useAppStore } from './app';
 
 /** One property row of a picked feature. */
@@ -16,10 +17,9 @@ export const toRow = (id: string, val: unknown): FeatureProp => ({
       : String(val),
 });
 
-/** Flatten a feature's property bag into display rows, without the properties that have no value. */
 export function propsToRows(bag: Record<string, unknown>): FeatureProp[] {
   return Object.entries(bag)
-    .filter(([, val]) => val !== undefined && val !== null)
+    .filter(([id, val]) => val !== undefined && val !== null && !SIMPLESTYLE_KEYS.includes(id))
     .map(([id, val]) => toRow(id, val));
 }
 

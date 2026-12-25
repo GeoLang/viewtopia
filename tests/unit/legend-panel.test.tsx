@@ -87,6 +87,15 @@ describe('LegendPanel', () => {
     expect(swatches[4]).toHaveStyle({ width: '24px' });
   });
 
+  it('leaves out a layer that is switched off', () => {
+    useAgentLayerStore.getState().setLayers([{ ...scored([0, 50]), visible: false }]);
+
+    renderPanel();
+
+    expect(screen.queryByText('Flood risk')).not.toBeInTheDocument();
+    expect(screen.getByText('No layers loaded')).toBeInTheDocument();
+  });
+
   it('shows an unstyled layer as its single colour', () => {
     useAgentLayerStore.getState().setLayers([scored([1])]);
 

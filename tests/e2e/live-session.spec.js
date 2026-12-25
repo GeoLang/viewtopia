@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { allowConsoleError, test, expect } from './console-guard';
-import { PANEL, openTool } from './panel-helpers.js';
+import { PANEL, openMapCardTab, openTool } from './panel-helpers.js';
 import { mintToken, signClaims } from '../../scripts/platform-token.mjs';
 
 /**
@@ -96,6 +96,62 @@ async function annotate(page, label) {
   }
   await labelInput.fill(label);
   await page.getByRole('button', { name: 'Add at center' }).click();
+}
+
+const DISTRICTS_FILE = 'districts.geojson';
+const DISTRICTS = [
+  { name: 'Monaco-Ville', visitors: 100, west: 7.41, east: 7.42 },
+  { name: 'Monte Carlo', visitors: 900, west: 7.425, east: 7.435 },
+].map(({ name, visitors, west, east }) => ({
+  type: 'Feature',
+  properties: { name, visitors },
+  geometry: {
+    type: 'Polygon',
+    coordinates: [[[west, 43.73], [east, 43.73], [east, 43.74], [west, 43.74], [west, 43.73]]],
+  },
+}));
+const MONTE_CARLO_CENTRE = [7.43, 43.735];
+
+async function importDistrictsColouredByVisitors(page) {
+  await openTool(page, 'Data', 'Data Sources');
+  const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
+  await panel.getByRole('tab', { name: 'Files' }).click();
+  await panel.locator('input[type="file"]').setInputFiles({
+    name: DISTRICTS_FILE,
+    mimeType: 'application/geo+json',
+    buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: DISTRICTS })),
+  });
+  await expect(panel.getByTestId('import-status')).toHaveText(`${DISTRICTS_FILE}: 2 features`);
+  await page.keyboard.press('Escape');
+
+  await openMapCardTab(page, /^Layers/);
+  await page.getByTestId('agent-layer-chevron').click();
+  await page.getByTestId('agent-layer-symbology-kind').click();
+  await page.getByRole('option', { name: 'Graduated' }).click();
+  await openMapCardTab(page, 'Legend');
+  await expect(page.getByTestId('legend-layer')).toContainText('by visitors');
+}
+
+function drawnDistrictColours(page) {
+  return page.evaluate(() => {
+    const map = window.__viewtopiaMap;
+    const fills = (map?.getStyle()?.layers ?? [])
+      .map((layer) => layer.id)
+      .filter((id) => id.startsWith('agent-layer-') && id.endsWith('-fill'));
+    if (fills.length === 0) return 0;
+    const drawn = map.queryRenderedFeatures({ layers: fills });
+    return new Set(drawn.map((feature) => feature.properties.fill)).size;
+  });
+}
+
+async function clickMap(page, [longitude, latitude]) {
+  const point = await page.evaluate(([lng, lat]) => {
+    const map = window.__viewtopiaMap;
+    const { x, y } = map.project([lng, lat]);
+    const canvas = map.getCanvas().getBoundingClientRect();
+    return { x: x + canvas.x, y: y + canvas.y };
+  }, [longitude, latitude]);
+  await page.mouse.click(point.x, point.y);
 }
 
 const annotationLabelled = (label) => (operation) =>
@@ -489,5 +545,60 @@ test.describe('Live multiplayer — live platform stack', () => {
       .toBe(true);
 
     await visitorContext.close();
+  });
+
+  test('a visitor on a view link gets the coloured layer, its legend and details on click', async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+
+    const token = mintToken({ role: 'editor', sub: BROWSER_USER });
+    expect(token, 'PLATFORM_JWT_SECRET is not set, so no live session can be opened').toBeTruthy();
+    await page.addInitScript((seed) => {
+      localStorage.setItem('viewtopia-tour-done', '1');
+      localStorage.setItem('viewtopia_auth', JSON.stringify(seed));
+    }, { user: { name: BROWSER_USER }, token });
+    await page.goto('/');
+
+    const documentName = `visitor-e2e-${Date.now()}`;
+    await page.getByRole('button', { name: 'Live', exact: true }).click();
+    await page.getByPlaceholder('New live map name…').fill(documentName);
+    await page.getByTestId('start-live-session').click();
+    await expect(page.getByTestId('live-document-name')).toHaveText(documentName);
+    await importDistrictsColouredByVisitors(page);
+
+    await page.getByRole('button', { name: 'Share this live map' }).click();
+    await page.getByTestId('create-share-link').click();
+    const viewLink = await page.getByTestId('share-link').inputValue();
+    const embedSnippet = await page.getByTestId('embed-snippet').inputValue();
+    const embedLink = /src="([^"]+)"/.exec(embedSnippet)[1];
+
+    for (const [shape, link] of [['full page', viewLink], ['embed', embedLink]]) {
+      await test.step(shape, async () => {
+        const visitorContext = await browser.newContext();
+        const visitor = await visitorContext.newPage();
+        await visitor.goto(link);
+        await expect
+          .poll(() => drawnDistrictColours(visitor), {
+            message: 'the visitor never got both districts in different colours',
+          })
+          .toBe(2);
+
+        if (shape === 'full page') await openMapCardTab(visitor, 'Legend');
+        else await expect(visitor.getByTestId('embed-legend')).toBeVisible();
+        const legend = visitor.getByTestId('legend-layer');
+        await expect(legend).toContainText('districts');
+        await expect(legend).toContainText('by visitors');
+        await expect(legend.getByTestId('legend-swatch').first()).toBeVisible();
+
+        await clickMap(visitor, MONTE_CARLO_CENTRE);
+        const details = visitor.locator(PANEL).filter({ hasText: 'Feature Info' });
+        await expect(details).toContainText('Monte Carlo');
+        await expect(details).toContainText('900');
+        await expect(details).not.toContainText('rgb(');
+        await visitorContext.close();
+      });
+    }
   });
 });

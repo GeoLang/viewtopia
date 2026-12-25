@@ -10,7 +10,10 @@ import {
   ogcLayerVisible,
   type OGCLayer,
 } from '../store/ogcLayers';
-import { AGENT_LAYER_SOURCE_PREFIX } from '../store/agentLayerNames';
+import {
+  AGENT_LAYER_SOURCE_PREFIX,
+  OGC_LAYER_SOURCE_PREFIX as PREFIX,
+} from '../store/agentLayerNames';
 import { useAppStore } from '../store/app';
 import { useAuthStore } from '../features/auth/store';
 import { noticeRefusal } from '../lib/apiAuth';
@@ -18,8 +21,6 @@ import { absolute, takesPlatformToken } from '../lib/platformToken';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { PTOLEMY_SOURCE_LAYER } from '../lib/datasetStyle';
 import { addPmtilesLayers, addVectorTileStyleLayers } from '../features/pmtiles/mapLayers';
-
-const PREFIX = 'ogc-layer-';
 
 const TILE_REQUEST_FAILED = 'tile request failed';
 

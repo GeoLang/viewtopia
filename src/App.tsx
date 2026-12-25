@@ -30,6 +30,8 @@ import { useBackendDiscovery } from './hooks/useBackendDiscovery';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { MEASURE_SHORTCUTS, TOOL_SHORTCUTS } from './hooks/toolShortcuts';
 import { useViewOnlyLive } from './live/liveStore';
+import { useMapVisitor } from './live/visitor';
+import { useFeaturePickerStore } from './store/featurePicker';
 import { useSpaceTimeStore } from './features/spacetime/store';
 import { useCallback, useRef, useEffect, useState } from 'react';
 import { initNetworkMonitor } from './offline/network';
@@ -43,6 +45,7 @@ import { useJoinProjectFromLink } from './projects/joinFromLink';
 import { MapPresence } from './live/MapPresence';
 import { OverlayCornerHandles } from './overlay/OverlayCornerHandles';
 import { EmbedBadge } from './components/EmbedBadge';
+import { EmbedLegend } from './components/EmbedLegend';
 import { isEmbedRequested } from './lib/embedMode';
 import { useEmbedMessaging } from './lib/embedMessaging';
 import { readLinkedPrompt, removeLinkedPromptFromUrl } from './lib/promptLink';
@@ -98,9 +101,16 @@ export function App() {
   useJoinLiveFromLink();
   useJoinProjectFromLink();
 
-  // an iframe embed renders no chrome at all, just the map and a badge
   const embed = isEmbedRequested();
   useEmbedMessaging(embed);
+
+  const visitor = useMapVisitor();
+  useEffect(() => {
+    if (!visitor) return;
+    const { setEnabled } = useFeaturePickerStore.getState();
+    setEnabled(true);
+    return () => setEnabled(false);
+  }, [visitor]);
 
   // what the mode is, and what it cannot do, said once for each entry
   useEffect(() => {
@@ -271,7 +281,7 @@ export function App() {
                 <SpaceTimePanel />
               </ErrorBoundary>
             )}
-            {(!chromeHidden || (chatMode && activePanel)) && <ToolPanels />}
+            {(!chromeHidden || ((chatMode || embed) && activePanel)) && <ToolPanels />}
             {!chromeHidden && <OverlayCornerHandles />}
             {/* chat mode hides the header, so the way back rides on the map */}
             {chatMode && (
@@ -309,6 +319,7 @@ export function App() {
             {!embed && !viewOnly && <TilesetOffer />}
             {!chromeHidden && <FirstRunOverlay />}
             {!chromeHidden && <TourOverlay />}
+            {embed && <EmbedLegend />}
             {embed && <EmbedBadge />}
           </AppShell.Main>
         </AppShell>
