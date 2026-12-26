@@ -2,16 +2,6 @@
  * What the attribute table shows and how it orders and summarizes it. The SQL
  * side (calculated fields, virtual fields, joins) is in expressions.ts.
  */
-import type { AgentLayer } from '../../store/agentLayers';
-import { AGENT_LAYER_SOURCE_PREFIX } from '../../store/agentLayerNames';
-
-/** The store id behind a viewer data source, or null for one nothing owns. */
-export function agentLayerId(dataSourceName: string): string | null {
-  return dataSourceName.startsWith(AGENT_LAYER_SOURCE_PREFIX)
-    ? dataSourceName.slice(AGENT_LAYER_SOURCE_PREFIX.length)
-    : null;
-}
-
 export type SortDir = 'asc' | 'desc';
 
 export interface SortState {
@@ -93,7 +83,7 @@ export function columnStats(values: unknown[]): ColumnStats {
   };
 }
 
-function featuresWithField(
+export function featuresWithField(
   geojson: GeoJSON.FeatureCollection,
   name: string,
   values: unknown[],
@@ -104,24 +94,5 @@ function featuresWithField(
       ...feature,
       properties: { ...feature.properties, [name]: values[i] ?? null },
     })),
-  };
-}
-
-/**
- * The layer with one computed value per feature written into its properties.
- * A styled layer keeps a pre-styling copy of the same features, so the field
- * has to land on both or clearing the symbology would drop it.
- */
-export function layerWithField(
-  layer: AgentLayer,
-  name: string,
-  values: unknown[],
-): AgentLayer {
-  return {
-    ...layer,
-    geojson: featuresWithField(layer.geojson, name, values),
-    sourceGeojson: layer.sourceGeojson
-      ? featuresWithField(layer.sourceGeojson, name, values)
-      : undefined,
   };
 }

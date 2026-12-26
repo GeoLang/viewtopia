@@ -1073,6 +1073,12 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   the render loop. The rule renderer's condition evaluator is not reused because it answers
   true or false about one comparison where this has to produce a number. A ramp over the value
   is the colour, so the legend samples the ramp rather than listing classes.
+- A filter changes what an agent layer's `geojson` has, so a tool that reads `geojson` needs no filter
+  code. `sourceGeojson` has every feature, unstyled, and `withDrawnFeatures` in
+  `features/symbology/symbology.ts` builds `geojson` from it. Colour classes are computed from
+  `sourceGeojson`, so a filter does not change colours. Code that writes features back starts from
+  `completeFeatures`, or the hidden ones are lost. Projects and live maps save `sourceGeojson` and the
+  filter. Site ranking ignores conditions on `rank` and `total_score`, which it writes itself.
 - A layer's symbology exchanges with three foreign style formats, all per layer from the
   symbology editor. SLD import posts the document to fenestra's `/sld/symbology`; SLD export,
   Mapbox style JSON both ways and QGIS `.qml` both ways are client-side in

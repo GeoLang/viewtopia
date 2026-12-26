@@ -20,9 +20,12 @@ import { armedFaceClipTileset } from '../features/scene/tilesetSection';
 import { voxelCellRows } from '../features/voxels/voxelPrimitive';
 import { assetFeatureProperties, withAssetProperties } from '../live/assetFeatures';
 import { ASSET_ID_PROPERTY } from '../live/types';
+import { agentLayerId } from '../store/agentLayerNames';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { useAppStore } from '../store/app';
 import {
+  clickFieldsOf,
+  fieldRows,
   useFeaturePickerStore,
   toRow,
   propsToRows,
@@ -66,6 +69,11 @@ function tileFeatureRows(feature: Cesium3DTileFeature): FeatureProp[] {
 function layerDrawing(tileset: Cesium3DTileset) {
   const { layers, loaded } = useTiles3dLayerStore.getState();
   return layers.find((layer) => loaded[layer.id] === tileset);
+}
+
+function dataSourceName(entity: Entity): string {
+  const { owner } = entity.entityCollection;
+  return 'name' in owner ? owner.name : '';
 }
 
 function pickTileFeature(picked: Cesium3DTileFeature, additive: boolean): void {
@@ -155,10 +163,11 @@ export function useFeaturePickerCesium(
         if (defined(picked) && picked.id instanceof Entity) {
           const entity: Entity = picked.id;
           const bag = entity.properties?.getValue(v.clock.currentTime) ?? {};
-          const rows: FeatureProp[] = propsToRows(bag);
+          const clickFields = clickFieldsOf(agentLayerId(dataSourceName(entity)));
+          const rows = clickFields ? fieldRows(bag, clickFields) : propsToRows(bag);
           // GeoJSON entities usually carry `name` in the bag already; a second
           // row would duplicate it (and its React key).
-          if (entity.name && !rows.some((r) => r.id === 'name')) {
+          if (!clickFields && entity.name && !rows.some((r) => r.id === 'name')) {
             rows.unshift(toRow('name', entity.name));
           }
           useFeaturePickerStore

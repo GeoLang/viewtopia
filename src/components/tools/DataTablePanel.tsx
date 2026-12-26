@@ -21,9 +21,8 @@ import {
 import { BESIDE_MAP_CARD } from '../PanelCard';
 import { useAttributeLayers, type AttributeRow } from '../../lib/attributeLayers';
 import {
-  agentLayerId,
   attributeColumns,
-  layerWithField,
+  featuresWithField,
   nextSort,
   sortRows,
   type SortState,
@@ -33,12 +32,14 @@ import {
   joinLayers,
   type VirtualField,
 } from '../../features/attributes/expressions';
+import { completeFeatures } from '../../features/featureDisplay/featureFilter';
 import { useVirtualFieldStore } from '../../features/attributes/virtualFields';
 import {
   FieldsSection,
   JoinSection,
   StatsSection,
 } from '../../features/attributes/AttributeTools';
+import { agentLayerId } from '../../store/agentLayerNames';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
@@ -152,14 +153,15 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
 
   async function calculateField(field: VirtualField): Promise<string> {
     if (!storeLayer) throw new Error('this layer is not one the viewer owns');
+    const complete = completeFeatures(storeLayer);
     const values = await evaluateFields(
-      storeLayer.geojson.features.map((f) => ({ ...f.properties })),
+      complete.features.map((f) => ({ ...f.properties })),
       [field],
     );
     useAgentLayerStore
       .getState()
-      .addLayer(layerWithField(storeLayer, field.name, values[field.name]), false);
-    return `${field.name} added to ${storeLayer.name} (${storeLayer.geojson.features.length} features)`;
+      .setLayerFeatures(storeLayer.id, featuresWithField(complete, field.name, values[field.name]));
+    return `${field.name} added to ${storeLayer.name} (${complete.features.length} features)`;
   }
 
   async function join(sourceId: string, leftKey: string, rightKey: string): Promise<string> {

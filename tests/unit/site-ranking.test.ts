@@ -259,6 +259,50 @@ describe('writeRankingToLayer', () => {
   });
 });
 
+describe('ranking a filtered layer', () => {
+  const storedShortlist = () => shortlistOf(...useAgentLayerStore.getState().layers);
+  const filterBy = (field: string, op: '>=' | '<=', value: string) =>
+    useAgentLayerStore
+      .getState()
+      .setFeatureDisplay('site_scores', { filter: [{ field, op, value }] });
+
+  it('ranks the sites the filter leaves and keeps the others in the layer', () => {
+    useAgentLayerStore.getState().addLayer(scoreLayer());
+    filterBy('competition_raw', '<=', '3');
+
+    const shortlist = storedShortlist();
+    const ranked = rankSites(shortlist.sites, shortlist.weights);
+    expect(ranked.map(({ name, rank }) => [name, rank])).toEqual([
+      ['Leslieville', 1],
+      ['Junction', 2],
+    ]);
+    writeRankingToLayer(shortlist, ranked, shortlist.weights);
+
+    const [layer] = useAgentLayerStore.getState().layers;
+    const ranksOf = (features: GeoJSON.Feature[]) =>
+      features.map(({ properties }) => [properties?.name, properties?.rank]);
+    expect(ranksOf(layer.geojson.features)).toEqual([['Leslieville', 1], ['Junction', 2]]);
+    expect(ranksOf(layer.sourceGeojson!.features)).toEqual([
+      ['King West', null],
+      ['Leslieville', 1],
+      ['Junction', 2],
+    ]);
+  });
+
+  it('ranks every site when the filter is on the total score, so new weights can bring one back', () => {
+    useAgentLayerStore.getState().addLayer(scoreLayer());
+    filterBy('total_score', '>=', '60');
+    const shownNames = () =>
+      useAgentLayerStore.getState().layers[0].geojson.features.map((f) => f.properties?.name);
+    expect(shownNames()).toEqual(['King West']);
+
+    const weights = { population: 0, competition: 1 };
+    const shortlist = storedShortlist();
+    writeRankingToLayer(shortlist, rankSites(shortlist.sites, weights), weights);
+    expect(shownNames()).toEqual(['Junction']);
+  });
+});
+
 describe('tradeAreas', () => {
   it('finds the trade area of a scored site, whose coordinates are rounded further', () => {
     const areas = tradeAreas([tradeAreaLayer()]);

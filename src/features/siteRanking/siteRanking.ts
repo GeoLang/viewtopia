@@ -1,5 +1,6 @@
 import type { ShortlistedSite } from '../deals/deal';
 import { type AgentLayer, useAgentLayerStore } from '../../store/agentLayers';
+import { completeFeatures, matchingFeatures } from '../featureDisplay/featureFilter';
 import {
   type Competitors,
   inReadingOrder,
@@ -18,6 +19,8 @@ const SCORE_SUFFIX = '_score';
 const WEIGHT_SUFFIX = '_weight';
 const TOTAL_SCORE_COLUMN = 'total_score';
 const RANK_COLUMN = 'rank';
+// a new ranking writes these, so a filter on them cannot pick the sites to rank
+const RANKING_COLUMNS = [TOTAL_SCORE_COLUMN, RANK_COLUMN];
 const SCORED_SITE_COLUMN = 'name';
 const TRADE_AREA_SITE_COLUMN = 'site';
 const FEATURE_ID_COLUMN = 'feature_id';
@@ -97,18 +100,15 @@ export interface TradeAreas {
   sources: RecordedSources;
 }
 
-function layerCollection(layer: AgentLayer): GeoJSON.FeatureCollection {
-  // shading adds colour keys to the drawn features
-  return layer.sourceGeojson ?? layer.geojson;
-}
-
 function layerFeatures(layer: AgentLayer): GeoJSON.Feature[] {
-  return layerCollection(layer).features;
+  const { features } = completeFeatures(layer);
+  const ownConditions = (layer.filter ?? []).filter(({ field }) => !RANKING_COLUMNS.includes(field));
+  return matchingFeatures(features, ownConditions);
 }
 
 function isScoreSitesOutput(layer: AgentLayer): boolean {
   const columns = Object.keys(layerFeatures(layer)[0]?.properties ?? {});
-  return [TOTAL_SCORE_COLUMN, RANK_COLUMN].every((column) => columns.includes(column));
+  return RANKING_COLUMNS.every((column) => columns.includes(column));
 }
 
 function isTradeAreaOutput(layer: AgentLayer): boolean {
@@ -188,6 +188,10 @@ function mergeRepeatedSites(features: GeoJSON.Feature[]): GeoJSON.Feature[] {
   return merged;
 }
 
+function rowNumbers(layer: AgentLayer): Map<GeoJSON.Feature, number> {
+  return new Map(completeFeatures(layer).features.map((feature, row) => [feature, row]));
+}
+
 function scoredSite(
   feature: GeoJSON.Feature,
   row: number,
@@ -228,8 +232,9 @@ function scoreSitesShortlist(layer: AgentLayer): SiteShortlist {
   const criteria = Object.keys(first)
     .filter((column) => column.endsWith(SCORE_SUFFIX) && column !== TOTAL_SCORE_COLUMN)
     .map((column) => column.slice(0, -SCORE_SUFFIX.length));
-  const sites = features.map((feature, row) => ({
-    ...scoredSite(feature, row),
+  const rows = rowNumbers(layer);
+  const sites = features.map((feature) => ({
+    ...scoredSite(feature, rows.get(feature)!),
     scores: Object.fromEntries(
       criteria.map((criterion) => [
         criterion,
@@ -245,7 +250,7 @@ function scoreSitesShortlist(layer: AgentLayer): SiteShortlist {
     travelTime,
     layerId: layer.id,
     layerName: layer.name,
-    geojson: layerCollection(layer),
+    geojson: completeFeatures(layer),
     measures: withCompetitorWording(
       inReadingOrder(criteria.map((criterion) => scoreSitesMeasure(criterion, travelTime))),
       sources.competitors,
@@ -299,9 +304,10 @@ function tradeAreaShortlist(layer: AgentLayer): SiteShortlist {
       ),
     ]),
   );
-  const sites = features.map((feature, row) => ({
-    ...scoredSite(feature, row),
-    scores: Object.fromEntries(criteria.map((key) => [key, scoresByCriterion[key][row]])),
+  const rows = rowNumbers(layer);
+  const sites = features.map((feature, index) => ({
+    ...scoredSite(feature, rows.get(feature)!),
+    scores: Object.fromEntries(criteria.map((key) => [key, scoresByCriterion[key][index]])),
     figures: Object.fromEntries(criteria.map((key) => [key, feature.properties?.[key] as number])),
   }));
   return {
@@ -309,7 +315,7 @@ function tradeAreaShortlist(layer: AgentLayer): SiteShortlist {
     travelTime: layerTravelTime(features[0].properties ?? {}),
     layerId: layer.id,
     layerName: layer.name,
-    geojson: layerCollection(layer),
+    geojson: completeFeatures(layer),
     measures,
     weights: layerWeights(features[0].properties ?? {}, criteria),
     sites,

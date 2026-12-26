@@ -1,14 +1,14 @@
 import type { Corners } from '../overlay/georeference';
 import type { Symbology } from '../features/symbology/symbology';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
-import type { AgentLayerStyle, ZoomRange } from '../store/agentLayers';
+import type { AgentLayerStyle, FeatureDisplay, ZoomRange } from '../store/agentLayers';
 import type { LayerItem } from '../store/app';
 import type { OGCType, TilesetSource } from '../store/ogcLayers';
 import type { CameraState } from '../store/cameraViews';
 
 export type LiveRole = 'view' | 'edit';
 
-export interface LiveLayerStyleOverrides {
+export interface LiveLayerStyleOverrides extends FeatureDisplay {
   /** the publisher's colour for the layer, as CSS */
   color?: string;
   style?: AgentLayerStyle;

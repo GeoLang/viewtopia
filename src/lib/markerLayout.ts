@@ -13,6 +13,7 @@ export type TitleSide = 'right' | 'left' | 'below' | 'above';
 export const NUMBERED_MARKER_RADIUS = 11;
 export const MARKER_TITLE_SIZE = 13;
 export const MARKER_NUMBER_SIZE = 12;
+export const LABEL_HEIGHT = MARKER_TITLE_SIZE + 4;
 
 const TITLE_SIDES: TitleSide[] = ['right', 'left', 'below', 'above'];
 const MARKER_GAP = 2;
@@ -74,6 +75,28 @@ export function markersWithRoom(points: MarkerPoint[], radius: number): boolean[
     const hasRoom = drawn.every((other) => Math.hypot(other.x - point.x, other.y - point.y) >= radius * 2);
     if (hasRoom) drawn.push(point);
     return hasRoom;
+  });
+}
+
+export function labelsWithRoom(
+  points: MarkerPoint[],
+  labels: { width: number; gap: number | null }[],
+  area: MarkerArea,
+): boolean[] {
+  const taken: Box[] = [];
+  return points.map((point, index) => {
+    const { width, gap } = labels[index];
+    const top = point.y + (gap ?? -LABEL_HEIGHT / 2);
+    const box = {
+      left: point.x - width / 2,
+      top,
+      right: point.x + width / 2,
+      bottom: top + LABEL_HEIGHT,
+    };
+    const isOnScreen = overlaps(box, { left: 0, top: 0, right: area.width, bottom: area.height });
+    if (!isOnScreen || taken.some((other) => overlaps(box, other))) return false;
+    taken.push(box);
+    return true;
   });
 }
 

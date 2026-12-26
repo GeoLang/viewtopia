@@ -20,9 +20,15 @@ import {
   NUMBERED_MARKER_RADIUS,
 } from '../lib/markerLayout';
 import { agentLayersBounds } from './agentLayerBounds';
-import { AGENT_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
+import { featureLabels } from '../features/featureDisplay/featureLabels';
+import {
+  AGENT_LABEL_SOURCE_PREFIX as LABEL_PREFIX,
+  AGENT_LAYER_SOURCE_PREFIX as PREFIX,
+} from '../store/agentLayerNames';
 
 const RASTER_PREFIX = 'agent-raster-';
+const OWN_PREFIXES = [PREFIX, RASTER_PREFIX, LABEL_PREFIX];
+const isOwn = (id: string) => OWN_PREFIXES.some((prefix) => id.startsWith(prefix));
 // openfreemap and the bundled protomaps fonts both have it
 const MARKER_FONT = ['Noto Sans Regular'];
 
@@ -52,6 +58,46 @@ function numberDisc(): { width: number; height: number; data: Uint8ClampedArray 
     }
   }
   return { width: size, height: size, data };
+}
+
+const TITLE_PAINT = { 'text-color': '#ffffff', 'text-halo-color': '#111827', 'text-halo-width': 2 };
+
+function addLabels(map: maplibregl.Map, layer: AgentLayer): void {
+  const labels = featureLabels(layer);
+  if (labels.length === 0) return;
+  const source = `${LABEL_PREFIX}${layer.id}`;
+  const { min: minzoom, max: maxzoom } = layer.zoomRange ?? ZOOM_LIMITS;
+  // maplibre labels a polygon once per tile it crosses, so each text gets a point of its own
+  map.addSource(source, {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: labels.map(({ text, position, gap }) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: position },
+        properties: {
+          text,
+          anchor: gap === null ? 'center' : 'top',
+          offset: (gap ?? 0) / MARKER_TITLE_SIZE,
+        },
+      })),
+    },
+  });
+  map.addLayer({
+    id: source,
+    type: 'symbol',
+    source,
+    minzoom,
+    maxzoom,
+    layout: {
+      'text-field': ['get', 'text'],
+      'text-font': MARKER_FONT,
+      'text-size': MARKER_TITLE_SIZE,
+      'text-anchor': ['get', 'anchor'],
+      'text-radial-offset': ['get', 'offset'],
+    },
+    paint: TITLE_PAINT,
+  });
 }
 
 function addNumberedMarkers(map: maplibregl.Map, source: string, layer: AgentLayer, numberField: string): void {
@@ -89,7 +135,7 @@ function addNumberedMarkers(map: maplibregl.Map, source: string, layer: AgentLay
         'text-justify': 'auto',
         'symbol-sort-key': number,
       },
-      paint: { 'text-color': '#ffffff', 'text-halo-color': '#111827', 'text-halo-width': 2 },
+      paint: TITLE_PAINT,
     });
   }
   if (!map.hasImage(NUMBER_DISC)) map.addImage(NUMBER_DISC, numberDisc(), { sdf: true });
@@ -184,12 +230,10 @@ export function useAgentLayersMapLibre(
       isApplied = true;
       // Drop everything we previously added, then redraw from the store.
       for (const layer of map.getStyle()?.layers ?? []) {
-        if (layer.id.startsWith(PREFIX) || layer.id.startsWith(RASTER_PREFIX)) {
-          map.removeLayer(layer.id);
-        }
+        if (isOwn(layer.id)) map.removeLayer(layer.id);
       }
       for (const id of Object.keys(map.getStyle()?.sources ?? {})) {
-        if (id.startsWith(PREFIX) || id.startsWith(RASTER_PREFIX)) map.removeSource(id);
+        if (isOwn(id)) map.removeSource(id);
       }
 
       // rasters first, so features draw over the image they describe
@@ -270,6 +314,7 @@ export function useAgentLayersMapLibre(
         const numberField = layer.style?.markerNumberField;
         if (numberField) addNumberedMarkers(map, src, layer, numberField);
       }
+      for (const layer of paneLayers) addLabels(map, layer);
 
       const bounds = frame ?? agentLayersBounds(paneLayers);
       if (bounds && framedRef.current !== generation) {

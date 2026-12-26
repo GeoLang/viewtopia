@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { agentLayersBounds, type LayerBounds } from '../hooks/agentLayerBounds';
-import { applySymbology, clearSymbology, type Symbology } from '../features/symbology/symbology';
+import { completeFeatures, type FeatureCondition } from '../features/featureDisplay/featureFilter';
+import {
+  applySymbology,
+  clearSymbology,
+  type Symbology,
+  withDrawnFeatures,
+} from '../features/symbology/symbology';
 import { asColor } from '../lib/color';
 import type { Corners } from '../overlay/georeference';
 import { randomUuid } from '../lib/randomUuid';
@@ -40,7 +46,16 @@ export interface ZoomRange {
 
 export const ZOOM_LIMITS: ZoomRange = { min: 0, max: 24 };
 
-export interface AgentLayer {
+export interface FeatureDisplay {
+  /** A feature matches every condition, or no map or tool gets it. */
+  filter?: FeatureCondition[];
+  /** The column written beside each feature. */
+  labelField?: string;
+  /** The columns a click shows, in this order. Unset shows them all. */
+  clickFields?: string[];
+}
+
+export interface AgentLayer extends FeatureDisplay {
   id: string;
   name: string;
   /** Unset means nobody chose a colour, and the renderers fall back. */
@@ -58,7 +73,7 @@ export interface AgentLayer {
   datasetIds?: string[];
   /** Set while the layer is styled by its data: the classes, for the legend. */
   symbology?: Symbology;
-  /** The features before styling, so clearing it restores the single colour. */
+  /** Every feature, unstyled. Set while a filter or a symbology changes what `geojson` has. */
   sourceGeojson?: GeoJSON.FeatureCollection;
   /** Unset counts as visible. */
   visible?: boolean;
@@ -98,6 +113,17 @@ function withZoomRange(layer: AgentLayer, range: ZoomRange | null | undefined): 
     return rest;
   }
   return { ...layer, zoomRange: normalized };
+}
+
+function withFeatureDisplay(layer: AgentLayer, changes: FeatureDisplay): AgentLayer {
+  const { filter, labelField, clickFields, ...rest } = layer;
+  const next: FeatureDisplay = { filter, labelField, clickFields, ...changes };
+  return withDrawnFeatures({
+    ...rest,
+    ...(next.filter?.length ? { filter: next.filter } : {}),
+    ...(next.labelField ? { labelField: next.labelField } : {}),
+    ...(next.clickFields?.length ? { clickFields: next.clickFields } : {}),
+  });
 }
 
 /** The colour to draw a layer in, whether or not anyone chose one. */
@@ -169,6 +195,7 @@ interface AgentLayerState {
   setSymbology: (id: string, symbology: Symbology | null) => void;
   /** Limit one layer to a zoom range, or null to draw it at every zoom. */
   setZoomRange: (id: string, range: ZoomRange | null) => void;
+  setFeatureDisplay: (id: string, changes: FeatureDisplay) => void;
   /** Drape an image over the map; a known id replaces that layer. */
   addRasterLayer: (layer: AgentRasterLayer) => void;
   removeRasterLayer: (id: string) => void;
@@ -237,16 +264,17 @@ function linesInColumn(geojson: GeoJSON.FeatureCollection, column: string): stri
 function sanitizeLayers(layers: AgentLayer[]): AgentLayer[] {
   const out: AgentLayer[] = [];
   for (const layer of layers) {
-    const geojson = inRangeFeatures(layer.geojson);
-    if (geojson.features.length === 0) {
+    const given = completeFeatures(layer);
+    const complete = inRangeFeatures(given);
+    if (complete.features.length === 0) {
       console.warn(`agent layer "${layer.name}" dropped: coordinates outside lon/lat range`);
       continue;
     }
-    if (geojson.features.length < layer.geojson.features.length) {
-      console.warn(`agent layer "${layer.name}": dropped ${layer.geojson.features.length - geojson.features.length} out-of-range features`);
+    if (complete.features.length < given.features.length) {
+      console.warn(`agent layer "${layer.name}": dropped ${given.features.length - complete.features.length} out-of-range features`);
     }
-    const attribution = layer.attribution ?? linesInColumn(geojson, ATTRIBUTION_COLUMN).join('\n');
-    const datasetIds = layer.datasetIds ?? linesInColumn(geojson, DATASET_COLUMN);
+    const attribution = layer.attribution ?? linesInColumn(complete, ATTRIBUTION_COLUMN).join('\n');
+    const datasetIds = layer.datasetIds ?? linesInColumn(complete, DATASET_COLUMN);
     out.push(
       withZoomRange(
         {
@@ -255,11 +283,9 @@ function sanitizeLayers(layers: AgentLayer[]): AgentLayer[] {
           ...(datasetIds.length > 0 ? { datasetIds } : {}),
           // a colour nobody chose stays unchosen, or it would be published to peers
           ...(layer.color === undefined ? {} : { color: asColor(layer.color, DEFAULT_LAYER_COLOR) }),
-          geojson,
-          // clearing symbology puts these back, so they need the same filter
-          ...(layer.sourceGeojson === undefined
-            ? {}
-            : { sourceGeojson: inRangeFeatures(layer.sourceGeojson) }),
+          ...(layer.sourceGeojson
+            ? { geojson: inRangeFeatures(layer.geojson), sourceGeojson: complete }
+            : { geojson: complete }),
         },
         layer.zoomRange,
       ),
@@ -329,11 +355,9 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
     })),
   setLayerFeatures: (id, geojson) =>
     set((s) => ({
-      layers: s.layers.map((l) => {
-        if (l.id !== id) return l;
-        const replaced = { ...l, geojson, sourceGeojson: undefined };
-        return l.symbology ? applySymbology(replaced, l.symbology) : replaced;
-      }),
+      layers: s.layers.map((l) =>
+        l.id === id ? withDrawnFeatures({ ...l, geojson, sourceGeojson: undefined }) : l,
+      ),
     })),
   setSymbology: (id, symbology) =>
     set((s) => ({
@@ -344,6 +368,10 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
   setZoomRange: (id, range) =>
     set((s) => ({
       layers: s.layers.map((l) => (l.id === id ? withZoomRange(l, range) : l)),
+    })),
+  setFeatureDisplay: (id, changes) =>
+    set((s) => ({
+      layers: s.layers.map((l) => (l.id === id ? withFeatureDisplay(l, changes) : l)),
     })),
   addRasterLayer: (layer) =>
     set((s) => ({

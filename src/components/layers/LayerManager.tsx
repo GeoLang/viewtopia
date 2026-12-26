@@ -32,6 +32,8 @@ import { useAppStore } from '../../store/app';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
+import { FeatureDisplayEditor } from '../../features/featureDisplay/FeatureDisplayEditor';
+import { shownFeatures } from '../../features/featureDisplay/featureFilter';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
@@ -41,7 +43,7 @@ import { VoxelStyleEditor } from '../../features/voxels/VoxelStyleEditor';
 /** Tile and download the layer's features as a .pmtiles archive. */
 function exportPmtiles(layer: AgentLayer): void {
   try {
-    const bytes = geojsonToPmtiles(layer.sourceGeojson ?? layer.geojson, layer.name);
+    const bytes = geojsonToPmtiles(shownFeatures(layer), layer.name);
     const blob = new Blob([bytes], { type: 'application/octet-stream' });
     const href = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -162,6 +164,7 @@ function AgentLayerRow({
           {/* a click in here would collapse the row, and the selects need their own */}
           <Box onClick={(e) => e.stopPropagation()}>
             <SymbologyEditor layer={layer} />
+            <FeatureDisplayEditor layer={layer} />
           </Box>
           <Group gap="xs">
             <Button

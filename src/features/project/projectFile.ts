@@ -16,8 +16,8 @@ import {
 } from '../../projects/api';
 import {
   migrateLegacyChoropleth,
-  withoutStyledCopy,
-  withStyledCopy,
+  withDrawnFeatures,
+  withoutDrawnFeatures,
 } from '../symbology/symbology';
 import { useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
@@ -128,7 +128,7 @@ export function serializeProject(name: string): ViewtopiaProject {
       : {}),
     camera: liveCamera(app.renderer),
     splitView: { active: split.active, comparePanes: split.comparePanes },
-    agentLayers: agent.layers.map(withoutStyledCopy),
+    agentLayers: agent.layers.map(withoutDrawnFeatures),
     markers: agent.markers,
     imageOverlays: [
       ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
@@ -385,7 +385,7 @@ export function applyProject(project: ViewtopiaProject, projectId?: string): voi
     split.setActive(project.splitView.active);
   }
 
-  useAgentLayerStore.getState().setLayers(project.agentLayers.map(withStyledCopy));
+  useAgentLayerStore.getState().setLayers(project.agentLayers.map(withDrawnFeatures));
   useAgentLayerStore.getState().setMarkers(project.markers);
   useAgentLayerStore.setState({ rasterLayers: [], editingRasterId: null });
   void restoreImageOverlays(project.imageOverlays, projectId);

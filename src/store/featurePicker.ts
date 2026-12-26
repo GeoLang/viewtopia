@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { SIMPLESTYLE_KEYS } from '../features/symbology/symbology';
+import { useAgentLayerStore } from './agentLayers';
 import { useAppStore } from './app';
 
 /** One property row of a picked feature. */
@@ -21,6 +22,14 @@ export function propsToRows(bag: Record<string, unknown>): FeatureProp[] {
   return Object.entries(bag)
     .filter(([id, val]) => val !== undefined && val !== null && !SIMPLESTYLE_KEYS.includes(id))
     .map(([id, val]) => toRow(id, val));
+}
+
+export function clickFieldsOf(layerId: string | null): string[] | undefined {
+  return useAgentLayerStore.getState().layers.find((layer) => layer.id === layerId)?.clickFields;
+}
+
+export function fieldRows(bag: Record<string, unknown>, fields: string[]): FeatureProp[] {
+  return fields.flatMap((field) => propsToRows({ [field]: bag[field] }));
 }
 
 interface FeaturePickerState {

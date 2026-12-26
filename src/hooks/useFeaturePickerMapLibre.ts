@@ -2,10 +2,18 @@ import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { useAppStore } from '../store/app';
-import { useFeaturePickerStore, propsToRows, toRow } from '../store/featurePicker';
+import {
+  clickFieldsOf,
+  fieldRows,
+  propsToRows,
+  toRow,
+  useFeaturePickerStore,
+} from '../store/featurePicker';
 import { getActiveDeckOverlay } from '../viewer/registry';
 import {
+  AGENT_LABEL_SOURCE_PREFIX,
   AGENT_LAYER_SOURCE_PREFIX as AGENT_PREFIX,
+  agentLayerId,
   OGC_LAYER_SOURCE_PREFIX,
 } from '../store/agentLayerNames';
 import { useMapVisitor } from '../live/visitor';
@@ -84,9 +92,12 @@ export function useFeaturePickerMapLibre(
         return;
       }
 
-      const hits = map.queryRenderedFeatures(pickBox(e.point));
+      const hits = map
+        .queryRenderedFeatures(pickBox(e.point))
+        .filter((f) => !f.layer?.id?.startsWith(AGENT_LABEL_SOURCE_PREFIX));
+      const agentFeature = hits.find((f) => f.layer?.id?.startsWith(AGENT_PREFIX));
       const feature =
-        hits.find((f) => f.layer?.id?.startsWith(AGENT_PREFIX)) ??
+        agentFeature ??
         (visitor ? hits.find((f) => f.layer?.id?.startsWith(OGC_LAYER_SOURCE_PREFIX)) : hits[0]);
 
       if (!feature) {
@@ -94,7 +105,9 @@ export function useFeaturePickerMapLibre(
         return;
       }
 
-      const rows = propsToRows(feature.properties ?? {});
+      const properties = feature.properties ?? {};
+      const clickFields = agentFeature && clickFieldsOf(agentLayerId(agentFeature.source));
+      const rows = clickFields ? fieldRows(properties, clickFields) : propsToRows(properties);
       if (rows.length === 0) rows.push(toRow('(no properties)', ''));
       useFeaturePickerStore.getState().setSelected(rows);
     };

@@ -1,14 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  agentLayerId,
   attributeColumns,
   columnStats,
   compareValues,
-  layerWithField,
+  featuresWithField,
   nextSort,
   sortRows,
 } from '../../src/features/attributes/attributes';
-import type { AgentLayer } from '../../src/store/agentLayers';
+import { agentLayerId } from '../../src/store/agentLayerNames';
 
 const row = (attrs: Record<string, unknown>) => ({ attrs });
 
@@ -112,54 +111,26 @@ describe('the layer behind a data source', () => {
 });
 
 describe('materializing a field', () => {
-  const layer: AgentLayer = {
-    id: 'plots',
-    name: 'parcels',
-    color: '#fff',
-    geojson: {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          properties: { pop: 10, fill: '#f00' },
-          geometry: { type: 'Point', coordinates: [7, 45] },
-        },
-        {
-          type: 'Feature',
-          properties: { pop: 20, fill: '#0f0' },
-          geometry: { type: 'Point', coordinates: [8, 46] },
-        },
-      ],
-    },
-    sourceGeojson: {
-      type: 'FeatureCollection',
-      features: [
-        { type: 'Feature', properties: { pop: 10 }, geometry: { type: 'Point', coordinates: [7, 45] } },
-        { type: 'Feature', properties: { pop: 20 }, geometry: { type: 'Point', coordinates: [8, 46] } },
-      ],
-    },
+  const parcels: GeoJSON.FeatureCollection = {
+    type: 'FeatureCollection',
+    features: [
+      { type: 'Feature', properties: { pop: 10 }, geometry: { type: 'Point', coordinates: [7, 45] } },
+      { type: 'Feature', properties: { pop: 20 }, geometry: { type: 'Point', coordinates: [8, 46] } },
+    ],
   };
 
   it('writes one value per feature without touching the geometry', () => {
-    const next = layerWithField(layer, 'doubled', [20, 40]);
-    expect(next.geojson.features.map((f) => f.properties)).toEqual([
-      { pop: 10, fill: '#f00', doubled: 20 },
-      { pop: 20, fill: '#0f0', doubled: 40 },
-    ]);
-    expect(next.geojson.features[0].geometry).toEqual(layer.geojson.features[0].geometry);
-    expect(layer.geojson.features[0].properties).toEqual({ pop: 10, fill: '#f00' });
-  });
-
-  it('puts the field on the pre-styling copy too, so clearing symbology keeps it', () => {
-    const next = layerWithField(layer, 'doubled', [20, 40]);
-    expect(next.sourceGeojson?.features.map((f) => f.properties)).toEqual([
+    const next = featuresWithField(parcels, 'doubled', [20, 40]);
+    expect(next.features.map((f) => f.properties)).toEqual([
       { pop: 10, doubled: 20 },
       { pop: 20, doubled: 40 },
     ]);
+    expect(next.features[0].geometry).toEqual(parcels.features[0].geometry);
+    expect(parcels.features[0].properties).toEqual({ pop: 10 });
   });
 
   it('writes null where the expression produced nothing', () => {
-    const next = layerWithField(layer, 'doubled', [20]);
-    expect(next.geojson.features[1].properties?.doubled).toBeNull();
+    const next = featuresWithField(parcels, 'doubled', [20]);
+    expect(next.features[1].properties?.doubled).toBeNull();
   });
 });

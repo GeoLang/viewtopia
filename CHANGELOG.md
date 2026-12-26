@@ -9,8 +9,14 @@ All notable changes to this project will be documented in this file.
 - 2026-12-25: **An embedded map has a legend, and a click on a feature shows its attributes.** On a view link the click
   works without turning on Inspect first.
 
+- 2026-12-25: **Filter a layer, label it from a column, and choose which columns a click shows.** The controls are in the
+  expanded layer row. The filter applies to the map, the attribute table, charts, site ranking, the toolbox and exports.
+  All three settings are saved with a project and reach the people on a live map, who still receive every feature and
+  column.
+
 ### Fixed
 
+- 2026-12-25: When the last style setting of a layer is cleared on a live map, the other people on it see the change.
 - 2026-12-25: Feature Info leaves out the colours a style writes onto features.
 - 2026-12-25: The legend leaves out layers that are switched off.
 - 2026-12-25: A click while measuring no longer replaces the Measure panel with Feature Info when Inspect is on.

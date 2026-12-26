@@ -11,6 +11,12 @@ import { generateLegend, sampleRamp } from '../../raster/renderer';
 import type { ColorRamp } from '../../raster/types';
 import { propertyKeys } from '../../lib/geojsonSources';
 import type { AgentLayer } from '../../store/agentLayers';
+import {
+  completeFeatures,
+  type FeatureCondition,
+  matchesCondition,
+  shownFeatures,
+} from '../featureDisplay/featureFilter';
 import { evaluateExpression, parseExpression } from './expression';
 
 export const GRADUATED_CLASSES = 5;
@@ -49,11 +55,7 @@ export interface CategorizedSymbology {
 export type RuleOp = '==' | '!=' | '<' | '<=' | '>' | '>=';
 export const RULE_OPS: RuleOp[] = ['==', '!=', '<', '<=', '>', '>='];
 
-export interface SymbologyRule {
-  field: string;
-  op: RuleOp;
-  /** Compared numerically when both sides parse as numbers, as text otherwise. */
-  value: string;
+export interface SymbologyRule extends FeatureCondition {
   color: string;
 }
 
@@ -150,11 +152,6 @@ export function geometryKinds(geojson: GeoJSON.FeatureCollection): GeometryKind[
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** The layer's features as they were before any symbology. */
-function baseGeojson(layer: AgentLayer): GeoJSON.FeatureCollection {
-  return layer.sourceGeojson ?? layer.geojson;
-}
-
 function numericValues(geojson: GeoJSON.FeatureCollection, field: string): number[] {
   return geojson.features.map((f) => f.properties?.[field]).filter(isNumber);
 }
@@ -165,7 +162,7 @@ function numericValues(geojson: GeoJSON.FeatureCollection, field: string): numbe
  * a dropdown there would only produce a uniform fill.
  */
 export function numericFields(layer: AgentLayer): string[] {
-  const geojson = baseGeojson(layer);
+  const geojson = completeFeatures(layer);
   return propertyKeys({ id: layer.id, name: layer.name, geojson }).filter(
     (key) => new Set(numericValues(geojson, key)).size > 1,
   );
@@ -185,7 +182,7 @@ export function distinctValues(geojson: GeoJSON.FeatureCollection, field: string
 
 /** Fields with more than one distinct value, each value getting a colour. */
 export function categoricalFields(layer: AgentLayer): string[] {
-  const geojson = baseGeojson(layer);
+  const geojson = completeFeatures(layer);
   return propertyKeys({ id: layer.id, name: layer.name, geojson }).filter(
     (key) => distinctValues(geojson, key).length > 1,
   );
@@ -274,7 +271,7 @@ export function buildGraduated(
   classes: number = GRADUATED_CLASSES,
   ramp: ColorRamp = GRADUATED_RAMP,
 ): GraduatedSymbology | null {
-  const numbers = numericValues(baseGeojson(layer), field);
+  const numbers = numericValues(completeFeatures(layer), field);
   if (method === 'zero-centred') {
     const largest = Math.max(0, ...numbers.map(Math.abs));
     if (largest === 0) return null;
@@ -307,7 +304,7 @@ export function buildGraduated(
 }
 
 export function defaultGraduated(layer: AgentLayer, field: string): GraduatedSymbology | null {
-  const numbers = numericValues(baseGeojson(layer), field);
+  const numbers = numericValues(completeFeatures(layer), field);
   const hasBothSigns = numbers.some((value) => value < 0) && numbers.some((value) => value > 0);
   return hasBothSigns || field === HOT_SPOT_FIELD
     ? buildGraduated(layer, field, 'zero-centred', GRADUATED_CLASSES, 'burd')
@@ -327,7 +324,7 @@ export function buildExpression(
 ): ExpressionSymbology | null {
   const { node } = parseExpression(expression);
   if (!node) return null;
-  const values = baseGeojson(layer)
+  const values = completeFeatures(layer)
     .features.map((feature) => evaluateExpression(node, feature.properties))
     .filter(isNumber);
   if (new Set(values).size < 2) return null;
@@ -336,7 +333,7 @@ export function buildExpression(
 }
 
 export function buildCategorized(layer: AgentLayer, field: string): CategorizedSymbology | null {
-  const values = distinctValues(baseGeojson(layer), field);
+  const values = distinctValues(completeFeatures(layer), field);
   if (values.length < 2) return null;
   return {
     kind: 'categorized',
@@ -352,7 +349,7 @@ export function columnSymbology(
   layer: AgentLayer,
   field: string,
 ): { symbology: Symbology } | { refusal: string } {
-  const geojson = baseGeojson(layer);
+  const geojson = completeFeatures(layer);
   const columns = propertyKeys({ id: layer.id, name: layer.name, geojson });
   if (!columns.includes(field)) {
     return { refusal: `${layer.name} has no column ${field}. It carries: ${columns.join(', ')}` };
@@ -367,27 +364,6 @@ export function columnSymbology(
   return {
     refusal: `${field} is ${only} on every feature of ${layer.name}, and shading needs at least two values`,
   };
-}
-
-function matchesRule(props: GeoJSON.GeoJsonProperties, rule: SymbologyRule): boolean {
-  const v = props?.[rule.field];
-  if (v == null) return false;
-  const num = Number(rule.value);
-  const numeric = isNumber(v) && rule.value.trim() !== '' && Number.isFinite(num);
-  switch (rule.op) {
-    case '==':
-      return numeric ? v === num : String(v) === rule.value;
-    case '!=':
-      return numeric ? v !== num : String(v) !== rule.value;
-    case '<':
-      return numeric && v < num;
-    case '<=':
-      return numeric && v <= num;
-    case '>':
-      return numeric && v > num;
-    case '>=':
-      return numeric && v >= num;
-  }
 }
 
 /** How the symbology draws one feature; a null keeps whatever the layer draws. */
@@ -410,7 +386,7 @@ function classColor(
       return isNumber(value) ? sym.colors[classOf(value, sym.breaks)] : null;
     }
     case 'rules':
-      return sym.rules.find((r) => matchesRule(props, r))?.color ?? null;
+      return sym.rules.find((r) => matchesCondition(props, r))?.color ?? null;
   }
 }
 
@@ -447,13 +423,7 @@ function markerSizeName(radius: number, sizes: [number, number]): string {
   return MARKER_SIZE_NAMES[Math.min(MARKER_SIZE_NAMES.length - 1, bucket)];
 }
 
-/**
- * Restyle the layer. The features are copies with the colour added, and the
- * originals are kept on the layer so clearing restores them rather than having
- * to unpick baked properties.
- */
-export function applySymbology(layer: AgentLayer, sym: Symbology): AgentLayer {
-  const geojson = baseGeojson(layer);
+function styledFeatures(geojson: GeoJSON.FeatureCollection, sym: Symbology): GeoJSON.FeatureCollection {
   const styler = featureStyler(sym);
   const sizes = sym.kind === 'expression' ? sym.sizes : undefined;
   const features = geojson.features.map((feature) => {
@@ -469,23 +439,29 @@ export function applySymbology(layer: AgentLayer, sym: Symbology): AgentLayer {
     if (Object.keys(baked).length === 0) return feature;
     return { ...feature, properties: { ...feature.properties, ...baked } };
   });
+  return { ...geojson, features };
+}
+
+export function withDrawnFeatures(layer: AgentLayer): AgentLayer {
+  const complete = completeFeatures(layer);
+  if (!layer.symbology && !layer.filter) {
+    return { ...layer, geojson: complete, sourceGeojson: undefined };
+  }
+  const shown = shownFeatures(layer);
   return {
     ...layer,
-    sourceGeojson: geojson,
-    geojson: { ...geojson, features },
-    symbology: sym,
+    sourceGeojson: complete,
+    geojson: layer.symbology ? styledFeatures(shown, layer.symbology) : shown,
   };
+}
+
+export function applySymbology(layer: AgentLayer, symbology: Symbology): AgentLayer {
+  return withDrawnFeatures({ ...layer, symbology });
 }
 
 /** Put the layer back to its single colour. */
 export function clearSymbology(layer: AgentLayer): AgentLayer {
-  if (!layer.sourceGeojson) return { ...layer, symbology: undefined };
-  return {
-    ...layer,
-    geojson: layer.sourceGeojson,
-    sourceGeojson: undefined,
-    symbology: undefined,
-  };
+  return withDrawnFeatures({ ...layer, symbology: undefined });
 }
 
 export function withoutSimplestyle(
@@ -502,14 +478,10 @@ export function withoutSimplestyle(
   };
 }
 
-export function withoutStyledCopy(layer: AgentLayer): AgentLayer {
-  if (!layer.symbology || !layer.sourceGeojson) return layer;
+export function withoutDrawnFeatures(layer: AgentLayer): AgentLayer {
+  if (!layer.sourceGeojson) return layer;
   const { sourceGeojson, ...rest } = layer;
   return { ...rest, geojson: sourceGeojson };
-}
-
-export function withStyledCopy(layer: AgentLayer): AgentLayer {
-  return layer.symbology ? applySymbology(layer, layer.symbology) : layer;
 }
 
 /** A number short enough for a label. */

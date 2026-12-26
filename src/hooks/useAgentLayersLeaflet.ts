@@ -19,16 +19,21 @@ import {
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { agentLayersBounds } from './agentLayerBounds';
 import {
+  LABEL_HEIGHT,
   MARKER_NUMBER_SIZE,
   MARKER_TITLE_SIZE,
   NUMBERED_MARKER_RADIUS,
+  labelsWithRoom,
   markersWithRoom,
   titlePosition,
   titleSides,
 } from '../lib/markerLayout';
+import { measuredLabels, type MeasuredLabel } from '../features/featureDisplay/featureLabels';
 import { bboxOfCorners } from '../overlay/georeference';
 
 const CROWDED_SCALE = 0.45;
+
+const TITLE_STYLE = `white-space:nowrap;color:#fff;font:${MARKER_TITLE_SIZE}px sans-serif;text-shadow:0 0 3px #111827,0 0 3px #111827,0 0 3px #111827;`;
 
 interface NumberedMarker {
   number: number;
@@ -50,7 +55,7 @@ function numberedMarker(
   const title = document.createElement('div');
   const titleField = layer.style?.markerTitleField;
   title.textContent = titleField ? String(feature.properties?.[titleField] ?? '') : '';
-  title.style.cssText = `position:absolute;white-space:nowrap;color:#fff;font:${MARKER_TITLE_SIZE}px sans-serif;text-shadow:0 0 3px #111827,0 0 3px #111827,0 0 3px #111827;`;
+  title.style.cssText = `position:absolute;${TITLE_STYLE}`;
   const html = document.createElement('div');
   html.style.height = '100%';
   html.append(disc, title);
@@ -81,6 +86,21 @@ function placeTitles(map: L.Map, numbered: NumberedMarker[]): void {
     const { x, y } = titlePosition(center, side, titles[index], NUMBERED_MARKER_RADIUS);
     title.style.left = `${x}px`;
     title.style.top = `${y}px`;
+  });
+}
+
+function labelMarker({ text, position: [lng, lat], gap, width }: MeasuredLabel): L.Marker {
+  const html = document.createElement('div');
+  html.textContent = text;
+  html.style.cssText = TITLE_STYLE;
+  return L.marker([lat, lng], {
+    interactive: false,
+    icon: L.divIcon({
+      className: '',
+      html,
+      iconSize: [width, LABEL_HEIGHT],
+      iconAnchor: [width / 2, gap === null ? LABEL_HEIGHT / 2 : -gap],
+    }),
   });
 }
 
@@ -192,6 +212,21 @@ export function useAgentLayersLeaflet(
       return { layer, object, numbered };
     });
 
+    const labelled = paneLayers.map((layer) => ({ layer, labels: measuredLabels(layer) }));
+    const shownLabels = L.layerGroup().addTo(map);
+    const placeLabels = () => {
+      const labels = labelled.flatMap(({ layer, labels }) =>
+        drawnAtZoom(layer, map.getZoom()) ? labels : [],
+      );
+      const points = labels.map(({ position: [lng, lat] }) => map.latLngToContainerPoint([lat, lng]));
+      const { x: width, y: height } = map.getSize();
+      const hasRoom = labelsWithRoom(points, labels, { width, height });
+      shownLabels.clearLayers();
+      for (const label of labels.filter((_, index) => hasRoom[index])) {
+        shownLabels.addLayer(labelMarker(label));
+      }
+    };
+
     // Leaflet has no scale range of its own, so a layer outside its zoom range
     // comes off the map and goes back on when the zoom returns.
     const showForZoom = () => {
@@ -209,6 +244,8 @@ export function useAgentLayersLeaflet(
       );
     };
     showForZoom();
+    placeLabels();
+    map.on('moveend', placeLabels);
     map.on('zoomend', showForZoom);
     map.on('moveend', placeShownTitles);
 
@@ -228,6 +265,8 @@ export function useAgentLayersLeaflet(
     return () => {
       map.off('zoomend', showForZoom);
       map.off('moveend', placeShownTitles);
+      map.off('moveend', placeLabels);
+      shownLabels.remove();
       // the map may already be gone (leaving the tab removes it), and Leaflet's
       // remove() is a no-op once the layer is detached
       for (const { object } of drawn) object.remove();

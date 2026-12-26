@@ -9,6 +9,7 @@ import {
   type Entity,
   GeoJsonDataSource,
   HeadingPitchRange,
+  HeightReference,
   HorizontalOrigin,
   type ImageryLayer,
   LabelStyle,
@@ -30,6 +31,7 @@ import {
   type AgentLayer,
 } from '../store/agentLayers';
 import {
+  labelsWithRoom,
   MARKER_NUMBER_SIZE,
   MARKER_TITLE_SIZE,
   NUMBERED_MARKER_RADIUS,
@@ -38,6 +40,7 @@ import {
   titleSides,
 } from '../lib/markerLayout';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
+import { measuredLabels, type MeasuredLabel } from '../features/featureDisplay/featureLabels';
 import { cameraZoom } from './cameraSync';
 import { AGENT_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
 import { bboxOfCorners, cornersAxisAligned } from '../overlay/georeference';
@@ -87,6 +90,13 @@ function numberDisc(number: string, color: string): HTMLCanvasElement {
   return canvas;
 }
 
+const titleGraphics = () => ({
+  font: `${MARKER_TITLE_SIZE}px sans-serif`,
+  style: LabelStyle.FILL_AND_OUTLINE,
+  outlineColor: Color.fromCssColorString('#111827'),
+  outlineWidth: 4,
+});
+
 function numberSites(source: GeoJsonDataSource, layer: AgentLayer): NumberedSite[] {
   const { markerNumberField: numberField, markerTitleField: titleField } = layer.style ?? {};
   if (!numberField) return [];
@@ -121,11 +131,8 @@ function numberSites(source: GeoJsonDataSource, layer: AgentLayer): NumberedSite
       show: false,
       label: {
         ...depth,
+        ...titleGraphics(),
         text,
-        font: `${MARKER_TITLE_SIZE}px sans-serif`,
-        style: LabelStyle.FILL_AND_OUTLINE,
-        outlineColor: Color.fromCssColorString('#111827'),
-        outlineWidth: 4,
       },
     });
     return {
@@ -172,6 +179,54 @@ function placeTitles(viewer: Viewer, sites: NumberedSite[]): void {
     label.pixelOffset = new ConstantProperty(offset);
     site.title.show = true;
   });
+}
+
+interface LabelledFeature {
+  source: GeoJsonDataSource;
+  label: MeasuredLabel;
+  position: Cartesian3;
+  entity: Entity;
+}
+
+function labelFeatures(source: GeoJsonDataSource, layer: AgentLayer): LabelledFeature[] {
+  return measuredLabels(layer).map((label) => {
+    const position = Cartesian3.fromDegrees(...label.position);
+    const entity = source.entities.add({
+      position,
+      show: false,
+      properties: label.properties ?? {},
+      label: {
+        ...titleGraphics(),
+        text: label.text,
+        verticalOrigin: label.gap === null ? VerticalOrigin.CENTER : VerticalOrigin.TOP,
+        pixelOffset: new Cartesian2(0, label.gap ?? 0),
+        heightReference: HeightReference.CLAMP_TO_GROUND,
+        // cesium hides part of a label behind the terrain it stands on without this
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
+    });
+    return { source, label, position, entity };
+  });
+}
+
+function isBeyondHorizon(position: Cartesian3, camera: Cartesian3): boolean {
+  const towardsCamera = Cartesian3.subtract(camera, position, new Cartesian3());
+  return Cartesian3.dot(position, towardsCamera) <= 0;
+}
+
+function placeLabels(viewer: Viewer, labelled: LabelledFeature[]): void {
+  const onScreen = labelled.flatMap((feature) => {
+    if (!feature.source.show || isBeyondHorizon(feature.position, viewer.camera.positionWC)) return [];
+    const point = SceneTransforms.worldToWindowCoordinates(viewer.scene, feature.position);
+    return point ? [{ feature, point }] : [];
+  });
+  const hasRoom = labelsWithRoom(
+    onScreen.map(({ point }) => point),
+    onScreen.map(({ feature }) => feature.label),
+    { width: viewer.canvas.clientWidth, height: viewer.canvas.clientHeight },
+  );
+  const shown = new Set(onScreen.filter((_, index) => hasRoom[index]).map(({ feature }) => feature));
+  for (const feature of labelled) feature.entity.show = shown.has(feature);
 }
 
 /**
@@ -268,6 +323,7 @@ export function useAgentLayersCesium(
     let cancelled = false;
     const drawn: { layer: AgentLayer; source: GeoJsonDataSource }[] = [];
     const numbered: NumberedSite[] = [];
+    const labelled: LabelledFeature[] = [];
 
     // Cesium has no scale range, so the camera height stands in for a zoom the
     // same way the shared camera reads it, and a layer outside its range is
@@ -279,6 +335,7 @@ export function useAgentLayersCesium(
       const zoom = cameraZoom(height);
       for (const { layer, source } of drawn) source.show = drawnAtZoom(layer, zoom);
       if (numbered.length > 0) placeTitles(viewer, numbered);
+      if (labelled.length > 0) placeLabels(viewer, labelled);
     };
 
     const apply = async () => {
@@ -302,6 +359,7 @@ export function useAgentLayersCesium(
         await viewer.dataSources.add(ds);
         drawn.push({ layer, source: ds });
         numbered.push(...numberSites(ds, layer));
+        for (const feature of labelFeatures(ds, layer)) labelled.push(feature);
         last = ds;
       }
       showForZoom();

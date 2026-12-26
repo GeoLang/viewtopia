@@ -385,6 +385,39 @@ describe('live document bridge', () => {
     expect(useAgentLayerStore.getState().layers[0].zoomRange).toBeUndefined();
   });
 
+  it('shares every feature with the filter, label and click columns beside them', () => {
+    goLive();
+    useAgentLayerStore
+      .getState()
+      .addLayer({ ...agentLayer('sites'), geojson: featureCollection(3) }, false);
+    const display = {
+      filter: [{ field: 'x', op: '>=' as const, value: '1' }],
+      labelField: 'x',
+      clickFields: ['x'],
+    };
+    useAgentLayerStore.getState().setFeatureDisplay('sites', display);
+
+    expect(documentLayers().sites.styleOverrides).toMatchObject(display);
+    expect(documentLayers().sites.source).toEqual({
+      kind: 'geojson',
+      geojson: featureCollection(3),
+    });
+  });
+
+  it('draws a peer layer with the filter the peer set, and clears it when the peer does', () => {
+    goLive();
+    const source: LiveLayerSource = { kind: 'geojson', geojson: featureCollection(3) };
+    const filter = [{ field: 'x', op: '==' as const, value: '2' }];
+    server.applyFromPeer('ada', 'layers/sites', sourceEntry('sites', source, { styleOverrides: { filter } }));
+    const drawn = () =>
+      useAgentLayerStore.getState().layers[0].geojson.features.map((f) => f.properties?.x);
+    expect(drawn()).toEqual([2]);
+
+    server.applyFromPeer('ada', 'layers/sites', sourceEntry('sites', source));
+    expect(drawn()).toEqual([0, 1, 2]);
+    expect(useAgentLayerStore.getState().layers[0].filter).toBeUndefined();
+  });
+
   it('writes annotations to the document and takes peer annotations back', () => {
     goLive();
     useAnnotationStore.getState().addAnnotation(annotation('note-1'));

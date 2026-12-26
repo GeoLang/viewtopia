@@ -3,6 +3,7 @@ import { cleanup, renderHook } from '@testing-library/react';
 import type * as maplibregl from 'maplibre-gl';
 import { useFeaturePickerMapLibre } from '../../src/hooks/useFeaturePickerMapLibre';
 import { useLiveStore } from '../../src/live/liveStore';
+import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useFeaturePickerStore } from '../../src/store/featurePicker';
 import { useMeasureStore } from '../../src/store/measure';
@@ -43,6 +44,24 @@ describe('feature picking on a view link', () => {
   it('shows the attributes of a shared layer over the basemap', () => {
     mapWithFeaturesUnderCursor([ROAD, PARCEL]).click();
     expect(pickedIds()).toEqual(['parcel']);
+  });
+
+  it('shows the columns chosen for a layer, in the chosen order, and never its label', () => {
+    const properties = { owner: 'Ada', rent: 40, city: 'Toronto' };
+    useAgentLayerStore.getState().addLayer({
+      id: 'sites',
+      name: 'Sites',
+      geojson: {
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', properties, geometry: { type: 'Point', coordinates: [1, 2] } }],
+      },
+      clickFields: ['city', 'rent'],
+    });
+    const label = { layer: { id: 'agent-label-sites' }, source: 'agent-label-sites', properties: { text: '40' } };
+    const site = { layer: { id: 'agent-layer-sites-circle' }, source: 'agent-layer-sites', properties };
+    mapWithFeaturesUnderCursor([label, site]).click();
+    expect(pickedIds()).toEqual(['city', 'rent']);
+    useAgentLayerStore.getState().clear();
   });
 
   it('ignores a click on the basemap', () => {

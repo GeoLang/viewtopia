@@ -4,6 +4,7 @@ import {
   useAgentLayerStore,
   type AgentLayer,
   type AgentRasterLayer,
+  type FeatureDisplay,
 } from '../store/agentLayers';
 import { loadStoredAnnotations, useAnnotationStore, type Annotation } from '../store/annotations';
 import {
@@ -235,6 +236,9 @@ function overridesFor(layer: AgentLayer): LiveLayerStyleOverrides | undefined {
   if (layer.style) overrides.style = layer.style;
   if (layer.symbology) overrides.symbology = layer.symbology;
   if (layer.zoomRange) overrides.zoomRange = layer.zoomRange;
+  if (layer.filter) overrides.filter = layer.filter;
+  if (layer.labelField) overrides.labelField = layer.labelField;
+  if (layer.clickFields) overrides.clickFields = layer.clickFields;
   return Object.keys(overrides).length > 0 ? overrides : undefined;
 }
 
@@ -650,10 +654,13 @@ function applyLayersFromDocument(document: LiveDocument): void {
   applyFromDocument(() => useAppStore.setState({ layers }));
 }
 
+function featureDisplayOf({ filter, labelField, clickFields }: FeatureDisplay): FeatureDisplay {
+  return { filter, labelField, clickFields };
+}
+
 function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
-  const overrides = entry.styleOverrides;
-  if (!overrides) return;
-  const { layers, setLayerColor, setLayerOpacity, setSymbology, setZoomRange } =
+  const overrides = entry.styleOverrides ?? {};
+  const { layers, setFeatureDisplay, setLayerColor, setLayerOpacity, setSymbology, setZoomRange } =
     useAgentLayerStore.getState();
   const layer = layers.find((candidate) => candidate.id === entry.layerId);
   if (!layer) return;
@@ -675,10 +682,17 @@ function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
   if (!sameJson(overrides.zoomRange, layer.zoomRange)) {
     applyFromDocument(() => setZoomRange(layer.id, overrides.zoomRange ?? null));
   }
+  const display = featureDisplayOf(overrides);
+  if (!sameJson(display, featureDisplayOf(layer))) {
+    applyFromDocument(() => setFeatureDisplay(layer.id, display));
+  }
 }
 
-function applyStyleOverridesFromDocument(document: LiveDocument): void {
-  for (const entry of Object.values(document.layers)) applyEntryStyleOverrides(entry);
+function applyStyleOverridesFromDocument(document: LiveDocument, previous: LiveDocument): void {
+  for (const entry of Object.values(document.layers)) {
+    const wasCleared = previous.layers[entry.layerId]?.styleOverrides !== undefined;
+    if (entry.styleOverrides || wasCleared) applyEntryStyleOverrides(entry);
+  }
 }
 
 function materializeLayer(entry: LiveLayerEntry, geojson: GeoJSON.FeatureCollection): void {
@@ -891,11 +905,11 @@ function applyBookmarksFromDocument(document: LiveDocument): void {
   applyFromDocument(() => useAppStore.setState({ bookmarks }));
 }
 
-function applyDocument(document: LiveDocument): void {
+function applyDocument(document: LiveDocument, previous: LiveDocument): void {
   applyLayersFromDocument(document);
   applySourcesFromDocument(document);
   applyVisibilityFromDocument(document);
-  applyStyleOverridesFromDocument(document);
+  applyStyleOverridesFromDocument(document, previous);
   applyAnnotationsFromDocument(document);
   applyBookmarksFromDocument(document);
 }
@@ -1012,7 +1026,7 @@ export function startDocumentBridge(): () => void {
       return;
     }
     if (state.document === previous.document) return;
-    applyDocument(state.document);
+    applyDocument(state.document, previous.document);
     forgetSharedAndRemovedLayers();
     if (stateForNewDocument) {
       const local = stateForNewDocument;
