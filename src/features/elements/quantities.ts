@@ -37,9 +37,13 @@ export interface GroupingQuantities {
   hasCarbonFactors: boolean;
 }
 
-export async function listGroupings(assetId: string): Promise<Grouping[]> {
-  const { items } = await readElementJson<{ items: Grouping[] }>(assetId, 'groupings');
-  return items;
+export interface ModelGroupings {
+  baseAssetId: string;
+  items: Grouping[];
+}
+
+export function listGroupings(assetId: string): Promise<ModelGroupings> {
+  return readElementJson(assetId, 'groupings');
 }
 
 export function readQuantities(assetId: string, groupingId: string): Promise<GroupingQuantities> {

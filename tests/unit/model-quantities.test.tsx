@@ -56,7 +56,7 @@ beforeEach(() => {
   hasCarbonFactors = false;
   server = new FakeElementServer();
   server.answer = ({ path }) => {
-    if (path === `${ASSET_PATH}/groupings`) return { body: { items: saved } };
+    if (path === `${ASSET_PATH}/groupings`) return { body: { baseAssetId: 'first-version', items: saved } };
     if (path.endsWith('/quantities')) {
       return {
         body: {
@@ -161,7 +161,9 @@ describe('ModelQuantities', () => {
     expect(send.mock.calls[0][0]).toBe(path);
     expect((click.mock.instances[0] as unknown as HTMLAnchorElement).download).toBe('By class.csv');
     expect(await createObjectURL.mock.calls[0][0].text()).toBe('element_id,name');
-    expect(screen.getByLabelText('CSV link')).toHaveValue(`${window.location.origin}${path}`);
+    expect(screen.getByLabelText('CSV link')).toHaveValue(
+      `${window.location.origin}/v1/assets/first-version/groupings/g1/newest-quantities.csv`,
+    );
     expect(onError).not.toHaveBeenCalled();
   });
 

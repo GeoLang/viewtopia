@@ -360,7 +360,8 @@ model has the same groupings. The volume is computed from the shape with its
 openings cut out. An element with an open shape has none, and the tab says how
 many those are. A model tiled by tiletopia 0.9.0 or older has to be tiled again.
 With an account the tab also has a CSV with one row per element and material, to
-download or to open by link. Power BI and Excel need an access token from the
+download or to open by link. The download is of the open version, and the link
+follows the newest tiled one. Power BI and Excel need an access token from the
 account screen for the link, one that may load assets.
 
 For carbon, an editor presses **Download carbon factors**, fills in kg CO₂e per

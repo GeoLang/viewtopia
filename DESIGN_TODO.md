@@ -726,8 +726,7 @@ real input. In this order:
 - [~] Quantities, the Power BI try is left. Owner call 2026-12-26: consultants upload their carbon factors and
   none ship with the product, and share link guests see the totals. Editing needs an account, the CSV link an account or
   an API key.
-  - [ ] The CSV in Power BI: one try in Power BI Desktop and one scheduled refresh, by the owner. Its link opens one
-    version of a model, whether it follows the newest one is an open question to the owner.
+  - [ ] The CSV in Power BI: one try in Power BI Desktop and one scheduled refresh, by the owner.
   - [ ] An import of ÖKOBAUDAT carbon factors waits until its full terms are read.
 - [ ] Photos to a mesh through a real NodeODM, one recorded run.
 - [ ] Clash detection between two sets of elements.

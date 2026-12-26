@@ -30,7 +30,7 @@ All notable changes to this project will be documented in this file.
 - 2026-12-26: **Quantities of a model.** The Quantities tab in Model Elements shows the number of elements and their
   volume per group, by class, storey, type, material or any other property. The groupings are saved with the model, and
   a guest on a share link sees the totals. Someone with an account can download a CSV with one row per element and
-  material, and gets its link for Power BI and Excel. Needs the tiletopia release after 0.9.0, and models have to be tiled again.
+  material, and gets its link for Power BI and Excel, which follows the newest version of the model. Needs the tiletopia release after 0.9.0, and models have to be tiled again.
 
 - 2026-12-26: **Carbon of a model.** An editor uploads a CSV with kg CO₂e per cubic metre for each material, and the
   Quantities tab and its CSV show the carbon per group and how much of the volume it covers. Guests see it too. Needs

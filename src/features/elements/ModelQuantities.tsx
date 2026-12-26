@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Group, ScrollArea, Select, Stack, Table, Text } from '@mantine/core';
 import { CopyField } from '../auth/AccountForm';
 import { useAuthStore } from '../auth/store';
-import { exportQuantitiesCsv, quantitiesCsvPath, saveDownloadedFile } from '../coordination/api';
+import { exportQuantitiesCsv, newestQuantitiesCsvPath, saveDownloadedFile } from '../coordination/api';
 import { GroupingEditor } from './GroupingEditor';
 import { ModelCarbonFactors } from './ModelCarbonFactors';
 import {
@@ -14,6 +14,7 @@ import {
   totalOf,
   type Grouping,
   type GroupingQuantities,
+  type ModelGroupings,
   type Quantities,
 } from './quantities';
 
@@ -101,10 +102,12 @@ function QuantityTable({ quantities }: { quantities: GroupingQuantities }) {
 
 function QuantitiesCsv({
   assetId,
+  baseAssetId,
   grouping,
   onError,
 }: {
   assetId: string;
+  baseAssetId: string;
   grouping: Grouping;
   onError: (failure: unknown) => void;
 }) {
@@ -120,9 +123,12 @@ function QuantitiesCsv({
           Download CSV
         </Button>
       </Group>
-      <CopyField label="CSV link" value={`${window.location.origin}${quantitiesCsvPath(assetId, grouping.id)}`} />
+      <CopyField
+        label="CSV link"
+        value={`${window.location.origin}${newestQuantitiesCsvPath(baseAssetId, grouping.id)}`}
+      />
       <Text size="xs" c="dimmed">
-        For Power BI and Excel. Add ?access_token= and an access token from your account that may load assets.
+        For Power BI and Excel. It follows the newest version of the model. Add ?access_token= and an access token from your account that may load assets.
       </Text>
     </Stack>
   );
@@ -140,15 +146,16 @@ export function ModelQuantities({
   clearError: () => void;
 }) {
   const signedIn = useAuthStore((s) => s.token !== null);
-  const [groupings, setGroupings] = useState<Grouping[] | null>(null);
+  const [modelGroupings, setModelGroupings] = useState<ModelGroupings | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<GroupingQuantities | null>(null);
   const [edited, setEdited] = useState<{ grouping: Grouping | null } | null>(null);
 
+  const groupings = modelGroupings?.items;
   const chosen = groupings?.find(({ id }) => id === chosenId) ?? groupings?.[0] ?? null;
 
   const readGroupings = useCallback(async () => {
-    setGroupings(await listGroupings(assetId));
+    setModelGroupings(await listGroupings(assetId));
   }, [assetId]);
 
   useEffect(() => {
@@ -214,7 +221,14 @@ export function ModelQuantities({
         />
       )}
       {quantities && <QuantityTable quantities={quantities} />}
-      {signedIn && chosen && quantities && <QuantitiesCsv assetId={assetId} grouping={chosen} onError={onError} />}
+      {signedIn && modelGroupings && chosen && quantities && (
+        <QuantitiesCsv
+          assetId={assetId}
+          baseAssetId={modelGroupings.baseAssetId}
+          grouping={chosen}
+          onError={onError}
+        />
+      )}
       {canEdit && chosen && (
         <ModelCarbonFactors
           key={assetId}
