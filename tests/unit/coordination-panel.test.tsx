@@ -62,6 +62,7 @@ const SUMMARY = {
 const TOPIC = {
   ...SUMMARY,
   description: 'The duct runs through the wall',
+  documents: [] as { guid: string; referenceGuid: string; filename: string; description: string | null }[],
   comments: [
     {
       guid: '7c2a2e7a-3d3d-4c4c-ac77-2b5c9ebf3a03',
@@ -438,6 +439,8 @@ describe('model issues', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Missing fire door' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Type' }), { target: { value: 'ISSUE' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Status' }), { target: { value: 'OPEN' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Assigned to' }), { target: { value: 'ada@example.test' } });
+    fireEvent.change(screen.getByLabelText('Due'), { target: { value: '2027-01-15' } });
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Level 1 stair core' } });
     fireEvent.click(screen.getByLabelText('Add the current view as a viewpoint'));
     fireEvent.click(screen.getByRole('button', { name: 'Save topic' }));
@@ -452,6 +455,8 @@ describe('model issues', () => {
       title: 'Missing fire door',
       topicType: 'ISSUE',
       topicStatus: 'OPEN',
+      assignedTo: 'ada@example.test',
+      dueDate: '2027-01-15T00:00:00Z',
       description: 'Level 1 stair core',
       creationAuthor: 'grace@example.test',
       comments: [],
@@ -499,6 +504,40 @@ describe('model issues', () => {
     expect(comments[1]).toMatchObject({ author: 'grace@example.test', comment: 'Moved in revision C' });
     expect(requestsTo('GET', `/v1/assets/${ASSET}/bcf/topics/${TOPIC_GUID}`)).toHaveLength(readsBefore + 2);
     expect(await screen.findByText('Moved in revision C')).toBeInTheDocument();
+  });
+
+  it('attaches a file to a topic, downloads it under its own name and removes it', async () => {
+    const DOCUMENTS_PATH = `/v1/assets/${ASSET}/bcf/topics/${TOPIC_GUID}/documents`;
+    const photo = { guid: 'd0c1', referenceGuid: 'd0c2', filename: 'crack.jpg', description: null };
+    writesAnswer = (path, method) => {
+      if (method === 'POST' && path === DOCUMENTS_PATH) return json({ ...TOPIC, documents: [photo] }, 201);
+      if (method === 'DELETE' && path === `${DOCUMENTS_PATH}/d0c1`) return json(TOPIC);
+      if (method === 'GET' && path === `${DOCUMENTS_PATH}/d0c1`) return new Response('jpeg bytes');
+      return null;
+    };
+    await chooseTopic();
+    const detail = within(screen.getByTestId('bcf-topic-detail'));
+    const file = new File(['jpeg bytes'], 'crack.jpg');
+    const input = screen.getByTestId('bcf-topic-detail').querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    const open = await detail.findByRole('button', { name: 'crack.jpg' });
+    const [[, sent]] = requestsTo('POST', DOCUMENTS_PATH);
+    const sentForm = sent?.body as FormData;
+    expect(sentForm.get('file')).toEqual(file);
+
+    const savedNames: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      savedNames.push(this.download);
+    });
+    fireEvent.click(open);
+    await waitFor(() => expect(savedNames).toEqual(['crack.jpg']));
+    click.mockRestore();
+
+    const remove = detail.getByRole('button', { name: 'Remove crack.jpg' });
+    await waitFor(() => expect(remove).toBeEnabled());
+    fireEvent.click(remove);
+    await waitFor(() => expect(detail.queryByText('crack.jpg')).not.toBeInTheDocument());
   });
 
   it('deletes a topic through DELETE once confirmed', async () => {

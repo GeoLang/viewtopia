@@ -92,6 +92,13 @@ export interface BcfFile {
   reference: string | null;
 }
 
+export interface BcfDocument {
+  guid: string;
+  referenceGuid: string;
+  filename: string;
+  description: string | null;
+}
+
 export interface BcfTopic extends Omit<BcfTopicSummary, 'commentCount' | 'viewpointCount'> {
   referenceLinks: string[];
   index: number | null;
@@ -101,6 +108,7 @@ export interface BcfTopic extends Omit<BcfTopicSummary, 'commentCount' | 'viewpo
   description: string | null;
   externalBimSnippet: { snippetType: string; reference: string; referenceSchema: string } | null;
   externalDocuments: { guid: string; url: string; description: string | null }[];
+  documents: BcfDocument[];
   relatedTopics: string[];
   files: BcfFile[];
   comments: BcfComment[];
@@ -304,6 +312,29 @@ export function saveBcfTopic(assetId: string, topic: BcfTopic): Promise<BcfTopic
 
 export async function deleteBcfTopic(assetId: string, guid: string): Promise<void> {
   await tiletopiaFetch(topicPath(assetId, guid), { method: 'DELETE' });
+}
+
+function documentPath(assetId: string, topicGuid: string, documentGuid: string): string {
+  return `${topicPath(assetId, topicGuid)}/documents/${encodeURIComponent(documentGuid)}`;
+}
+
+export function attachBcfDocument(assetId: string, topicGuid: string, file: File): Promise<BcfTopic> {
+  const form = new FormData();
+  form.append('file', file);
+  return tiletopiaJson(`${topicPath(assetId, topicGuid)}/documents`, { method: 'POST', body: form });
+}
+
+export async function readBcfDocument(
+  assetId: string,
+  topicGuid: string,
+  { guid, filename }: BcfDocument,
+): Promise<DownloadedFile> {
+  const response = await tiletopiaFetch(documentPath(assetId, topicGuid, guid));
+  return { name: filename, blob: await response.blob() };
+}
+
+export function removeBcfDocument(assetId: string, topicGuid: string, documentGuid: string): Promise<BcfTopic> {
+  return tiletopiaJson(documentPath(assetId, topicGuid, documentGuid), { method: 'DELETE' });
 }
 
 export async function readViewpointSnapshot(assetId: string, topicGuid: string, viewpointGuid: string): Promise<Blob> {

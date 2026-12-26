@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActionIcon,
   Autocomplete,
   Badge,
   Button,
@@ -15,20 +16,25 @@ import {
   Textarea,
   UnstyledButton,
 } from '@mantine/core';
+import { IconX } from '@tabler/icons-react';
 import type { Cesium3DTileset, Viewer } from 'cesium';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { useAuthStore } from '../auth/store';
 import { TiletopiaElementService } from '../elements/elementService';
 import {
+  attachBcfDocument,
   deleteBcfTopic,
   exportBcf,
   importBcf,
   listBcfTopics,
+  readBcfDocument,
   readBcfTopic,
   readViewpointSnapshot,
+  removeBcfDocument,
   saveBcfTopic,
   saveDownloadedFile,
   type BcfComment,
+  type BcfDocument,
   type BcfImportReport,
   type BcfTopic,
   type BcfTopicSummary,
@@ -43,6 +49,9 @@ interface TopicDraft {
   title: string;
   topicType: string;
   topicStatus: string;
+  assignedTo: string;
+  /** YYYY-MM-DD, or empty for none */
+  dueDay: string;
   description: string;
   captureView: boolean;
 }
@@ -81,6 +90,12 @@ function restoredText(restored: RestoredViewpoint): string {
   return sentences.join(' ');
 }
 
+function dueDateOf(day: string, current: string | null): string | null {
+  if (day === '') return null;
+  // an imported due date can have a time, which the form does not show
+  return current && dayOf(current) === day ? current : `${day}T00:00:00Z`;
+}
+
 function signedInAuthor(): string {
   const { user } = useAuthStore.getState();
   const author = user?.email || user?.name;
@@ -109,11 +124,16 @@ function newTopic(author: string, now: string): BcfTopic {
     description: null,
     externalBimSnippet: null,
     externalDocuments: [],
+    documents: [],
     relatedTopics: [],
     files: [],
     comments: [],
     viewpoints: [],
   };
+}
+
+function dayOf(date: string): string {
+  return date.slice(0, 'YYYY-MM-DD'.length);
 }
 
 function distinctValues(values: string[]): string[] {
@@ -124,6 +144,7 @@ function TopicForm({
   editing,
   typeChoices,
   statusChoices,
+  assigneeChoices,
   canCapture,
   busy,
   onSave,
@@ -132,6 +153,7 @@ function TopicForm({
   editing: BcfTopic | null;
   typeChoices: string[];
   statusChoices: string[];
+  assigneeChoices: string[];
   canCapture: boolean;
   busy: boolean;
   onSave: (draft: TopicDraft) => void;
@@ -140,6 +162,8 @@ function TopicForm({
   const [title, setTitle] = useState(editing?.title ?? '');
   const [topicType, setTopicType] = useState(editing?.topicType ?? '');
   const [topicStatus, setTopicStatus] = useState(editing?.topicStatus ?? '');
+  const [assignedTo, setAssignedTo] = useState(editing?.assignedTo ?? '');
+  const [dueDay, setDueDay] = useState(editing?.dueDate ? dayOf(editing.dueDate) : '');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [captureView, setCaptureView] = useState(false);
   const complete = [title, topicType, topicStatus].every((value) => value.trim() !== '');
@@ -151,6 +175,16 @@ function TopicForm({
       <Group gap={4} wrap="nowrap" grow>
         <Autocomplete size="xs" label="Type" data={typeChoices} value={topicType} onChange={setTopicType} />
         <Autocomplete size="xs" label="Status" data={statusChoices} value={topicStatus} onChange={setTopicStatus} />
+      </Group>
+      <Group gap={4} wrap="nowrap" grow>
+        <Autocomplete size="xs" label="Assigned to" data={assigneeChoices} value={assignedTo} onChange={setAssignedTo} />
+        <TextInput
+          size="xs"
+          type="date"
+          label="Due"
+          value={dueDay}
+          onChange={(event) => setDueDay(event.currentTarget.value)}
+        />
       </Group>
       <Textarea
         size="xs"
@@ -172,7 +206,7 @@ function TopicForm({
           size="compact-xs"
           color="violet"
           disabled={!complete || busy}
-          onClick={() => onSave({ title, topicType, topicStatus, description, captureView })}
+          onClick={() => onSave({ title, topicType, topicStatus, assignedTo, dueDay, description, captureView })}
         >
           Save topic
         </Button>
@@ -239,6 +273,9 @@ function TopicDetail({
   onEdit,
   onDelete,
   onAddComment,
+  onAttach,
+  onOpenDocument,
+  onRemoveDocument,
 }: {
   assetId: string;
   topic: BcfTopic;
@@ -250,8 +287,12 @@ function TopicDetail({
   onEdit: () => void;
   onDelete: () => void;
   onAddComment: () => void;
+  onAttach: (file: File) => void;
+  onOpenDocument: (document: BcfDocument) => void;
+  onRemoveDocument: (document: BcfDocument) => void;
 }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const resetAttachInput = useRef<() => void>(null);
   const withCamera = topic.viewpoints.filter((viewpoint) => viewpoint.camera !== null);
   const viewpointOf = (guid: string | null) => withCamera.find((viewpoint) => viewpoint.guid === guid);
   const withSnapshot = topic.viewpoints.filter((viewpoint) => viewpoint.snapshotFormat !== null);
@@ -261,7 +302,7 @@ function TopicDetail({
         {topic.title}
       </Text>
       <Text size="xs" c="dimmed">
-        {[topic.topicType, topic.topicStatus, topic.priority, topic.assignedTo && `assigned to ${topic.assignedTo}`]
+        {[topic.topicType, topic.topicStatus, topic.priority, topic.assignedTo && `assigned to ${topic.assignedTo}`, topic.dueDate && `due ${dayOf(topic.dueDate)}`]
           .filter(Boolean)
           .join(', ')}
       </Text>
@@ -269,7 +310,7 @@ function TopicDetail({
       {confirmingDelete ? (
         <Group gap={4}>
           <Text size="xs" c="yellow">
-            Delete this topic with its comments and snapshots?
+            Delete this topic with its comments, files and snapshots?
           </Text>
           <Button size="compact-xs" color="red" disabled={busy} onClick={onDelete}>
             Delete topic
@@ -318,6 +359,39 @@ function TopicDetail({
           position={position + 1}
         />
       ))}
+      <Divider label={`${topic.documents.length} files`} labelPosition="left" />
+      {topic.documents.map((document) => (
+        <Group key={document.guid} gap={4} wrap="nowrap" data-testid={`bcf-document-${document.guid}`}>
+          <Button size="compact-xs" variant="subtle" color="violet" disabled={busy} onClick={() => onOpenDocument(document)}>
+            {document.filename}
+          </Button>
+          <ActionIcon
+            size="xs"
+            variant="subtle"
+            color="gray"
+            title={`Remove ${document.filename}`}
+            aria-label={`Remove ${document.filename}`}
+            disabled={busy}
+            onClick={() => onRemoveDocument(document)}
+          >
+            <IconX size={12} />
+          </ActionIcon>
+        </Group>
+      ))}
+      <FileButton
+        resetRef={resetAttachInput}
+        onChange={(file) => {
+          // browsers fire no change event when the file already in the input is picked again
+          resetAttachInput.current?.();
+          if (file) onAttach(file);
+        }}
+      >
+        {(props) => (
+          <Button {...props} size="compact-xs" variant="light" color="violet" disabled={busy} style={{ alignSelf: 'flex-start' }}>
+            Attach a file
+          </Button>
+        )}
+      </FileButton>
       <Divider label={`${topic.comments.length} comments`} labelPosition="left" />
       {topic.comments.map((comment) => {
         const linked = viewpointOf(comment.viewpointGuid);
@@ -468,6 +542,8 @@ export function BcfIssues({
         title: draft.title.trim(),
         topicType: draft.topicType.trim(),
         topicStatus: draft.topicStatus.trim(),
+        assignedTo: draft.assignedTo.trim() || null,
+        dueDate: dueDateOf(draft.dueDay, base.dueDate),
         description: draft.description.trim() || null,
         modifiedDate: editing ? now : base.modifiedDate,
         modifiedAuthor: editing ? author : base.modifiedAuthor,
@@ -498,6 +574,17 @@ export function BcfIssues({
       if (choice !== latestChoice.current) return;
       setTopic(saved);
       setCommentDraft('');
+    });
+
+  const changeDocuments = (label: string, change: () => Promise<BcfTopic>) =>
+    run(label, async (choice) => {
+      const saved = await change();
+      if (choice === latestChoice.current) setTopic(saved);
+    });
+
+  const openDocument = ({ guid }: BcfTopic, document: BcfDocument) =>
+    run(`Downloading ${document.filename}.`, async () => {
+      saveDownloadedFile(await readBcfDocument(assetId, guid, document));
     });
 
   const removeTopic = (removed: BcfTopic) =>
@@ -574,6 +661,7 @@ export function BcfIssues({
           editing={form.editing}
           typeChoices={distinctValues(topics.map((summary) => summary.topicType))}
           statusChoices={distinctValues(topics.map((summary) => summary.topicStatus))}
+          assigneeChoices={distinctValues(topics.flatMap((summary) => summary.assignedTo ?? []))}
           canCapture={canRestore}
           busy={busy !== null}
           onSave={(draft) => void saveTopic(draft, form.editing)}
@@ -608,7 +696,14 @@ export function BcfIssues({
                 </Badge>
               </Group>
               <Text size="xs" c="dimmed">
-                {summary.commentCount} comments, {summary.viewpointCount} viewpoints
+                {[
+                  `${summary.commentCount} comments`,
+                  `${summary.viewpointCount} viewpoints`,
+                  summary.assignedTo,
+                  summary.dueDate && `due ${dayOf(summary.dueDate)}`,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
               </Text>
             </UnstyledButton>
           ))}
@@ -633,6 +728,15 @@ export function BcfIssues({
             onEdit={() => setForm({ editing: topic })}
             onDelete={() => void removeTopic(topic)}
             onAddComment={() => void addComment(topic)}
+            onAttach={(file) =>
+              void changeDocuments(`Attaching ${file.name}.`, () => attachBcfDocument(assetId, topic.guid, file))
+            }
+            onOpenDocument={(document) => void openDocument(topic, document)}
+            onRemoveDocument={(document) =>
+              void changeDocuments(`Removing ${document.filename}.`, () =>
+                removeBcfDocument(assetId, topic.guid, document.guid),
+              )
+            }
           />
         </ScrollArea.Autosize>
       )}

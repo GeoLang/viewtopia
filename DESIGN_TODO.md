@@ -722,7 +722,6 @@ Wait for demand: bSDD, and `rvt-rs` as a Revit preview
 Owner call 2026-12-25: clash detection and 4D schedules are in. A job counts when a script proves it on
 real input. In this order:
 
-- [ ] Issues: assignee, due date and attached files on a topic.
 - [ ] Versions: colour every change at once, and show removed elements.
 - [ ] Sensors: an alert when a reading passes its limit, and an MQTT feed.
 - [ ] Quantities: saved groupings, a table Power BI can read, and a carbon figure.

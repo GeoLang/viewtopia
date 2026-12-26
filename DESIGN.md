@@ -240,7 +240,8 @@ With a section position, the request includes `axis` and `position` and no `cutH
 cut's closed outlines as 2D polylines in the plane. The role is not known in the viewer, so writes
 are offered to everyone and a 403 is shown as a role refusal.
 
-Topic writes go through `PUT /v1/assets/{id}/bcf/topics/{guid}`, which replaces the whole topic. An edit
+Topic writes go through `PUT /v1/assets/{id}/bcf/topics/{guid}`, which replaces the whole topic except its
+attached files. Those change only through `POST` and `DELETE` on the topic's `documents` route. An edit
 or a new comment reads the topic again first and changes only its own fields on that copy, so a comment
 another user added in between stays, and the last writer still wins a race between the read and the
 write. The topic's author is the signed-in user's email, or their name when there is none. Saving a topic

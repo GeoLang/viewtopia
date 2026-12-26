@@ -25,6 +25,7 @@ export default defineConfig({
     'survey-parcels.spec.js',
     'tileset-import.spec.js',
     'assets-rows.spec.js',
+    'model-issues.spec.js',
     'digital-twin.spec.js',
     'digital-twin-3d.spec.js',
     'digital-twin-scenario.spec.js',
