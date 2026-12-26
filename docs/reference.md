@@ -345,7 +345,7 @@ and drawn gray, and so is one that is not significant.
 
 An uploaded asset is private, and its layer url holds the asset's tile key. That
 is how a guest of a live map, or anyone who opens a saved project file, sees the
-layer, and can read the element tree, properties and quantities of an IFC model: click an
+layer, and can read the element tree, properties, quantities and clashes of an IFC model: click an
 element, then **Model tree and properties** in Feature Info. Issues, versions and
 IDS checks need an account. In the Assets panel the lock makes an asset public or
 private, and the key button replaces the key. Every map already shared or saved with the old key then
@@ -369,6 +369,21 @@ cubic metre for each material and uploads the CSV. No factors ship with the
 product. The table and the CSV then have the carbon, for guests of a shared map
 too, and the tab says how much of the volume it covers. The factors apply to
 every version of the model, and an upload replaces all of them.
+
+The Clashes tab lists the elements of an IFC model that overlap or lie too close
+together. An editor saves a test: a first and a second set of elements, each
+picked by class, storey, type, material or any other property, how deep an overlap may be, 10 mm to
+start with, and optionally the smallest allowed gap. The second set can come from
+another IFC model on the globe. The two are compared in the coordinates of their
+files, and a run on models that lie apart ends in an error. Elements that only
+touch, less than 1 mm apart, are left out of the gaps until **Include elements
+that only touch** is ticked, so a pipe lying against a beam is not listed. A
+click on a clash moves the 3D view to it and colours the two elements. **Create
+issue** saves the pair in the Issues tab, and **Accept** takes it off the open
+list, on later versions of the model too. Press **Run** again after uploading a
+new version. Saving a test again deletes its results and keeps the accepted
+pairs. A guest on a share link can read the tests and their clashes, with the
+names of the elements in the second model.
 
 The Region Watch panel watches part of the map over time. Draw a polygon, pick
 a geoplumb raster layer and a reducer, say how often to run and optionally a threshold

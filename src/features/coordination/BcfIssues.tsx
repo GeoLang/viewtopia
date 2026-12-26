@@ -19,7 +19,6 @@ import {
 import { IconX } from '@tabler/icons-react';
 import type { Cesium3DTileset, Viewer } from 'cesium';
 import { getActiveCesiumViewer } from '../../viewer/registry';
-import { useAuthStore } from '../auth/store';
 import { TiletopiaElementService } from '../elements/elementService';
 import {
   attachBcfDocument,
@@ -40,6 +39,7 @@ import {
   type BcfTopicSummary,
   type BcfViewpoint,
 } from './api';
+import { newTopic, signedInAuthor } from './newTopic';
 import { captureViewpoint, restoreViewpoint, type RestoredViewpoint } from './viewpoint';
 import { randomUuid } from '../../lib/randomUuid';
 
@@ -94,42 +94,6 @@ function dueDateOf(day: string, current: string | null): string | null {
   if (day === '') return null;
   // an imported due date can have a time, which the form does not show
   return current && dayOf(current) === day ? current : `${day}T00:00:00Z`;
-}
-
-function signedInAuthor(): string {
-  const { user } = useAuthStore.getState();
-  const author = user?.email || user?.name;
-  if (!author) throw new Error('Your account has no email or name to sign this change with.');
-  return author;
-}
-
-function newTopic(author: string, now: string): BcfTopic {
-  return {
-    guid: randomUuid(),
-    serverAssignedId: null,
-    topicType: '',
-    topicStatus: '',
-    referenceLinks: [],
-    title: '',
-    priority: null,
-    index: null,
-    labels: [],
-    creationDate: now,
-    creationAuthor: author,
-    modifiedDate: null,
-    modifiedAuthor: null,
-    dueDate: null,
-    assignedTo: null,
-    stage: null,
-    description: null,
-    externalBimSnippet: null,
-    externalDocuments: [],
-    documents: [],
-    relatedTopics: [],
-    files: [],
-    comments: [],
-    viewpoints: [],
-  };
 }
 
 function dayOf(date: string): string {

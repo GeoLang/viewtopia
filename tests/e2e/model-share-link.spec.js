@@ -137,7 +137,7 @@ for (const shape of ['full page', 'embed']) {
       const model = guest.getByTestId('element-panel');
       await expect(model.getByTestId(`element-row-${elementId}`)).toBeVisible();
       await expect(model.getByTestId(`element-property-set-${PROPERTY_SET}`)).toContainText(FIRE_RATING);
-      await expect(model.getByRole('tab')).toHaveText(['Elements', 'Quantities']);
+      await expect(model.getByRole('tab')).toHaveText(['Elements', 'Quantities', 'Clashes']);
       await expect(model.getByTestId('elements-error')).toHaveCount(0);
       await model.getByRole('tab', { name: 'Quantities' }).click();
       expect(await model.getByTestId('quantity-table').innerText()).toBe(ownerTotals);

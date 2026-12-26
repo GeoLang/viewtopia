@@ -36,6 +36,11 @@ All notable changes to this project will be documented in this file.
   Quantities tab and its CSV show the carbon per group and how much of the volume it covers. Guests see it too. Needs
   the tiletopia release after 0.9.0.
 
+- 2026-12-26: **Clash detection.** The Clashes tab in Model Elements finds elements that overlap or lie too close
+  together, within one IFC model or between two. A click shows the pair in colour, and a pair can become an issue or be
+  accepted, which also applies to later versions. Guests on a share link can read the list. Needs the tiletopia release
+  after 0.9.0.
+
 ### Fixed
 
 - 2026-12-26: Model Elements always opens the tree down to the element picked in the scene. Its storey sometimes stayed

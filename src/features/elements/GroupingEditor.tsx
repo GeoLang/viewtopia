@@ -1,25 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActionIcon, Button, Group, MultiSelect, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import { randomUuid } from '../../lib/randomUuid';
+import { CLASS_KEY, usePropertyKeyOptions, usePropertyValues, valueOptionsOf } from './propertyChoices';
 import {
   MOST_GROUPS,
   groupValuesOf,
   groupingKeyOf,
-  listPropertyKeys,
-  listPropertyValues,
   valuesFilter,
   type Grouping,
   type PropertyValue,
 } from './quantities';
-
-const CLASS_KEY = '@classFullName';
-const COMMON_KEYS = [
-  { value: CLASS_KEY, label: 'Class' },
-  { value: '@storey', label: 'Storey' },
-  { value: 'Type.Name', label: 'Type' },
-  { value: 'Material[0].Name', label: 'Material (first layer)' },
-];
 
 interface EditedGroup {
   id: string;
@@ -51,34 +42,9 @@ export function GroupingEditor({
   const [name, setName] = useState(grouping?.name ?? '');
   const [propertyKey, setPropertyKey] = useState((grouping && groupingKeyOf(grouping)) ?? CLASS_KEY);
   const [groups, setGroups] = useState(() => editedGroups(grouping));
-  const [otherKeys, setOtherKeys] = useState<string[]>([]);
-  const [knownValues, setKnownValues] = useState<PropertyValue[]>([]);
+  const keyOptions = usePropertyKeyOptions(assetId, onError);
+  const knownValues = usePropertyValues(assetId, propertyKey, onError);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    listPropertyKeys(assetId)
-      .then((keys) => {
-        if (!cancelled) setOtherKeys(keys.filter((key) => !COMMON_KEYS.some(({ value }) => value === key)));
-      })
-      .catch(onError);
-    return () => {
-      cancelled = true;
-    };
-  }, [assetId, onError]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setKnownValues([]);
-    listPropertyValues(assetId, propertyKey)
-      .then((values) => {
-        if (!cancelled) setKnownValues(values);
-      })
-      .catch(onError);
-    return () => {
-      cancelled = true;
-    };
-  }, [assetId, propertyKey, onError]);
 
   const choosePropertyKey = (key: string | null) => {
     if (key === null || key === propertyKey) return;
@@ -105,8 +71,7 @@ export function GroupingEditor({
   };
 
   // a value of an older version can be missing in this one
-  const valueTexts = [...new Set([...knownValues, ...groups.flatMap((group) => group.values)].map((value) => JSON.stringify(value)))];
-  const valueOptions = valueTexts.map((text) => ({ value: text, label: String(JSON.parse(text)) }));
+  const valueOptions = valueOptionsOf([...knownValues, ...groups.flatMap((group) => group.values)]);
   const isComplete =
     name.trim() !== '' &&
     groups.length > 0 &&
@@ -125,7 +90,7 @@ export function GroupingEditor({
         label="Group by"
         searchable
         allowDeselect={false}
-        data={[...COMMON_KEYS, ...otherKeys]}
+        data={keyOptions}
         value={propertyKey}
         onChange={choosePropertyKey}
       />

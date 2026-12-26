@@ -240,7 +240,7 @@ export class TiletopiaElementService extends ElementService implements ElementQu
 export async function sendElementChange(
   assetId: string,
   path: string,
-  method: 'PUT' | 'DELETE',
+  method: 'PUT' | 'POST' | 'DELETE',
   body?: unknown,
 ): Promise<Response> {
   if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);

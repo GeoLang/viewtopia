@@ -10,6 +10,7 @@ import { jwtClaims } from '../../lib/jwt';
 import { useMapVisitor } from '../../live/visitor';
 import { useAuthStore } from '../auth/store';
 import { BimModeControls } from '../bim/BimModeControls';
+import { ModelClashes } from '../clashes/ModelClashes';
 import { BcfIssues } from '../coordination/BcfIssues';
 import { ModelIdsCheck } from '../coordination/ModelIdsCheck';
 import { ModelVersions } from '../coordination/ModelVersions';
@@ -602,6 +603,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             <Tabs.List mb="xs">
               <Tabs.Tab value="elements">Elements</Tabs.Tab>
               {isIfcModel && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}
+              {isIfcModel && <Tabs.Tab value="clashes">Clashes</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="issues">Issues</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="versions">Versions</Tabs.Tab>}
               {signedIn && isIfcModel && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
@@ -617,6 +619,15 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             <Tabs.Panel value="quantities">
               <ModelQuantities
                 assetId={assetId}
+                canEdit={canEditProperties(token)}
+                onError={onError}
+                clearError={clearError}
+              />
+            </Tabs.Panel>
+            <Tabs.Panel value="clashes">
+              <ModelClashes
+                assetId={assetId}
+                tileset={canShowInScene ? tileset : undefined}
                 canEdit={canEditProperties(token)}
                 onError={onError}
                 clearError={clearError}

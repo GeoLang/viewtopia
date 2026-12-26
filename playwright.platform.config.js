@@ -25,6 +25,7 @@ export default defineConfig({
     'survey-parcels.spec.js',
     'tileset-import.spec.js',
     'assets-rows.spec.js',
+    'model-clashes.spec.js',
     'model-issues.spec.js',
     'model-changes.spec.js',
     'model-share-link.spec.js',
