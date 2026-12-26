@@ -166,8 +166,9 @@ describe('bim.enter', () => {
     expect(useBimModeStore.getState().session).toBeNull();
   });
 
-  it('says why there is no storey list when signed out, with the mode on', async () => {
+  it('says why there is no storey list when the server refuses someone signed out, with the mode on', async () => {
     useAuthStore.setState({ token: null, loggedIn: false });
+    server.answer = () => ({ status: 401, body: '' });
 
     const result = await runAction('bim.enter', {});
 

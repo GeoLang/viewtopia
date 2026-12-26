@@ -723,13 +723,12 @@ Wait for demand: bSDD, and `rvt-rs` as a Revit preview
 Owner call 2026-12-25: clash detection and 4D schedules are in. A job counts when a script proves it on
 real input. In this order:
 
-- [ ] A share link shows a guest the model tree and properties, proven against a real server.
 - [ ] Quantities: saved groupings, a table Power BI can read, and a carbon figure.
 - [ ] Photos to a mesh through a real NodeODM, one recorded run.
 - [ ] Clash detection between two sets of elements.
 - [ ] 4D: import a schedule, link its tasks to elements, play the sequence.
 
-After the share link, a trial (owner call 2026-12-25): two converters turn public Revit models that come with Revit's IFC
+Next, a trial (owner call 2026-12-25): two converters turn public Revit models that come with Revit's IFC
 export into IFC, and element counts, properties and shapes are compared with that export. An import is built only if
 the comparison holds up. NwcIO (MIT) reads Navisworks files and waits for this result.
 
@@ -745,7 +744,7 @@ Left out: finding cracks in site photos, which needs a trained detector.
 
 ### Roads and bridges
 
-Owner call 2026-12-26: after the building workflow, which is the share link, quantities and the NodeODM run above.
+Owner call 2026-12-26: after the building workflow, which is quantities and the NodeODM run above.
 Files come in as IFC 4.3. Plants stay out. tiletopia already reads IFC 4.3 and answers alignments at
 `/v1/assets/{id}/alignments`. The test model is the Chesapeake Bay bridge-tunnel, with a road, a bridge and two
 alignments. The first three items are not checked against what the viewer already has.

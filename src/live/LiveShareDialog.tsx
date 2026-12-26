@@ -320,7 +320,8 @@ export function LiveShareDialog({
           </Text>
         )}
         <Text size="xs" c="dimmed">
-          Anyone with the link joins this document. View links cannot edit.
+          Anyone with the link joins this document and can read the elements and properties of its models. View
+          links cannot edit.
         </Text>
 
         {canManageDocument && (

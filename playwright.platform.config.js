@@ -27,6 +27,7 @@ export default defineConfig({
     'assets-rows.spec.js',
     'model-issues.spec.js',
     'model-changes.spec.js',
+    'model-share-link.spec.js',
     'digital-twin.spec.js',
     'digital-twin-3d.spec.js',
     'digital-twin-scenario.spec.js',

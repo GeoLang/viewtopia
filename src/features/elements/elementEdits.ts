@@ -101,11 +101,14 @@ export async function fetchElementVolume(assetId: string, elementId: string): Pr
 }
 
 export async function fetchElementEdits(assetId: string, signal: AbortSignal): Promise<StoredElementEdit[]> {
+  if (!getAuthToken()) return [];
   const response = await fetch(`/v1/assets/${encodeURIComponent(assetId)}/element-edits`, {
     headers: authHeaders(),
     signal,
   });
   noticeRefusal(response.status);
+  // tiletopia answers 404 for the edits of another account's asset, whose tiles a tile key still opens
+  if (response.status === 404) return [];
   if (!response.ok) await readFailure(response);
   const body = (await response.json()) as { edits?: StoredElementEdit[] };
   return body.edits ?? [];

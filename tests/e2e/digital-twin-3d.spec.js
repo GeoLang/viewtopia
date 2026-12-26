@@ -5,6 +5,7 @@ import { mintToken } from '../../scripts/platform-token.mjs';
 import { regionAnchor } from '../../scripts/ptolemy-seed.mjs';
 import { assetName, seedTwin, seedTwinModel } from '../../scripts/seed-twin.mjs';
 import { startProducer } from './fixtures/twin-producer.mjs';
+import { pickPoint, waitForTileset } from './model-helpers';
 import { openTool } from './panel-helpers';
 
 /**
@@ -46,11 +47,7 @@ const PRODUCER_INTERVAL_MS = 1000;
 const OFFLINE_TIMEOUT_MS = 10_000;
 
 const TILING_TIMEOUT_MS = 120_000;
-const TILESET_TIMEOUT_MS = 60_000;
 const COLOR_TIMEOUT_MS = 30_000;
-
-/** Pixels between the points the spec pick scans the canvas at. */
-const PICK_SCAN_STEP = 40;
 
 function authHeaders(user) {
   return { Authorization: `Bearer ${mintToken({ role: 'editor', sub: user })}` };
@@ -130,38 +127,6 @@ async function openDocument(page, documentId) {
   await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60_000 });
 }
 
-/**
- * Whether the model is on the globe. A root tile is what a 3D tileset has and no
- * other primitive does, and `fromUrl` only answers with a loaded tileset, so
- * being in the scene at all is being ready.
- */
-function tilesetOnGlobe(page) {
-  return page.evaluate(() => {
-    const primitives = window.__viewtopiaViewer?.scene?.primitives;
-    if (!primitives) return false;
-    for (let index = 0; index < primitives.length; index += 1) {
-      if (primitives.get(index)?.root) return true;
-    }
-    return false;
-  });
-}
-
-async function waitForTileset(page) {
-  await expect.poll(() => tilesetOnGlobe(page), { timeout: TILESET_TIMEOUT_MS }).toBe(true);
-  const framed = await page.evaluate(async () => {
-    const viewer = window.__viewtopiaViewer;
-    const primitives = viewer.scene.primitives;
-    for (let index = 0; index < primitives.length; index += 1) {
-      const primitive = primitives.get(index);
-      if (!primitive?.root) continue;
-      await viewer.flyTo(primitive, { duration: 0 });
-      return true;
-    }
-    return false;
-  });
-  expect(framed, 'no tileset on the globe to fly to').toBe(true);
-}
-
 /** The colour the tileset's style gives one asset, straight from its conditions. */
 function assetColor(page, assetId) {
   return page.evaluate((asset) => {
@@ -203,27 +168,6 @@ function assetIdsOnGlobe(page) {
     }
     return ids;
   });
-}
-
-/** A canvas point no panel covers with a tile feature under it, and the asset that feature is. */
-function pickPoint(page, step) {
-  return page.evaluate((scanStep) => {
-    const viewer = window.__viewtopiaViewer;
-    const canvas = viewer?.scene?.canvas;
-    if (!canvas) return null;
-    const bounds = canvas.getBoundingClientRect();
-    for (let y = scanStep; y < bounds.height; y += scanStep) {
-      for (let x = scanStep; x < bounds.width; x += scanStep) {
-        if (document.elementFromPoint(bounds.x + x, bounds.y + y) !== canvas) continue;
-        const picked = viewer.scene.pick({ x, y });
-        const assetId = picked?.getProperty?.('asset_id');
-        if (typeof assetId === 'string') {
-          return { assetId, x: bounds.x + x, y: bounds.y + y };
-        }
-      }
-    }
-    return null;
-  }, step);
 }
 
 /**
@@ -287,7 +231,7 @@ test.describe('digital twin on the globe — live platform stack', () => {
     await expect
       .poll(
         async () => {
-          picked = await pickPoint(page, PICK_SCAN_STEP);
+          picked = await pickPoint(page);
           return picked !== null;
         },
         { timeout: 30_000, intervals: [500] },

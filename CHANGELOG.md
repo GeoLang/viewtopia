@@ -23,8 +23,15 @@ All notable changes to this project will be documented in this file.
 - 2026-12-25: **An alert when a sensor reading passes its limit.** An editor sets it under Advanced in the share dialog.
   Members get a notification, everyone on the open map gets a message, and a webhook can be called.
 
+- 2026-12-26: **A share link shows a model's tree and properties to someone without an account.** They click an element
+  and press Model tree and properties in Feature Info, in an embed too. This applies to links already sent, until the
+  model's key is replaced. Needs the tiletopia release after 0.9.0.
+
 ### Fixed
 
+- 2026-12-26: Model Elements always opens the tree down to the element picked in the scene. Its storey sometimes stayed
+  closed when the panel was opened after the click.
+- 2026-12-26: A guest of a live map no longer gets an error about element edits for each model on it.
 - 2026-12-25: When the last style setting of a layer is cleared on a live map, the other people on it see the change.
 - 2026-12-25: Feature Info leaves out the colours a style writes onto features.
 - 2026-12-25: The legend leaves out layers that are switched off.

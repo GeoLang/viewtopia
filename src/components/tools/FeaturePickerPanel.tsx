@@ -1,4 +1,5 @@
 import {
+  Button,
   Text,
   Stack,
   Switch,
@@ -7,8 +8,10 @@ import {
   Table,
   ScrollArea,
 } from '@mantine/core';
-import { IconClick } from '@tabler/icons-react';
+import { IconClick, IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { useElementStore } from '../../features/elements/store';
+import { useAppStore } from '../../store/app';
 import { useFeaturePickerStore, type FeatureProp } from '../../store/featurePicker';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useAssetStateStore, visibleAssets } from '../../live/assetState';
@@ -62,6 +65,9 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
   const selected = useFeaturePickerStore((s) => s.selected);
   const { columnLabel } = useColumnLabels();
   const assetId = pickedAssetId(selected);
+  const isModelElement = useElementStore(
+    ({ model, focused }) => !!model?.assetId && assetId !== null && focused?.id === assetId,
+  );
 
   return (
     <PanelCard width={320}>
@@ -112,6 +118,18 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
               ))}
             </dl>
           </ScrollArea.Autosize>
+        )}
+
+        {isModelElement && (
+          <Button
+            size="xs"
+            variant="light"
+            color="violet"
+            leftSection={<IconHierarchy2 size={14} />}
+            onClick={() => useAppStore.getState().setActivePanel('modelElements')}
+          >
+            Model tree and properties
+          </Button>
         )}
 
         {assetId && <AssetReadings assetId={assetId} />}

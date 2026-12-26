@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import { Notifications } from '@mantine/notifications';
+import { Notifications, notifications } from '@mantine/notifications';
 import { Matrix4, type Cesium3DTileset, type Viewer } from 'cesium';
 import { useAuthStore } from '../../src/features/auth/store';
 import { useElementStore } from '../../src/features/elements/store';
@@ -51,6 +51,7 @@ function tileset() {
 
 beforeEach(() => {
   towerFails.now = false;
+  notifications.clean();
   tiletopia.mockClear();
   vi.stubGlobal('fetch', tiletopia);
   primitivesInScene.clear();
@@ -91,5 +92,26 @@ describe('ElementEditPreviews', () => {
     expect(firstRun.some((primitive) => primitivesInScene.has(primitive))).toBe(false);
     expect(primitivesInScene.size).toBe(1);
     expect(useElementStore.getState().suppressed.size).toBe(0);
+  });
+
+  it.each([
+    ['signed out', null, 0],
+    ['signed in to another account', 'jwt-token', 2],
+  ])('shows a guest no error when %s', async (_guest, token, requests) => {
+    useAuthStore.setState({ token, loggedIn: token !== null });
+    const refuse = vi.fn(async () => json({ code: 'ResourceNotFound', message: 'no asset' }, 404));
+    vi.stubGlobal('fetch', refuse);
+    const setSuppressed = vi.spyOn(useElementStore.getState(), 'setSuppressed');
+
+    render(
+      <MantineProvider env="test">
+        <Notifications />
+        <ElementEditPreviews />
+      </MantineProvider>,
+    );
+
+    await waitFor(() => expect(setSuppressed).toHaveBeenCalledWith([]));
+    expect(refuse).toHaveBeenCalledTimes(requests);
+    expect(screen.queryByText(/Could not read the element edits/)).not.toBeInTheDocument();
   });
 });

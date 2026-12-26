@@ -111,7 +111,7 @@ export function ElementTree({
         open.add(containers[0].key);
         key = containers[0].key;
       }
-      if (!cancelled && open.size > 0) setExpanded(open);
+      if (!cancelled) setExpanded((known) => new Set([...known, ...open]));
     };
     openSingleChain().catch(onError);
     return () => {

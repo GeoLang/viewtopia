@@ -1,8 +1,10 @@
 import { ElementService, RequestErrorEvent, Resource } from 'cesium';
 import { getAuthToken } from '../auth/store';
 import { apiHeaders, authHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { tileKeyIn } from '../../lib/tiletopiaAssets';
 import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
-import { ELEMENT_ID_LIMIT, requireWithinElementLimit } from './store';
+import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
+import { ELEMENT_ID_LIMIT, requireWithinElementLimit, tiletopiaAssetId } from './store';
 
 const UNAUTHORIZED = 401;
 const NO_RESPONSE = 0;
@@ -136,7 +138,9 @@ async function readElementJson<T>(
   path: string,
   query: Record<string, string | number | undefined> = {},
 ): Promise<T> {
-  if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);
+  const layer = useTiles3dLayerStore
+    .getState()
+    .layers.find((known) => tiletopiaAssetId(known.url) === assetId);
   // tiletopia reads the token from this header only, never the query string
   const resource = new Resource({
     url: `/v1/assets/${encodeURIComponent(assetId)}/`,
@@ -144,7 +148,9 @@ async function readElementJson<T>(
   }).getDerivedResource({
     url: path,
     queryParameters: Object.fromEntries(
-      Object.entries(query).filter(([, value]) => value !== undefined),
+      Object.entries({ ...query, tile_key: layer && tileKeyIn(layer.url) }).filter(
+        ([, value]) => value !== undefined,
+      ),
     ),
   });
   try {

@@ -17,6 +17,10 @@ export function withTileKey(url: string, tileKey: string): string {
   return `${address}?${[...others, `${TILE_KEY_PARAMETER}=${tileKey}`].join('&')}`;
 }
 
+export function tileKeyIn(url: string): string | undefined {
+  return new URL(url, window.location.origin).searchParams.get(TILE_KEY_PARAMETER) ?? undefined;
+}
+
 export async function readTileKey(assetId: string): Promise<string | null> {
   const headers = authHeaders();
   if (!headers.Authorization) return null;

@@ -16,6 +16,7 @@ import {
   type ElementTreeNode,
 } from '../../src/features/elements/elementService';
 import { ELEMENT_ID_LIMIT, elementIdOf, tiletopiaAssetId } from '../../src/features/elements/store';
+import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import { FakeElementServer, fakeTileFeature } from './stubs/fakeElementServer';
 
 const ASSET = 'a1b2';
@@ -28,6 +29,7 @@ beforeEach(() => {
   server = new FakeElementServer();
   server.install();
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
+  useTiles3dLayerStore.setState({ layers: [], loaded: {} });
 });
 
 afterEach(() => {
@@ -50,6 +52,24 @@ describe('TiletopiaElementService over a server that is not Ion', () => {
     expect(request.path).toBe(`/v1/assets/${ASSET}/tree/children`);
     expect(request.authorization).toBe('Bearer jwt-token');
     expect(request.url.searchParams.has('access_token')).toBe(false);
+  });
+
+  it('opens a model signed out with the tile key of its layer, and sends no key of another model', async () => {
+    useAuthStore.setState({ token: null, loggedIn: false });
+    const layer = (assetId: string, key: string) => ({
+      id: assetId,
+      name: `${assetId}.ifc`,
+      url: `/tiles/v1/assets/${assetId}/tileset.json?tile_key=${key}`,
+      visible: true,
+    });
+    useTiles3dLayerStore.setState({ layers: [layer('other', 'other-key'), layer(ASSET, 'shared-key')] });
+    server.answer = () => ({ body: { nodes: [] } });
+
+    await service.getElementTreeChildren();
+    await new TiletopiaElementService('unlayered').getElementTreeChildren();
+
+    expect(server.requests.map(({ url }) => url.searchParams.get('tile_key'))).toEqual(['shared-key', null]);
+    expect(server.requests.map(({ authorization }) => authorization)).toEqual([undefined, undefined]);
   });
 
   it('uses a renewed token on the next request', async () => {
@@ -140,13 +160,6 @@ describe('TiletopiaElementService over a server that is not Ion', () => {
 
 describe('refusals', () => {
   const service = new TiletopiaElementService(ASSET);
-
-  it('sends nothing when signed out', async () => {
-    useAuthStore.setState({ token: null, loggedIn: false });
-
-    await expect(service.getElementTreeChildren()).rejects.toThrow(/Sign in/);
-    expect(server.requests).toEqual([]);
-  });
 
   it('carries the code and message of the error body', async () => {
     const message = 'This asset has no element store. Only an IFC model that finished tiling has one.';

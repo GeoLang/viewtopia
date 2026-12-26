@@ -345,8 +345,10 @@ and drawn gray, and so is one that is not significant.
 
 An uploaded asset is private, and its layer url holds the asset's tile key. That
 is how a guest of a live map, or anyone who opens a saved project file, sees the
-layer. In the Assets panel the lock makes an asset public or private, and the key
-button replaces the key. Every map already shared or saved with the old key then
+layer, and can read the element tree and properties of an IFC model: click an
+element, then **Model tree and properties** in Feature Info. Issues, versions and
+IDS checks need an account. In the Assets panel the lock makes an asset public or
+private, and the key button replaces the key. Every map already shared or saved with the old key then
 stops showing the asset, and only the map open in that browser gets the new one.
 A vector tileset travels with its key too. Deleting it is the only way to end
 that link.

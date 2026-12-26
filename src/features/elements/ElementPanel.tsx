@@ -7,6 +7,7 @@ import { useFeaturePickerStore } from '../../store/featurePicker';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { elementIdColumn } from '../../viewer/tilesetStyle';
 import { jwtClaims } from '../../lib/jwt';
+import { useMapVisitor } from '../../live/visitor';
 import { useAuthStore } from '../auth/store';
 import { BimModeControls } from '../bim/BimModeControls';
 import { BcfIssues } from '../coordination/BcfIssues';
@@ -119,6 +120,7 @@ function ModelElements({
   const isolated = useElementStore((s) => s.isolated);
   const focused = useElementStore((s) => s.focused);
   const token = useAuthStore((s) => s.token);
+  const signedIn = token !== null;
   const canEdit = canEditProperties(token);
 
   const [classNames, setClassNames] = useState<string[]>([]);
@@ -148,6 +150,7 @@ function ModelElements({
   }, [focused, filter, activeSearch, clearError]);
 
   useEffect(() => {
+    if (!signedIn) return;
     let cancelled = false;
     readTilingWarning(assetId)
       .then((warning) => {
@@ -157,7 +160,7 @@ function ModelElements({
     return () => {
       cancelled = true;
     };
-  }, [assetId, onError]);
+  }, [assetId, signedIn, onError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -484,7 +487,7 @@ function ModelElements({
       )}
       {detail && (
         <ScrollArea.Autosize mah={220}>
-          <ElementGeometry assetId={assetId} elementId={detail.id} canEdit={canEdit} signedIn={token !== null} />
+          <ElementGeometry assetId={assetId} elementId={detail.id} canEdit={canEdit} signedIn={signedIn} />
         </ScrollArea.Autosize>
       )}
     </Stack>
@@ -493,6 +496,7 @@ function ModelElements({
 
 export function ElementPanel({ onClose }: { onClose: () => void }) {
   const signedIn = useAuthStore((s) => !!s.token);
+  const visitor = useMapVisitor();
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
   const layers = useTiles3dLayerStore((s) => s.layers);
@@ -511,12 +515,13 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
 
   // useFeaturePickerCesium binds clicks only while enabled, and the Feature Info panel needs it enabled too
   useEffect(() => {
+    if (visitor) return;
     useFeaturePickerStore.getState().setEnabled(true);
     return () => {
       if (useAppStore.getState().activePanel === 'featurePicker') return;
       useFeaturePickerStore.getState().setEnabled(false);
     };
-  }, []);
+  }, [visitor]);
 
   const onError = useCallback((failure: unknown) => {
     setError(failure instanceof Error ? failure.message : String(failure));
@@ -552,17 +557,14 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
         }
       />
       <Stack gap="xs">
-        {!signedIn && (
-          <Text size="xs" c="dimmed" data-testid="elements-signin">
-            Sign in to browse the elements of a model.
-          </Text>
-        )}
-        {signedIn && assetLayers.length === 0 && (
+        {assetLayers.length === 0 && (
           <Text size="xs" c="dimmed" data-testid="elements-empty">
-            No model from the Assets panel is on the globe. Add a ready IFC asset there first.
+            {signedIn
+              ? 'No model from the Assets panel is on the globe. Add a ready IFC asset there first.'
+              : 'No model is on the globe. Sign in to add one.'}
           </Text>
         )}
-        {signedIn && assetLayers.length > 0 && (
+        {assetLayers.length > 0 && (
           <Select
             size="xs"
             label="Model"
@@ -583,23 +585,23 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             {error}
           </Text>
         )}
-        {signedIn && model && assetId === null && (
+        {model && assetId === null && (
           <Text size="xs" c="dimmed" data-testid="elements-not-tiletopia">
             {model.name} is not a tiletopia asset, so it has no element tree or properties.
           </Text>
         )}
-        {signedIn && hasNoElementIds && (
+        {hasNoElementIds && (
           <Text size="xs" c="yellow" data-testid="elements-no-id-column">
             The tiles of this model have no asset_id column, so selecting, hiding and isolating cannot reach them.
           </Text>
         )}
-        {signedIn && model && assetId !== null && (
-          <Tabs key={assetId} defaultValue="elements" keepMounted={false}>
+        {model && assetId !== null && (
+          <Tabs key={`${assetId} ${signedIn}`} defaultValue="elements" keepMounted={false}>
             <Tabs.List mb="xs">
               <Tabs.Tab value="elements">Elements</Tabs.Tab>
-              <Tabs.Tab value="issues">Issues</Tabs.Tab>
-              <Tabs.Tab value="versions">Versions</Tabs.Tab>
-              {isIfcModel && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
+              {signedIn && <Tabs.Tab value="issues">Issues</Tabs.Tab>}
+              {signedIn && <Tabs.Tab value="versions">Versions</Tabs.Tab>}
+              {signedIn && isIfcModel && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
             </Tabs.List>
             <Tabs.Panel value="elements">
               <ModelElements

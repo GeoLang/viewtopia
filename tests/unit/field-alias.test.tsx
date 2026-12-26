@@ -6,6 +6,8 @@ import { MantineProvider } from '@mantine/core';
 import { parseDatasetFields, fieldLabel } from '../../src/lib/datasetSchema';
 import { useDatasetSchemaStore } from '../../src/store/datasetSchemas';
 import { DataTablePanel } from '../../src/components/tools/DataTablePanel';
+import { useAppStore } from '../../src/store/app';
+import { useElementStore } from '../../src/features/elements/store';
 import { FeaturePickerPanel } from '../../src/components/tools/FeaturePickerPanel';
 import { StatsSection } from '../../src/features/attributes/AttributeTools';
 import { useFeaturePickerStore, propsToRows } from '../../src/store/featurePicker';
@@ -200,6 +202,28 @@ describe('the feature info panel', () => {
 
   it('falls back to the property name when no schema is loaded', () => {
     expect(renderPicker()).toEqual(['constructionmaterial', 'plain']);
+  });
+
+  it.each([
+    ['/tiles/v1/assets/a1b2/tileset.json', 1],
+    ['https://elsewhere.example/tileset.json', 0],
+  ])('opens the model panel from an element of a tiletopia model only, %s', (url, buttons) => {
+    useElementStore.setState({ model: null });
+    useElementStore.getState().openModel({ id: 'model', name: 'tower.ifc', url, visible: true });
+    useElementStore.getState().selectElement('wall', { additive: false, fromScene: true });
+    useFeaturePickerStore.setState({ selected: [{ id: 'asset_id', value: 'wall' }] });
+    render(
+      <MantineProvider>
+        <FeaturePickerPanel onClose={() => {}} />
+      </MantineProvider>,
+    );
+
+    const found = screen.queryAllByRole('button', { name: 'Model tree and properties' });
+    expect(found).toHaveLength(buttons);
+    for (const button of found) {
+      fireEvent.click(button);
+      expect(useAppStore.getState().activePanel).toBe('modelElements');
+    }
   });
 });
 

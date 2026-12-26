@@ -157,8 +157,9 @@ frame becomes a message that stays until it is closed. The bell lists alerts bes
 **Model elements.** A ready IFC asset on the globe is browsed through tiletopia's element API at
 `/v1/assets/{id}/`. `TiletopiaElementService` in `src/features/elements/elementService.ts` subclasses
 CesiumJS's experimental `ElementService` over a Cesium `Resource` that sends the platform token as an
-`Authorization` header, built fresh for each request so a renewed token is used. Search, group-by and
-filter resolution are plain functions beside it. The Model Elements panel loads the spatial tree
+`Authorization` header, built fresh for each request so a renewed token is used. The `tile_key` of the
+model's layer url goes with every request, which opens the elements to a guest of a share link.
+Search, group-by and filter resolution are plain functions beside it. The Model Elements panel loads the spatial tree
 through `tree/children` one node at a time, draws 200 children of a node and offers the rest behind
 Show more, and reads properties through `getElement`, grouped by the text before the first dot of each
 key. An editor sends `PUT elements/{elementId}/properties` with a key and a value, and a re-tile reads that value from the IFC. A pick in the scene opens the tree to that element through `tree/parents`. Tiletopia's `/jobs`

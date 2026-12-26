@@ -6,6 +6,7 @@ import type { Cesium3DTileset, Viewer } from 'cesium';
 import { useAuthStore } from '../../src/features/auth/store';
 import { ElementPanel } from '../../src/features/elements/ElementPanel';
 import { ELEMENT_ID_LIMIT, useElementStore } from '../../src/features/elements/store';
+import { useLiveStore } from '../../src/live/liveStore';
 import { useAppStore } from '../../src/store/app';
 import { useFeaturePickerStore } from '../../src/store/featurePicker';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
@@ -562,14 +563,50 @@ describe('ElementPanel', () => {
     });
   });
 
-  it('asks a signed out viewer to sign in and sends nothing', async () => {
+  it('shows the tree and properties to someone signed out, and nothing that needs an account', async () => {
     useAuthStore.setState({ token: null, loggedIn: false });
+    await openTreeToStoreyContents();
+
+    fireEvent.click(screen.getByTestId('element-row-wall'));
+
+    expect(await screen.findByText('REI60')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements']);
+    expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
+    expect(jobsFetch).not.toHaveBeenCalled();
+  });
+
+  it('asks someone signed out to sign in when the server refuses the model', async () => {
+    useAuthStore.setState({ token: null, loggedIn: false });
+    server.answer = () => ({ status: 401, body: '' });
 
     await renderPanel();
 
-    expect(screen.getByTestId('elements-signin')).toBeInTheDocument();
-    expect(server.requests).toEqual([]);
-    expect(jobsFetch).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('elements-error')).toHaveTextContent('Sign in to browse the elements');
+  });
+
+  it("shows no error for the jobs of another account's model", async () => {
+    jobsFetch.mockResolvedValue({ ok: false, status: 404, json: async () => ({}) });
+
+    await renderPanel();
+
+    expect(await screen.findByTestId('element-row-wall')).toBeInTheDocument();
+    expect(screen.queryByTestId('elements-error')).not.toBeInTheDocument();
+  });
+
+  it('leaves the picker of a view only visitor on when it closes', async () => {
+    useLiveStore.setState({ documentId: 'doc', role: 'view' });
+    useFeaturePickerStore.setState({ enabled: true });
+    const { unmount } = render(
+      <MantineProvider env="test">
+        <ElementPanel onClose={() => {}} />
+      </MantineProvider>,
+    );
+    await act(async () => {});
+
+    unmount();
+
+    expect(useFeaturePickerStore.getState().enabled).toBe(true);
+    useLiveStore.setState({ documentId: null, role: 'edit' });
   });
 
   it('says when no asset model is on the globe', async () => {

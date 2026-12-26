@@ -57,6 +57,8 @@ async function chooseRenderer(page, label) {
 test('a filter, a label and click columns reach every renderer', async ({ page }, testInfo) => {
   await serveMapFont(page);
   await openApp(page);
+  // cesium draws about one frame a second in software, and every click waits for several frames
+  await page.getByRole('tab', { name: '2D Map' }).click();
   await openTool(page, 'Data', 'Data Sources');
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await panel.getByRole('tab', { name: 'Files' }).click();
@@ -87,10 +89,14 @@ test('a filter, a label and click columns reach every renderer', async ({ page }
   await page.locator(MAP_CARD).getByRole('tab', { name: 'Legend' }).click();
 
   const poll = { timeout: 60000 };
+  await expect.poll(() => leafletLabels(page), poll).toEqual(SHOWN);
+  await page.screenshot({ path: testInfo.outputPath('leaflet.png') });
+
+  await openTool(page, 'Map', 'Inspect');
+  await page.getByRole('tab', { name: '3D Globe' }).click();
   await expect.poll(() => cesiumLabels(page), poll).toEqual(SHOWN);
   await page.screenshot({ path: testInfo.outputPath('cesium.png') });
 
-  await openTool(page, 'Map', 'Inspect');
   await chooseRenderer(page, 'MapLibre');
   await expect.poll(() => maplibreLabels(page), poll).toEqual(SHOWN);
   await page.screenshot({ path: testInfo.outputPath('maplibre.png') });
@@ -104,8 +110,4 @@ test('a filter, a label and click columns reach every renderer', async ({ page }
   const details = page.locator(PANEL).filter({ hasText: 'Feature Info' });
   await expect(details.locator('dt')).toHaveText(['rent']);
   await expect(details.locator('dd')).toHaveText(['35']);
-
-  await page.getByRole('tab', { name: '2D Map' }).click();
-  await expect.poll(() => leafletLabels(page), poll).toEqual(SHOWN);
-  await page.screenshot({ path: testInfo.outputPath('leaflet.png') });
 });

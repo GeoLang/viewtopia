@@ -2,9 +2,13 @@ import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
 
 type AssetJob = Record<string, unknown>;
 
+const NOT_FOUND = 404;
+
 async function assetJobsNewestFirst(assetId: string): Promise<AssetJob[]> {
   const response = await fetch(`/tiles/v1/assets/${assetId}/jobs`, { headers: authHeaders() });
   noticeRefusal(response.status);
+  // tiletopia answers 404 for the jobs of another account's asset, whose elements a tile key still opens
+  if (response.status === NOT_FOUND) return [];
   if (!response.ok) throw new Error(`The tiling job could not be read (HTTP ${response.status}).`);
   const jobs: unknown = await response.json();
   return Array.isArray(jobs) ? jobs : [];
