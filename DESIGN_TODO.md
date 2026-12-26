@@ -712,16 +712,30 @@ ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
 - [ ] Run geolang viewer eval tasks 86, 87 and 88 (`query_elements`) at `--repeat 3`.
 - [ ] Check the red paint of IDS failures in a browser on a real IFC. The other viewer
   tools are checked by `~/tmp/geolang-fix/bim/browser-test/{planes,tools,edits,fills}.mjs`.
-  4D schedules, clash detection, bSDD, and the parametric rebar, steel and building
-  samples stay out. That Open Platform is still the 2026-11-23 read above.
+  bSDD and the parametric rebar, steel and building samples stay out. That Open Platform is still the 2026-11-23 read above.
 
-Wait for demand: 4D schedules, clash detection, bSDD, and `rvt-rs` as a Revit preview
+Wait for demand: bSDD, and `rvt-rs` as a Revit preview
 (bounding boxes outside 2024 and 2025 files, no built-in parameter names).
+
+### Bentley iTwin, eight of ten jobs
+
+Owner call 2026-12-25: clash detection and 4D schedules are in. A job counts when a script proves it on
+real input. In this order:
+
+- [ ] Issues: assignee, due date and attached files on a topic.
+- [ ] Versions: colour every change at once, and show removed elements.
+- [ ] Sensors: an alert when a reading passes its limit, and an MQTT feed.
+- [ ] Quantities: saved groupings, a table Power BI can read, and a carbon figure.
+- [ ] A share link shows a guest the model tree and properties, proven against a real server.
+- [ ] Photos to a mesh through a real NodeODM, one recorded run.
+- [ ] Clash detection between two sets of elements.
+- [ ] 4D: import a schedule, link its tasks to elements, play the sequence.
+
+Left out: Revit and DGN files, and finding cracks in site photos, which needs a trained detector.
 
 ### Cesium Ion, what is left
 
-Owner call 2026-11-13: RVT and DGN stay out, and so do 4D schedules, clash detection, bSDD and
-the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
+Owner call 2026-11-13: RVT and DGN stay out, and so do bSDD and the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
 Each item is one track in tiletopia, worktree `.worktrees/tiletopia-ion-<track>`, rules in
 `~/tmp/geolang-fix/ion-wave-rules.md`, reports in `~/tmp/geolang-fix/build-day-reports/ion-<track>.md`.
 An item is deleted when its track is pushed.
