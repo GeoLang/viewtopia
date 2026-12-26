@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Group, ScrollArea, Select, Stack, Table, Text } from '@mantine/core';
+import { CopyField } from '../auth/AccountForm';
+import { useAuthStore } from '../auth/store';
+import { exportQuantitiesCsv, quantitiesCsvPath, saveDownloadedFile } from '../coordination/api';
 import { GroupingEditor } from './GroupingEditor';
 import {
   deleteGrouping,
@@ -68,6 +71,35 @@ function QuantityTable({ quantities }: { quantities: GroupingQuantities }) {
   );
 }
 
+function QuantitiesCsv({
+  assetId,
+  grouping,
+  onError,
+}: {
+  assetId: string;
+  grouping: Grouping;
+  onError: (failure: unknown) => void;
+}) {
+  return (
+    <Stack gap={4} data-testid="quantities-csv">
+      <Group gap={4}>
+        <Button
+          size="compact-xs"
+          variant="light"
+          color="violet"
+          onClick={() => exportQuantitiesCsv(assetId, grouping).then(saveDownloadedFile).catch(onError)}
+        >
+          Download CSV
+        </Button>
+      </Group>
+      <CopyField label="CSV link" value={`${window.location.origin}${quantitiesCsvPath(assetId, grouping.id)}`} />
+      <Text size="xs" c="dimmed">
+        For Power BI and Excel. Add ?access_token= and an access token from your account that may load assets.
+      </Text>
+    </Stack>
+  );
+}
+
 export function ModelQuantities({
   assetId,
   canEdit,
@@ -79,6 +111,7 @@ export function ModelQuantities({
   onError: (failure: unknown) => void;
   clearError: () => void;
 }) {
+  const signedIn = useAuthStore((s) => s.token !== null);
   const [groupings, setGroupings] = useState<Grouping[] | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<GroupingQuantities | null>(null);
@@ -153,6 +186,7 @@ export function ModelQuantities({
         />
       )}
       {quantities && <QuantityTable quantities={quantities} />}
+      {signedIn && chosen && quantities && <QuantitiesCsv assetId={assetId} grouping={chosen} onError={onError} />}
       {canEdit && groupings && (
         <Group gap={4}>
           <Button size="compact-xs" variant="light" color="violet" onClick={() => setEdited({ grouping: null })}>

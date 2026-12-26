@@ -67,6 +67,15 @@ for (const shape of ['full page', 'embed']) {
       await ownerPanel.getByRole('button', { name: 'Save' }).click();
       const ownerTotals = await ownerPanel.getByTestId('quantity-table').innerText();
       expect(ownerTotals).toMatch(/Total\s+[1-9][\d,]*\s+(?!0\.00)[\d,]+\.\d\d/);
+      const csvLink = await ownerPanel.getByLabel('CSV link', { exact: true }).inputValue();
+      const csv = await (await page.request.get(csvLink, { headers: editorHeaders(EDITOR) })).text();
+      const csvCubicMetres = csv
+        .trimEnd()
+        .split('\r\n')
+        .slice(1)
+        .reduce((sum, row) => sum + Number(row.split(',').at(-1)), 0);
+      const shownCubicMetres = Number(ownerTotals.trim().split(/\s+/).at(-1).replaceAll(',', ''));
+      expect(Math.abs(csvCubicMetres - shownCubicMetres)).toBeLessThan(0.01);
       await waitForTileset(page);
 
       await page.getByRole('button', { name: 'Share this live map' }).click();

@@ -470,6 +470,18 @@ export async function exportSectionDxf(
   return downloaded(response, `model-${assetId}.dxf`);
 }
 
+export function quantitiesCsvPath(assetId: string, groupingId: string): string {
+  return assetPath(assetId, `groupings/${encodeURIComponent(groupingId)}/quantities.csv`);
+}
+
+export async function exportQuantitiesCsv(
+  assetId: string,
+  grouping: { id: string; name: string },
+): Promise<DownloadedFile> {
+  const response = await tiletopiaFetch(quantitiesCsvPath(assetId, grouping.id));
+  return downloaded(response, `${grouping.name}.csv`);
+}
+
 export function saveDownloadedFile({ name, blob }: DownloadedFile): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

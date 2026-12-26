@@ -359,6 +359,9 @@ class, storey, type, material or any other property, and each version of the
 model has the same groupings. The volume is computed from the shape with its
 openings cut out. An element with an open shape has none, and the tab says how
 many those are. A model tiled by tiletopia 0.9.0 or older has to be tiled again.
+With an account the tab also has a CSV with one row per element and material, to
+download or to open by link. Power BI and Excel need an access token from the
+account screen for the link, one that may load assets.
 
 The Region Watch panel watches part of the map over time. Draw a polygon, pick
 a geoplumb raster layer and a reducer, say how often to run and optionally a threshold

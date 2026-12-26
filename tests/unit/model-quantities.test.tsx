@@ -107,6 +107,24 @@ describe('ModelQuantities', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('downloads the csv and shows its link', async () => {
+    const createObjectURL = vi.fn().mockReturnValue('blob:csv');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    send.mockResolvedValue(new Response('element_id,name', { status: 200 }));
+    await renderQuantities(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));
+    await act(async () => {});
+
+    const path = '/v1/assets/a1b2/groupings/g1/quantities.csv';
+    expect(send.mock.calls[0][0]).toBe(path);
+    expect((click.mock.instances[0] as unknown as HTMLAnchorElement).download).toBe('By class.csv');
+    expect(await createObjectURL.mock.calls[0][0].text()).toBe('element_id,name');
+    expect(screen.getByLabelText('CSV link')).toHaveValue(`${window.location.origin}${path}`);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('saves one group per value of the chosen property', async () => {
     saved = [];
     await renderQuantities(true);

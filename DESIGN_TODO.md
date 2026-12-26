@@ -723,13 +723,12 @@ Wait for demand: bSDD, and `rvt-rs` as a Revit preview
 Owner call 2026-12-25: clash detection and 4D schedules are in. A job counts when a script proves it on
 real input. In this order:
 
-- [~] Quantities, two steps left, a CSV and carbon. Owner call 2026-12-26: consultants upload their carbon factors and
+- [~] Quantities, carbon is left. Owner call 2026-12-26: consultants upload their carbon factors and
   none ship with the product, and share link guests see the totals. Editing needs an account, the CSV link an account or
   an API key.
-  - [ ] CSV with one row per element and material: group, class, storey, material, volume, carbon. A layered wall is
-    split by layer thickness, a material list without shares is flagged. One try in Power BI Desktop and one scheduled
-    refresh, by the owner.
-  - [ ] Carbon: volume times an uploaded factor per material, in kg CO2e per cubic metre, shown with the share of the
+  - [ ] The CSV in Power BI: one try in Power BI Desktop and one scheduled refresh, by the owner. Its link opens one
+    version of a model, whether it follows the newest one is an open question to the owner.
+  - [ ] Carbon, in the tab and in the CSV: volume times an uploaded factor per material, in kg CO2e per cubic metre, shown with the share of the
     volume that has a factor. An ÖKOBAUDAT import waits until its full terms are read.
   - Proof: a script compares the duplex and FZK-Haus with IfcOpenShell and checks the carbon sum independently.
 - [ ] Photos to a mesh through a real NodeODM, one recorded run.
