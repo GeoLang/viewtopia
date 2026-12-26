@@ -24,6 +24,7 @@ import {
   listWatches,
 } from '../../live/api';
 import { useLiveStore } from '../../live/liveStore';
+import { THRESHOLD_CHOICES, thresholdLabel } from '../../live/thresholds';
 import { latestReading, useWatchStateStore } from '../../live/watchState';
 import {
   DEFAULT_WATCH_INTERVAL_SECONDS,
@@ -31,7 +32,7 @@ import {
   type RegionWatch,
   type WatchReadingEntry,
   type WatchReducer,
-  type WatchThresholdOp,
+  type ThresholdOp,
 } from '../../live/types';
 import { drawnFeatureGeometry, useDrawStore, type DrawnFeature } from '../../store/draw';
 
@@ -41,11 +42,6 @@ const REDUCER_CHOICES: { value: WatchReducer; label: string }[] = [
   { value: 'max', label: 'Maximum' },
   { value: 'sum', label: 'Sum' },
   { value: 'count', label: 'Pixel count' },
-];
-
-const THRESHOLD_CHOICES: { value: WatchThresholdOp; label: string }[] = [
-  { value: 'gt', label: 'Above' },
-  { value: 'lt', label: 'Below' },
 ];
 
 /** How far back the readings list asks for when a watch is picked. */
@@ -64,7 +60,7 @@ function formatTime(at: string): string {
 
 function thresholdText(watch: RegionWatch): string {
   if (watch.thresholdOp === null || watch.thresholdValue === null) return 'no alert';
-  return `${watch.thresholdOp === 'gt' ? 'above' : 'below'} ${watch.thresholdValue}`;
+  return thresholdLabel(watch.thresholdOp, watch.thresholdValue);
 }
 
 export function RegionWatchPanel({ onClose }: { onClose: () => void }) {
@@ -89,7 +85,7 @@ export function RegionWatchPanel({ onClose }: { onClose: () => void }) {
   const [intervalSeconds, setIntervalSeconds] = useState<number | string>(
     DEFAULT_WATCH_INTERVAL_SECONDS,
   );
-  const [thresholdOp, setThresholdOp] = useState<WatchThresholdOp | null>(null);
+  const [thresholdOp, setThresholdOp] = useState<ThresholdOp | null>(null);
   const [thresholdValue, setThresholdValue] = useState<number | string>('');
   const [webhookUrl, setWebhookUrl] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
@@ -340,7 +336,7 @@ export function RegionWatchPanel({ onClose }: { onClose: () => void }) {
                   clearable
                   data={THRESHOLD_CHOICES}
                   value={thresholdOp}
-                  onChange={(picked) => setThresholdOp(picked as WatchThresholdOp | null)}
+                  onChange={(picked) => setThresholdOp(picked as ThresholdOp | null)}
                   data-testid="watch-threshold-op"
                 />
                 <NumberInput

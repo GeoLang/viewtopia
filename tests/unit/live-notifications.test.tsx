@@ -84,6 +84,24 @@ describe('notifications bell', () => {
     expect((readCall as [string, RequestInit])[1].body).toBe(JSON.stringify({ ids: ['n1'] }));
   });
 
+  it('shows a sensor alert as an alert and leaves the comments closed', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/agora/notifications'
+        ? jsonResponse([
+            notification({ commentId: null, authorName: 'Boiler too hot', excerpt: 'TWIN-03 temperature is 81.5, above 80' }),
+          ])
+        : new Response(null, { status: 204 }),
+    );
+    draw();
+    fireEvent.click(await screen.findByTestId('notifications-bell'));
+    const entry = await screen.findByTestId('notification-entry');
+    expect(entry).toHaveTextContent('Boiler too hot alert on Coastline');
+
+    fireEvent.click(entry);
+    expect(useLiveStore.getState().documentId).toBe('doc-9');
+    expect(useLiveStore.getState().commentsOpen).toBe(false);
+  });
+
   it('marks everything read at once', async () => {
     draw();
     await waitFor(() => expect(screen.getByText('1')).toBeInTheDocument());

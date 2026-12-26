@@ -20,6 +20,9 @@ All notable changes to this project will be documented in this file.
 - 2026-12-25: **Comparing two versions of a model colours every change in the open one.** Removed elements are drawn from
   the older version, and unchanged ones are see-through.
 
+- 2026-12-25: **An alert when a sensor reading passes its limit.** An editor sets it under Advanced in the share dialog.
+  Members get a notification, everyone on the open map gets a message, and a webhook can be called.
+
 ### Fixed
 
 - 2026-12-25: When the last style setting of a layer is cleared on a live map, the other people on it see the change.

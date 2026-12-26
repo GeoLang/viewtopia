@@ -6,11 +6,12 @@ import type {
   LiveDocumentSummary,
   LiveLinkResolution,
   LiveRole,
+  ReadingAlert,
   RegionWatch,
   WatchReadingEntry,
   WatchReducer,
   WatchRegion,
-  WatchThresholdOp,
+  ThresholdOp,
 } from './types';
 
 const AGORA_BASE = '/agora';
@@ -212,7 +213,7 @@ export interface NewRegionWatch {
   region: WatchRegion;
   reducer: WatchReducer;
   intervalSeconds: number;
-  thresholdOp?: WatchThresholdOp;
+  thresholdOp?: ThresholdOp;
   thresholdValue?: number;
   webhookUrl?: string;
   webhookSecret?: string;
@@ -263,11 +264,37 @@ export async function assetsAt(documentId: string, at: string): Promise<AssetSna
   return assets;
 }
 
+export interface NewReadingAlert {
+  name: string;
+  asset?: string;
+  kind: string;
+  thresholdOp: ThresholdOp;
+  thresholdValue: number;
+  webhookUrl?: string;
+  webhookSecret?: string;
+}
+
+function readingAlertsPath(documentId: string): string {
+  return `/documents/${encodeURIComponent(documentId)}/reading-alerts`;
+}
+
+export function listReadingAlerts(documentId: string): Promise<ReadingAlert[]> {
+  return agoraRequest(readingAlertsPath(documentId));
+}
+
+export function createReadingAlert(documentId: string, alert: NewReadingAlert): Promise<ReadingAlert> {
+  return agoraRequest(readingAlertsPath(documentId), { method: 'POST', body: JSON.stringify(alert) });
+}
+
+export async function deleteReadingAlert(documentId: string, alertId: string): Promise<void> {
+  await agoraFetch(`${readingAlertsPath(documentId)}/${encodeURIComponent(alertId)}`, { method: 'DELETE' });
+}
+
 export interface LiveNotification {
   id: string;
   docId: string;
   docName: string;
-  commentId: string;
+  commentId: string | null;
   authorName: string;
   excerpt: string;
   createdAt: string;

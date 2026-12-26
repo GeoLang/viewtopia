@@ -16,7 +16,7 @@ import {
   type AssetRule,
   type WatchReducer,
   type WatchRegion,
-  type WatchThresholdOp,
+  type ThresholdOp,
 } from '../live/types';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { drawnFeatureGeometry, useDrawStore } from '../store/draw';
@@ -27,7 +27,7 @@ import { labelOf, resolveOne, type Named } from './resolve';
 
 const MIN_FEED_INTERVAL_SECONDS = 1;
 
-const WATCH_THRESHOLD_OPS: readonly WatchThresholdOp[] = ['gt', 'lt'];
+const WATCH_THRESHOLD_OPS: readonly ThresholdOp[] = ['gt', 'lt'];
 
 /** The document this session is in, which every write below needs. */
 function joinedDocumentId(): string {
@@ -78,9 +78,9 @@ function watchRegion(bbox: unknown): WatchRegion {
 
 /** The threshold half of a new watch, which is both fields or neither. */
 function watchThreshold(
-  op: WatchThresholdOp | undefined,
+  op: ThresholdOp | undefined,
   value: number | undefined,
-): { thresholdOp?: WatchThresholdOp; thresholdValue?: number } {
+): { thresholdOp?: ThresholdOp; thresholdValue?: number } {
   if (op === undefined && value === undefined) return {};
   if (op === undefined || value === undefined) {
     throw new ActionError('an alert needs both threshold_op and threshold_value, or neither');
@@ -254,7 +254,7 @@ registerAction({
       reducer,
       intervalSeconds,
       ...watchThreshold(
-        args.threshold_op as WatchThresholdOp | undefined,
+        args.threshold_op as ThresholdOp | undefined,
         args.threshold_value as number | undefined,
       ),
     });

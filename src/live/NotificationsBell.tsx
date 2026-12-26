@@ -19,9 +19,9 @@ import { useLiveStore } from './liveStore';
 const NOTIFICATION_POLL_MS = 60_000;
 
 /**
- * Mention notifications for the signed in user. A member with no open live
+ * Mentions and alerts for the signed in user. A member with no open live
  * socket has no push channel, so this polls agora and badges the unread count;
- * clicking an entry joins the document and opens its comments.
+ * clicking an entry joins the document, and a mention opens its comments.
  */
 export function NotificationsBell() {
   const signedIn = useAuthStore((s) => s.token) !== null;
@@ -59,7 +59,7 @@ export function NotificationsBell() {
     markNotificationsRead([entry.id]).catch(() => undefined);
     setOpen(false);
     connect({ documentId: entry.docId });
-    setCommentsOpen(true);
+    if (entry.commentId !== null) setCommentsOpen(true);
   };
 
   const markAllRead = () => {
@@ -81,7 +81,7 @@ export function NotificationsBell() {
       withinPortal
     >
       <Popover.Target>
-        <Tooltip label="Mentions">
+        <Tooltip label="Notifications">
           <Indicator
             size={14}
             offset={2}
@@ -94,7 +94,7 @@ export function NotificationsBell() {
               size="sm"
               variant="subtle"
               color="violet"
-              aria-label="Mentions"
+              aria-label="Notifications"
               data-testid="notifications-bell"
               onClick={() => {
                 setOpen((shown) => !shown);
@@ -110,7 +110,7 @@ export function NotificationsBell() {
         <Stack gap={6}>
           <Group justify="space-between" wrap="nowrap">
             <Text size="xs" c="white" fw={600}>
-              Mentions
+              Notifications
             </Text>
             {unread > 0 && (
               <Button size="compact-xs" variant="subtle" color="violet" onClick={markAllRead}>
@@ -136,7 +136,7 @@ export function NotificationsBell() {
                     <Text span size="xs" fw={600}>
                       {entry.authorName}
                     </Text>{' '}
-                    mentioned you in{' '}
+                    {entry.commentId === null ? 'alert on' : 'mentioned you in'}{' '}
                     <Text span size="xs" fw={600}>
                       {entry.docName}
                     </Text>
@@ -151,7 +151,7 @@ export function NotificationsBell() {
               ))}
               {notifications.length === 0 && (
                 <Text size="xs" c="dimmed">
-                  No mentions yet.
+                  No notifications yet.
                 </Text>
               )}
             </Stack>

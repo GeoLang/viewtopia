@@ -449,6 +449,14 @@ export const useLiveStore = create<LiveState>((set, get) => ({
       case 'liveness':
         useAssetStateStore.getState().receive(message);
         return;
+      case 'readingAlert':
+        notifications.show({
+          title: message.name,
+          message: `${message.asset} ${message.kind} is ${message.value}.`,
+          color: 'red',
+          autoClose: false,
+        });
+        return;
       case 'watches':
       case 'watchReading':
         useWatchStateStore.getState().receive(message);

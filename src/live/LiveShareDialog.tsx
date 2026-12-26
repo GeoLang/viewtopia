@@ -42,6 +42,7 @@ import {
 } from './assetRule';
 import { formatBreakpoints, parseBreakpoints } from './assetState';
 import { useLiveStore } from './liveStore';
+import { ReadingAlerts } from './ReadingAlerts';
 import { ASSET_RULE_ID, type LiveRole } from './types';
 
 const MEMBER_ROLE_CHOICES = [
@@ -496,6 +497,8 @@ export function LiveShareDialog({
                     The token is shown once. A producer sends readings with it and
                     nothing else can read it back.
                   </Text>
+
+                  <ReadingAlerts documentId={documentId} />
 
                   <Divider label="Asset rule" labelPosition="left" />
                   <Select

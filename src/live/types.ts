@@ -217,8 +217,8 @@ export const MINIMUM_WATCH_INTERVAL_SECONDS = 60;
 /** What a new watch suggests: often enough for daily imagery, cheap enough to run. */
 export const DEFAULT_WATCH_INTERVAL_SECONDS = 3600;
 
-/** Which side of its threshold a watch alerts on. */
-export type WatchThresholdOp = 'gt' | 'lt';
+/** Which side of its threshold a watch or a reading alert alerts on. */
+export type ThresholdOp = 'gt' | 'lt';
 
 export type WatchRegion = GeoJSON.Polygon | GeoJSON.MultiPolygon;
 
@@ -233,7 +233,7 @@ export interface RegionWatch {
   region: WatchRegion;
   reducer: WatchReducer;
   intervalSeconds: number;
-  thresholdOp: WatchThresholdOp | null;
+  thresholdOp: ThresholdOp | null;
   thresholdValue: number | null;
   createdBy: string;
   createdAt: string;
@@ -415,6 +415,27 @@ export interface ServerWatchesMessage {
   watches: RegionWatch[];
 }
 
+export interface ReadingAlert {
+  id: string;
+  name: string;
+  /** null checks every asset that reports the kind */
+  asset: string | null;
+  kind: string;
+  thresholdOp: ThresholdOp;
+  thresholdValue: number;
+  lastError: string | null;
+}
+
+export interface ServerReadingAlertMessage {
+  type: 'readingAlert';
+  alert: string;
+  name: string;
+  asset: string;
+  kind: string;
+  value: number;
+  at: string;
+}
+
 /** What a watch just measured, relayed on every run that produced a number. */
 export interface ServerWatchReadingMessage extends WatchReading {
   type: 'watchReading';
@@ -432,6 +453,7 @@ export type ServerMessage =
   | ServerReadingsMessage
   | ServerAssetsMessage
   | ServerLivenessMessage
+  | ServerReadingAlertMessage
   | ServerWatchesMessage
   | ServerWatchReadingMessage;
 

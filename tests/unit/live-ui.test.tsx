@@ -46,11 +46,15 @@ function requestTo(url: string): RequestInit {
 let server: FakeAgoraServer;
 let fetchMock: ReturnType<typeof vi.fn>;
 
+async function answerWithNoReadingAlerts(url: string, init?: RequestInit): Promise<Response> {
+  return url.endsWith('/reading-alerts') ? jsonResponse([]) : fetchMock(url, init);
+}
+
 describe('live session ui', () => {
   beforeEach(() => {
     stubMantineBrowserGlobals();
     fetchMock = vi.fn(async () => jsonResponse({}));
-    stubFetchWithUserNames({}, fetchMock);
+    stubFetchWithUserNames({}, answerWithNoReadingAlerts);
     useAuthStore.setState({ token: 'jwt-token' });
     useLiveStore.setState({ peers: [] });
     useAppStore.setState({ layers: [], bookmarks: [], renderer: 'cesium', activeTab: 'globe' });
@@ -266,7 +270,7 @@ describe('live session ui', () => {
   it('names offline members with one request, over the user id agora sends as a peer name', async () => {
     const nameRequests = stubFetchWithUserNames(
       { 'user-2': 'Grace Hopper', 'user-3': 'Alan Turing' },
-      fetchMock,
+      answerWithNoReadingAlerts,
     );
     useLiveStore.setState({ peers: [{ actor: 'user-2', name: 'user-2', role: 'view' }] });
     drawShareDialogAsEditor([

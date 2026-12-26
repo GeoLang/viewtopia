@@ -128,11 +128,28 @@ test.describe('digital twin — live platform stack', () => {
     const beforeHotReading = new Date().toISOString();
     await page.waitForTimeout(READING_GAP_MS);
 
+    await page.getByRole('button', { name: 'Share this live map' }).first().click();
+    await page.getByRole('button', { name: 'Advanced' }).click();
+    const alerts = page.getByTestId('reading-alerts');
+    await alerts.getByLabel('Alert name').fill('Twin too hot');
+    await alerts.getByLabel('Asset id').fill(WATCHED_ASSET);
+    await alerts.getByLabel('Alert reading kind').fill('temperature');
+    await alerts.getByLabel('Limit').fill('30');
+    await alerts.getByRole('button', { name: 'Add alert' }).click();
+    await expect(alerts).toContainText(`${WATCHED_ASSET}, temperature above 30`);
+    await page.keyboard.press('Escape');
+
     temperatures.set(WATCHED_ASSET, HOT_TEMPERATURE);
     producer.send([
       { asset: WATCHED_ASSET, kind: 'temperature', value: HOT_TEMPERATURE, at: new Date().toISOString() },
     ]);
     await expectAssetColor(page, WATCHED_ASSET, HOT_COLOR, 30_000);
+    const alertMessage = page.getByRole('alert').filter({ hasText: 'Twin too hot' });
+    await expect(alertMessage).toContainText(`${WATCHED_ASSET} temperature is ${HOT_TEMPERATURE}.`);
+    await alertMessage.getByRole('button').click();
+    await page.getByTestId('notifications-bell').click();
+    await expect(page.getByTestId('notification-entry').first()).toContainText('Twin too hot');
+    await page.keyboard.press('Escape');
 
     // Inspect is the picking mode, so the button arms it on its own
     await openTool(page, 'Map', 'Inspect');

@@ -150,6 +150,10 @@ one past moment, and the store holds that answer beside the live map so both
 renderers and the inspector paint the past until Live is pressed, while the feed
 keeps updating what Live goes back to.
 
+An alert on a reading is agora's, not document state. `src/live/ReadingAlerts.tsx` in the share dialog creates and
+deletes them over `/documents/{id}/reading-alerts`, agora checks each reading as it is stored, and a `readingAlert`
+frame becomes a message that stays until it is closed. The bell lists alerts beside mentions.
+
 **Model elements.** A ready IFC asset on the globe is browsed through tiletopia's element API at
 `/v1/assets/{id}/`. `TiletopiaElementService` in `src/features/elements/elementService.ts` subclasses
 CesiumJS's experimental `ElementService` over a Cesium `Resource` that sends the platform token as an

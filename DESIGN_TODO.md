@@ -729,7 +729,20 @@ real input. In this order:
 - [ ] Clash detection between two sets of elements.
 - [ ] 4D: import a schedule, link its tasks to elements, play the sequence.
 
-Left out: Revit and DGN files, and finding cracks in site photos, which needs a trained detector.
+After sensors, a trial (owner call 2026-12-25): two converters turn public Revit models that come with Revit's IFC
+export into IFC, and element counts, properties and shapes are compared with that export. An import is built only if
+the comparison holds up. NwcIO (MIT) reads Navisworks files and cadkit-dgn (MIT or Apache 2.0) reads DGN, both wait
+for this result.
+
+- rvt-rs (Apache 2.0, github.com/DrunkOnJava/rvt-rs) draws a bounding box for a shape it cannot decode.
+- BIMCraft (github.com/IPedrax/BIMCraft, its Revit reader is Apache 2.0 and partly ported from rvt-rs) runs as a
+  separate program, `bimcraft-cli convert building.rvt building.ifc`. Its docs report Revit's exact shape for 2,648 of
+  2,882 walls in twelve Autodesk 2025 samples. Check whether those shapes are in the IFC it writes, and which Revit
+  properties are.
+- Before an import ships: `docs/rvt-provenance.md` in BIMCraft says that rvt-rs's clean-room claim and Autodesk's terms
+  for the sample files were not checked.
+
+Left out: finding cracks in site photos, which needs a trained detector.
 
 ### Cesium Ion, what is left
 
