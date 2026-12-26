@@ -133,7 +133,7 @@ function elementApiError(failure: RequestErrorEvent): ElementApiError {
   );
 }
 
-async function readElementJson<T>(
+export async function readElementJson<T>(
   assetId: string,
   path: string,
   query: Record<string, string | number | undefined> = {},
@@ -237,34 +237,46 @@ export class TiletopiaElementService extends ElementService implements ElementQu
   }
 }
 
+export async function sendElementChange(
+  assetId: string,
+  path: string,
+  method: 'PUT' | 'DELETE',
+  body?: unknown,
+): Promise<Response> {
+  if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);
+  const response = await fetch(`/v1/assets/${encodeURIComponent(assetId)}/${path}`, {
+    method,
+    headers: apiHeaders(),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  noticeRefusal(response.status);
+  if (!response.ok) {
+    const text = await response.text();
+    const refusal = errorBodyOf(text);
+    if (response.status === 403 && refusal === null) {
+      throw new ElementApiError(ROLE_REFUSAL_MESSAGE, response.status, null);
+    }
+    throw new ElementApiError(
+      refusal?.message ?? `The element service answered HTTP ${response.status}.`,
+      response.status,
+      refusal?.code ?? null,
+    );
+  }
+  return response;
+}
+
 export async function updateElementProperty(
   assetId: string,
   elementId: string,
   key: string,
   value: string | number | boolean,
 ): Promise<ElementProperty> {
-  if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);
-  const response = await fetch(
-    `/v1/assets/${encodeURIComponent(assetId)}/elements/${encodeURIComponent(elementId)}/properties`,
-    {
-      method: 'PUT',
-      headers: apiHeaders(),
-      body: JSON.stringify({ key, value }),
-    },
+  const response = await sendElementChange(
+    assetId,
+    `elements/${encodeURIComponent(elementId)}/properties`,
+    'PUT',
+    { key, value },
   );
-  noticeRefusal(response.status);
-  if (!response.ok) {
-    const text = await response.text();
-    const body = errorBodyOf(text);
-    if (response.status === 403 && body === null) {
-      throw new ElementApiError(ROLE_REFUSAL_MESSAGE, response.status, null);
-    }
-    throw new ElementApiError(
-      body?.message ?? `The element service answered HTTP ${response.status}.`,
-      response.status,
-      body?.code ?? null,
-    );
-  }
   return propertyFrom((await response.json()) as WireElementProperty);
 }
 

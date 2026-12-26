@@ -570,7 +570,7 @@ describe('ElementPanel', () => {
     fireEvent.click(screen.getByTestId('element-row-wall'));
 
     expect(await screen.findByText('REI60')).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Quantities']);
     expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
     expect(jobsFetch).not.toHaveBeenCalled();
   });

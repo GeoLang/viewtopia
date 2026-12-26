@@ -45,7 +45,7 @@ async function clickAnElement(page) {
 test.describe.configure({ mode: 'parallel' });
 
 for (const shape of ['full page', 'embed']) {
-  test(`a guest on a share link reads the model's tree and properties, ${shape}`, async ({ page, browser }, testInfo) => {
+  test(`a guest on a share link reads the model's tree, properties and quantities, ${shape}`, async ({ page, browser }, testInfo) => {
     test.setTimeout(300_000);
     await openViewer(page, EDITOR);
     allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
@@ -59,7 +59,14 @@ for (const shape of ['full page', 'embed']) {
       await page.getByPlaceholder('New live map name…').fill(documentName);
       await page.getByTestId('start-live-session').click();
       await expect(page.getByTestId('live-document-name')).toHaveText(documentName);
-      await openModelPanel(page, { id: modelId, name: modelName });
+      const ownerPanel = await openModelPanel(page, { id: modelId, name: modelName });
+      await ownerPanel.getByRole('tab', { name: 'Quantities' }).click();
+      await ownerPanel.getByRole('button', { name: 'New grouping' }).click();
+      await ownerPanel.getByLabel('Name', { exact: true }).fill('By class');
+      await ownerPanel.getByRole('button', { name: 'One group per value' }).click();
+      await ownerPanel.getByRole('button', { name: 'Save' }).click();
+      const ownerTotals = await ownerPanel.getByTestId('quantity-table').innerText();
+      expect(ownerTotals).toMatch(/Total\s+[1-9][\d,]*\s+(?!0\.00)[\d,]+\.\d\d/);
       await waitForTileset(page);
 
       await page.getByRole('button', { name: 'Share this live map' }).click();
@@ -93,8 +100,11 @@ for (const shape of ['full page', 'embed']) {
       const model = guest.getByTestId('element-panel');
       await expect(model.getByTestId(`element-row-${elementId}`)).toBeVisible();
       await expect(model.getByTestId(`element-property-set-${PROPERTY_SET}`)).toContainText(FIRE_RATING);
-      await expect(model.getByRole('tab')).toHaveText(['Elements']);
+      await expect(model.getByRole('tab')).toHaveText(['Elements', 'Quantities']);
       await expect(model.getByTestId('elements-error')).toHaveCount(0);
+      await model.getByRole('tab', { name: 'Quantities' }).click();
+      expect(await model.getByTestId('quantity-table').innerText()).toBe(ownerTotals);
+      await expect(model.getByRole('button', { name: 'New grouping' })).toHaveCount(0);
       await guest.screenshot({ path: testInfo.outputPath('guest.png') });
       expect(elementRequests.length).toBeGreaterThan(0);
       expect(elementRequests.filter(({ status, authorization }) => status !== 200 || authorization)).toEqual([]);

@@ -27,6 +27,10 @@ All notable changes to this project will be documented in this file.
   and press Model tree and properties in Feature Info, in an embed too. This applies to links already sent, until the
   model's key is replaced. Needs the tiletopia release after 0.9.0.
 
+- 2026-12-26: **Quantities of a model.** The Quantities tab in Model Elements shows the number of elements and their
+  volume per group, by class, storey, type, material or any other property. The groupings are saved with the model, and
+  a guest on a share link sees the totals. Needs the tiletopia release after 0.9.0, and models have to be tiled again.
+
 ### Fixed
 
 - 2026-12-26: Model Elements always opens the tree down to the element picked in the scene. Its storey sometimes stayed

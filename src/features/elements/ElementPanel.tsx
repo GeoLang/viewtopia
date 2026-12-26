@@ -32,6 +32,7 @@ import {
   type ElementTreeNode,
 } from './elementService';
 import { ElementGeometry } from './ElementGeometry';
+import { ModelQuantities } from './ModelQuantities';
 import { ElementRowButton, ElementTree } from './ElementTree';
 import { PropertyValueEditor } from './PropertyValueEditor';
 import { flyToElements } from './flyToElements';
@@ -495,7 +496,8 @@ function ModelElements({
 }
 
 export function ElementPanel({ onClose }: { onClose: () => void }) {
-  const signedIn = useAuthStore((s) => !!s.token);
+  const token = useAuthStore((s) => s.token);
+  const signedIn = !!token;
   const visitor = useMapVisitor();
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
@@ -599,6 +601,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
           <Tabs key={`${assetId} ${signedIn}`} defaultValue="elements" keepMounted={false}>
             <Tabs.List mb="xs">
               <Tabs.Tab value="elements">Elements</Tabs.Tab>
+              {isIfcModel && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="issues">Issues</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="versions">Versions</Tabs.Tab>}
               {signedIn && isIfcModel && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
@@ -607,6 +610,14 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <ModelElements
                 assetId={assetId}
                 sceneControlsEnabled={!hasNoElementIds}
+                onError={onError}
+                clearError={clearError}
+              />
+            </Tabs.Panel>
+            <Tabs.Panel value="quantities">
+              <ModelQuantities
+                assetId={assetId}
+                canEdit={canEditProperties(token)}
                 onError={onError}
                 clearError={clearError}
               />
