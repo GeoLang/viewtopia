@@ -7,13 +7,14 @@ import {
   Cartesian3,
   Math as CesiumMath,
   Matrix4,
+  Cesium3DTileset,
   Transforms,
-  type Cesium3DTileset,
   type Viewer,
 } from 'cesium';
 import { useAuthStore } from '../../src/features/auth/store';
 import { ElementPanel } from '../../src/features/elements/ElementPanel';
 import { useElementStore } from '../../src/features/elements/store';
+import { CHANGE_GROUPS, SEE_THROUGH } from '../../src/features/elements/changeColors';
 import { useAppStore } from '../../src/store/app';
 import { useFeaturePickerStore } from '../../src/store/featurePicker';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
@@ -307,7 +308,7 @@ function answerElements({ url, path }: ElementServerRequest) {
   if (path === `/v1/assets/${ASSET}/tree/children`) return { body: { nodes: [] } };
   if (path === `/v1/assets/${ASSET}/elements/aggregate`) return { body: { total: 0, aggregations: [], groups: [] } };
   if (path === `/v1/assets/${ASSET}/elements`) {
-    const wanted: string[] = JSON.parse(url.searchParams.get('filter') ?? '{}')['@id']?.$in ?? [];
+    const wanted: string[] = JSON.parse(url.searchParams.get('filter') ?? '{}')['@id']?.$in ?? ['wall', 'untouched-slab'];
     const items = wanted.filter((id) => !NOT_IN_OPEN_VERSION.has(id)).map((id) => ({ id, label: id, ifcClass: 'IfcWall', storey: 'Level 1', location: LOCATION }));
     return { body: { items, total: items.length } };
   }
@@ -316,6 +317,8 @@ function answerElements({ url, path }: ElementServerRequest) {
 
 const setView = vi.fn();
 const flyToBoundingSphere = vi.fn();
+const addPrimitive = vi.fn();
+const removePrimitive = vi.fn();
 let server: FakeElementServer;
 
 function requestsTo(method: string, pathname: string): [string, RequestInit | undefined][] {
@@ -361,6 +364,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', tiletopia);
   setView.mockClear();
   flyToBoundingSphere.mockClear();
+  addPrimitive.mockClear();
+  removePrimitive.mockClear();
   URL.createObjectURL = vi.fn(() => 'blob:snapshot');
   URL.revokeObjectURL = vi.fn();
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true, user: { email: 'grace@example.test' } });
@@ -384,7 +389,7 @@ beforeEach(() => {
       upWC: Cartesian3.UNIT_Z,
       frustum: { fovy: VERTICAL_FIELD_OF_VIEW, aspectRatio: 1.5 },
     },
-    scene: { requestRender: vi.fn() },
+    scene: { requestRender: vi.fn(), primitives: { add: addPrimitive, remove: removePrimitive } },
   } as unknown as Viewer);
 });
 
@@ -614,6 +619,45 @@ describe('model versions', () => {
     expect(flyToBoundingSphere).toHaveBeenCalledTimes(1);
   });
 
+  it('colours the open version by change and draws what was removed from the older version', async () => {
+    const olderTileset: { style?: { show: { evaluate: (feature: unknown) => boolean } } } = {};
+    const loadJson = vi.spyOn(Cesium3DTileset, 'loadJson').mockResolvedValue({ asset: { version: '1.1' } });
+    const fromUrl = vi.spyOn(Cesium3DTileset, 'fromUrl').mockResolvedValue(olderTileset as unknown as Cesium3DTileset);
+    writesAnswer = (path, method) => {
+      if (method !== 'GET') return null;
+      if (path.startsWith(`/v1/assets/${ASSET}/tileset-revisions`)) {
+        return json({ items: [version(ASSET, 2), version(VERSION_1, 1)], total: 2 });
+      }
+      if (path === `/v1/change-reports/${REPORT_ID}`) return json({ ...report('COMPLETE'), toAssetId: ASSET });
+      if (path === `/tiles/v1/assets/${VERSION_1}`) return json({ tile_key: 'older-key' });
+      return null;
+    };
+    await openTab('Versions');
+    await screen.findByTestId(`version-${ASSET}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }));
+
+    await waitFor(() => expect(screen.getByTestId('change-colors')).toHaveAttribute('data-state', 'shown'));
+    expect(useElementStore.getState().colorById).toEqual(
+      new Map([
+        ['wall', CHANGE_GROUPS.geometry.color],
+        ['untouched-slab', SEE_THROUGH],
+      ]),
+    );
+    expect(loadJson).toHaveBeenCalledWith(`/tiles/v1/assets/${VERSION_1}/tileset.json?tile_key=older-key`);
+    expect(fromUrl).toHaveBeenCalledTimes(1);
+    expect(addPrimitive).toHaveBeenCalledWith(olderTileset);
+    const drawnFromOlder = (id: string) =>
+      olderTileset.style?.show.evaluate({ getProperty: () => id });
+    expect(drawnFromOlder(REMOVED_DOOR.id)).toBe(true);
+    expect(drawnFromOlder('wall')).toBe(false);
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Colour the changes in the model' }));
+    await waitFor(() => expect(removePrimitive).toHaveBeenCalledWith(olderTileset));
+    expect(useElementStore.getState().colorById).toBeNull();
+    loadJson.mockRestore();
+    fromUrl.mockRestore();
+  });
+
   it('uploads a new version of the open model and reads the version list again', async () => {
     await openTab('Versions');
     await screen.findByTestId(`version-${VERSION_2}`);
@@ -730,7 +774,7 @@ describe('model IDS check', () => {
         return { body: { nodes: url.searchParams.get('nodeKey') === 'key-stair' ? [flightNode] : [stairNode] } };
       }
       if (path === `/v1/assets/${ASSET}/elements`) {
-        const wanted: string[] = JSON.parse(url.searchParams.get('filter') ?? '{}')['@id']?.$in ?? [];
+        const wanted: string[] = JSON.parse(url.searchParams.get('filter') ?? '{}')['@id']?.$in ?? ['wall', 'untouched-slab'];
         const items = wanted.map((id) => ({
           id,
           label: id,

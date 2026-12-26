@@ -17,6 +17,9 @@ All notable changes to this project will be documented in this file.
 - 2026-12-25: **An issue on a model can have an assignee, a due date and attached files.** All three are in the BCF export.
   Attached files need the tiletopia release after 0.9.0.
 
+- 2026-12-25: **Comparing two versions of a model colours every change in the open one.** Removed elements are drawn from
+  the older version, and unchanged ones are see-through.
+
 ### Fixed
 
 - 2026-12-25: When the last style setting of a layer is cleared on a live map, the other people on it see the change.

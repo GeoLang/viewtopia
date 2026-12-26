@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useElementStore } from '../../src/features/elements/store';
-import { SEE_THROUGH } from '../../src/ifcPage/elementGroups';
+import { SEE_THROUGH } from '../../src/features/elements/changeColors';
 import { IfcElements, type WasmElement } from '../../src/ifcPage/ifcElements';
 import { keepRoomsHidden, visibilityWithRooms } from '../../src/ifcPage/rooms';
 

@@ -7,7 +7,7 @@ import { captureViewpoint, restoreViewpoint } from '../features/coordination/vie
 import { withMesh } from '../features/elements/elementService';
 import { boundingSphereOf } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
-import { SEE_THROUGH } from './elementGroups';
+import { SEE_THROUGH } from '../features/elements/changeColors';
 import { isRoom, type IfcElements } from './ifcElements';
 import { horizontalDegrees, sceneViewpointOf, storedViewpointOf } from './issues';
 import { visibilityWithRooms } from './rooms';

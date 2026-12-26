@@ -11,7 +11,7 @@ const SIGN_IN_MESSAGE = 'Sign in to use the issues, versions and IDS checks of t
 const ROLE_REFUSAL_MESSAGE = 'Your role cannot make this change. It needs the editor or admin role.';
 const POLL_MILLISECONDS = 2000;
 // tiletopia refuses a larger page
-const LARGEST_VERSION_PAGE = 1000;
+const LARGEST_PAGE = 1000;
 
 export type BcfVector = [number, number, number];
 
@@ -344,7 +344,7 @@ export async function readViewpointSnapshot(assetId: string, topicGuid: string, 
 
 export async function listModelVersions(assetId: string): Promise<ModelVersion[]> {
   const page = await tiletopiaJson<{ items: ModelVersion[]; total: number }>(
-    withQuery(assetPath(assetId, 'tileset-revisions'), { limit: LARGEST_VERSION_PAGE }),
+    withQuery(assetPath(assetId, 'tileset-revisions'), { limit: LARGEST_PAGE }),
   );
   return page.items;
 }
@@ -412,11 +412,22 @@ export function pollChangeReport(reportId: string, options: PollOptions<ChangeRe
 
 export function listElementChanges(
   reportId: string,
-  { kind, continuationToken }: { kind?: ChangeKind; continuationToken?: string },
+  { kind, continuationToken, top }: { kind?: ChangeKind; continuationToken?: string; top?: number },
 ): Promise<ElementChangePage> {
   return tiletopiaJson(
-    withQuery(`/v1/change-reports/${encodeURIComponent(reportId)}/changes`, { kind, continuationToken }),
+    withQuery(`/v1/change-reports/${encodeURIComponent(reportId)}/changes`, { kind, continuationToken, top }),
   );
+}
+
+export async function readAllElementChanges(reportId: string): Promise<ElementChange[]> {
+  const changes: ElementChange[] = [];
+  let continuationToken: string | undefined;
+  do {
+    const page = await listElementChanges(reportId, { continuationToken, top: LARGEST_PAGE });
+    changes.push(...page.items);
+    continuationToken = page.continuationToken;
+  } while (continuationToken !== undefined);
+  return changes;
 }
 
 export async function startIdsCheck(assetId: string, file: File): Promise<void> {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
+  ColorSwatch,
   Divider,
   FileButton,
   Group,
@@ -10,9 +11,12 @@ import {
   SegmentedControl,
   Select,
   Stack,
+  Switch,
   Text,
   UnstyledButton,
 } from '@mantine/core';
+import type { Cesium3DTileset } from 'cesium';
+import { CHANGE_GROUPS, CHANGE_GROUP_ORDER } from '../elements/changeColors';
 import {
   compareVersions,
   exportDxf,
@@ -29,6 +33,7 @@ import {
   type SectionAxis,
 } from './api';
 import { failureText, useShowElementInScene } from './showElementInScene';
+import { changeGroupOf, comparedVersions, useChangesInScene } from './useChangesInScene';
 
 const MODEL_FILES = '.ifc,.ifczip';
 const ALL_KINDS = 'all';
@@ -51,29 +56,39 @@ function changeText(change: ElementChange): string {
 function ChangeList({
   report,
   assetId,
-  canShowInScene,
+  openVersionId,
+  tileset,
 }: {
   report: ChangeReport;
   assetId: string;
-  canShowInScene: boolean;
+  openVersionId: string | undefined;
+  tileset: Cesium3DTileset | undefined;
 }) {
-  const { showElement, showNote, showError } = useShowElementInScene(assetId);
+  const canShowInScene = tileset !== undefined;
+  const { showElement, flyToElementOfVersion, showNote, showError } = useShowElementInScene(assetId);
+  const [coloring, setColoring] = useState(true);
+  const versions = comparedVersions(report, openVersionId);
+  const inScene = useChangesInScene({ reportId: report.id, versions, openTileset: coloring ? tileset : undefined });
   const [kind, setKind] = useState<ChangeKind | typeof ALL_KINDS>(ALL_KINDS);
   const [changes, setChanges] = useState<ElementChange[]>([]);
   const [nextPage, setNextPage] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const kindFilter = kind === ALL_KINDS ? undefined : kind;
-  const shownError = showError ?? error;
+  const shownError = showError ?? error ?? (inScene.kind === 'failed' ? inScene.message : null);
 
   const showChange = (change: ElementChange) => {
     const name = change.label ?? change.id;
-    return showElement(change.id, {
+    const texts = {
       name,
       notInModelNote:
         change.kind === 'removed'
           ? `${name} was removed, so the open version of the model does not have it.`
           : `${name} is not in the open version of the model. Open the version that holds it to see it.`,
-    });
+    };
+    if (versions && inScene.kind === 'shown' && change.kind === versions.kindMissingFromOpen) {
+      return flyToElementOfVersion(versions.otherId, change.id, texts);
+    }
+    return showElement(change.id, texts);
   };
 
   useEffect(() => {
@@ -120,6 +135,31 @@ function ChangeList({
           { value: 'changed', label: 'Changed' },
         ]}
       />
+      {canShowInScene && versions && (
+        <Switch
+          size="xs"
+          label="Colour the changes in the model"
+          checked={coloring}
+          onChange={(event) => setColoring(event.currentTarget.checked)}
+        />
+      )}
+      {(inScene.kind === 'loading' || inScene.kind === 'shown') && (
+        <Group gap={8} data-testid="change-colors" data-state={inScene.kind}>
+          {CHANGE_GROUP_ORDER.map((group) => (
+            <Group key={group} gap={4} wrap="nowrap">
+              <ColorSwatch color={CHANGE_GROUPS[group].color} size={8} />
+              <Text size="xs" c="dimmed">
+                {CHANGE_GROUPS[group].label}
+              </Text>
+            </Group>
+          ))}
+        </Group>
+      )}
+      {canShowInScene && !versions && (
+        <Text size="xs" c="dimmed" data-testid="change-colors-note">
+          The model is coloured when one of the two compared versions is the open one.
+        </Text>
+      )}
       {canShowInScene ? (
         <Text size="xs" c="dimmed">
           Click a change to select its element in the open version and fly to it.
@@ -150,7 +190,7 @@ function ChangeList({
               style={{ padding: '2px 4px', borderRadius: 4 }}
             >
               <Group gap={4} wrap="nowrap">
-                <Badge size="xs" variant="light" color={change.kind === 'changed' ? 'yellow' : 'gray'}>
+                <Badge size="xs" variant="light" color={CHANGE_GROUPS[changeGroupOf(change)].color}>
                   {change.kind}
                 </Badge>
                 <Text size="xs" lineClamp={1}>
@@ -250,7 +290,7 @@ function DxfExport({ assetId }: { assetId: string }) {
   );
 }
 
-export function ModelVersions({ assetId, canShowInScene }: { assetId: string; canShowInScene: boolean }) {
+export function ModelVersions({ assetId, tileset }: { assetId: string; tileset: Cesium3DTileset | undefined }) {
   const [versions, setVersions] = useState<ModelVersion[]>([]);
   const [listReads, setListReads] = useState(0);
   const [fromId, setFromId] = useState<string | null>(null);
@@ -416,7 +456,12 @@ export function ModelVersions({ assetId, canShowInScene }: { assetId: string; ca
         </Text>
       )}
       {report?.status === 'COMPLETE' && (
-        <ChangeList report={report} assetId={assetId} canShowInScene={canShowInScene} />
+        <ChangeList
+          report={report}
+          assetId={assetId}
+          openVersionId={versions.find((version) => isOpenVersion(version, assetId))?.id}
+          tileset={tileset}
+        />
       )}
 
       <DxfExport assetId={assetId} />

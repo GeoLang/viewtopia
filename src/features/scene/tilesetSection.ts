@@ -229,6 +229,15 @@ export function copyTilesetSection(
   sectionChanged(requestRender);
 }
 
+export function mirrorTilesetSection(
+  tilesets: { from: Cesium3DTileset; to: Cesium3DTileset },
+  requestRender: () => void,
+): () => void {
+  const mirror = () => copyTilesetSection(tilesets, requestRender);
+  mirror();
+  return subscribeTilesetSections(mirror);
+}
+
 export function readFacePlanes(tileset: Cesium3DTileset): readonly FacePlane[] {
   return heldSections.get(tileset)?.faces ?? [];
 }

@@ -233,7 +233,11 @@ store, and turns one clipping plane square to an axis of the section frame into 
 planes, or one plane that is not square to an axis, are kept as face planes. A plane with no direction is
 dropped, and a viewpoint with no plane turns the section off. Agora holds the
 viewer's annotations. A pin placed on the Cesium globe has a height in metres above the ellipsoid, and a pin placed on a 2D map has none. An annotation has no element id. A BCF viewpoint includes the selected element ids. BCF topics stay in tiletopia. A change report is polled every two seconds
-until it is complete or has failed. Uploading a version posts to `/tiles/v1/assets` with
+until it is complete or has failed. When the open version is one of the two compared, `useChangesInScene`
+colours its elements by kind of change through `setColorById`, with unchanged elements see-through. Elements
+only the other version has are drawn from that version's tileset, isolated to their ids. That tileset is a
+primitive outside the layer store, so it is not saved with a project or sent to a live map, and it follows
+the open version's section without caps. Uploading a version posts to `/tiles/v1/assets` with
 `base_asset_id`, and the panel shows no upload progress. The Versions tab exports the open version as
 DXF. With a cut height, the request includes `cutHeight` and the file is 3D faces at or below that height.
 With a section position, the request includes `axis` and `position` and no `cutHeight`, and the file is the

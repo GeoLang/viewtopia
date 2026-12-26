@@ -1,5 +1,6 @@
 import { csvOf } from '../lib/csv';
 import { CATEGORY_PALETTE } from '../features/symbology/symbology';
+import { SEE_THROUGH } from '../features/elements/changeColors';
 import { isRoom, type IfcElement } from './ifcElements';
 
 export const CLASS_KEY = 'Class';
@@ -91,8 +92,6 @@ export function colorsOf(groups: ElementGroup[]): Map<string, string> {
     ),
   );
 }
-
-export const SEE_THROUGH = 'rgba(255, 255, 255, 0.12)';
 
 export function highlightColors(
   elements: IfcElement[],

@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, ColorSwatch, FileButton, Group, Stack, Table, Text, UnstyledButton } from '@mantine/core';
 import { IconDownload, IconFolderOpen } from '@tabler/icons-react';
+import { CHANGE_GROUPS, CHANGE_GROUP_ORDER, SEE_THROUGH, type ChangeGroup } from '../features/elements/changeColors';
 import { withMesh } from '../features/elements/elementService';
 import { ElementRowButton } from '../features/elements/ElementTree';
 import { flyToElements } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
-import { copyTilesetSection, subscribeTilesetSections } from '../features/scene/tilesetSection';
+import { mirrorTilesetSection } from '../features/scene/tilesetSection';
 import { downloadFile } from '../features/spacetime/analysis/export';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../viewer/registry';
 import { setTilesetStyleInputs } from '../viewer/tilesetStyle';
 import { changesCsv, compareModels, type ElementChange } from './compareModels';
-import { SEE_THROUGH } from './elementGroups';
 import type { IfcElement } from './ifcElements';
 import { ReadingBar } from './ReadingBar';
 import type { ReadIfc, ReadingProgress } from './readIfc';
@@ -28,15 +28,6 @@ export type OlderModelState =
   | { kind: 'reading'; name: string; progress: ReadingProgress | null }
   | { kind: 'open'; older: OlderModel };
 
-type ChangeGroup = 'added' | 'removed' | 'geometry' | 'data';
-
-const GROUPS: Record<ChangeGroup, { label: string; color: string }> = {
-  added: { label: 'Added', color: '#2f9e44' },
-  removed: { label: 'Removed', color: '#e03131' },
-  geometry: { label: 'Moved or reshaped', color: '#f08c00' },
-  data: { label: 'Only data changed', color: '#4c6ef5' },
-};
-const GROUP_ORDER: ChangeGroup[] = ['added', 'removed', 'geometry', 'data'];
 const ROWS_SHOWN = 200;
 
 function groupOf(change: ElementChange): ChangeGroup {
@@ -97,7 +88,7 @@ function ChangeList({ changes }: { changes: ElementChange[] }) {
         return (
           <Stack gap={0} key={id}>
             <Group gap={6} wrap="nowrap">
-              <ColorSwatch color={GROUPS[groupOf(change)].color} size={8} style={{ flexShrink: 0 }} />
+              <ColorSwatch color={CHANGE_GROUPS[groupOf(change)].color} size={8} style={{ flexShrink: 0 }} />
               <ElementRowButton
                 id={id}
                 label={label ?? ifcClass}
@@ -134,7 +125,7 @@ function Comparison({ listed, older, onClose }: { listed: IfcElement[]; older: O
     () =>
       new Map(
         changes.flatMap((change): [string, string][] =>
-          change.kind === 'removed' ? [[change.older.id, GROUPS.removed.color]] : [],
+          change.kind === 'removed' ? [[change.older.id, CHANGE_GROUPS.removed.color]] : [],
         ),
       ),
     [changes],
@@ -142,10 +133,9 @@ function Comparison({ listed, older, onClose }: { listed: IfcElement[]; older: O
 
   useEffect(() => {
     if (!newerTileset || !olderTileset) return;
-    const cutOlderToo = () =>
-      copyTilesetSection({ from: newerTileset, to: olderTileset }, () => getActiveCesiumViewer()?.scene.requestRender());
-    cutOlderToo();
-    return subscribeTilesetSections(cutOlderToo);
+    return mirrorTilesetSection({ from: newerTileset, to: olderTileset }, () =>
+      getActiveCesiumViewer()?.scene.requestRender(),
+    );
   }, [newerTileset, olderTileset]);
 
   useEffect(() => {
@@ -161,7 +151,7 @@ function Comparison({ listed, older, onClose }: { listed: IfcElement[]; older: O
   useEffect(() => {
     const colorById = new Map(listed.map((element) => [element.id, SEE_THROUGH]));
     for (const change of changes) {
-      if (change.kind !== 'removed') colorById.set(change.newer.id, GROUPS[groupOf(change)].color);
+      if (change.kind !== 'removed') colorById.set(change.newer.id, CHANGE_GROUPS[groupOf(change)].color);
     }
     useElementStore.getState().setColorById(colorById);
   }, [listed, changes]);
@@ -192,13 +182,13 @@ function Comparison({ listed, older, onClose }: { listed: IfcElement[]; older: O
       </Text>
       <Table fz="xs" verticalSpacing={2} data-testid="ifc-change-counts">
         <Table.Tbody>
-          {GROUP_ORDER.map((key) => (
+          {CHANGE_GROUP_ORDER.map((key) => (
             <Table.Tr key={key} bg={group === key ? 'violet.9' : undefined}>
               <Table.Td>
                 <UnstyledButton fz="xs" aria-pressed={group === key} onClick={() => setGroup(group === key ? null : key)}>
                   <Group gap={6} wrap="nowrap">
-                    <ColorSwatch color={GROUPS[key].color} size={10} />
-                    {GROUPS[key].label}
+                    <ColorSwatch color={CHANGE_GROUPS[key].color} size={10} />
+                    {CHANGE_GROUPS[key].label}
                   </Group>
                 </UnstyledButton>
               </Table.Td>

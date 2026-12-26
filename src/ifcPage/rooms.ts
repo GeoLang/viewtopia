@@ -3,7 +3,7 @@ import { componentsOf } from '../features/coordination/viewpoint';
 import { withMesh } from '../features/elements/elementService';
 import { useElementStore } from '../features/elements/store';
 import { elementIsShown, type ElementStyle } from '../viewer/tilesetStyle';
-import { SEE_THROUGH } from './elementGroups';
+import { SEE_THROUGH } from '../features/elements/changeColors';
 import { isRoom, type IfcElements } from './ifcElements';
 
 function hiddenRooms(

@@ -80,7 +80,7 @@ const VECTOR_STYLE: TileStyleDefinition = {
   pointSize: 8,
 };
 
-async function loadTileset(url: string, tilesetJson: object, scene: Scene): Promise<Cesium3DTileset> {
+export async function loadTileset(url: string, tilesetJson: object, scene: Scene): Promise<Cesium3DTileset> {
   const { extensionsUsed } = tilesetJson as { extensionsUsed?: string[] };
   const isVector = extensionsUsed?.includes(VECTOR_EXTENSION) ?? false;
   const tileset = await Cesium3DTileset.fromUrl(url, {

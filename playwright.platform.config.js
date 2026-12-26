@@ -26,6 +26,7 @@ export default defineConfig({
     'tileset-import.spec.js',
     'assets-rows.spec.js',
     'model-issues.spec.js',
+    'model-changes.spec.js',
     'digital-twin.spec.js',
     'digital-twin-3d.spec.js',
     'digital-twin-scenario.spec.js',

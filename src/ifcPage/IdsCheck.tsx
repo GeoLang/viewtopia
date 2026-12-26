@@ -5,7 +5,7 @@ import { useElementStore } from '../features/elements/store';
 import { AddPropertyForm, type AddProperty } from './AddPropertyForm';
 import type { IdsFailedRequirement, IdsReport, IdsSpecificationCheck } from './checkIds';
 import { ElementList } from './ElementList';
-import { SEE_THROUGH } from './elementGroups';
+import { SEE_THROUGH } from '../features/elements/changeColors';
 import { isRoom, type IfcElement } from './ifcElements';
 import type { IdsCheckState } from './useIdsCheck';
 

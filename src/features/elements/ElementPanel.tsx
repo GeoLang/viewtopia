@@ -613,7 +613,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <BcfIssues assetId={assetId} modelName={model.name} tileset={onCesium ? tileset : undefined} />
             </Tabs.Panel>
             <Tabs.Panel value="versions">
-              <ModelVersions assetId={assetId} canShowInScene={canShowInScene} />
+              <ModelVersions assetId={assetId} tileset={canShowInScene ? tileset : undefined} />
             </Tabs.Panel>
             {isIfcModel && (
               <Tabs.Panel value="ids">
