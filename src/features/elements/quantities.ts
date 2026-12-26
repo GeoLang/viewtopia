@@ -26,12 +26,15 @@ export interface Quantities {
   elements: number;
   elementsWithoutVolume: number;
   cubicMetres: number;
+  cubicMetresWithFactor: number;
+  kgCo2e: number;
 }
 
 export interface GroupingQuantities {
   name: string;
   groups: (Quantities & { name: string })[];
   notGrouped: Quantities;
+  hasCarbonFactors: boolean;
 }
 
 export async function listGroupings(assetId: string): Promise<Grouping[]> {
@@ -106,7 +109,9 @@ export function totalOf({ groups, notGrouped }: GroupingQuantities): Quantities 
       elements: total.elements + part.elements,
       elementsWithoutVolume: total.elementsWithoutVolume + part.elementsWithoutVolume,
       cubicMetres: total.cubicMetres + part.cubicMetres,
+      cubicMetresWithFactor: total.cubicMetresWithFactor + part.cubicMetresWithFactor,
+      kgCo2e: total.kgCo2e + part.kgCo2e,
     }),
-    { elements: 0, elementsWithoutVolume: 0, cubicMetres: 0 },
+    { elements: 0, elementsWithoutVolume: 0, cubicMetres: 0, cubicMetresWithFactor: 0, kgCo2e: 0 },
   );
 }

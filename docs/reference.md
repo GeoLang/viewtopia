@@ -363,6 +363,12 @@ With an account the tab also has a CSV with one row per element and material, to
 download or to open by link. Power BI and Excel need an access token from the
 account screen for the link, one that may load assets.
 
+For carbon, an editor presses **Download carbon factors**, fills in kg CO₂e per
+cubic metre for each material and uploads the CSV. No factors ship with the
+product. The table and the CSV then have the carbon, for guests of a shared map
+too, and the tab says how much of the volume it covers. The factors apply to
+every version of the model, and an upload replaces all of them.
+
 The Region Watch panel watches part of the map over time. Draw a polygon, pick
 a geoplumb raster layer and a reducer, say how often to run and optionally a threshold
 and a webhook, and agora reduces that region on its own schedule. The panel

@@ -34,6 +34,7 @@ const send = vi.fn();
 const onError = vi.fn();
 let server: FakeElementServer;
 let saved: unknown[];
+let hasCarbonFactors: boolean;
 
 const rows = () =>
   within(screen.getByTestId('quantity-table'))
@@ -52,6 +53,7 @@ async function renderQuantities(canEdit: boolean) {
 
 beforeEach(() => {
   saved = [BY_CLASS];
+  hasCarbonFactors = false;
   server = new FakeElementServer();
   server.answer = ({ path }) => {
     if (path === `${ASSET_PATH}/groupings`) return { body: { items: saved } };
@@ -60,11 +62,23 @@ beforeEach(() => {
         body: {
           name: 'By class',
           groups: [
-            { name: 'Walls', elements: 1200, elementsWithoutVolume: 0, cubicMetres: 1234.567 },
-            { name: 'Doors', elements: 3, elementsWithoutVolume: 2, cubicMetres: 0.5 },
-            { name: 'Sites', elements: 0, elementsWithoutVolume: 0, cubicMetres: 0 },
+            { name: 'Walls', elements: 1200, elementsWithoutVolume: 0, cubicMetres: 1234.567, cubicMetresWithFactor: 1000, kgCo2e: 250000.4 },
+            { name: 'Doors', elements: 3, elementsWithoutVolume: 2, cubicMetres: 0.5, cubicMetresWithFactor: 0, kgCo2e: 0 },
+            { name: 'Sites', elements: 0, elementsWithoutVolume: 0, cubicMetres: 0, cubicMetresWithFactor: 0, kgCo2e: 0 },
           ],
-          notGrouped: { elements: 1, elementsWithoutVolume: 0, cubicMetres: 1 },
+          notGrouped: { elements: 1, elementsWithoutVolume: 0, cubicMetres: 1, cubicMetresWithFactor: 1, kgCo2e: -40 },
+          hasCarbonFactors,
+        },
+      };
+    }
+    if (path === `${ASSET_PATH}/carbon-factors`) {
+      return {
+        body: {
+          factors: [{ material: 'Old steel', kgCo2ePerCubicMetre: 12000 }],
+          materials: [
+            { material: 'Brick, "red"', cubicMetres: 3 },
+            { material: 'Concrete ', cubicMetres: 6 },
+          ],
         },
       };
     }
@@ -105,6 +119,32 @@ describe('ModelQuantities', () => {
 
     expect(rows()).toHaveLength(4);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows the carbon and the volume it covers once the model has factors', async () => {
+    hasCarbonFactors = true;
+    await renderQuantities(false);
+
+    expect(rows().map((row) => row.at(-1))).toEqual(['250,000', '–', '-40', '249,960']);
+    expect(screen.getByTestId('quantities-carbon-share')).toHaveTextContent('1,001.00 of 1,236.07 m³, 81%');
+    expect(screen.queryByTestId('carbon-factors')).not.toBeInTheDocument();
+  });
+
+  it('uploads the filled in factors under the exact material names and shows the new totals', async () => {
+    await renderQuantities(true);
+    expect(screen.queryByTestId('quantities-carbon-share')).not.toBeInTheDocument();
+    hasCarbonFactors = true;
+
+    const csv = 'material,volume_m3,kg_co2e_per_m3\r\n"Brick, ""red""",3,\r\nConcrete ,6,250.5\r\n';
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([csv], 'factors.csv')] } });
+
+    expect(await screen.findByTestId('quantities-carbon-share')).toBeInTheDocument();
+    const [url, { method, body }] = send.mock.calls[0];
+    expect([url, method]).toEqual(['/v1/assets/a1b2/carbon-factors', 'PUT']);
+    expect(JSON.parse(body)).toEqual({ factors: [{ material: 'Concrete ', kgCo2ePerCubicMetre: 250.5 }] });
+    expect(screen.getByTestId('carbon-factors-notice')).toHaveTextContent('1 of the 2 materials');
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('downloads the csv and shows its link', async () => {

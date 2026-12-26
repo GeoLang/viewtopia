@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, allowConsoleError } from './console-guard';
 import { serveBasemapsLocally } from './local-basemap';
 import {
@@ -16,15 +17,38 @@ const EDITOR = 'model-share-link-e2e';
 const PROPERTY_SET = 'Pset_SharedWithGuests';
 const FIRE_RATING = 'REI60';
 
-function withPropertySet(ifc) {
+function withPropertySetAndMaterial(ifc) {
   const elements = [...ifc.matchAll(/^(#\d+)= IFCBUILDINGELEMENTPROXY\(/gm)].map(([, reference]) => reference);
   expect(elements.length).toBeGreaterThan(0);
   const lines = [
     `#9001= IFCPROPERTYSINGLEVALUE('FireRating',$,IFCLABEL('${FIRE_RATING}'),$);`,
     `#9002= IFCPROPERTYSET('0TwinPset0100000000000',$,'${PROPERTY_SET}',$,(#9001));`,
     `#9003= IFCRELDEFINESBYPROPERTIES('0TwinRel01000000000000',$,$,$,(${elements.join(',')}),#9002);`,
+    `#9004= IFCMATERIAL('Concrete, C30/37',$,$);`,
+    `#9005= IFCRELASSOCIATESMATERIAL('0TwinMat01000000000000',$,$,$,(${elements.join(',')}),#9004);`,
   ];
   return ifc.replace('ENDSEC;\nEND-ISO', `${lines.join('\n')}\nENDSEC;\nEND-ISO`);
+}
+
+function csvColumnSum(csv, columnFromEnd) {
+  const rows = csv.trimEnd().split('\r\n').slice(1);
+  return rows.reduce((sum, row) => sum + Number(row.split(',').at(columnFromEnd)), 0);
+}
+
+async function uploadCarbonFactors(page, panel) {
+  const downloading = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Download carbon factors' }).click();
+  const empty = await readFile(await (await downloading).path(), 'utf8');
+  const [header, ...materials] = empty.trimEnd().split('\r\n');
+  expect(materials.length).toBeGreaterThan(0);
+  const filled = [header, ...materials.map((row, index) => `${row}${(index + 1) * 100}`)].join('\r\n');
+  await panel
+    .getByTestId('carbon-factors')
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'carbon-factors.csv', mimeType: 'text/csv', buffer: Buffer.from(filled) });
+  await expect(panel.getByTestId('carbon-factors-notice')).toContainText(
+    `${materials.length} of the ${materials.length} materials`,
+  );
 }
 
 async function clickAnElement(page) {
@@ -51,7 +75,7 @@ for (const shape of ['full page', 'embed']) {
     allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
     const documentName = `${EDITOR}-${shape}-${Date.now()}`;
     const modelName = `${documentName}.ifc`;
-    const modelId = await uploadModel(page, EDITOR, { name: modelName, ifc: withPropertySet(await ifcFixture()) });
+    const modelId = await uploadModel(page, EDITOR, { name: modelName, ifc: withPropertySetAndMaterial(await ifcFixture()) });
     const guestContext = await browser.newContext();
 
     try {
@@ -60,23 +84,27 @@ for (const shape of ['full page', 'embed']) {
       await page.getByTestId('start-live-session').click();
       await expect(page.getByTestId('live-document-name')).toHaveText(documentName);
       const ownerPanel = await openModelPanel(page, { id: modelId, name: modelName });
+      // cesium draws about one frame a second in software, and every click waits for several frames
+      await page.getByRole('tab', { name: 'Map', exact: true }).click();
+      await page.getByRole('tab', { name: '2D Map' }).click();
       await ownerPanel.getByRole('tab', { name: 'Quantities' }).click();
       await ownerPanel.getByRole('button', { name: 'New grouping' }).click();
       await ownerPanel.getByLabel('Name', { exact: true }).fill('By class');
       await ownerPanel.getByRole('button', { name: 'One group per value' }).click();
       await ownerPanel.getByRole('button', { name: 'Save' }).click();
+      await uploadCarbonFactors(page, ownerPanel);
+      await expect(ownerPanel.getByTestId('quantities-carbon-share')).toBeVisible();
       const ownerTotals = await ownerPanel.getByTestId('quantity-table').innerText();
-      expect(ownerTotals).toMatch(/Total\s+[1-9][\d,]*\s+(?!0\.00)[\d,]+\.\d\d/);
+      expect(ownerTotals).toMatch(/Total\s+[1-9][\d,]*\s+(?!0\.00)[\d,]+\.\d\d\s+[1-9][\d,]*\s*$/);
       const csvLink = await ownerPanel.getByLabel('CSV link', { exact: true }).inputValue();
       const csv = await (await page.request.get(csvLink, { headers: editorHeaders(EDITOR) })).text();
-      const csvCubicMetres = csv
-        .trimEnd()
-        .split('\r\n')
-        .slice(1)
-        .reduce((sum, row) => sum + Number(row.split(',').at(-1)), 0);
-      const shownCubicMetres = Number(ownerTotals.trim().split(/\s+/).at(-1).replaceAll(',', ''));
-      expect(Math.abs(csvCubicMetres - shownCubicMetres)).toBeLessThan(0.01);
-      await waitForTileset(page);
+      const [shownCubicMetres, shownKgCo2e] = ownerTotals
+        .trim()
+        .split(/\s+/)
+        .slice(-2)
+        .map((text) => Number(text.replaceAll(',', '')));
+      expect(Math.abs(csvColumnSum(csv, -2) - shownCubicMetres)).toBeLessThan(0.01);
+      expect(Math.abs(csvColumnSum(csv, -1) - shownKgCo2e)).toBeLessThan(1);
 
       await page.getByRole('button', { name: 'Share this live map' }).click();
       await page.getByTestId('create-share-link').click();
@@ -114,6 +142,7 @@ for (const shape of ['full page', 'embed']) {
       await model.getByRole('tab', { name: 'Quantities' }).click();
       expect(await model.getByTestId('quantity-table').innerText()).toBe(ownerTotals);
       await expect(model.getByRole('button', { name: 'New grouping' })).toHaveCount(0);
+      await expect(model.getByTestId('carbon-factors')).toHaveCount(0);
       await guest.screenshot({ path: testInfo.outputPath('guest.png') });
       expect(elementRequests.length).toBeGreaterThan(0);
       expect(elementRequests.filter(({ status, authorization }) => status !== 200 || authorization)).toEqual([]);
