@@ -44,6 +44,14 @@ function shownElementColors(page) {
   });
 }
 
+function elementsAtViewCentre(page) {
+  return page.evaluate(() => {
+    const { scene } = window.__viewtopiaViewer;
+    const centre = { x: scene.canvas.clientWidth / 2, y: scene.canvas.clientHeight / 2 };
+    return scene.drillPick(centre).map((picked) => picked.getProperty?.('asset_id'));
+  });
+}
+
 test('comparing two versions colours every change and shows what was removed', async ({ page }, testInfo) => {
   test.setTimeout(300_000);
   await openViewer(page, EDITOR);
@@ -83,6 +91,7 @@ test('comparing two versions colours every change and shows what was removed', a
         }),
         { [REMOVED]: '#e03131' },
       ]);
+    await expect.poll(() => elementsAtViewCentre(page), { timeout: 30_000 }).toContain(REMOVED);
     await page.screenshot({ path: testInfo.outputPath('changes.png') });
 
     await elements.getByText('Colour the changes in the model').click();

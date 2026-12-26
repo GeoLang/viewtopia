@@ -634,8 +634,9 @@ from the full-extent pull with its source geometry, cut by the clips it went thr
 
 ### BIM, IFC first
 
-Not promised: Revit, DGN or iModel parity. DGN V8 and iModel have no open route,
-ODA SDKs and the iModel native addon are proprietary. Customers export IFC.
+Not promised: Revit, DGN or iModel parity. ODA SDKs and the iModel native addon are
+proprietary. Customers export IFC. Revit and DGN are on trial, see "Bentley iTwin,
+eight of ten jobs" and "Roads and bridges" below.
 
 - [ ] After That Open Platform launches on 2026-11-23: read its docs and platform and
   write a feature comparison against what the viewer and tiletopia do.
@@ -722,17 +723,15 @@ Wait for demand: bSDD, and `rvt-rs` as a Revit preview
 Owner call 2026-12-25: clash detection and 4D schedules are in. A job counts when a script proves it on
 real input. In this order:
 
-- [ ] Sensors: an alert when a reading passes its limit, and an MQTT feed.
-- [ ] Quantities: saved groupings, a table Power BI can read, and a carbon figure.
 - [ ] A share link shows a guest the model tree and properties, proven against a real server.
+- [ ] Quantities: saved groupings, a table Power BI can read, and a carbon figure.
 - [ ] Photos to a mesh through a real NodeODM, one recorded run.
 - [ ] Clash detection between two sets of elements.
 - [ ] 4D: import a schedule, link its tasks to elements, play the sequence.
 
-After sensors, a trial (owner call 2026-12-25): two converters turn public Revit models that come with Revit's IFC
+After the share link, a trial (owner call 2026-12-25): two converters turn public Revit models that come with Revit's IFC
 export into IFC, and element counts, properties and shapes are compared with that export. An import is built only if
-the comparison holds up. NwcIO (MIT) reads Navisworks files and cadkit-dgn (MIT or Apache 2.0) reads DGN, both wait
-for this result.
+the comparison holds up. NwcIO (MIT) reads Navisworks files and waits for this result.
 
 - rvt-rs (Apache 2.0, github.com/DrunkOnJava/rvt-rs) draws a bounding box for a shape it cannot decode.
 - BIMCraft (github.com/IPedrax/BIMCraft, its Revit reader is Apache 2.0 and partly ported from rvt-rs) runs as a
@@ -744,9 +743,23 @@ for this result.
 
 Left out: finding cracks in site photos, which needs a trained detector.
 
+### Roads and bridges
+
+Owner call 2026-12-26: after the building workflow, which is the share link, quantities and the NodeODM run above.
+Files come in as IFC 4.3. Plants stay out. tiletopia already reads IFC 4.3 and answers alignments at
+`/v1/assets/{id}/alignments`. The test model is the Chesapeake Bay bridge-tunnel, with a road, a bridge and two
+alignments. The first three items are not checked against what the viewer already has.
+
+- [ ] Stationing along an alignment, such as km 12+400: shown on the map, and a station can be searched for.
+- [ ] Cross-sections of the model along an alignment, at a chosen station.
+- [ ] Earthworks volumes between a design surface and the terrain.
+- [ ] DGN trial: cadkit-dgn (MIT or Apache 2.0) reads public DGN V8 files that come with an IFC export, and element
+  counts, properties and shapes are compared with that export. Check how much of the road data Bentley stores beside
+  the shapes it reads. An import is built only if the comparison holds up.
+
 ### Cesium Ion, what is left
 
-Owner call 2026-11-13: RVT and DGN stay out, and so do bSDD and the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
+Owner call 2026-11-13: RVT and DGN stay out except for the trials above, and so do bSDD and the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
 Each item is one track in tiletopia, worktree `.worktrees/tiletopia-ion-<track>`, rules in
 `~/tmp/geolang-fix/ion-wave-rules.md`, reports in `~/tmp/geolang-fix/build-day-reports/ion-<track>.md`.
 An item is deleted when its track is pushed.
