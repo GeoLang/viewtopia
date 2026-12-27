@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { useAuthStore } from '../../src/features/auth/store';
-import { EarthworksControls } from '../../src/features/scene/EarthworksControls';
+import { EarthworksControls, type AlignedModel } from '../../src/features/scene/EarthworksControls';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import { FakeElementServer } from './stubs/fakeElementServer';
 
@@ -45,22 +45,58 @@ const CURVE = {
   namedStations: [{ expressId: 1, name: 'Start', distance: 0, value: 12400, valuesDecrease: false }],
 };
 
+const TOTAL_ONLY = { ...ANSWER, intervals: [] };
+const NO_GROUND = 'there is no ground under the design surface';
+const SURFACES: Record<string, string[]> = { civil: ['Planum', 'DGM_Bestand'], m3: ['Terrain'] };
+
 const onStation = vi.fn();
+const ALIGNED_MODEL: AlignedModel = { assetId: 'a1b2', curve: CURVE, lengthUnitMetres: 1, onStation };
 let server: FakeElementServer;
+
+async function renderControls(alignedModel: AlignedModel | null) {
+  render(
+    <MantineProvider env="test">
+      <EarthworksControls alignedModel={alignedModel} />
+    </MantineProvider>,
+  );
+  await act(async () => {});
+}
+
+async function compute() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Compute cut and fill' }));
+  });
+}
+
+function earthworksRequest() {
+  const sent = server.requests.find(({ path }) => path.endsWith('/earthworks'));
+  return { path: sent?.path, query: Object.fromEntries(sent?.url.searchParams ?? []) };
+}
 
 async function choose(label: string, option: string) {
   await act(async () => {
     fireEvent.click(screen.getByRole('textbox', { name: label }));
   });
   await act(async () => {
-    fireEvent.click(await screen.findByRole('option', { name: option, hidden: true }));
+    const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
+    fireEvent.click(await options.findByRole('option', { name: option, hidden: true }));
   });
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   server = new FakeElementServer();
-  server.answer = ({ path }) => {
+  server.answer = ({ path, url }) => {
     if (path === '/v1/assets/a1b2/earthworks') return { body: ANSWER };
+    if (path === '/v1/assets/civil/earthworks') {
+      return url.searchParams.get('ground') === 'm3'
+        ? { status: 400, body: { code: 'INVALID_PARAMETER', message: NO_GROUND } }
+        : { body: TOTAL_ONLY };
+    }
+    const landXmlId = /^\/v1\/assets\/(civil|m3)\/elements$/.exec(path)?.[1];
+    if (landXmlId && url.searchParams.get('filter') === '{"@classFullName":"TinSurface"}') {
+      const items = SURFACES[landXmlId].map((id) => ({ id, label: id, ifcClass: 'TinSurface', storey: null }));
+      return { body: { items, total: items.length } };
+    }
     if (path === '/v1/assets/a1b2/elements/properties') return { body: { items: [], total: 0 } };
     return { body: { total: 1, aggregations: [], groups: [{ value: 'IfcPavement', total: 1, aggregations: [] }] } };
   };
@@ -70,17 +106,13 @@ beforeEach(async () => {
       { id: 'survey', name: 'Site survey', asset_type: 'terrain', status: 'ready' },
       { id: 'late', name: 'Unfinished survey', asset_type: 'terrain', status: 'tiling' },
       { id: 'photo', name: 'Photo', asset_type: 'imagery', status: 'ready' },
+      { id: 'civil', name: 'surfaces.xml', asset_type: 'model', status: 'ready' },
+      { id: 'm3', name: 'M3.LandXML', asset_type: 'model', status: 'ready' },
     ]),
   );
   onStation.mockReset();
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
   useTiles3dLayerStore.setState({ layers: [], loaded: {} });
-  render(
-    <MantineProvider env="test">
-      <EarthworksControls assetId="a1b2" curve={CURVE} lengthUnitMetres={1} onStation={onStation} />
-    </MantineProvider>,
-  );
-  await act(async () => {});
 });
 
 afterEach(() => {
@@ -89,8 +121,8 @@ afterEach(() => {
 });
 
 it('sends the chosen design and terrain, and lists the volumes per station', async () => {
-  const compute = screen.getByRole('button', { name: 'Compute cut and fill' });
-  expect(compute).toBeDisabled();
+  await renderControls(ALIGNED_MODEL);
+  expect(screen.getByRole('button', { name: 'Compute cut and fill' })).toBeDisabled();
 
   await choose('Values', 'IfcPavement');
   await choose('Design surface', 'Bottom, such as under a pavement');
@@ -100,12 +132,9 @@ it('sends the chosen design and terrain, and lists the volumes per station', asy
   expect(screen.queryByRole('option', { name: 'Unfinished survey', hidden: true })).toBeNull();
   expect(screen.queryByRole('option', { name: 'Photo', hidden: true })).toBeNull();
   await choose('Existing ground', 'Site survey');
-  await act(async () => {
-    fireEvent.click(compute);
-  });
+  await compute();
 
-  const sent = server.requests.find(({ path }) => path.endsWith('/earthworks'));
-  expect(Object.fromEntries(sent?.url.searchParams ?? [])).toEqual({
+  expect(earthworksRequest().query).toEqual({
     filter: '{"@classFullName":{"$in":["IfcPavement"]}}',
     side: 'bottom',
     terrain: 'survey',
@@ -119,4 +148,43 @@ it('sends the chosen design and terrain, and lists the volumes per station', asy
 
   fireEvent.click(screen.getByRole('button', { name: '12+600.0' }));
   expect(onStation).toHaveBeenCalledWith(200);
+});
+
+it('compares two LandXML surfaces without a model and lists the total alone', async () => {
+  await renderControls(null);
+  await choose('Design', 'Planum, surfaces.xml');
+  await choose('Existing ground', 'DGM_Bestand, surfaces.xml');
+  await compute();
+
+  expect(earthworksRequest()).toEqual({
+    path: '/v1/assets/civil/earthworks',
+    query: { surface: 'Planum', ground: 'civil', groundSurface: 'DGM_Bestand' },
+  });
+  const rows = screen.getAllByRole('row').map((row) => row.textContent);
+  expect(rows).toEqual(['Cut, m³Fill, m³Net, m³', 'Total1,200200-1,000']);
+  expect(screen.getByTestId('earthworks-legend')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Download CSV' })).toBeNull();
+});
+
+it('takes a LandXML surface as the ground of model elements', async () => {
+  await renderControls(ALIGNED_MODEL);
+  await choose('Values', 'IfcPavement');
+  await choose('Design surface', 'Bottom, such as under a pavement');
+  await choose('Existing ground', 'Terrain, M3.LandXML');
+  await compute();
+
+  expect(earthworksRequest()).toMatchObject({
+    path: '/v1/assets/a1b2/earthworks',
+    query: { side: 'bottom', ground: 'm3', groundSurface: 'Terrain', alignment: '200' },
+  });
+});
+
+it('shows the message of the server when a LandXML design beside a model is refused', async () => {
+  await renderControls(ALIGNED_MODEL);
+  await choose('Design', 'Planum, surfaces.xml');
+  expect(screen.queryByRole('textbox', { name: 'Interval, m' })).toBeNull();
+  await choose('Existing ground', 'Terrain, M3.LandXML');
+  await compute();
+
+  expect(screen.getByTestId('earthworks-error')).toHaveTextContent(NO_GROUND);
 });

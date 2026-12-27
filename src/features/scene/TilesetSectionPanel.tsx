@@ -3,13 +3,15 @@ import { Button, Group, SegmentedControl, Select, Slider, Stack, Switch, Text } 
 import { IconSlice } from '@tabler/icons-react';
 import type { Cesium3DTileset } from 'cesium';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
+import { useAuthStore } from '../auth/store';
 import { useAppStore } from '../../store/app';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { DEFAULT_CLIP_AXIS, type ClipAxis } from './clipping';
-import { isIfcFileName, tiletopiaAssetId, useElementStore } from '../elements/store';
+import { isIfcFileName, isLandXmlFileName, tiletopiaAssetId, useElementStore } from '../elements/store';
 import { AlignmentScrub } from './AlignmentScrub';
 import { DrawingView } from './DrawingView';
+import { EarthworksControls } from './EarthworksControls';
 import { SectionCapNote } from './SectionCaps';
 import {
   applyTilesetSection,
@@ -39,6 +41,7 @@ function middleOf(tileset: Cesium3DTileset, axis: ClipAxis): number {
 }
 
 function ModelSectionControls({ layer, tileset }: { layer: Tiles3dLayer; tileset: Cesium3DTileset }) {
+  const signedIn = useAuthStore((state) => state.loggedIn);
   const section = readTilesetSection(tileset);
   const shown: TilesetSection = section ?? {
     axis: DEFAULT_CLIP_AXIS,
@@ -156,6 +159,7 @@ function ModelSectionControls({ layer, tileset }: { layer: Tiles3dLayer; tileset
         />
       )}
       {assetId && isIfcFileName(layer.name) && <AlignmentScrub assetId={assetId} tileset={tileset} />}
+      {assetId && signedIn && isLandXmlFileName(layer.name) && <EarthworksControls alignedModel={null} />}
     </>
   );
 }

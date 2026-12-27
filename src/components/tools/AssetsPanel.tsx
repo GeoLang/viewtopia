@@ -55,7 +55,7 @@ import {
   newestAssetJob,
   readTilingWarning,
 } from '../../features/elements/assetJobs';
-import { isIfcFileName, useElementStore } from '../../features/elements/store';
+import { isIfcFileName, isLandXmlFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useOpenDocumentAssetStore } from '../../store/openDocumentAssets';
@@ -74,7 +74,7 @@ const FORMAT_GROUPS = [
   { kind: 'Point clouds and splats', extensions: ['las', 'laz', 'e57', 'ply', 'spz'] },
   {
     kind: 'Models',
-    extensions: ['ifc', 'ifczip', 'rvt', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml'],
+    extensions: ['ifc', 'ifczip', 'rvt', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml', 'landxml', 'xml'],
   },
   {
     kind: 'Vector files',
@@ -198,6 +198,8 @@ const tilingPercent = ({ tilingProgress = 0 }: Asset) => Math.round(tilingProgre
 
 const isTiling = ({ status }: Asset) => status === 'uploading' || status === 'tiling';
 
+const isBuildingModel = ({ name, convertedFromRevit }: Asset) => convertedFromRevit || isIfcFileName(name);
+
 const wasCancelled = ({ status, isCancelled }: Asset) => status === 'error' && isCancelled === true;
 
 const STATUS_COLOR: Record<AssetStatus, string> = {
@@ -281,6 +283,7 @@ const IMAGE_NEEDS_PLACEMENT: PlacementStep = { kind: 'image', required: true };
 const IMAGE_MAY_HOLD_PLACEMENT: PlacementStep = { kind: 'image', required: false };
 
 const DRAWING_NEEDS_PLACEMENT: PlacementStep = { kind: 'drawing', required: true };
+const LAND_XML_MAY_NAME_ITS_CRS: PlacementStep = { kind: 'drawing', required: false };
 const RASTER_MAY_BE_ELEVATION: PlacementStep = { kind: 'raster', required: false };
 const GRID_MAY_NAME_ITS_PLACE: PlacementStep = { kind: 'grid', required: false };
 const DOCUMENT_MAY_BE_HOSTED: PlacementStep = { kind: 'document', required: false };
@@ -296,6 +299,8 @@ const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
   ['dxf', DRAWING_NEEDS_PLACEMENT],
   ['dwg', DRAWING_NEEDS_PLACEMENT],
   ['gml', DRAWING_NEEDS_PLACEMENT],
+  ['landxml', LAND_XML_MAY_NAME_ITS_CRS],
+  ['xml', LAND_XML_MAY_NAME_ITS_CRS],
   ['ifc', MODEL_MAY_NAME_ITS_SITE],
   ['ifczip', MODEL_MAY_NAME_ITS_SITE],
   ['jpg', IMAGE_NEEDS_PLACEMENT],
@@ -325,6 +330,10 @@ const PLACEMENT_HINT = new Map<PlacementStep, string>([
   [
     DRAWING_NEEDS_PLACEMENT,
     'Give the CRS its coordinates are in, or the longitude and latitude to put it at.',
+  ],
+  [
+    LAND_XML_MAY_NAME_ITS_CRS,
+    'Leave these blank if the LandXML names its CRS. A project schedule goes in the Schedule tab of Model Elements.',
   ],
   [RASTER_MAY_BE_ELEVATION, 'One band is read as elevation. The CRS is needed if the file has none.'],
   [
@@ -420,8 +429,8 @@ function checkWorldFile(worldFile: string): void {
 }
 
 function checkCrs(crs: string): void {
-  if (!/^(EPSG:)?\d+$/i.test(crs)) {
-    throw new PlacementError('CRS must be an EPSG code such as EPSG:32632.');
+  if (!/^(EPSG:)?\d+(\+\d+)?$/i.test(crs)) {
+    throw new PlacementError('CRS must be an EPSG code such as EPSG:32632, or EPSG:25832+7837 with a height system.');
   }
 }
 
@@ -432,9 +441,9 @@ function optionalCrsField(text: PlacementText): Record<string, string> {
   return { crs };
 }
 
-function drawingFields(text: PlacementText): Record<string, string> {
+function drawingFields(text: PlacementText, required: boolean): Record<string, string> {
   const crsField = optionalCrsField(text);
-  const pointFields = modelPlacementFields(text, !crsField.crs);
+  const pointFields = modelPlacementFields(text, required && !crsField.crs);
   if (crsField.crs && pointFields.longitude) {
     throw new PlacementError('A CRS and a longitude and latitude both place the file, give one of them.');
   }
@@ -500,7 +509,7 @@ function readUploadFields(
     case 'image':
       return imagePlacementFields(text, required);
     case 'drawing':
-      return drawingFields(text);
+      return drawingFields(text, required);
     case 'raster':
       return { ...optionalCrsField(text), ...(text.rasterUse ? { asset_type: text.rasterUse } : {}) };
     case 'grid':
@@ -1406,28 +1415,28 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                             <IconLink size={14} />
                           </ActionIcon>
                         )}
-                        {asset.status === 'ready' && (asset.convertedFromRevit || isIfcFileName(asset.name)) && (
-                          <>
-                            <ActionIcon
-                              size="sm"
-                              variant="subtle"
-                              color="violet"
-                              title={`Tiling report of ${asset.name}`} aria-label={`Tiling report of ${asset.name}`}
-                              onClick={() => void readTilingReport(asset)}
-                            >
-                              <IconReportAnalytics size={14} />
-                            </ActionIcon>
-                            <ActionIcon
-                              size="sm"
-                              variant="subtle"
-                              color="violet"
-                              title={`Elements of ${asset.name}`} aria-label={`Elements of ${asset.name}`}
-                              disabled={!viewer}
-                              onClick={() => openElements(asset)}
-                            >
-                              <IconHierarchy2 size={14} />
-                            </ActionIcon>
-                          </>
+                        {asset.status === 'ready' && (isBuildingModel(asset) || isLandXmlFileName(asset.name)) && (
+                          <ActionIcon
+                            size="sm"
+                            variant="subtle"
+                            color="violet"
+                            title={`Tiling report of ${asset.name}`} aria-label={`Tiling report of ${asset.name}`}
+                            onClick={() => void readTilingReport(asset)}
+                          >
+                            <IconReportAnalytics size={14} />
+                          </ActionIcon>
+                        )}
+                        {asset.status === 'ready' && isBuildingModel(asset) && (
+                          <ActionIcon
+                            size="sm"
+                            variant="subtle"
+                            color="violet"
+                            title={`Elements of ${asset.name}`} aria-label={`Elements of ${asset.name}`}
+                            disabled={!viewer}
+                            onClick={() => openElements(asset)}
+                          >
+                            <IconHierarchy2 size={14} />
+                          </ActionIcon>
                         )}
                         {asset.jobId !== undefined && isTiling(asset) && (
                           <ActionIcon

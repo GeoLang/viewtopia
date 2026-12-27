@@ -9,9 +9,14 @@ export const ELEMENT_ID_LIMIT = 100_000;
 
 const TILETOPIA_TILESET_PATH = /^(?:\/tiles)?\/v1\/assets\/([^/]+)\/tileset\.json$/;
 const IFC_FILE_NAME = /\.ifc(zip)?$/i;
+const LAND_XML_FILE_NAME = /\.(land)?xml$/i;
 
 export function isIfcFileName(name: string): boolean {
   return IFC_FILE_NAME.test(name);
+}
+
+export function isLandXmlFileName(name: string): boolean {
+  return LAND_XML_FILE_NAME.test(name);
 }
 
 export function tiletopiaAssetId(tilesetUrl: string): string | null {

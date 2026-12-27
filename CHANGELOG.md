@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-27: **Cut and fill between LandXML surfaces.** The Assets panel takes `.xml` and `.landxml` files. A surface of
+  one can be the design or the existing ground in the earthworks fields of the Model Section panel. A LandXML design has
+  total cut, fill and net and the coloured map, without stations. Needs the tiletopia release after 0.9.0.
+
 - 2026-12-26: **Cut and fill along a road.** The Model Section panel compares elements of an IFC model with a terrain you
   uploaded. It lists cut, fill and net volume per interval of the alignment, colours both on the map and saves a CSV.
   Needs the tiletopia release after 0.9.0.

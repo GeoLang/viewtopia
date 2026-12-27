@@ -480,7 +480,7 @@ describe('AssetsPanel', () => {
     );
     const WORLD_FILE = '0.5\n0\n0\n-0.5\n10.25\n50.25';
 
-    it.each(['.gltf', '.glb', '.obj', '.fbx', '.dae', '.ifc', '.jpg', '.jpeg', '.png'])(
+    it.each(['.gltf', '.glb', '.obj', '.fbx', '.dae', '.ifc', '.xml', '.landxml', '.jpg', '.jpeg', '.png'])(
       'offers %s in the upload picker',
       async (extension) => {
         await renderPanel();
@@ -532,6 +532,8 @@ describe('AssetsPanel', () => {
       ['plan.dwg', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
       ['plan.dxf', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
       ['city.gml', { CRS: '25832' }, { crs: '25832' }],
+      ['road.xml', {}, {}],
+      ['road.landxml', { CRS: 'EPSG:25832+7837' }, { crs: 'EPSG:25832+7837' }],
       ['splats.spz', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
       ['dem.asc', {}, {}],
       ['dem.img', { CRS: 'EPSG:26711' }, { crs: 'EPSG:26711' }],
@@ -550,6 +552,7 @@ describe('AssetsPanel', () => {
       for (const [label, value] of Object.entries(texts)) fill(label, value);
       uploadFile();
 
+      expect(FakeXHR.last?.body?.get('file')).toHaveProperty('name', file);
       expect(sentFields()).toEqual(fields);
     });
 
@@ -776,6 +779,19 @@ describe('AssetsPanel', () => {
       expect(screen.queryByTestId('assets-tiling-error-f1a2')).not.toBeInTheDocument();
       expect(screen.getByTestId('assets-row-f1a2')).toHaveTextContent('ready');
       expect(jobRequests()).toHaveLength(1);
+    });
+
+    it('shows the notes of a LandXML and offers no elements button for it', async () => {
+      const note = 'surfaces with no visible TIN face are left out: contours';
+      respond((url) =>
+        jsonOk(url === JOBS_URL ? [{ id: 'job-1', status: 'done', error: note }] : [{ ...IFC, name: 'road.xml' }]),
+      );
+      await renderPanel();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tiling report of road.xml' }));
+
+      expect(await screen.findByTestId('assets-tiling-warning-f1a2')).toHaveTextContent(note);
+      expect(screen.queryByRole('button', { name: 'Elements of road.xml' })).not.toBeInTheDocument();
     });
 
     it('reports on the job before a cancelled one, whose tiles are the ones served', async () => {

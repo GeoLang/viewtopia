@@ -328,9 +328,12 @@ the file's length unit is the foot, and jumps to a typed number (`src/features/s
 later station value starts a new count, as at a station equation, and a number that occurs twice goes to the
 first place.
 
-Under the alignment, `GET /v1/assets/{id}/earthworks` compares chosen elements with an uploaded terrain. The
-panel lists cut, fill and net per interval, and drapes the answer's image on the globe's terrain, red for cut
-and blue for fill (`src/features/scene/EarthworksControls.tsx`).
+Under the alignment, `GET /v1/assets/{id}/earthworks` compares a design with the existing ground. The design is
+chosen elements of the model or a surface of an uploaded LandXML file. The ground is an uploaded terrain or such a
+surface. The panel lists cut, fill and net, per interval when the design is elements, and drapes the answer's image
+on the globe's terrain, red for cut and blue for fill (`src/features/scene/EarthworksControls.tsx`). A LandXML
+model has no alignment, so there the fields are directly under the section controls and list the total alone. An
+asset is a LandXML when its name ends in `.xml` or `.landxml`.
 
 An editor can move or yaw an element in its parent placement, replace its mesh, or add and delete an
 element or a containment or aggregate relation. The write goes into the IFC through

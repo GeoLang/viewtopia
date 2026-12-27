@@ -1,14 +1,29 @@
-import { readElementJson } from '../elements/elementService';
+import type { ReadyAsset } from '../../lib/tiletopiaAssets';
+import { elementFilter, listMatchingElements, readElementJson, TiletopiaElementService } from '../elements/elementService';
 import { valuesFilter, type GroupValues } from '../elements/quantities';
+import { isLandXmlFileName } from '../elements/store';
+
+const TIN_SURFACE_CLASS = 'TinSurface';
 
 export type DesignSide = 'top' | 'bottom';
 
-export interface EarthworksRequest {
-  design: GroupValues;
+export interface LandXmlSurface {
+  assetId: string;
+  fileName: string;
+  elementId: string;
+}
+
+export interface ElementsAlongAlignment {
+  assetId: string;
+  elements: GroupValues;
   side: DesignSide;
-  terrainId: string;
   alignmentId: number;
   intervalMetres: number;
+}
+
+export interface EarthworksRequest {
+  design: ElementsAlongAlignment | LandXmlSurface;
+  ground: { terrainId: string } | LandXmlSurface;
 }
 
 export interface EarthworksVolumes {
@@ -41,24 +56,43 @@ export interface Earthworks {
   image: CutAndFillImage;
 }
 
-export function earthworksQuery({
-  design,
-  side,
-  terrainId,
-  alignmentId,
-  intervalMetres,
-}: EarthworksRequest): Record<string, string> {
+export async function listLandXmlSurfaces(assets: ReadyAsset[]): Promise<LandXmlSurface[]> {
+  const surfacesPerFile = await Promise.all(
+    assets
+      .filter(({ name }) => isLandXmlFileName(name))
+      .map(async ({ id: assetId, name: fileName }) => {
+        const rows = await listMatchingElements(
+          new TiletopiaElementService(assetId),
+          elementFilter({ ifcClass: TIN_SURFACE_CLASS }),
+        );
+        return rows.map(({ id: elementId }) => ({ assetId, fileName, elementId }));
+      }),
+  );
+  return surfacesPerFile.flat();
+}
+
+function designQuery(design: EarthworksRequest['design']): Record<string, string> {
+  if ('elementId' in design) return { surface: design.elementId };
+  const { elements, side, alignmentId, intervalMetres } = design;
   return {
-    filter: JSON.stringify(valuesFilter(design.key, design.values)),
+    filter: JSON.stringify(valuesFilter(elements.key, elements.values)),
     side,
-    terrain: terrainId,
     alignment: String(alignmentId),
     interval: String(intervalMetres),
   };
 }
 
-export function readEarthworks(assetId: string, request: EarthworksRequest): Promise<Earthworks> {
-  return readElementJson(assetId, 'earthworks', earthworksQuery(request));
+function groundQuery(ground: EarthworksRequest['ground']): Record<string, string> {
+  if ('terrainId' in ground) return { terrain: ground.terrainId };
+  return { ground: ground.assetId, groundSurface: ground.elementId };
+}
+
+export function earthworksQuery({ design, ground }: EarthworksRequest): Record<string, string> {
+  return { ...designQuery(design), ...groundQuery(ground) };
+}
+
+export function readEarthworks(request: EarthworksRequest): Promise<Earthworks> {
+  return readElementJson(request.design.assetId, 'earthworks', earthworksQuery(request));
 }
 
 export function hasDesign({ squareMetres, squareMetresWithoutGround }: EarthworksVolumes): boolean {

@@ -750,7 +750,15 @@ alignments.
 - [ ] Cross-sections of the model along an alignment, at a chosen station. "Cut a cross-section here" in the Model
   Section panel already cuts at the slider's position. Whether more is needed is not decided.
 - [ ] Earthworks on a real road model with its existing ground. None was found yet, tests use shapes worked out by hand.
-- [ ] LandXML surfaces as the design surface or the existing ground of the earthworks route, next. US road agencies deliver both that way.
+- [ ] Alignments from LandXML, so that a file without an IFC has volumes per station. The Finnish road M3 in
+  `~/tmp/geolang-fix/landxml/files` has one (CC BY 4.0).
+- [ ] LandXML earthworks not tried yet: a real file in feet, and a real LandXML against a real terrain or IFC. OpenRoads files of Ohio
+  DOT are public with no licence stated, not downloaded.
+- [ ] After LandXML, owner call 2026-12-27: a DXF uploaded to tiletopia with a `crs` in feet. By reading the code, it is converted to metres and then
+  placed without converting to the unit of the crs. Show it with a test first. The LandXML placement has that conversion.
+- [ ] Geoid grids, owner call 2026-12-27, after the DXF fix. With a compound crs whose grid the server lacks, heights stay above the
+  ellipsoid without a note, for meshes and point clouds: 45.6 m on the Civil 3D file. First a note on the upload that names the grid, then
+  the common grids in the image or downloaded when needed, after a check of sizes and licences.
 - [ ] The Construction panel's cut and fill are both the difference of two mean elevations, from ptolemy's `surveys/compare`.
   Equal cut and fill shows as 0. Owner call 2026-12-26: fix it after LandXML, computed from the two surfaces.
 - [ ] DGN trial, half done on 2026-12-26. No public DGN with an IFC export of the same model was found, so the comparison that
@@ -770,6 +778,8 @@ alignments.
 
 ### Algorithms from GRASS
 
+Goal, owner call 2026-12-27: as much of GRASS as possible, so that a GeoLang user has no need for GRASS.
+
 Owner call 2026-12-26: bring the main value of the large open source geospatial projects into GeoLang, GRASS first. The
 algorithms are written by us from the papers. The GRASS source may be read, never copied. GRASS runs only in proof
 scripts and is never shipped. Kernels go into terrano, elements and layer file ops into geoplumb.
@@ -785,8 +795,6 @@ An item is deleted when its track is pushed.
 - [~] `cost`: cumulative travel cost and the cheapest path, compared with `r.cost`, `r.walk` and `r.path`.
 - [~] `geomorphon`: landform classes, compared with `r.geomorphon`.
 - [~] `spline`: a smooth surface from points, compared with `v.surf.rst`.
-- [ ] After the join: tiletopia's `solar` and `flood` in `analysis.rs` use the new ops. Today solar is noon only without
-  shadows, and flood marks basins the water cannot reach.
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON, after the seven tracks are pushed. Today they read LAS and COPC.
 - Owner call 2026-12-26: the seven tracks and the next batch are each pushed once their audits and the full gate pass. A part an
   auditor holds back stays out.
@@ -797,6 +805,35 @@ An item is deleted when its track is pushed.
     `i.topo.corr`.
   - [ ] Cloud gaps in an image time series filled from the dates before and after, compared with `t.rast.gapfill` and
     `r.series.interp`.
+- Batch A, approved on 2026-12-27, runs beside the next batch. Users can run what is there on their own data. The map of all GRASS modules is
+  `~/tmp/geolang-fix/grass/parity.md`. The first item goes alone, the others need its list of ops.
+  - [~] Any op on an uploaded raster or on the platform's terrain, from one panel and one chat tool. The result is a layer and a GeoTIFF.
+    Design: `~/tmp/geolang-fix/reach/design.md`, approved on 2026-12-27. The op runs as a tiletopia job in a child process, and the
+    op list for panel, chat and checks is generated from geoplumb's `OpConfig`. Slices:
+    - [~] Simple ops such as slope on an uploaded raster over HTTP, with memory and time measured.
+    - [ ] All ops, the platform's terrain, features as results. `crs` and `region` move from the ops to the layer, after the runoff track
+      and the next batch are joined.
+    - [ ] One panel in place of Terrain Analysis, Flood, Solar and Viewshed.
+    - [ ] The chat tool `raster_op`.
+    - [ ] Delete those four panels, tiletopia's `analysis.rs` and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving
+      tiletopia's solar and flood to the new ops.
+    - [ ] Delete the browser-only Raster Analysis panel, once the table tools and image periods below are pushed.
+    - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
+  - [ ] A storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and never compared.
+  - [ ] Raster values at points and statistics per polygon as table columns.
+  - [ ] Surfaces from points: kriging, inverse distance, and the spline once it is pushed.
+  - [ ] Line tools: points and pieces at a distance, parallel lines, line to area and back, symmetric difference, triangulation, concave hull.
+  - [ ] ptolemy's networks and road positions and itinera's nearest facility.
+  - [ ] Image periods: a statistic of one period, the difference of two, and presets for burn, moisture, built-up and ground temperature.
+  - [ ] The value of any raster on click, with a chart of its bands or dates.
+  - QGIS stays in the geolang image until this batch is pushed.
+- Batch after that, approved on 2026-12-27, same rules and one agent per track:
+  - [ ] Wetness map: where the ground stays wet, from slope and upstream area, compared with `r.topidx`. It uses the flow
+    accumulation of the `drainage` track.
+  - [ ] Horizon and hours of sun at one point, compared with `r.horizon`. It uses the shadow search of the `solar` track.
+  - [ ] Landscape measures: size, shape and spacing of land cover patches, compared with `r.li` and `r.object.geometry`.
+- After WhiteboxTools: batches for water, building sites, roads and CAD, and environmental reports, listed in `parity.md`.
+- Waits for a customer: wildfire spread (`r.ros`, `r.spread`) and groundwater level (`r.gwflow`).
 - [ ] WhiteboxTools (MIT), approved on 2026-12-26, starts once that batch is pushed. First compare its tools with ours and
   list the ones worth having. Its code may be reused with its copyright notice.
 

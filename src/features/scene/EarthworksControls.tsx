@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Fieldset, Group, NumberInput, ScrollArea, Select, Stack, Switch, Table, Text } from '@mantine/core';
 import type { ImageryLayer } from 'cesium';
 import { addRasterOverlay, removeOverlay } from '../../lib/terrainAnalysis';
-import { listReadyTerrains, type ReadyTerrain } from '../../lib/tiletopiaAssets';
+import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { exportEarthworksCsv, saveDownloadedFile } from '../coordination/api';
 import { ElementSetPicker } from '../elements/ElementSetPicker';
@@ -12,16 +12,30 @@ import type { AlignmentCurve } from './alignmentSection';
 import {
   earthworksQuery,
   hasDesign,
+  listLandXmlSurfaces,
   readEarthworks,
   type CutAndFillImage,
   type DesignSide,
   type Earthworks,
   type EarthworksRequest,
   type EarthworksVolumes,
+  type LandXmlSurface,
 } from './earthworks';
 import { formatStation, stationValueAt } from './stationNumbers';
 
 const IMAGE_OPACITY = 0.8;
+const ELEMENTS_OF_THE_MODEL = 'elements';
+
+export interface AlignedModel {
+  assetId: string;
+  curve: AlignmentCurve;
+  lengthUnitMetres: number;
+  onStation: (distance: number) => void;
+}
+
+function surfaceKey({ assetId, elementId }: LandXmlSurface): string {
+  return `${assetId} ${elementId}`;
+}
 
 function useCutAndFillOnMap(image: CutAndFillImage | null, onError: (failure: unknown) => void): void {
   useEffect(() => {
@@ -64,34 +78,41 @@ function VolumeCells({ volumes }: { volumes: EarthworksVolumes }) {
 
 function EarthworksTable({
   earthworks,
-  stationText,
-  onStation,
+  alignedModel,
 }: {
   earthworks: Earthworks;
-  stationText: (distance: number) => string;
-  onStation: (distance: number) => void;
+  alignedModel: AlignedModel | null;
 }) {
   const { total, intervals, pastTheEnds } = earthworks;
   const withDesign = intervals.filter(hasDesign);
   const withoutDesignCount = intervals.length - withDesign.length;
+  const stationText = ({ curve, lengthUnitMetres }: AlignedModel, distance: number) => {
+    const value = stationValueAt(curve.namedStations, curve.length, distance);
+    return value === null ? `${distance} m` : formatStation(value, lengthUnitMetres);
+  };
   return (
     <>
       <ScrollArea.Autosize mah={280}>
         <Table fz="xs" verticalSpacing={2} data-testid="earthworks-table">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>From</Table.Th>
+              <Table.Th>{alignedModel && 'From'}</Table.Th>
               <Table.Th ta="right">Cut, m³</Table.Th>
               <Table.Th ta="right">Fill, m³</Table.Th>
               <Table.Th ta="right">Net, m³</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {withDesign.map((interval) => (
+            {alignedModel && withDesign.map((interval) => (
               <Table.Tr key={interval.from}>
                 <Table.Td>
-                  <Button size="compact-xs" variant="subtle" color="violet" onClick={() => onStation(interval.from)}>
-                    {stationText(interval.from)}
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    color="violet"
+                    onClick={() => alignedModel.onStation(interval.from)}
+                  >
+                    {stationText(alignedModel, interval.from)}
                   </Button>
                 </Table.Td>
                 <VolumeCells volumes={interval} />
@@ -116,29 +137,21 @@ function EarthworksTable({
       </Text>
       {total.squareMetresWithoutGround > 0 && (
         <Text size="xs" c="yellow" data-testid="earthworks-without-ground">
-          The terrain has no ground under {cubicMetres(total.squareMetresWithoutGround)} m² of the design. That area has no
-          volume here.
+          There is no existing ground under {cubicMetres(total.squareMetresWithoutGround)} m² of the design. That area has
+          no volume here.
         </Text>
       )}
     </>
   );
 }
 
-export function EarthworksControls({
-  assetId,
-  curve,
-  lengthUnitMetres,
-  onStation,
-}: {
-  assetId: string;
-  curve: AlignmentCurve;
-  lengthUnitMetres: number;
-  onStation: (distance: number) => void;
-}) {
-  const [terrains, setTerrains] = useState<ReadyTerrain[]>([]);
-  const [design, setDesign] = useState<GroupValues>({ key: CLASS_KEY, values: [] });
+export function EarthworksControls({ alignedModel }: { alignedModel: AlignedModel | null }) {
+  const [terrains, setTerrains] = useState<ReadyAsset[]>([]);
+  const [surfaces, setSurfaces] = useState<LandXmlSurface[]>([]);
+  const [designKey, setDesignKey] = useState<string | null>(alignedModel ? ELEMENTS_OF_THE_MODEL : null);
+  const [elements, setElements] = useState<GroupValues>({ key: CLASS_KEY, values: [] });
   const [side, setSide] = useState<DesignSide | null>(null);
-  const [terrainId, setTerrainId] = useState<string | null>(null);
+  const [groundKey, setGroundKey] = useState<string | null>(null);
   const [intervalMetres, setIntervalMetres] = useState<number | string>(100);
   const [computed, setComputed] = useState<{ request: EarthworksRequest; earthworks: Earthworks } | null>(null);
   const [computing, setComputing] = useState(false);
@@ -149,28 +162,45 @@ export function EarthworksControls({
   }, []);
 
   useEffect(() => {
-    listReadyTerrains().then(setTerrains).catch(showFailure);
+    listReadyAssets()
+      .then((assets) => {
+        setTerrains(assets.filter(({ assetType }) => assetType === 'terrain'));
+        return listLandXmlSurfaces(assets);
+      })
+      .then(setSurfaces)
+      .catch(showFailure);
   }, [showFailure]);
 
   const image = computed?.earthworks.image ?? null;
   useCutAndFillOnMap(coloured ? image : null, showFailure);
 
-  const stationText = (distance: number) => {
-    const value = stationValueAt(curve.namedStations, curve.length, distance);
-    return value === null ? `${distance} m` : formatStation(value, lengthUnitMetres);
+  const surfaceOptions = surfaces.map((surface) => ({
+    value: surfaceKey(surface),
+    label: `${surface.elementId}, ${surface.fileName}`,
+  }));
+  const surfaceWithKey = (key: string | null) => surfaces.find((surface) => surfaceKey(surface) === key) ?? null;
+  const modelOfElements = designKey === ELEMENTS_OF_THE_MODEL ? alignedModel : null;
+
+  const chosenElements = (): EarthworksRequest['design'] | null => {
+    if (!modelOfElements || elements.values.length === 0 || side === null || !(Number(intervalMetres) >= 1)) return null;
+    const { assetId, curve } = modelOfElements;
+    return { assetId, elements, side, alignmentId: curve.expressId, intervalMetres: Number(intervalMetres) };
+  };
+  const chosenGround = (): EarthworksRequest['ground'] | null => {
+    if (groundKey === null) return null;
+    return surfaceWithKey(groundKey) ?? { terrainId: groundKey };
   };
 
-  const request: EarthworksRequest | null =
-    design.values.length > 0 && side !== null && terrainId !== null && Number(intervalMetres) >= 1
-      ? { design, side, terrainId, alignmentId: curve.expressId, intervalMetres: Number(intervalMetres) }
-      : null;
+  const design = surfaceWithKey(designKey) ?? chosenElements();
+  const ground = chosenGround();
 
   const compute = () => {
-    if (!request) return;
+    if (!design || !ground) return;
+    const request = { design, ground };
     setFailure(null);
     setComputed(null);
     setComputing(true);
-    readEarthworks(assetId, request)
+    readEarthworks(request)
       .then((earthworks) => setComputed({ request, earthworks }))
       .catch(showFailure)
       .finally(() => setComputing(false));
@@ -184,41 +214,62 @@ export function EarthworksControls({
   return (
     <Fieldset legend="Earthworks" p="xs" disabled={computing} data-testid="earthworks">
       <Stack gap={4}>
-        <ElementSetPicker
-          assetId={assetId}
-          chosen={design}
-          noValuesText="Elements of the design"
-          onChange={changed(setDesign)}
-          onError={showFailure}
-        />
         <Select
           size="xs"
-          label="Design surface"
-          placeholder="Top or bottom of the elements"
+          label="Design"
+          placeholder="LandXML surface"
+          searchable
+          allowDeselect={false}
           data={[
-            { value: 'bottom', label: 'Bottom, such as under a pavement' },
-            { value: 'top', label: 'Top, such as of a fill' },
+            ...(alignedModel ? [{ value: ELEMENTS_OF_THE_MODEL, label: 'Elements of this model' }] : []),
+            ...surfaceOptions,
           ]}
-          value={side}
-          onChange={(value) => changed(setSide)(value as DesignSide | null)}
+          value={designKey}
+          onChange={changed(setDesignKey)}
         />
+        {modelOfElements && (
+          <>
+            <ElementSetPicker
+              assetId={modelOfElements.assetId}
+              chosen={elements}
+              noValuesText="Elements of the design"
+              onChange={changed(setElements)}
+              onError={showFailure}
+            />
+            <Select
+              size="xs"
+              label="Design surface"
+              placeholder="Top or bottom of the elements"
+              data={[
+                { value: 'bottom', label: 'Bottom, such as under a pavement' },
+                { value: 'top', label: 'Top, such as of a fill' },
+              ]}
+              value={side}
+              onChange={(value) => changed(setSide)(value as DesignSide | null)}
+            />
+          </>
+        )}
         <Select
           size="xs"
           label="Existing ground"
-          placeholder={terrains.length === 0 ? 'Upload a terrain first' : 'Uploaded terrain'}
+          placeholder={
+            terrains.length + surfaces.length === 0 ? 'Upload a terrain or a LandXML first' : 'Terrain or LandXML surface'
+          }
           searchable
-          data={terrains.map(({ id, name }) => ({ value: id, label: name }))}
-          value={terrainId}
-          onChange={changed(setTerrainId)}
+          data={[...terrains.map(({ id, name }) => ({ value: id, label: name })), ...surfaceOptions]}
+          value={groundKey}
+          onChange={changed(setGroundKey)}
         />
-        <NumberInput
-          size="xs"
-          label="Interval, m"
-          min={1}
-          value={intervalMetres}
-          onChange={changed(setIntervalMetres)}
-        />
-        <Button size="xs" variant="light" color="violet" disabled={!request} loading={computing} onClick={compute} fullWidth>
+        {modelOfElements && (
+          <NumberInput
+            size="xs"
+            label="Interval, m"
+            min={1}
+            value={intervalMetres}
+            onChange={changed(setIntervalMetres)}
+          />
+        )}
+        <Button size="xs" variant="light" color="violet" disabled={!design || !ground} loading={computing} onClick={compute} fullWidth>
           Compute cut and fill
         </Button>
         {failure && (
@@ -228,7 +279,7 @@ export function EarthworksControls({
         )}
         {computed && (
           <>
-            <EarthworksTable earthworks={computed.earthworks} stationText={stationText} onStation={onStation} />
+            <EarthworksTable earthworks={computed.earthworks} alignedModel={modelOfElements} />
             <Switch
               size="xs"
               color="violet"
@@ -242,18 +293,22 @@ export function EarthworksControls({
                 see what is under it.
               </Text>
             )}
-            <Group gap={4}>
-              <Button
-                size="compact-xs"
-                variant="light"
-                color="violet"
-                onClick={() => {
-                  exportEarthworksCsv(assetId, earthworksQuery(computed.request)).then(saveDownloadedFile).catch(showFailure);
-                }}
-              >
-                Download CSV
-              </Button>
-            </Group>
+            {modelOfElements && (
+              <Group gap={4}>
+                <Button
+                  size="compact-xs"
+                  variant="light"
+                  color="violet"
+                  onClick={() => {
+                    exportEarthworksCsv(modelOfElements.assetId, earthworksQuery(computed.request))
+                      .then(saveDownloadedFile)
+                      .catch(showFailure);
+                  }}
+                >
+                  Download CSV
+                </Button>
+              </Group>
+            )}
           </>
         )}
       </Stack>

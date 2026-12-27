@@ -410,6 +410,23 @@ describe('TilesetSectionPanel', () => {
     expect(armedFaceClipTileset()).toBeNull();
   });
 
+  it.each([
+    ['road.xml', true, true],
+    ['road.xml', false, false],
+    ['model.glb', true, false],
+  ])('shows the earthworks fields of %s when signed in is %s: %s', async (name, loggedIn, shown) => {
+    vi.stubGlobal('fetch', async () => Response.json([]));
+    useAuthStore.setState({ token: loggedIn ? 'jwt-token' : null, loggedIn });
+    useTiles3dLayerStore.setState({
+      layers: [{ id: 'model', name, url: '/tiles/v1/assets/a1b2/tileset.json', visible: true }],
+      loaded: { model: transformedTileset() },
+    });
+    await renderPanel();
+
+    expect(screen.queryAllByTestId('earthworks')).toHaveLength(shown ? 1 : 0);
+    vi.unstubAllGlobals();
+  });
+
   it('follows a cut made outside it while it is open', async () => {
     const tileset = transformedTileset();
     useTiles3dLayerStore.setState({

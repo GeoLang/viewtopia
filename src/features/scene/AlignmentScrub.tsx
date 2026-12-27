@@ -290,10 +290,7 @@ export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset:
       </Button>
       <EarthworksControls
         key={`${assetId} ${curve.expressId}`}
-        assetId={assetId}
-        curve={curve}
-        lengthUnitMetres={found.lengthUnitMetres}
-        onStation={setDistance}
+        alignedModel={{ assetId, curve, lengthUnitMetres: found.lengthUnitMetres, onStation: setDistance }}
       />
       <UnreadableAlignments unreadable={found.unreadable} />
     </Stack>

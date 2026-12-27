@@ -35,19 +35,20 @@ export async function readTileKey(assetId: string): Promise<string | null> {
   return tileKey;
 }
 
-export interface ReadyTerrain {
+export interface ReadyAsset {
   id: string;
   name: string;
+  assetType: string;
 }
 
-export async function listReadyTerrains(): Promise<ReadyTerrain[]> {
+export async function listReadyAssets(): Promise<ReadyAsset[]> {
   const response = await fetch(ASSETS_URL, { headers: authHeaders() });
   noticeRefusal(response.status);
-  if (!response.ok) throw new Error(`the list of terrains could not be read (HTTP ${response.status})`);
-  const assets = (await response.json()) as (ReadyTerrain & { asset_type: string; status: string })[];
+  if (!response.ok) throw new Error(`the list of assets could not be read (HTTP ${response.status})`);
+  const assets = (await response.json()) as { id: string; name: string; asset_type: string; status: string }[];
   return assets
-    .filter((asset) => asset.asset_type === 'terrain' && asset.status === 'ready')
-    .map(({ id, name }) => ({ id, name }));
+    .filter((asset) => asset.status === 'ready')
+    .map(({ id, name, asset_type: assetType }) => ({ id, name, assetType }));
 }
 
 export async function assetUrlWithTileKey(url: string): Promise<string> {
