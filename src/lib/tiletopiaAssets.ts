@@ -35,6 +35,21 @@ export async function readTileKey(assetId: string): Promise<string | null> {
   return tileKey;
 }
 
+export interface ReadyTerrain {
+  id: string;
+  name: string;
+}
+
+export async function listReadyTerrains(): Promise<ReadyTerrain[]> {
+  const response = await fetch(ASSETS_URL, { headers: authHeaders() });
+  noticeRefusal(response.status);
+  if (!response.ok) throw new Error(`the list of terrains could not be read (HTTP ${response.status})`);
+  const assets = (await response.json()) as (ReadyTerrain & { asset_type: string; status: string })[];
+  return assets
+    .filter((asset) => asset.asset_type === 'terrain' && asset.status === 'ready')
+    .map(({ id, name }) => ({ id, name }));
+}
+
 export async function assetUrlWithTileKey(url: string): Promise<string> {
   const resolved = new URL(url, window.location.origin);
   const assetId =

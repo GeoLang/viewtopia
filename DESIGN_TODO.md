@@ -749,16 +749,10 @@ alignments.
 
 - [ ] Cross-sections of the model along an alignment, at a chosen station. "Cut a cross-section here" in the Model
   Section panel already cuts at the slider's position. Whether more is needed is not decided.
-- [~] Earthworks volumes between a design surface and the terrain, approved on 2026-12-26 for IFC first.
-  - tiletopia: `/v1/assets/{id}/earthworks` takes an element filter for the design surface, its top or bottom side, an
-    uploaded terrain, an alignment and an interval. It answers cut, fill and net, in total and per interval, also as CSV.
-  - Heights come from the uploaded terrain file, not from its tiles, whose height is 0 where the survey has no ground.
-    Design over missing ground is counted as area without a volume. The global terrain is refused, its cells are 30 m.
-  - viewtopia: the Model Section panel shows the volumes per station and colours cut and fill on the map.
-  - Not found yet: a real road model with earthworks and its existing ground. Tests use shapes worked out by hand.
-- [ ] LandXML surfaces as the design surface or the existing ground, after the IFC version. US road agencies deliver both that way.
+- [ ] Earthworks on a real road model with its existing ground. None was found yet, tests use shapes worked out by hand.
+- [ ] LandXML surfaces as the design surface or the existing ground of the earthworks route, next. US road agencies deliver both that way.
 - [ ] The Construction panel's cut and fill are both the difference of two mean elevations, from ptolemy's `surveys/compare`.
-  Equal cut and fill shows as 0. Compute it from the two surfaces or remove it.
+  Equal cut and fill shows as 0. Owner call 2026-12-26: fix it after LandXML, computed from the two surfaces.
 - [ ] DGN trial, half done on 2026-12-26. No public DGN with an IFC export of the same model was found, so the comparison that
   decides on an import has not been made. It needs a pair from someone with MicroStation or OpenRoads.
   - Two OpenRoads 2025 files (`ORD-Test.zip` on community.safe.com, no licence stated) were read by record type. The corridor
@@ -794,7 +788,17 @@ An item is deleted when its track is pushed.
 - [ ] After the join: tiletopia's `solar` and `flood` in `analysis.rs` use the new ops. Today solar is noon only without
   shadows, and flood marks basins the water cannot reach.
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON, after the seven tracks are pushed. Today they read LAS and COPC.
-- [ ] Look at WhiteboxTools (MIT) as the next project.
+- Owner call 2026-12-26: the seven tracks and the next batch are each pushed once their audits and the full gate pass. A part an
+  auditor holds back stays out.
+- Next batch, approved on 2026-12-26, starts once the seven tracks are pushed. Same rules and one agent per track:
+  - [ ] Soil erosion: yearly soil loss per hectare from slope length and steepness, rain, soil and land cover, compared
+    with `r.uslek`, `r.usler` and the slope length of `r.watershed`. It uses the flow accumulation of the `drainage` track.
+  - [ ] Mountain shading correction: satellite bands corrected for the sun's angle on the slope, compared with
+    `i.topo.corr`.
+  - [ ] Cloud gaps in an image time series filled from the dates before and after, compared with `t.rast.gapfill` and
+    `r.series.interp`.
+- [ ] WhiteboxTools (MIT), approved on 2026-12-26, starts once that batch is pushed. First compare its tools with ours and
+  list the ones worth having. Its code may be reused with its copyright notice.
 
 ### Cesium Ion, what is left
 

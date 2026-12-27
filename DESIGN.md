@@ -328,6 +328,10 @@ the file's length unit is the foot, and jumps to a typed number (`src/features/s
 later station value starts a new count, as at a station equation, and a number that occurs twice goes to the
 first place.
 
+Under the alignment, `GET /v1/assets/{id}/earthworks` compares chosen elements with an uploaded terrain. The
+panel lists cut, fill and net per interval, and drapes the answer's image on the globe's terrain, red for cut
+and blue for fill (`src/features/scene/EarthworksControls.tsx`).
+
 An editor can move or yaw an element in its parent placement, replace its mesh, or add and delete an
 element or a containment or aggregate relation. The write goes into the IFC through
 `POST /v1/assets/{id}/edits` and this view draws the new mesh until a re-tile. Deleting an element hides

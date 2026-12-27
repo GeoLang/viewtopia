@@ -485,6 +485,10 @@ export async function exportQuantitiesCsv(
   return downloaded(response, `${grouping.name}.csv`);
 }
 
+export async function exportEarthworksCsv(assetId: string, query: Record<string, string>): Promise<DownloadedFile> {
+  return downloaded(await tiletopiaFetch(withQuery(assetPath(assetId, 'earthworks.csv'), query)), 'earthworks.csv');
+}
+
 export function saveDownloadedFile({ name, blob }: DownloadedFile): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

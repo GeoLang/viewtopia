@@ -8,6 +8,7 @@ import { depthTestOffUntilHorizon } from '../../viewer/horizonDepthTest';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { getAuthToken } from '../auth/store';
 import { ElementApiError, errorBodyOf } from '../elements/elementService';
+import { EarthworksControls } from './EarthworksControls';
 import { addFacePlane } from './tilesetSection';
 import {
   alignmentsFrom,
@@ -287,6 +288,13 @@ export function AlignmentScrub({ assetId, tileset }: { assetId: string; tileset:
       >
         Cut a cross-section here
       </Button>
+      <EarthworksControls
+        key={`${assetId} ${curve.expressId}`}
+        assetId={assetId}
+        curve={curve}
+        lengthUnitMetres={found.lengthUnitMetres}
+        onStation={setDistance}
+      />
       <UnreadableAlignments unreadable={found.unreadable} />
     </Stack>
   );
