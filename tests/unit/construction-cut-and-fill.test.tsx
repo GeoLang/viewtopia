@@ -69,7 +69,8 @@ beforeEach(() => {
       const total = VOLUMES[url.searchParams.get('surface') as keyof typeof VOLUMES];
       if (!total) return { status: 400, body: { code: 'INVALID_PARAMETER', message: NO_GROUND } };
       const image = { west: 9, south: 45, east: 9.002, north: 45.002, darkestMetres: 3, pngBase64: '' };
-      return { body: { cellMetres: 0.1, total, intervals: [], pastTheEnds: NOTHING, groundSquareMetresWithoutDesign: 0, image } };
+      const answer = { cellMetres: 0.1, total, intervals: [], pastTheEnds: NOTHING, image };
+      return { body: { ...answer, groundSquareMetresWithoutDesign: 0, verticalCrsWarning: null } };
     }
     const names = path === '/v1/assets/later/elements' ? ['Ramp', 'Half outside', 'Elsewhere'] : ['Level'];
     const items = names.map((id) => ({ id, label: id, ifcClass: 'TinSurface', storey: null }));

@@ -56,6 +56,7 @@ export interface Earthworks {
   intervals: EarthworksInterval[];
   pastTheEnds: EarthworksVolumes;
   groundSquareMetresWithoutDesign: number | null;
+  verticalCrsWarning: string | null;
   image: CutAndFillImage;
 }
 

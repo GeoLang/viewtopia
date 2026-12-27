@@ -100,8 +100,10 @@ that both surfaces have. The panel shows the area of each that is outside the
 other. That of an old survey of a larger site is large. Without a common area the
 panel shows tiletopia's error.
 
-Vertical datums are not compared. Check that both files name the same vertical
-CRS, or neither, and that ground that did not change shows no cut or fill.
+When only one of the two names a vertical CRS, the volumes can be wrong by the
+height of the geoid, and the panel shows a warning with what to do. When neither
+names one there is no warning. Check then that ground that did not change shows
+no cut or fill.
 
 **Feature properties:** none. The panel reads only the row fields above.
 

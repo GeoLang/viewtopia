@@ -36,6 +36,7 @@ const ANSWER = {
   ],
   pastTheEnds: NOTHING,
   groundSquareMetresWithoutDesign: null,
+  verticalCrsWarning: null,
   image: { west: 10, south: 20, east: 10.01, north: 20.01, darkestMetres: 3.25, pngBase64: '' },
 };
 const CURVE = {
@@ -47,6 +48,7 @@ const CURVE = {
 };
 
 const TOTAL_ONLY = { ...ANSWER, intervals: [], groundSquareMetresWithoutDesign: 195319.8 };
+const ONE_VERTICAL_CRS = 'The design names no vertical CRS, and the ground names a vertical CRS.';
 const NO_GROUND = 'there is no ground under the design surface';
 const SURFACES: Record<string, string[]> = { civil: ['Planum', 'DGM_Bestand'], m3: ['Terrain'] };
 
@@ -93,7 +95,8 @@ beforeEach(() => {
         ? { status: 400, body: { code: 'INVALID_PARAMETER', message: NO_GROUND } }
         : { body: TOTAL_ONLY };
     }
-    if (path === '/v1/assets/survey/earthworks' || path === '/v1/assets/resurvey/earthworks') return { body: TOTAL_ONLY };
+    if (path === '/v1/assets/survey/earthworks') return { body: { ...TOTAL_ONLY, verticalCrsWarning: ONE_VERTICAL_CRS } };
+    if (path === '/v1/assets/resurvey/earthworks') return { body: TOTAL_ONLY };
     const landXmlId = /^\/v1\/assets\/(civil|m3)\/elements$/.exec(path)?.[1];
     if (landXmlId && url.searchParams.get('filter') === '{"@classFullName":"TinSurface"}') {
       const items = SURFACES[landXmlId].map((id) => ({ id, label: id, ifcClass: 'TinSurface', storey: null }));
@@ -184,6 +187,21 @@ it.each([
 
   expect(earthworksRequest()).toEqual({ path: `/v1/assets/${designAssetId}/earthworks`, query });
   expect(screen.getByRole('row', { name: /^Total/ })).toHaveTextContent('Total1,200200-1,000');
+});
+
+it('shows the warning about the vertical CRS until the next answer has none', async () => {
+  await renderControls(null);
+  await choose('New survey or design', 'Site survey');
+  await choose('Old survey or existing ground', 'Site survey in June');
+  await compute();
+  expect(screen.getByTestId('earthworks-vertical-crs-warning')).toHaveTextContent(ONE_VERTICAL_CRS);
+  expect(screen.getByRole('row', { name: /^Total/ })).toBeInTheDocument();
+
+  await choose('New survey or design', 'Site survey in June');
+  await choose('Old survey or existing ground', 'Site survey');
+  await compute();
+  expect(screen.getByRole('row', { name: /^Total/ })).toBeInTheDocument();
+  expect(screen.queryByTestId('earthworks-vertical-crs-warning')).toBeNull();
 });
 
 it('hides the settings of model elements when the design is a terrain', async () => {

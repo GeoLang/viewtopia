@@ -87,7 +87,7 @@ function EarthworksTable({
   earthworks: Earthworks;
   alignedModel: AlignedModel | null;
 }) {
-  const { total, intervals, pastTheEnds, groundSquareMetresWithoutDesign } = earthworks;
+  const { total, intervals, pastTheEnds, groundSquareMetresWithoutDesign, verticalCrsWarning } = earthworks;
   const withDesign = intervals.filter(hasDesign);
   const withoutDesignCount = intervals.length - withDesign.length;
   const stationText = ({ curve, lengthUnitMetres }: AlignedModel, distance: number) => {
@@ -96,6 +96,11 @@ function EarthworksTable({
   };
   return (
     <>
+      {verticalCrsWarning && (
+        <Text size="xs" c="yellow" data-testid="earthworks-vertical-crs-warning">
+          {verticalCrsWarning}
+        </Text>
+      )}
       <ScrollArea.Autosize mah={280}>
         <Table fz="xs" verticalSpacing={2} data-testid="earthworks-table">
           <Table.Thead>

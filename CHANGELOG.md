@@ -8,7 +8,8 @@ All notable changes to this project will be documented in this file.
 
 - 2026-12-27: **Compare two drone surveys.** The Construction panel starts with cut and fill, and both sides take a GeoTIFF
   uploaded in Assets or a LandXML surface. They are labelled "New survey or design" and "Old survey or existing ground". The
-  area of the old survey outside the new one is shown too. Needs the tiletopia release after 0.9.0.
+  area of the old survey outside the new one is shown too. A warning is shown when only one of the two names a vertical CRS.
+  Needs the tiletopia release after 0.9.0.
 
 - 2026-12-27: **Assets shows the notes of an upload when it finishes**, such as a missing geoid grid, with which the heights are
   off by the geoid. The Tiling report button, which shows them later, is on every model and point cloud, not only on IFC and

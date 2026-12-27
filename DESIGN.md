@@ -334,7 +334,8 @@ first place.
 Under the alignment, `GET /v1/assets/{id}/earthworks` compares a new survey or design with an old survey or
 existing ground. The new one is chosen elements of the model, an uploaded terrain or a surface of an uploaded LandXML
 file. The old one is a terrain or such a surface. The panel lists cut, fill and net, which is fill minus cut, per
-interval when the design is elements. It shows the area of each that the other does not cover, and drapes the answer's image
+interval when the design is elements. It shows the area of each that the other does not cover, tiletopia's warning when only one of the two
+names a vertical CRS, and drapes the answer's image
 on the globe's terrain, red for cut and blue for fill (`src/features/scene/EarthworksControls.tsx`). A LandXML
 model has no alignment, so there the fields are directly under the section controls and list the total alone. An
 asset is a LandXML when its name ends in `.xml` or `.landxml`. The Construction panel starts with the same fields and needs
