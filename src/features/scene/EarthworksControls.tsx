@@ -8,6 +8,7 @@ import { exportEarthworksCsv, saveDownloadedFile } from '../coordination/api';
 import { ElementSetPicker } from '../elements/ElementSetPicker';
 import { CLASS_KEY } from '../elements/propertyChoices';
 import type { GroupValues } from '../elements/quantities';
+import { useSpaceTimeStore } from '../spacetime/store';
 import type { AlignmentCurve } from './alignmentSection';
 import {
   earthworksQuery,
@@ -24,6 +25,7 @@ import {
 import { formatStation, stationValueAt } from './stationNumbers';
 
 const IMAGE_OPACITY = 0.8;
+const SITE_ZOOM = 16;
 const ELEMENTS_OF_THE_MODEL = 'elements';
 
 export interface AlignedModel {
@@ -65,7 +67,8 @@ function useCutAndFillOnMap(image: CutAndFillImage | null, onError: (failure: un
 }
 
 function cubicMetres(volume: number): string {
-  return volume.toLocaleString('en', { maximumFractionDigits: 0 });
+  // Math.round returns -0 for -0.2, and toLocaleString writes that as -0
+  return (Math.round(volume) + 0).toLocaleString('en');
 }
 
 function VolumeCells({ volumes }: { volumes: EarthworksVolumes }) {
@@ -171,6 +174,7 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
       .catch(showFailure);
   }, [showFailure]);
 
+  const flyTo = useSpaceTimeStore((state) => state.flyTo);
   const image = computed?.earthworks.image ?? null;
   useCutAndFillOnMap(coloured ? image : null, showFailure);
 
@@ -293,8 +297,19 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
                 see what is under it.
               </Text>
             )}
-            {modelOfElements && (
-              <Group gap={4}>
+            <Group gap={4}>
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="violet"
+                onClick={() => {
+                  const { west, south, east, north } = computed.earthworks.image;
+                  flyTo((west + east) / 2, (south + north) / 2, SITE_ZOOM);
+                }}
+              >
+                Fly to it
+              </Button>
+              {modelOfElements && (
                 <Button
                   size="compact-xs"
                   variant="light"
@@ -307,8 +322,8 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
                 >
                   Download CSV
                 </Button>
-              </Group>
-            )}
+              )}
+            </Group>
           </>
         )}
       </Stack>

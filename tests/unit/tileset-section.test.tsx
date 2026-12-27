@@ -427,6 +427,21 @@ describe('TilesetSectionPanel', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([
+    ['house.ifc', true],
+    ['road.xml', false],
+  ])('offers the drawing of %s: %s', async (name, offered) => {
+    vi.stubGlobal('fetch', async () => Response.json([]));
+    useTiles3dLayerStore.setState({
+      layers: [{ id: 'model', name, url: '/tiles/v1/assets/a1b2/tileset.json', visible: true }],
+      loaded: { model: transformedTileset() },
+    });
+    await renderPanel();
+
+    expect(screen.queryAllByRole('button', { name: 'Project the model' })).toHaveLength(offered ? 1 : 0);
+    vi.unstubAllGlobals();
+  });
+
   it('follows a cut made outside it while it is open', async () => {
     const tileset = transformedTileset();
     useTiles3dLayerStore.setState({

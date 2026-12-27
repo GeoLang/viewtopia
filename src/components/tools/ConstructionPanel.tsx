@@ -9,21 +9,22 @@ import {
   Badge,
   ScrollArea,
   Table,
-  Select,
   Progress,
   Divider,
 } from '@mantine/core';
-import { IconX, IconCrane, IconCalendar, IconCamera } from '@tabler/icons-react';
+import { IconX, IconCrane, IconCamera } from '@tabler/icons-react';
 import {
   discoverBranch,
   listSurveys,
   listMilestones,
-  compareSurveys,
   CONSTRUCTION_DATASET,
   missingDatasetMessage,
-  type ElevationStats,
 } from '../../lib/verticals';
+import { SIGN_IN_HINT } from '../../lib/terrainAnalysis';
 import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry, type BranchDataset } from '../../lib/branchFeatures';
+import { useAuthStore } from '../../features/auth/store';
+import { EarthworksControls } from '../../features/scene/EarthworksControls';
+import { useAppStore } from '../../store/app';
 
 interface Survey extends BranchDataset {
   id: string;
@@ -52,17 +53,34 @@ interface ProgressMilestone {
 
 interface ConstructionPanelProps {
   onLoadSurvey: (survey: SurveySelection) => void;
-  onCompareSurveys: (base: SurveySelection, compare: SurveySelection) => void;
   onClose: () => void;
 }
 
-export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: ConstructionPanelProps) {
-  const [branchId, setBranchId] = useState<string | null>(null);
+function CutAndFillSection() {
+  const signedIn = useAuthStore((state) => state.loggedIn);
+  const renderer = useAppStore((state) => state.renderer);
+  if (!signedIn) return <Text size="xs" c="dimmed">{SIGN_IN_HINT}</Text>;
+  if (renderer !== 'cesium') {
+    return (
+      <Text size="xs" c="dimmed">
+        Cut and fill needs the Cesium globe. Switch to the CesiumJS renderer.
+      </Text>
+    );
+  }
+  return (
+    <>
+      <Text size="xs" c="dimmed">
+        Upload the surfaces in Assets. Design is the later survey or the planned surface, from a LandXML file. Existing ground
+        is the earlier survey, from a LandXML file or a terrain. Ground outside the design is not counted.
+      </Text>
+      <EarthworksControls alignedModel={null} />
+    </>
+  );
+}
+
+export function ConstructionPanel({ onLoadSurvey, onClose }: ConstructionPanelProps) {
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [milestones, setMilestones] = useState<ProgressMilestone[]>([]);
-  const [baseSurvey, setBaseSurvey] = useState<string | null>(null);
-  const [compareSurvey, setCompareSurvey] = useState<string | null>(null);
-  const [comparison, setComparison] = useState<ElevationStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +96,6 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
         setMilestones([]);
         return;
       }
-      setBranchId(branch.id);
       const [surveyRows, milestoneRows, { geometry, isTruncated }] = await Promise.all([
         listSurveys(branch.id),
         listMilestones(branch.id),
@@ -118,25 +135,12 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
     }
   };
 
-  const handleCompare = async () => {
-    if (!branchId || !baseSurvey || !compareSurvey) return;
-    const base = surveys.find((s) => s.id === baseSurvey);
-    const compare = surveys.find((s) => s.id === compareSurvey);
-    if (base && compare) onCompareSurveys(base, compare);
-    try {
-      const result = await compareSurveys(branchId, baseSurvey, compareSurvey);
-      setComparison(result.elevation_diff_stats);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Compare failed');
-    }
-  };
-
   const overallProgress = milestones.length > 0
     ? milestones.reduce((s, m) => s + m.actual, 0) / milestones.length
     : 0;
 
   return (
-    <Paper p="sm" radius="md" withBorder>
+    <Paper p="sm" radius="md" withBorder w={340}>
       <Stack gap="xs">
         <Group justify="space-between">
           <Group gap="xs">
@@ -180,25 +184,7 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
 
         {surveys.length > 0 && (
           <>
-            <Divider label="Cut/Fill Analysis" labelPosition="left" />
-            <Group gap="xs" grow>
-              <Select size="xs" label="Base" placeholder="Select..." value={baseSurvey} onChange={setBaseSurvey}
-                data={surveys.map((s) => ({ value: s.id, label: `${s.name}${s.date ? ` (${s.date})` : ''}` }))} />
-              <Select size="xs" label="Compare" placeholder="Select..." value={compareSurvey} onChange={setCompareSurvey}
-                data={surveys.map((s) => ({ value: s.id, label: `${s.name}${s.date ? ` (${s.date})` : ''}` }))} />
-            </Group>
-            <Button size="xs" onClick={handleCompare} disabled={!baseSurvey || !compareSurvey} leftSection={<IconCalendar size={14} />}>
-              Compare
-            </Button>
-
-            {comparison && (
-              <Group gap="md">
-                <Text size="xs" c="red">Cut: {comparison.max_cut.toFixed(1)} m</Text>
-                <Text size="xs" c="green">Fill: {comparison.max_fill.toFixed(1)} m</Text>
-                <Text size="xs" fw={500}>Net: {comparison.net_volume_m3.toLocaleString(undefined, { maximumFractionDigits: 0 })} m³</Text>
-              </Group>
-            )}
-
+            <Divider label="Surveys" labelPosition="left" />
             <ScrollArea h={150}>
               <Table striped>
                 <Table.Thead>
@@ -221,6 +207,9 @@ export function ConstructionPanel({ onLoadSurvey, onCompareSurveys, onClose }: C
             </ScrollArea>
           </>
         )}
+
+        <Divider label="Cut and fill" labelPosition="left" />
+        <CutAndFillSection />
       </Stack>
     </Paper>
   );

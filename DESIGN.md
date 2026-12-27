@@ -333,7 +333,8 @@ chosen elements of the model or a surface of an uploaded LandXML file. The groun
 surface. The panel lists cut, fill and net, per interval when the design is elements, and drapes the answer's image
 on the globe's terrain, red for cut and blue for fill (`src/features/scene/EarthworksControls.tsx`). A LandXML
 model has no alignment, so there the fields are directly under the section controls and list the total alone. An
-asset is a LandXML when its name ends in `.xml` or `.landxml`.
+asset is a LandXML when its name ends in `.xml` or `.landxml`. The Construction panel has the same fields for two surveys
+(`src/components/tools/ConstructionPanel.tsx`).
 
 An editor can move or yaw an element in its parent placement, replace its mesh, or add and delete an
 element or a containment or aggregate relation. The write goes into the IFC through

@@ -6,7 +6,7 @@ import { PluginPanel } from '../../src/plugins/PluginHost';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { geojsonToWkbHex } from '../../src/lib/wkb';
-import { listFields, fieldNdvi, listSurveys, compareSurveys, listIncidents } from '../../src/lib/verticals';
+import { listFields, fieldNdvi, listSurveys, listIncidents } from '../../src/lib/verticals';
 
 /**
  * ptolemy's vertical endpoints return attributes without geometry, so these
@@ -46,7 +46,6 @@ vi.mock('../../src/lib/verticals', async (importOriginal) => ({
   fieldNdvi: vi.fn(),
   listSurveys: vi.fn(),
   listMilestones: vi.fn(async () => []),
-  compareSurveys: vi.fn(),
   listIncidents: vi.fn(),
 }));
 
@@ -141,20 +140,12 @@ describe('vertical plugins draw API geometry', () => {
     expect(screen.getByRole('button', { name: /color by ndvi/i })).toBeDisabled();
   });
 
-  it('construction draws each compared survey as its own layer', async () => {
+  it('construction draws the clicked survey', async () => {
     vi.mocked(listSurveys).mockResolvedValue([
       { id: 's1', name: 'Survey A', date: '2026-01-01', point_count: 100, mean_elevation: 12 },
-      { id: 's2', name: 'Survey B', date: '2026-02-01', point_count: 120, mean_elevation: 13 },
     ]);
-    vi.mocked(compareSurveys).mockResolvedValue({
-      survey_a: 's1',
-      survey_b: 's2',
-      point_count_a: 100,
-      point_count_b: 120,
-      elevation_diff_stats: { mean_diff: 1, max_cut: 2, max_fill: 3, net_volume_m3: 400 },
-    });
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(
-      branchFeatures([{ id: 's1', geometry: square(10, 50) }, { id: 's2', geometry: square(11, 51) }]),
+      branchFeatures([{ id: 's1', geometry: square(10, 50) }]),
     )));
 
     renderPlugin('construction');
@@ -164,21 +155,7 @@ describe('vertical plugins draw API geometry', () => {
     await waitFor(() => expect(layer('survey-extent')).toBeDefined());
     expect(layer('survey-extent')!.geojson.features[0].geometry).toEqual(square(10, 50));
 
-    const pickSurvey = (select: string, option: string) => {
-      fireEvent.click(screen.getByRole('textbox', { name: select }));
-      fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
-    };
-    pickSurvey('Base', 'Survey A (2026-01-01)');
-    pickSurvey('Compare', 'Survey B (2026-02-01)');
-    fireEvent.click(screen.getByRole('button', { name: /^compare$/i }));
-
-    await waitFor(() => expect(layer('survey-compare-target')).toBeDefined());
-    expect(layer('survey-compare-base')!.geojson.features[0].geometry).toEqual(square(10, 50));
-    expect(layer('survey-compare-target')!.geojson.features[0].geometry).toEqual(square(11, 51));
-    for (const id of ['survey-extent', 'survey-compare-base', 'survey-compare-target']) {
-      expect(layer(id)).toMatchObject({ datasetIds: ['vertical-dataset'], attribution: 'Vertical licence' });
-    }
-    expect(layer('survey-compare-base')!.color).not.toBe(layer('survey-compare-target')!.color);
+    expect(layer('survey-extent')).toMatchObject({ datasetIds: ['vertical-dataset'], attribution: 'Vertical licence' });
   });
 
   it('emergency draws the danger zone the API returned and the routed evacuation paths', async () => {

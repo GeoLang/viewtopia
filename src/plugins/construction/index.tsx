@@ -1,5 +1,5 @@
 /**
- * Construction Plugin — Survey comparison, cut/fill, milestones.
+ * Construction Plugin — Surveys, cut and fill, milestones.
  */
 
 import { useState } from 'react';
@@ -11,11 +11,7 @@ import { geometryCentroid } from '../../lib/wkb';
 import type { PluginDefinition, PluginContext } from '../sdk';
 
 const SURVEY_LAYER = 'survey-extent';
-const COMPARE_BASE_LAYER = 'survey-compare-base';
-const COMPARE_TARGET_LAYER = 'survey-compare-target';
-
-const BASE_COLOR = '#228be6';
-const TARGET_COLOR = '#fa5252';
+const SURVEY_COLOR = '#228be6';
 
 const EXTENT_STYLE = { opacity: 0.4, lineWidth: 2, filled: true, stroked: true };
 
@@ -40,7 +36,7 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
     }
     setNote(null);
     ctx.map.addGeoJsonLayer(SURVEY_LAYER, surveyFeature(survey.name, geometry), {
-      color: BASE_COLOR,
+      color: SURVEY_COLOR,
       datasetIds: survey.datasetIds,
       attribution: survey.attribution,
       ...EXTENT_STYLE,
@@ -48,35 +44,9 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
     flyToGeometry(geometry);
   };
 
-  const compareSurveys = (base: SurveySelection, target: SurveySelection) => {
-    const baseGeometry = base.geometry;
-    const targetGeometry = target.geometry;
-    if (!baseGeometry || !targetGeometry) {
-      ctx.map.removeLayer(COMPARE_BASE_LAYER);
-      ctx.map.removeLayer(COMPARE_TARGET_LAYER);
-      const missing = [!baseGeometry && base.name, !targetGeometry && target.name].filter(Boolean);
-      setNote(`no geometry in API for ${missing.join(' and ')}, cut/fill volumes only`);
-      return;
-    }
-    setNote(null);
-    ctx.map.addGeoJsonLayer(COMPARE_BASE_LAYER, surveyFeature(base.name, baseGeometry), {
-      color: BASE_COLOR,
-      datasetIds: base.datasetIds,
-      attribution: base.attribution,
-      ...EXTENT_STYLE,
-    });
-    ctx.map.addGeoJsonLayer(COMPARE_TARGET_LAYER, surveyFeature(target.name, targetGeometry), {
-      color: TARGET_COLOR,
-      datasetIds: target.datasetIds,
-      attribution: target.attribution,
-      ...EXTENT_STYLE,
-    });
-    flyToGeometry(baseGeometry);
-  };
-
   return (
     <Stack gap={4}>
-      <ConstructionPanel onClose={ctx.close} onLoadSurvey={loadSurvey} onCompareSurveys={compareSurveys} />
+      <ConstructionPanel onClose={ctx.close} onLoadSurvey={loadSurvey} />
       {note && <Text size="xs" c="dimmed" ta="center">{note}</Text>}
     </Stack>
   );
@@ -85,7 +55,7 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
 const plugin: PluginDefinition = {
   id: 'construction',
   name: 'Construction',
-  description: 'Survey comparison, cut/fill volumes, and project milestones',
+  description: 'Surveys, cut and fill between two surfaces, and project milestones',
   version: '1.0.0',
   author: 'TileTopia-HQ',
   icon: <IconCrane size={14} />,

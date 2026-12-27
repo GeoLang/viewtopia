@@ -759,8 +759,10 @@ alignments.
 - [ ] Geoid grids, owner call 2026-12-27, after the DXF fix. With a compound crs whose grid the server lacks, heights stay above the
   ellipsoid without a note, for meshes and point clouds: 45.6 m on the Civil 3D file. First a note on the upload that names the grid, then
   the common grids in the image or downloaded when needed, after a check of sizes and licences.
-- [ ] The Construction panel's cut and fill are both the difference of two mean elevations, from ptolemy's `surveys/compare`.
-  Equal cut and fill shows as 0. Owner call 2026-12-26: fix it after LandXML, computed from the two surfaces.
+- [~] Earthworks follow-ups, owner call 2026-12-27, right after the Construction panel is pushed:
+  - A terrain as the design surface, so that two drone surveys can be compared. The route takes a terrain only as the existing ground.
+  - The area of the existing ground that the design does not cover. Today the panel shows only the design's area without ground.
+  - The Volume panel's net as fill minus cut, as in Earthworks. Today it is cut minus fill.
 - [ ] DGN trial, half done on 2026-12-26. No public DGN with an IFC export of the same model was found, so the comparison that
   decides on an import has not been made. It needs a pair from someone with MicroStation or OpenRoads.
   - Two OpenRoads 2025 files (`ORD-Test.zip` on community.safe.com, no licence stated) were read by record type. The corridor

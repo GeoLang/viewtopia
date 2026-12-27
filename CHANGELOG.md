@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-27: **The Construction panel computes cut and fill from two surfaces.** Both numbers were the difference of two mean
+  elevations, so equal cut and fill showed as 0. Pick two LandXML surfaces, or one and a terrain, for cut, fill and net in m³
+  and the coloured map. The part of the design without existing ground is shown as an area. Needs the tiletopia release
+  after 0.9.0.
+
 - 2026-12-27: **Cut and fill between LandXML surfaces.** The Assets panel takes `.xml` and `.landxml` files. A surface of
   one can be the design or the existing ground in the earthworks fields of the Model Section panel. A LandXML design has
   total cut, fill and net and the coloured map, without stations. Needs the tiletopia release after 0.9.0.
@@ -63,6 +68,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-27: Building the image from source works on a machine with 8 GB of memory. Node ran out of memory there.
+- 2026-12-27: The Model Section panel offers the drawing of a cut only for IFC models. Others got an error.
 - 2026-12-26: Model Elements always opens the tree down to the element picked in the scene. Its storey sometimes stayed
   closed when the panel was opened after the click.
 - 2026-12-26: A guest of a live map no longer gets an error about element edits for each model on it.

@@ -150,7 +150,7 @@ function ModelSectionControls({ layer, tileset }: { layer: Tiles3dLayer; tileset
       >
         {shown.enabled ? 'Remove Section' : 'Apply Section'}
       </Button>
-      {assetId && (
+      {assetId && isIfcFileName(layer.name) && (
         <DrawingView
           assetId={assetId}
           axis={shown.axis}

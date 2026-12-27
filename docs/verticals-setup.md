@@ -77,9 +77,7 @@ properties bag.
 **Dataset name:** `construction` (`CONSTRUCTION_DATASET`)
 
 **Geometry:** polygon per survey, joined by feature id from
-`fetchBranchGeometry(branchId)`. Milestones have no geometry. The
-compared volume is measured over the area two surveys share, so surveys without
-overlapping polygons, or without a `mean_elevation`, are refused.
+`fetchBranchGeometry(branchId)`. Milestones have no geometry.
 
 **API rows:** one dataset feeds two endpoints off the same branch.
 
@@ -91,8 +89,16 @@ overlapping polygons, or without a `mean_elevation`, are refused.
 `completion_pct`, which makes the milestone's badge green, since the badge is
 green whenever actual is at or above planned.
 
-`POST /surveys/compare` returns `elevation_diff_stats` with `max_cut`,
-`max_fill` and `net_volume_m3`, which the panel prints as the cut/fill summary.
+**Cut and fill:** computed by tiletopia from two uploaded surfaces, so it works
+without the dataset. Sign in, open the CesiumJS renderer and upload the surfaces
+in the Assets panel. Design is a TIN surface of a LandXML file. Existing ground is
+such a surface or a terrain. A drone survey as a GeoTIFF can only be the existing
+ground.
+
+Cut, fill and net are in m³, and net is fill minus cut. The volumes cover the area
+where the design has existing ground under it. The panel shows how much of the
+design has none. Existing ground outside the design is not counted, and its area
+is not shown. Without a common area the panel shows tiletopia's error.
 
 **Feature properties:** none. The panel reads only the row fields above.
 

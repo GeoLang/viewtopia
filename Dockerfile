@@ -7,7 +7,8 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_CARTO_API_KEY
 ENV VITE_CARTO_API_KEY=$VITE_CARTO_API_KEY
-RUN pnpm run build
+# node's default heap is 2 GB on a machine with 8 GB, and the build runs out of memory
+RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm run build
 
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html

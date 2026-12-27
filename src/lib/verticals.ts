@@ -131,32 +131,6 @@ export function listMilestones(branchId: string, limit = 200): Promise<Milestone
   return apiJson<Milestone[]>(`/construction/milestones?${params}`);
 }
 
-export interface ElevationStats {
-  mean_diff: number;
-  max_cut: number;
-  max_fill: number;
-  net_volume_m3: number;
-}
-
-export interface SurveyCompareResult {
-  survey_a: string;
-  survey_b: string;
-  point_count_a: number;
-  point_count_b: number;
-  elevation_diff_stats: ElevationStats | null;
-}
-
-export function compareSurveys(
-  branchId: string,
-  surveyA: string,
-  surveyB: string,
-): Promise<SurveyCompareResult> {
-  return apiJson<SurveyCompareResult>('/surveys/compare', {
-    method: 'POST',
-    body: JSON.stringify({ branch_id: branchId, survey_a: surveyA, survey_b: surveyB }),
-  });
-}
-
 // ── Emergency — incidents ───────────────────────────────────────────
 export interface IncidentInfo {
   id: string;

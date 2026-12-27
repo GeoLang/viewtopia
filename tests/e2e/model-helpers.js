@@ -45,15 +45,13 @@ export async function openModelPanel(page, { id, name }) {
   return openPanel(page, 'Model Elements', name);
 }
 
-export async function uploadModel(page, editor, { name, ifc, baseAssetId }) {
+export async function uploadAsset(page, editor, { name, text, fields }) {
   const headers = editorHeaders(editor);
   const answer = await page.request.post(ASSETS, {
     headers,
     multipart: {
-      longitude: '12.35',
-      latitude: '45.45',
-      ...(baseAssetId === undefined ? {} : { base_asset_id: baseAssetId }),
-      file: { name, mimeType: 'application/octet-stream', buffer: Buffer.from(ifc) },
+      ...fields,
+      file: { name, mimeType: 'application/octet-stream', buffer: Buffer.from(text) },
     },
   });
   expect(answer.status(), await answer.text()).toBe(201);
@@ -64,6 +62,15 @@ export async function uploadModel(page, editor, { name, ifc, baseAssetId }) {
     })
     .toBe('ready');
   return id;
+}
+
+export function uploadModel(page, editor, { name, ifc, baseAssetId }) {
+  const fields = {
+    longitude: '12.35',
+    latitude: '45.45',
+    ...(baseAssetId === undefined ? {} : { base_asset_id: baseAssetId }),
+  };
+  return uploadAsset(page, editor, { name, text: ifc, fields });
 }
 
 /**

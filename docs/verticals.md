@@ -34,7 +34,7 @@ backend. Panoptes publishes weights for building segmentation only.
 ## Construction & Civil Engineering
 
 ### Components
-- **ConstructionPanel**: survey comparison, cut/fill volumes, progress tracking
+- **ConstructionPanel**: surveys, cut and fill between two uploaded surfaces, progress tracking
 - **TerrainProfilePanel** (existing): cross-section analysis
 - **VolumePanel** (existing): 3D volume calculations
 - **CrossSectionPanel** (existing): road/pipeline cross-sections
@@ -42,10 +42,10 @@ backend. Panoptes publishes weights for building segmentation only.
 - **MeasurementPanel** (existing): distance, area, elevation
 
 ### Backend: tiletopia + nubis + terrano + ptolemy
-- tiletopia: 3D Tiles serving for BIM models and point clouds
+- tiletopia: 3D Tiles serving for BIM models and point clouds, cut and fill between two surfaces (`GET /v1/assets/{id}/earthworks`)
 - nubis: LAS point cloud processing (formats 0 to 3, LAZ is read by tiletopia's ingest crate)
 - terrano: terrain models, GeoTIFF
-- ptolemy: survey comparison with cut and fill volumes (`POST /surveys/compare`)
+- ptolemy: survey and milestone records (`GET /construction/surveys`, `GET /construction/milestones`)
 
 ### Use Cases
 - Earthwork volume tracking (cut/fill)
