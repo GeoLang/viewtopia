@@ -710,6 +710,10 @@ reads that address from the `X-Forwarded-For` entry nginx appends. With one more
 proxy in front of nginx, set `TILETOPIA_TRUSTED_PROXY_HOPS=2` in `.env.platform`,
 have that proxy append to `X-Forwarded-For`, and block direct access to 5174.
 
+TileTopia plans its tiling jobs for 2048 MiB of memory, which leaves room for a second
+user's job while one runs. `TILETOPIA_MEMORY_LIMIT_MIB` in `.env.platform` changes it, 1024 at
+least. Compose sets no limit on the container, so the host needs that much free for it.
+
 Single sign-on and mailed password links are off until `.env.platform` configures them:
 
 - `TILETOPIA_ACCOUNT_PAGES`: the viewer's address, such as `https://maps.example.com/`.

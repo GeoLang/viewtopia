@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-27: **TileTopia has 2 GiB for its work in the platform stack**, before it was 1 GiB. That leaves room for
+  a second user's tiling job while one runs. `TILETOPIA_MEMORY_LIMIT_MIB` in `.env.platform` sets another size.
+
 - 2026-12-27: **Compare two drone surveys.** The Construction panel starts with cut and fill, and both sides take a GeoTIFF
   uploaded in Assets or a LandXML surface. They are labelled "New survey or design" and "Old survey or existing ground". The
   area of the old survey outside the new one is shown too. A warning is shown when only one of the two names a vertical CRS.
