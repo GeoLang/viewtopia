@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-26: **Stations along a road.** The named stations of an IFC alignment are on the map and can be searched by name
+  in the Model Section panel. When the file numbers them, the panel shows the station, such as 12+400.0, and goes to one
+  you type. Needs the tiletopia release after 0.9.0.
+
 - 2026-12-25: **An embedded map has a legend, and a click on a feature shows its attributes.** On a view link the click
   works without turning on Inspect first.
 

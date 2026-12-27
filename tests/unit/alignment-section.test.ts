@@ -80,11 +80,13 @@ describe('alignmentsFrom', () => {
     name: 'Road',
     length: 10,
     stations: [{ distance: 0, position: [0, 0, 0], tangent: [1, 0, 0] }],
+    namedStations: [{ expressId: 300, name: 'Start', distance: 0, value: 12400, valuesDecrease: false }],
   };
 
   it('reads the lists and drops a curve or a station that is not a point', () => {
     expect(
       alignmentsFrom({
+        lengthUnitMetres: 1,
         alignments: [
           road,
           { expressId: 201 },
@@ -94,12 +96,23 @@ describe('alignmentsFrom', () => {
             name: null,
             length: Number.NaN,
             stations: [{ distance: 1, position: [1, 2], tangent: [0, 1, 0] }, road.stations[0]],
+            namedStations: [{ name: 'no id' }, { expressId: 301, name: null, distance: null, value: null }],
           },
         ],
         unreadable: [{ expressId: 250, reason: 'no curve' }, { expressId: null, reason: 'no unit' }, { expressId: 251 }],
       }),
     ).toEqual({
-      alignments: [road, { expressId: 202, name: '', length: 0, stations: [road.stations[0]] }],
+      lengthUnitMetres: 1,
+      alignments: [
+        road,
+        {
+          expressId: 202,
+          name: '',
+          length: 0,
+          stations: [road.stations[0]],
+          namedStations: [{ expressId: 301, name: '#301', distance: null, value: null, valuesDecrease: false }],
+        },
+      ],
       unreadable: [
         { expressId: 250, reason: 'no curve' },
         { expressId: null, reason: 'no unit' },

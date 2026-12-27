@@ -4,11 +4,20 @@ export interface AlignmentStation {
   tangent: [number, number, number];
 }
 
+export interface NamedStation {
+  expressId: number;
+  name: string;
+  distance: number | null;
+  value: number | null;
+  valuesDecrease: boolean;
+}
+
 export interface AlignmentCurve {
   expressId: number;
   name: string;
   length: number;
   stations: AlignmentStation[];
+  namedStations: NamedStation[];
 }
 
 export interface UnreadableAlignment {
@@ -17,6 +26,7 @@ export interface UnreadableAlignment {
 }
 
 export interface ModelAlignments {
+  lengthUnitMetres: number;
   alignments: AlignmentCurve[];
   unreadable: UnreadableAlignment[];
 }
@@ -29,10 +39,31 @@ function finiteTriple(value: unknown): value is [number, number, number] {
   );
 }
 
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function namedStationFrom(item: unknown): NamedStation[] {
+  if (!item || typeof item !== 'object') return [];
+  const station = item as Record<string, unknown>;
+  if (typeof station.expressId !== 'number') return [];
+  return [
+    {
+      expressId: station.expressId,
+      name: typeof station.name === 'string' && station.name !== '' ? station.name : `#${station.expressId}`,
+      distance: finiteOrNull(station.distance),
+      value: finiteOrNull(station.value),
+      valuesDecrease: station.valuesDecrease === true,
+    },
+  ];
+}
+
 function alignmentFrom(item: unknown): AlignmentCurve[] {
   if (!item || typeof item !== 'object') return [];
   const curve = item as Record<string, unknown>;
-  if (typeof curve.expressId !== 'number' || !Array.isArray(curve.stations)) return [];
+  if (typeof curve.expressId !== 'number' || !Array.isArray(curve.stations) || !Array.isArray(curve.namedStations)) {
+    return [];
+  }
   const stations = curve.stations.flatMap((station) => {
     if (!station || typeof station !== 'object') return [];
     const point = station as Record<string, unknown>;
@@ -44,8 +75,9 @@ function alignmentFrom(item: unknown): AlignmentCurve[] {
     {
       expressId: curve.expressId,
       name: typeof curve.name === 'string' ? curve.name : '',
-      length: typeof curve.length === 'number' && Number.isFinite(curve.length) ? curve.length : 0,
+      length: finiteOrNull(curve.length) ?? 0,
       stations,
+      namedStations: curve.namedStations.flatMap(namedStationFrom),
     },
   ];
 }
@@ -58,11 +90,15 @@ function unreadableFrom(item: unknown): UnreadableAlignment[] {
 }
 
 export function alignmentsFrom(body: unknown): ModelAlignments {
-  const { alignments, unreadable } = (body ?? {}) as Record<string, unknown>;
-  if (!Array.isArray(alignments) || !Array.isArray(unreadable)) {
+  const { alignments, unreadable, lengthUnitMetres } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(alignments) || !Array.isArray(unreadable) || typeof lengthUnitMetres !== 'number') {
     throw new Error('tiletopia returned no lists of alignments.');
   }
-  return { alignments: alignments.flatMap(alignmentFrom), unreadable: unreadable.flatMap(unreadableFrom) };
+  return {
+    lengthUnitMetres,
+    alignments: alignments.flatMap(alignmentFrom),
+    unreadable: unreadable.flatMap(unreadableFrom),
+  };
 }
 
 function unit(vector: readonly [number, number, number]): [number, number, number] | null {

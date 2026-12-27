@@ -745,14 +745,56 @@ Left out: finding cracks in site photos, which needs a trained detector. For sch
 Owner call 2026-12-26: after the building workflow, which is quantities and the NodeODM run above.
 Files come in as IFC 4.3. Plants stay out. tiletopia already reads IFC 4.3 and answers alignments at
 `/v1/assets/{id}/alignments`. The test model is the Chesapeake Bay bridge-tunnel, with a road, a bridge and two
-alignments. The first three items are not checked against what the viewer already has.
+alignments.
 
-- [ ] Stationing along an alignment, such as km 12+400: shown on the map, and a station can be searched for.
-- [ ] Cross-sections of the model along an alignment, at a chosen station.
-- [ ] Earthworks volumes between a design surface and the terrain.
-- [ ] DGN trial: cadkit-dgn (MIT or Apache 2.0) reads public DGN V8 files that come with an IFC export, and element
-  counts, properties and shapes are compared with that export. Check how much of the road data Bentley stores beside
-  the shapes it reads. An import is built only if the comparison holds up.
+- [ ] Cross-sections of the model along an alignment, at a chosen station. "Cut a cross-section here" in the Model
+  Section panel already cuts at the slider's position. Whether more is needed is not decided.
+- [~] Earthworks volumes between a design surface and the terrain, approved on 2026-12-26 for IFC first.
+  - tiletopia: `/v1/assets/{id}/earthworks` takes an element filter for the design surface, its top or bottom side, an
+    uploaded terrain, an alignment and an interval. It answers cut, fill and net, in total and per interval, also as CSV.
+  - Heights come from the uploaded terrain file, not from its tiles, whose height is 0 where the survey has no ground.
+    Design over missing ground is counted as area without a volume. The global terrain is refused, its cells are 30 m.
+  - viewtopia: the Model Section panel shows the volumes per station and colours cut and fill on the map.
+  - Not found yet: a real road model with earthworks and its existing ground. Tests use shapes worked out by hand.
+- [ ] LandXML surfaces as the design surface or the existing ground, after the IFC version. US road agencies deliver both that way.
+- [ ] The Construction panel's cut and fill are both the difference of two mean elevations, from ptolemy's `surveys/compare`.
+  Equal cut and fill shows as 0. Compute it from the two surfaces or remove it.
+- [ ] DGN trial, half done on 2026-12-26. No public DGN with an IFC export of the same model was found, so the comparison that
+  decides on an import has not been made. It needs a pair from someone with MicroStation or OpenRoads.
+  - Two OpenRoads 2025 files (`ORD-Test.zip` on community.safe.com, no licence stated) were read by record type. The corridor
+    model has 8 meshes, type 105. The terrain and the utilities are extended elements, type 106. The road data is in auxiliary records
+    as `Bentley_Civil` schemas, with names such as `MeshSurfaceEntity_StartStation`.
+  - Three readers were built and run on 2026-12-26 on both OpenRoads files, Bentley's sample house (28 MB, 331 solids, 310
+    surfaces, 23 meshes in the main model) and its Exton campus building. None failed on a file.
+  - OpenAEC's `microstation-dll` (LGPL-3.0, allowed by the owner on 2026-12-26) is the only one with solids. By eye the house, the
+    campus building and the road body are right, with their levels. Sizes are plausible, not checked against a reference. It left out 37 dimensions, and in
+    the house 15,174 elements nested over 64 deep, cause not known. It lists no extended elements, so the OpenRoads terrain is missing without a
+    warning. It calls itself pre-alpha.
+  - `ezdgn-core` 0.4.0 (MIT) reads the 8 road meshes and no solids. `cadkit-dgn` 0.5.8 reads neither.
+  - Not looked at: element properties, and the road data in the auxiliary records.
+  - Scripts are in `~/tmp/geolang-fix/dgn-trial/scripts`, outputs in `out`, pictures in `look`.
+
+### Algorithms from GRASS
+
+Owner call 2026-12-26: bring the main value of the large open source geospatial projects into GeoLang, GRASS first. The
+algorithms are written by us from the papers. The GRASS source may be read, never copied. GRASS runs only in proof
+scripts and is never shipped. Kernels go into terrano, elements and layer file ops into geoplumb.
+
+Seven tracks started on 2026-12-26, one agent each. Uncommitted work is in `.worktrees/terrano-grass-<track>` and
+`.worktrees/geoplumb-grass-<track>`, rules in `~/tmp/geolang-fix/grass/rules.md`, reports in `~/tmp/geolang-fix/grass/reports/`.
+An item is deleted when its track is pushed.
+
+- [~] `solar`: energy per day with terrain shadows and diffuse light, compared with `r.sun`.
+- [~] `drainage`: least-cost paths out of depressions and flow split over several neighbours, compared with `r.watershed`.
+- [~] `lake`: the area connected to a point that is under water at a level, compared with `r.lake`.
+- [~] `runoff`: water depth and discharge of a storm over terrain, compared with `r.sim.water`.
+- [~] `cost`: cumulative travel cost and the cheapest path, compared with `r.cost`, `r.walk` and `r.path`.
+- [~] `geomorphon`: landform classes, compared with `r.geomorphon`.
+- [~] `spline`: a smooth surface from points, compared with `v.surf.rst`.
+- [ ] After the join: tiletopia's `solar` and `flood` in `analysis.rs` use the new ops. Today solar is noon only without
+  shadows, and flood marks basins the water cannot reach.
+- [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON, after the seven tracks are pushed. Today they read LAS and COPC.
+- [ ] Look at WhiteboxTools (MIT) as the next project.
 
 ### Cesium Ion, what is left
 

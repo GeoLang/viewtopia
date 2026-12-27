@@ -463,7 +463,7 @@ describe('TilesetSectionPanel', () => {
 
     function answerFetch(section: (url: string, init?: RequestInit) => Promise<Response>): void {
       fetchMock.mockImplementation(async (url, init) => {
-        if (String(url).includes('/alignments')) return json({ alignments: [], unreadable: [] });
+        if (String(url).includes('/alignments')) return json({ lengthUnitMetres: 1, alignments: [], unreadable: [] });
         return section(String(url), init);
       });
     }
@@ -1012,7 +1012,7 @@ describe('TilesetSectionPanel', () => {
 
     beforeEach(() => {
       fetchMock.mockReset();
-      answerAlignments({ alignments: [], unreadable: [] });
+      answerAlignments({ lengthUnitMetres: 1, alignments: [], unreadable: [] });
       vi.stubGlobal('fetch', fetchMock);
       useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
     });
@@ -1039,7 +1039,8 @@ describe('TilesetSectionPanel', () => {
         { distance: 20, position: [20, 0, 6], tangent: [1, 0, 0] },
       ];
       answerAlignments({
-        alignments: [{ expressId: 200, name: 'Road', length: 20, stations }],
+        lengthUnitMetres: 1,
+        alignments: [{ expressId: 200, name: 'Road', length: 20, stations, namedStations: [] }],
         unreadable: [{ expressId: 250, reason: 'it has no curve' }],
       });
       useTiles3dLayerStore.setState({ layers: [IFC_MODEL], loaded: { model: transformedTileset() } });
@@ -1054,8 +1055,45 @@ describe('TilesetSectionPanel', () => {
       );
     });
 
+    it('move to a station searched by number, and refuse one that is not on the road', async () => {
+      const stations = [
+        { distance: 0, position: [0, 0, 6], tangent: [1, 0, 0] },
+        { distance: 20, position: [20, 0, 6], tangent: [1, 0, 0] },
+      ];
+      const namedStations = [
+        { expressId: 300, name: 'Start', distance: 0, value: 12400, valuesDecrease: false },
+        { expressId: 301, name: 'Culvert', distance: 10, value: null, valuesDecrease: false },
+        { expressId: 302, name: 'Lost', distance: null, value: null, valuesDecrease: false },
+      ];
+      answerAlignments({
+        lengthUnitMetres: 1,
+        alignments: [{ expressId: 200, name: 'Road', length: 20, stations, namedStations }],
+        unreadable: [],
+      });
+      useTiles3dLayerStore.setState({ layers: [IFC_MODEL], loaded: { model: transformedTileset() } });
+      await renderPanel();
+
+      expect(screen.getByTestId('alignment-station')).toHaveTextContent('Station 12+400.0');
+      expect(entitiesAdd.mock.calls.flatMap(([entity]) => entity.label?.text ?? [])).toEqual(['Start', 'Culvert']);
+      expect(screen.getByTestId('stations-unplaced')).toHaveTextContent('1 named station has no distance in the file.');
+
+      const input = screen.getByLabelText('Go to station');
+      fireEvent.change(input, { target: { value: '12+415' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(screen.getByTestId('alignment-station')).toHaveTextContent('Station 12+415.0');
+      expect(screen.getByTestId('alignment-last-named')).toHaveTextContent('5.0 m after Culvert');
+      const marker = entitiesAdd.mock.lastCall?.[0].position as Cartesian3;
+      const expected = Matrix4.multiplyByPoint(PLACEMENT, new Cartesian3(15, 0, 6), new Cartesian3());
+      expect(Cartesian3.distance(marker, expected)).toBeLessThan(1e-6);
+
+      fireEvent.change(input, { target: { value: '13+000' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(screen.getByText('This station is not on the alignment.')).toBeInTheDocument();
+      expect(screen.getByTestId('alignment-station')).toHaveTextContent('Station 12+415.0');
+    });
+
     it('show why none could be read', async () => {
-      answerAlignments({ alignments: [], unreadable: [{ expressId: null, reason: 'the file has no length unit' }] });
+      answerAlignments({ lengthUnitMetres: 1, alignments: [], unreadable: [{ expressId: null, reason: 'the file has no length unit' }] });
       useTiles3dLayerStore.setState({ layers: [IFC_MODEL], loaded: { model: transformedTileset() } });
       await renderPanel();
 

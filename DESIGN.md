@@ -322,6 +322,11 @@ downloads as DXF in metres. The Versions tab still exports the section cut alone
 An IFC alignment is read from `GET /v1/assets/{id}/alignments`. The panel scrubs a station along it and
 can cut a plane across the tangent. Stations include the height of the vertical profile. An alignment
 with no curve geometry in the file has no stations, and the panel shows the reason.
+Named stations of the file are on the map and can be searched. When one of them has a station value, the
+panel numbers the whole alignment from it, `12+400.0` in kilometres and metres, or in hundreds of feet when
+the file's length unit is the foot, and jumps to a typed number (`src/features/scene/stationNumbers.ts`). A
+later station value starts a new count, as at a station equation, and a number that occurs twice goes to the
+first place.
 
 An editor can move or yaw an element in its parent placement, replace its mesh, or add and delete an
 element or a containment or aggregate relation. The write goes into the IFC through
