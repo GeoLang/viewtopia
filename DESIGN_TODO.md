@@ -793,9 +793,6 @@ One agent per track. Unpushed work is in `.worktrees/terrano-grass-<track>` and
 `.worktrees/geoplumb-grass-<track>`, rules in `~/tmp/geolang-fix/grass/rules.md`, reports in `~/tmp/geolang-fix/grass/reports/`.
 An item is deleted when its track is pushed.
 
-- [~] `runoff`: water depth and discharge of a storm over terrain, compared with `r.sim.water`.
-- [~] `shading`: satellite bands corrected for the sun's angle on the slope, compared with `i.topo.corr`. With constants per land
-  cover from a class layer, owner call 2026-12-27.
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON. Today they read LAS and COPC.
 - Owner call 2026-12-26: each track is pushed once its audits and the full gate pass. A part an auditor holds back stays out.
 - Batch A, approved on 2026-12-27, runs beside these. Users can run what is there on their own data. The map of all GRASS modules is
@@ -804,8 +801,10 @@ An item is deleted when its track is pushed.
     Design: `~/tmp/geolang-fix/reach/design.md`, approved on 2026-12-27. The op runs as a tiletopia job in a child process, and the
     op list for panel, chat and checks is generated from geoplumb's `OpConfig`. Slices:
     - [~] Simple ops such as slope on an uploaded raster over HTTP, with memory and time measured.
-    - [ ] All ops, the platform's terrain, features as results. `crs` and `region` move from the ops to the layer, after the runoff and
-      shading tracks are joined.
+      Owner call 2026-12-27: one request never holds up other users. An op is refused over about a minute, and a running one is
+      stopped once and queued again when another user waits. Pushed after that.
+    - [ ] Tiling of uploads leaves 341 MiB that one large job cannot take, owner call 2026-12-27. The default memory has to rise for it.
+    - [ ] All ops, the platform's terrain, features as results. `crs` and `region` move from the ops to the layer.
     - [ ] One panel in place of Terrain Analysis, Flood, Solar and Viewshed.
     - [ ] The chat tool `raster_op`.
     - [ ] Delete those four panels, tiletopia's `analysis.rs` and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving
