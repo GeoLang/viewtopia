@@ -24,6 +24,7 @@ export interface ElementStyle {
   failed?: ReadonlySet<string>;
   colorById?: ReadonlyMap<string, string> | null;
   suppressed?: ReadonlySet<string>;
+  notBuilt?: ReadonlySet<string>;
 }
 
 export interface TilesetStyleInputs {
@@ -73,9 +74,9 @@ const IDS_FAILURE = Color.RED.withAlpha(TILE_HIGHLIGHT_ALPHA);
 
 export function elementIsShown(
   id: string | undefined,
-  { hidden, isolated, suppressed }: Pick<ElementStyle, 'hidden' | 'isolated' | 'suppressed'>,
+  { hidden, isolated, suppressed, notBuilt }: Pick<ElementStyle, 'hidden' | 'isolated' | 'suppressed' | 'notBuilt'>,
 ): boolean {
-  if (id !== undefined && (hidden.has(id) || suppressed?.has(id))) return false;
+  if (id !== undefined && (hidden.has(id) || suppressed?.has(id) || notBuilt?.has(id))) return false;
   return !isolated || (id !== undefined && isolated.has(id));
 }
 

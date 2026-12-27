@@ -41,6 +41,10 @@ All notable changes to this project will be documented in this file.
   accepted, which also applies to later versions. Guests on a share link can read the list. Needs the tiletopia release
   after 0.9.0.
 
+- 2026-12-26: **Construction schedules.** The Schedule tab in Model Elements takes a Microsoft Project XML or Primavera
+  XER, links its tasks to elements, and plays the build by date. Guests on a share link can play it. Needs the tiletopia
+  release after 0.9.0.
+
 - 2026-12-26: **Revit files can be uploaded for viewing.** A `.rvt` of up to 50 MB shows its tree and properties, takes
   issues and can be shared by link. Quantities and clash tests need Revit's IFC export, uploaded as the next version,
   and the issues stay on their elements. Needs the tiletopia release after 0.9.0.

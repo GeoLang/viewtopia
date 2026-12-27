@@ -571,7 +571,7 @@ describe('ElementPanel', () => {
     fireEvent.click(screen.getByTestId('element-row-wall'));
 
     expect(await screen.findByText('REI60')).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Quantities', 'Clashes']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Quantities', 'Clashes', 'Schedule']);
     expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
     expect(jobsFetch).not.toHaveBeenCalled();
   });
@@ -588,7 +588,7 @@ describe('ElementPanel', () => {
 
     expect(await screen.findByText('REI60')).toBeInTheDocument();
     expect(screen.getByTestId('elements-converted-from-revit')).toHaveTextContent('Converted from Revit.');
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Issues', 'Versions']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Schedule', 'Issues', 'Versions']);
     expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'FireRating' })).not.toBeInTheDocument();
   });

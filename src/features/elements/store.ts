@@ -58,6 +58,7 @@ interface ElementState {
   failed: ReadonlySet<string>;
   colorById: ReadonlyMap<string, string> | null;
   suppressed: ReadonlySet<string>;
+  notBuilt: ReadonlySet<string>;
   focused: FocusedElement | null;
   openModel: (layer: Tiles3dLayer, browserModel?: BrowserModel) => ElementModel;
   selectElement: (
@@ -74,6 +75,7 @@ interface ElementState {
   setFailed: (ids: Iterable<string>) => void;
   setColorById: (colorById: ReadonlyMap<string, string> | null) => void;
   setSuppressed: (ids: Iterable<string>) => void;
+  setNotBuilt: (ids: ReadonlySet<string>) => void;
   setOlderVersion: (olderVersion: OlderVersion | null) => void;
 }
 
@@ -100,6 +102,7 @@ export const useElementStore = create<ElementState>((set, get) => ({
   failed: new Set(),
   colorById: null,
   suppressed: new Set(),
+  notBuilt: new Set(),
   focused: null,
 
   openModel: (layer, browserModel) => {
@@ -111,7 +114,7 @@ export const useElementStore = create<ElementState>((set, get) => ({
       assetId: tiletopiaAssetId(layer.url),
       browserModel: browserModel ?? null,
     };
-    set({ model, selected: new Set(), hidden: new Set(), isolated: null, failed: new Set(), colorById: null, suppressed: new Set(), focused: null });
+    set({ model, selected: new Set(), hidden: new Set(), isolated: null, failed: new Set(), colorById: null, suppressed: new Set(), notBuilt: new Set(), focused: null });
     return model;
   },
 
@@ -149,6 +152,8 @@ export const useElementStore = create<ElementState>((set, get) => ({
   setColorById: (colorById) => set({ colorById }),
 
   setSuppressed: (ids) => set({ suppressed: idSetWithinLimit(ids) }),
+
+  setNotBuilt: (ids) => set({ notBuilt: ids }),
 
   setOlderVersion: (olderVersion) => set({ olderVersion }),
 }));

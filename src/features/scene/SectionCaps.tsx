@@ -102,6 +102,7 @@ function ModelSectionCaps({
   const hidden = useElementStore((state) => state.hidden);
   const isolated = useElementStore((state) => state.isolated);
   const suppressed = useElementStore((state) => state.suppressed);
+  const notBuilt = useElementStore((state) => state.notBuilt);
   const colorById = useElementStore(({ model, colorById: openModelColors, olderVersion }) => {
     if (model?.layerId === layerId) return openModelColors;
     return olderVersion?.layerId === layerId ? olderVersion.shownColorById : null;
@@ -150,7 +151,7 @@ function ModelSectionCaps({
     if (!answer || !viewer || !visible) return;
     const polygons = answer.cut.polygons.filter(({ elementId }) => {
       if (onlyColoredAreShown) return colorById?.has(elementId);
-      return !modelIsOpen || elementIsShown(elementId, { hidden, isolated, suppressed });
+      return !modelIsOpen || elementIsShown(elementId, { hidden, isolated, suppressed, notBuilt });
     });
     const primitives = sectionCapPrimitives({
       tileset: answer.tileset,
@@ -177,6 +178,7 @@ function ModelSectionCaps({
     hidden,
     isolated,
     suppressed,
+    notBuilt,
     colorById,
     onlyColoredAreShown,
     clippersJson,

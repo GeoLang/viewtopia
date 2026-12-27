@@ -727,15 +727,18 @@ real input. In this order:
   an API key.
   - [ ] The CSV in Power BI: one try in Power BI Desktop and one scheduled refresh, by the owner.
   - [ ] An import of ÖKOBAUDAT carbon factors waits until its full terms are read.
-- [ ] Photos to a mesh through a real NodeODM, one recorded run.
+- [~] Photos to a mesh through a real NodeODM. Recorded on 2026-12-26 with NodeODM 3.6.2 and the 77 photos of
+  `odm_data_aukerman` (CC0), `default` preset: 13.9 minutes, 153 textured tiles under the photos' GPS positions, all of them
+  read with the asset's key. In a second run the server's memory without cached files was at most 188 MB, sampled five times a
+  second. The scripts are in `~/tmp/geolang-fix/odm-run`.
+  - [ ] Compare the holes under trees and roof edges with the mesh NodeODM wrote.
 - [~] Import `.rvt` for viewing only (owner call 2026-12-26), the legal check is left.
   - [ ] Before a release has it: a lawyer reads rvt-rs's `CLEANROOM.md`, which says that code until 0.29.0 cited an analysis of
     the Open Design Alliance's loader and was written again on 2026-12-21, and Autodesk's terms.
   - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`. NwcIO (MIT) reads
     Navisworks files and has not been tried.
-- [ ] 4D: import a schedule, link its tasks to elements, play the sequence.
 
-Left out: finding cracks in site photos, which needs a trained detector.
+Left out: finding cracks in site photos, which needs a trained detector. For schedules: editing them, critical path, costs and `.mpp`.
 
 ### Roads and bridges
 

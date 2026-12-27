@@ -393,6 +393,17 @@ new version. Saving a test again deletes its results and keeps the accepted
 pairs. A guest on a share link can read the tests and their clashes, with the
 names of the elements in the second model.
 
+The Schedule tab plays the build of an IFC or Revit model by date. An editor uploads
+a Microsoft Project XML or a Primavera XER, an `.mpp` has to be saved as XML first.
+**Link elements** picks the property that has the task code, or links the elements with
+a class, type or other property value, on one storey or all, to one task. Elements not started on the
+chosen date are hidden, those being built are orange, and red when they are past their
+planned finish. Actual dates replace the planned ones where the file has them. A task
+that has started without a finish date is expected to take as long as planned. An
+element in several tasks is finished with the last one, and elements without a task
+are always shown. A new upload keeps the links, and all versions of a model share
+them. A guest on a share link can play it.
+
 The Region Watch panel watches part of the map over time. Draw a polygon, pick
 a geoplumb raster layer and a reducer, say how often to run and optionally a threshold
 and a webhook, and agora reduces that region on its own schedule. The panel

@@ -13,6 +13,7 @@ export function useElementStyleCesium() {
   const failed = useElementStore((state) => state.failed);
   const colorById = useElementStore((state) => state.colorById);
   const suppressed = useElementStore((state) => state.suppressed);
+  const notBuilt = useElementStore((state) => state.notBuilt);
   const loaded = useTiles3dLayerStore((state) => state.loaded);
   const styledRef = useRef<Cesium3DTileset | null>(null);
 
@@ -30,11 +31,12 @@ export function useElementStyleCesium() {
       isolated === null &&
       failed.size === 0 &&
       colorById === null &&
-      suppressed.size === 0;
+      suppressed.size === 0 &&
+      notBuilt.size === 0;
     setTilesetStyleInputs(tileset, {
-      elements: nothingToStyle ? undefined : { selected, hidden, isolated, failed, colorById, suppressed },
+      elements: nothingToStyle ? undefined : { selected, hidden, isolated, failed, colorById, suppressed, notBuilt },
     });
     // Cesium re-evaluates every feature's colour for a new style, which takes off a colour set on one feature
     repaintPickedTileFeature();
-  }, [layerId, selected, hidden, isolated, failed, colorById, suppressed, loaded]);
+  }, [layerId, selected, hidden, isolated, failed, colorById, suppressed, notBuilt, loaded]);
 }

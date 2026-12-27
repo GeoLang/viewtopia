@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Button, Checkbox, Fieldset, Group, MultiSelect, NumberInput, Select, Stack, TextInput } from '@mantine/core';
+import { Button, Checkbox, Fieldset, Group, NumberInput, Select, Stack, TextInput } from '@mantine/core';
 import { randomUuid } from '../../lib/randomUuid';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import type { ElementFilter } from '../elements/elementService';
-import { CLASS_KEY, usePropertyKeyOptions, usePropertyValues, valueOptionsOf } from '../elements/propertyChoices';
-import { groupValuesOf, valuesFilter, type GroupValues, type PropertyValue } from '../elements/quantities';
+import { ElementSetPicker } from '../elements/ElementSetPicker';
+import { CLASS_KEY } from '../elements/propertyChoices';
+import { groupValuesOf, valuesFilter, type GroupValues } from '../elements/quantities';
 import { isIfcFileName, tiletopiaAssetId } from '../elements/store';
 import type { ClashTest, ListedClashTest } from './clashTests';
 
@@ -23,46 +24,6 @@ function filterOf({ key, values }: GroupValues): ElementFilter | null {
 
 export function canBeEdited({ first, second }: ClashTest): boolean {
   return [first.filter, second.filter].every((filter) => filter === null || groupValuesOf(filter) !== null);
-}
-
-function ElementSetPicker({
-  assetId,
-  chosen,
-  onChange,
-  onError,
-}: {
-  assetId: string;
-  chosen: GroupValues;
-  onChange: (chosen: GroupValues) => void;
-  onError: (failure: unknown) => void;
-}) {
-  const keyOptions = usePropertyKeyOptions(assetId, onError);
-  const knownValues = usePropertyValues(assetId, chosen.key, onError);
-  return (
-    <>
-      <Select
-        size="xs"
-        label="Pick by"
-        searchable
-        allowDeselect={false}
-        data={keyOptions}
-        value={chosen.key}
-        onChange={(key) => {
-          if (key !== null && key !== chosen.key) onChange({ key, values: [] });
-        }}
-      />
-      <MultiSelect
-        size="xs"
-        label="Values"
-        searchable
-        placeholder={chosen.values.length === 0 ? 'Every element' : undefined}
-        // values saved on an older version can be missing in this one
-        data={valueOptionsOf([...knownValues, ...chosen.values])}
-        value={chosen.values.map((value) => JSON.stringify(value))}
-        onChange={(texts) => onChange({ ...chosen, values: texts.map((text) => JSON.parse(text) as PropertyValue) })}
-      />
-    </>
-  );
 }
 
 export function ClashTestEditor({
@@ -120,7 +81,7 @@ export function ClashTestEditor({
     <Stack gap="xs" data-testid="clash-test-editor">
       <TextInput size="xs" label="Name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
       <Fieldset legend="First set" p="xs">
-        <ElementSetPicker assetId={assetId} chosen={first} onChange={setFirst} onError={onError} />
+        <ElementSetPicker noValuesText="Every element" assetId={assetId} chosen={first} onChange={setFirst} onError={onError} />
       </Fieldset>
       <Fieldset legend="Second set" p="xs">
         <Select
@@ -136,7 +97,7 @@ export function ClashTestEditor({
             setSecond(EVERY_ELEMENT);
           }}
         />
-        <ElementSetPicker assetId={secondModelId} chosen={second} onChange={setSecond} onError={onError} />
+        <ElementSetPicker noValuesText="Every element" assetId={secondModelId} chosen={second} onChange={setSecond} onError={onError} />
       </Fieldset>
       <Group gap={4} grow align="flex-end">
         <NumberInput

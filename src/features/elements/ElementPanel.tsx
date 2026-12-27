@@ -14,6 +14,7 @@ import { ModelClashes } from '../clashes/ModelClashes';
 import { BcfIssues } from '../coordination/BcfIssues';
 import { ModelIdsCheck } from '../coordination/ModelIdsCheck';
 import { ModelVersions } from '../coordination/ModelVersions';
+import { ModelSchedule } from '../schedule/ModelSchedule';
 import { readTilingWarning } from './assetJobs';
 import {
   TiletopiaElementService,
@@ -632,6 +633,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <Tabs.Tab value="elements">Elements</Tabs.Tab>
               {isExactIfc && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}
               {isExactIfc && <Tabs.Tab value="clashes">Clashes</Tabs.Tab>}
+              {sourceOfModel && <Tabs.Tab value="schedule">Schedule</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="issues">Issues</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="versions">Versions</Tabs.Tab>}
               {signedIn && isExactIfc && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
@@ -657,6 +659,15 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <ModelClashes
                 assetId={assetId}
                 tileset={canShowInScene ? tileset : undefined}
+                canEdit={canEditProperties(token)}
+                onError={onError}
+                clearError={clearError}
+              />
+            </Tabs.Panel>
+            <Tabs.Panel value="schedule">
+              <ModelSchedule
+                assetId={assetId}
+                canShowInScene={canShowInScene}
                 canEdit={canEditProperties(token)}
                 onError={onError}
                 clearError={clearError}

@@ -228,7 +228,7 @@ export interface DownloadedFile {
   blob: Blob;
 }
 
-async function tiletopiaFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function tiletopiaFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);
   const headers = new Headers(init.headers);
   // tiletopia reads the token from this header only, never the query string
@@ -263,11 +263,11 @@ async function tiletopiaJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await (await tiletopiaFetch(path, init)).json()) as T;
 }
 
-function assetPath(assetId: string, rest: string): string {
+export function assetPath(assetId: string, rest: string): string {
   return `/v1/assets/${encodeURIComponent(assetId)}/${rest}`;
 }
 
-function withQuery(path: string, query: Record<string, string | number | undefined>): string {
+export function withQuery(path: string, query: Record<string, string | number | undefined>): string {
   const parameters = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined) parameters.set(name, String(value));
