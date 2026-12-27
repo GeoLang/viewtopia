@@ -308,6 +308,15 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
   4. Payments, payouts, refunds and tax, through a provider built for marketplaces.
   5. Seller tools, with storage and bandwidth metering.
   6. Agent tools to search, sample, quote and buy. The user confirms each purchase.
+- [ ] **2D blueprints to a 3D model.** Possible feature, noted 2026-12-27, not approved to build. A floor plan as DWG, DXF or
+      PDF becomes an IFC with walls, doors, windows and slabs, which then works like any uploaded IFC. The user enters heights
+      and corrects mistakes, since a plan has no heights.
+  - It is sold already: WiseBIM's Plans2BIM writes IFC from PDF, images, DWG and DXF for 49 euros a month. None of the
+    products looked at publishes a tested accuracy. None was found that puts the result on a map with terrain.
+  - First step: two or three public plans with a known 3D model through Plans2BIM, then count the wrong walls, doors and windows.
+  - Scans need training data of our own. CubiCasa5K, the best known set, is CC BY-NC 4.0.
+  - Smaller steps that help on their own: a scan placed by several matching points with the error in metres (batch D
+    of the GRASS algorithms), and flat DXF and DWG drawings as map layers.
 - [ ] **Low priority: feature ideas from the deleted tiletopia modules**
       (2026-08-31 sitting). The code was facade with no callers and is deleted,
       rebuild from git history if a real user asks. Recorded because the idea
