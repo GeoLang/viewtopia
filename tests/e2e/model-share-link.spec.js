@@ -3,11 +3,11 @@ import { test, expect, allowConsoleError } from './console-guard';
 import { serveBasemapsLocally } from './local-basemap';
 import {
   ASSETS,
+  clickAnElement,
   editorHeaders,
   ifcFixture,
   openModelPanel,
   openViewer,
-  pickPoint,
   uploadModel,
   waitForTileset,
 } from './model-helpers';
@@ -49,21 +49,6 @@ async function uploadCarbonFactors(page, panel) {
   await expect(panel.getByTestId('carbon-factors-notice')).toContainText(
     `${materials.length} of the ${materials.length} materials`,
   );
-}
-
-async function clickAnElement(page) {
-  let point = null;
-  await expect
-    .poll(
-      async () => {
-        point = await pickPoint(page);
-        return point !== null;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  await page.mouse.click(point.x, point.y);
-  return point.assetId;
 }
 
 test.describe.configure({ mode: 'parallel' });

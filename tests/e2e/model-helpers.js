@@ -131,3 +131,18 @@ export function pickPoint(page) {
     return null;
   }, PICK_SCAN_STEP);
 }
+
+export async function clickAnElement(page) {
+  let point = null;
+  await expect
+    .poll(
+      async () => {
+        point = await pickPoint(page);
+        return point !== null;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await page.mouse.click(point.x, point.y);
+  return point.assetId;
+}

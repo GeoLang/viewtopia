@@ -35,7 +35,7 @@ import {
 import { failureText, useShowElementInScene } from './showElementInScene';
 import { changeGroupOf, comparedVersions, useChangesInScene } from './useChangesInScene';
 
-const MODEL_FILES = '.ifc,.ifczip';
+const MODEL_FILES = '.ifc,.ifczip,.rvt';
 const ALL_KINDS = 'all';
 
 function isOpenVersion(version: ModelVersion, assetId: string): boolean {
@@ -290,7 +290,15 @@ function DxfExport({ assetId }: { assetId: string }) {
   );
 }
 
-export function ModelVersions({ assetId, tileset }: { assetId: string; tileset: Cesium3DTileset | undefined }) {
+export function ModelVersions({
+  assetId,
+  tileset,
+  canExportDxf,
+}: {
+  assetId: string;
+  tileset: Cesium3DTileset | undefined;
+  canExportDxf: boolean;
+}) {
   const [versions, setVersions] = useState<ModelVersion[]>([]);
   const [listReads, setListReads] = useState(0);
   const [fromId, setFromId] = useState<string | null>(null);
@@ -315,9 +323,11 @@ export function ModelVersions({ assetId, tileset }: { assetId: string; tileset: 
       .then((read) => {
         if (cancelled) return;
         setVersions(read);
-        const comparable = read.filter((version) => version.hasElementStore);
-        setToId((chosen) => chosen ?? comparable[0]?.id ?? null);
-        setFromId((chosen) => chosen ?? comparable[1]?.id ?? null);
+        const [newest, ...older] = read.filter((version) => version.hasElementStore);
+        // tiletopia refuses to compare a version converted from Revit with one from an IFC
+        const earlier = older.find((version) => version.convertedFromRevit === newest.convertedFromRevit);
+        setToId((chosen) => chosen ?? newest?.id ?? null);
+        setFromId((chosen) => chosen ?? earlier?.id ?? null);
       })
       .catch((failure: unknown) => {
         if (!cancelled) setError(failureText(failure));
@@ -464,7 +474,7 @@ export function ModelVersions({ assetId, tileset }: { assetId: string; tileset: 
         />
       )}
 
-      <DxfExport assetId={assetId} />
+      {canExportDxf && <DxfExport assetId={assetId} />}
     </Stack>
   );
 }

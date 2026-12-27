@@ -19,6 +19,7 @@ import {
   TiletopiaElementService,
   elementFilter,
   groupElements,
+  isConvertedFromRevit,
   listMatchingElements,
   meshedContentsOf,
   resolveElementIds,
@@ -108,11 +109,13 @@ function ElementProperties({
 function ModelElements({
   assetId,
   sceneControlsEnabled,
+  hasExactShapes,
   onError,
   clearError,
 }: {
   assetId: string;
   sceneControlsEnabled: boolean;
+  hasExactShapes: boolean;
   onError: (failure: unknown) => void;
   clearError: () => void;
 }) {
@@ -123,7 +126,7 @@ function ModelElements({
   const focused = useElementStore((s) => s.focused);
   const token = useAuthStore((s) => s.token);
   const signedIn = token !== null;
-  const canEdit = canEditProperties(token);
+  const canEdit = hasExactShapes && canEditProperties(token);
 
   const [classNames, setClassNames] = useState<string[]>([]);
   const [storeyNames, setStoreyNames] = useState<string[]>([]);
@@ -487,7 +490,7 @@ function ModelElements({
           />
         </ScrollArea.Autosize>
       )}
-      {detail && (
+      {detail && hasExactShapes && (
         <ScrollArea.Autosize mah={220}>
           <ElementGeometry assetId={assetId} elementId={detail.id} canEdit={canEdit} signedIn={signedIn} />
         </ScrollArea.Autosize>
@@ -506,6 +509,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const model = useElementStore((s) => s.model);
   const loaded = useTiles3dLayerStore((s) => s.loaded);
   const [error, setError] = useState<string | null>(null);
+  const [source, setSource] = useState<{ assetId: string; convertedFromRevit: boolean } | null>(null);
 
   const assetLayers = useMemo(
     () => layers.filter((layer) => tiletopiaAssetId(layer.url) !== null),
@@ -543,7 +547,25 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const tileset = model ? loaded[model.layerId] : undefined;
   const hasNoElementIds = tileset !== undefined && elementIdColumn(tileset) === 'absent';
   const canShowInScene = onCesium && tileset !== undefined && !hasNoElementIds;
-  const isIfcModel = model !== null && isIfcFileName(model.name);
+  const sourceOfModel = source?.assetId === assetId ? source : null;
+  const isConverted = sourceOfModel?.convertedFromRevit === true;
+  const hasExactShapes = sourceOfModel?.convertedFromRevit === false;
+  const isExactIfc = hasExactShapes && model !== null && isIfcFileName(model.name);
+
+  useEffect(() => {
+    if (assetId === null) return;
+    let cancelled = false;
+    isConvertedFromRevit(assetId)
+      .then((convertedFromRevit) => {
+        if (!cancelled) setSource({ assetId, convertedFromRevit });
+      })
+      .catch((failure: unknown) => {
+        if (!cancelled) onError(failure);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [assetId, signedIn, onError]);
 
   return (
     <PanelCard width={340} maxHeight="80vh" testId="element-panel">
@@ -598,20 +620,27 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             The tiles of this model have no asset_id column, so selecting, hiding and isolating cannot reach them.
           </Text>
         )}
+        {isConverted && (
+          <Text size="xs" c="yellow" data-testid="elements-converted-from-revit">
+            Converted from Revit. Some walls and doors can be tens of centimetres off. Upload Revit's IFC export for
+            quantities and clash tests.
+          </Text>
+        )}
         {model && assetId !== null && (
           <Tabs key={`${assetId} ${signedIn}`} defaultValue="elements" keepMounted={false}>
             <Tabs.List mb="xs">
               <Tabs.Tab value="elements">Elements</Tabs.Tab>
-              {isIfcModel && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}
-              {isIfcModel && <Tabs.Tab value="clashes">Clashes</Tabs.Tab>}
+              {isExactIfc && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}
+              {isExactIfc && <Tabs.Tab value="clashes">Clashes</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="issues">Issues</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="versions">Versions</Tabs.Tab>}
-              {signedIn && isIfcModel && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
+              {signedIn && isExactIfc && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
             </Tabs.List>
             <Tabs.Panel value="elements">
               <ModelElements
                 assetId={assetId}
                 sceneControlsEnabled={!hasNoElementIds}
+                hasExactShapes={hasExactShapes}
                 onError={onError}
                 clearError={clearError}
               />
@@ -637,9 +666,13 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <BcfIssues assetId={assetId} modelName={model.name} tileset={onCesium ? tileset : undefined} />
             </Tabs.Panel>
             <Tabs.Panel value="versions">
-              <ModelVersions assetId={assetId} tileset={canShowInScene ? tileset : undefined} />
+              <ModelVersions
+                assetId={assetId}
+                tileset={canShowInScene ? tileset : undefined}
+                canExportDxf={!isConverted}
+              />
             </Tabs.Panel>
-            {isIfcModel && (
+            {isExactIfc && (
               <Tabs.Panel value="ids">
                 <ModelIdsCheck assetId={assetId} canShowInScene={canShowInScene} />
               </Tabs.Panel>

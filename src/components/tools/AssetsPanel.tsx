@@ -74,7 +74,7 @@ const FORMAT_GROUPS = [
   { kind: 'Point clouds and splats', extensions: ['las', 'laz', 'e57', 'ply', 'spz'] },
   {
     kind: 'Models',
-    extensions: ['ifc', 'ifczip', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml'],
+    extensions: ['ifc', 'ifczip', 'rvt', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml'],
   },
   {
     kind: 'Vector files',
@@ -100,6 +100,7 @@ interface Asset {
   assetType: string;
   status: AssetStatus;
   sizeBytes: number;
+  convertedFromRevit: boolean;
   public: boolean;
   tileKey: string;
   jobId?: string;
@@ -130,6 +131,7 @@ function parseAsset(raw: unknown): Asset | null {
         ? status
         : 'error',
     sizeBytes: typeof a.size_bytes === 'number' ? a.size_bytes : 0,
+    convertedFromRevit: a.converted_from_revit === true,
     public: a.public === true,
     tileKey: a.tile_key,
   };
@@ -284,6 +286,7 @@ const GRID_MAY_NAME_ITS_PLACE: PlacementStep = { kind: 'grid', required: false }
 const DOCUMENT_MAY_BE_HOSTED: PlacementStep = { kind: 'document', required: false };
 
 const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
+  ['rvt', MODEL_NEEDS_PLACEMENT],
   ['gltf', MODEL_NEEDS_PLACEMENT],
   ['glb', MODEL_NEEDS_PLACEMENT],
   ['obj', MODEL_NEEDS_PLACEMENT],
@@ -1403,7 +1406,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                             <IconLink size={14} />
                           </ActionIcon>
                         )}
-                        {asset.status === 'ready' && isIfcFileName(asset.name) && (
+                        {asset.status === 'ready' && (asset.convertedFromRevit || isIfcFileName(asset.name)) && (
                           <>
                             <ActionIcon
                               size="sm"

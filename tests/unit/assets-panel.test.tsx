@@ -593,7 +593,7 @@ describe('AssetsPanel', () => {
       expect(FakeXHR.last?.body?.get('file')).toHaveProperty('name', 'plant.ifc');
     });
 
-    it.each(['gltf', 'glb', 'obj', 'fbx', 'dae'])('offers no IDS file for a .%s, which tiletopia never checks', async (extension) => {
+    it.each(['rvt', 'gltf', 'glb', 'obj', 'fbx', 'dae'])('offers no IDS file for a .%s, which tiletopia never checks', async (extension) => {
       await renderPanel();
       selectFile(`city.${extension}`);
 

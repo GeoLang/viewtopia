@@ -370,6 +370,14 @@ product. The table and the CSV then have the carbon, for guests of a shared map
 too, and the tab says how much of the volume it covers. The factors apply to
 every version of the model, and an upload replaces all of them.
 
+A Revit file (`.rvt`) of up to 50 MB, saved by Revit 2018 to 2027, can be uploaded
+for viewing, with the longitude and latitude of the model. Its tree, properties,
+issues, versions and share links work as for an IFC. Some walls and doors can be
+tens of centimetres off, so the Model Elements panel says that the model was converted
+from Revit, and quantities, clash tests, IDS checks, DXF, drawings and edits are
+not available. For those, upload Revit's IFC export as a new version in the
+Versions tab. Issues stay on their elements, because both have Revit's ids.
+
 The Clashes tab lists the elements of an IFC model that overlap or lie too close
 together. An editor saves a test: a first and a second set of elements, each
 picked by class, storey, type, material or any other property, how deep an overlap may be, 10 mm to

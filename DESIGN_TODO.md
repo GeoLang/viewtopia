@@ -635,7 +635,7 @@ from the full-extent pull with its source geometry, cut by the clips it went thr
 ### BIM, IFC first
 
 Not promised: Revit, DGN or iModel parity. ODA SDKs and the iModel native addon are
-proprietary. Customers export IFC. Revit and DGN are on trial, see "Bentley iTwin,
+proprietary. Customers export IFC. Revit files are imported for viewing only and DGN is on trial, see "Bentley iTwin,
 eight of ten jobs" and "Roads and bridges" below.
 
 - [ ] After That Open Platform launches on 2026-11-23: read its docs and platform and
@@ -715,8 +715,7 @@ eight of ten jobs" and "Roads and bridges" below.
   tools are checked by `~/tmp/geolang-fix/bim/browser-test/{planes,tools,edits,fills}.mjs`.
   bSDD and the parametric rebar, steel and building samples stay out. That Open Platform is still the 2026-11-23 read above.
 
-Wait for demand: bSDD, and `rvt-rs` as a Revit preview
-(bounding boxes outside 2024 and 2025 files, no built-in parameter names).
+Wait for demand: bSDD.
 
 ### Bentley iTwin, eight of ten jobs
 
@@ -729,16 +728,11 @@ real input. In this order:
   - [ ] The CSV in Power BI: one try in Power BI Desktop and one scheduled refresh, by the owner.
   - [ ] An import of ÖKOBAUDAT carbon factors waits until its full terms are read.
 - [ ] Photos to a mesh through a real NodeODM, one recorded run.
-- [ ] Revit trial, ahead of 4D (owner call 2026-12-26): two converters turn public Revit models that come with
-  Revit's IFC export into IFC, and element counts, properties and shapes are compared with that export. An import is
-  built only if the comparison holds up. NwcIO (MIT) reads Navisworks files and waits for this result.
-  - rvt-rs (Apache 2.0, github.com/DrunkOnJava/rvt-rs) draws a bounding box for a shape it cannot decode.
-  - BIMCraft (github.com/IPedrax/BIMCraft, its Revit reader is Apache 2.0 and partly ported from rvt-rs) runs as a
-    separate program, `bimcraft-cli convert building.rvt building.ifc`. Its docs report Revit's exact shape for 2,648 of
-    2,882 walls in twelve Autodesk 2025 samples. Check whether those shapes are in the IFC it writes, and which Revit
-    properties are.
-  - Before an import ships: `docs/rvt-provenance.md` in BIMCraft says that rvt-rs's clean-room claim and Autodesk's terms
-    for the sample files were not checked.
+- [~] Import `.rvt` for viewing only (owner call 2026-12-26), the legal check is left.
+  - [ ] Before a release has it: a lawyer reads rvt-rs's `CLEANROOM.md`, which says that code until 0.29.0 cited an analysis of
+    the Open Design Alliance's loader and was written again on 2026-12-21, and Autodesk's terms.
+  - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`. NwcIO (MIT) reads
+    Navisworks files and has not been tried.
 - [ ] 4D: import a schedule, link its tasks to elements, play the sequence.
 
 Left out: finding cracks in site photos, which needs a trained detector.

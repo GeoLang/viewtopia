@@ -29,6 +29,7 @@ export default defineConfig({
     'model-issues.spec.js',
     'model-changes.spec.js',
     'model-share-link.spec.js',
+    'model-revit.spec.js',
     'digital-twin.spec.js',
     'digital-twin-3d.spec.js',
     'digital-twin-scenario.spec.js',

@@ -118,6 +118,7 @@ function answerModel({ url, path }: ElementServerRequest) {
   }
   if (path === `${ASSET_PATH}/elements`) return answerList(url);
   if (path === `${ASSET_PATH}/elements/wall`) return { body: WALL };
+  if (path === `${ASSET_PATH}/elements/source`) return { body: { convertedFromRevit: false } };
   const id = path.split('/').pop() ?? '';
   return { body: { ...listRow(id), parentId: 'project', properties: {} } };
 }
@@ -573,6 +574,23 @@ describe('ElementPanel', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Quantities', 'Clashes']);
     expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
     expect(jobsFetch).not.toHaveBeenCalled();
+  });
+
+  it('says that a model came from Revit, and offers nothing that needs exact shapes, whatever its name', async () => {
+    server.answer = (request) =>
+      request.path === `${ASSET_PATH}/elements/source`
+        ? { body: { convertedFromRevit: true } }
+        : answerModel(request);
+    useAuthStore.setState({ token: sessionToken('editor'), loggedIn: true });
+    await openTreeToStoreyContents();
+
+    fireEvent.click(screen.getByTestId('element-row-wall'));
+
+    expect(await screen.findByText('REI60')).toBeInTheDocument();
+    expect(screen.getByTestId('elements-converted-from-revit')).toHaveTextContent('Converted from Revit.');
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Issues', 'Versions']);
+    expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'FireRating' })).not.toBeInTheDocument();
   });
 
   it('asks someone signed out to sign in when the server refuses the model', async () => {

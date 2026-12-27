@@ -142,6 +142,7 @@ export interface ModelVersion {
   versionNumber: number;
   name: string;
   status: ModelVersionStatus;
+  convertedFromRevit: boolean;
   hasElementStore: boolean;
 }
 
