@@ -1,6 +1,6 @@
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
 
-type AssetJob = Record<string, unknown>;
+export type AssetJob = Record<string, unknown>;
 
 const NOT_FOUND = 404;
 
@@ -20,6 +20,10 @@ export async function newestAssetJob(assetId: string): Promise<AssetJob | null> 
 
 export function isCancelledJob(job: AssetJob | null): boolean {
   return job?.status === 'cancelled';
+}
+
+export function isUnfinishedJob(job: AssetJob): boolean {
+  return job.status === 'queued' || job.status === 'running';
 }
 
 export function jobErrorText(job: AssetJob | null): string | null {

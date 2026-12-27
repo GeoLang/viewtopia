@@ -13,6 +13,8 @@ export interface LandXmlSurface {
   elementId: string;
 }
 
+export type UploadedSurface = { terrainId: string } | LandXmlSurface;
+
 export interface ElementsAlongAlignment {
   assetId: string;
   elements: GroupValues;
@@ -22,8 +24,8 @@ export interface ElementsAlongAlignment {
 }
 
 export interface EarthworksRequest {
-  design: ElementsAlongAlignment | LandXmlSurface;
-  ground: { terrainId: string } | LandXmlSurface;
+  design: ElementsAlongAlignment | UploadedSurface;
+  ground: UploadedSurface;
 }
 
 export interface EarthworksVolumes {
@@ -53,6 +55,7 @@ export interface Earthworks {
   total: EarthworksVolumes;
   intervals: EarthworksInterval[];
   pastTheEnds: EarthworksVolumes;
+  groundSquareMetresWithoutDesign: number | null;
   image: CutAndFillImage;
 }
 
@@ -72,6 +75,7 @@ export async function listLandXmlSurfaces(assets: ReadyAsset[]): Promise<LandXml
 }
 
 function designQuery(design: EarthworksRequest['design']): Record<string, string> {
+  if ('terrainId' in design) return {};
   if ('elementId' in design) return { surface: design.elementId };
   const { elements, side, alignmentId, intervalMetres } = design;
   return {
@@ -82,7 +86,7 @@ function designQuery(design: EarthworksRequest['design']): Record<string, string
   };
 }
 
-function groundQuery(ground: EarthworksRequest['ground']): Record<string, string> {
+function groundQuery(ground: UploadedSurface): Record<string, string> {
   if ('terrainId' in ground) return { terrain: ground.terrainId };
   return { ground: ground.assetId, groundSurface: ground.elementId };
 }
@@ -92,7 +96,9 @@ export function earthworksQuery({ design, ground }: EarthworksRequest): Record<s
 }
 
 export function readEarthworks(request: EarthworksRequest): Promise<Earthworks> {
-  return readElementJson(request.design.assetId, 'earthworks', earthworksQuery(request));
+  const { design } = request;
+  const designAssetId = 'terrainId' in design ? design.terrainId : design.assetId;
+  return readElementJson(designAssetId, 'earthworks', earthworksQuery(request));
 }
 
 export function hasDesign({ squareMetres, squareMetresWithoutGround }: EarthworksVolumes): boolean {

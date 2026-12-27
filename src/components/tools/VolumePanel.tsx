@@ -91,7 +91,7 @@ export function cutFill(
     if (d > 0) cut += d * cellArea;
     else fill -= d * cellArea;
   }
-  return { cut, fill, net: cut - fill };
+  return { cut, fill, net: fill - cut };
 }
 
 function baseHeight(mode: BaseMode, custom: number, heights: number[]): number {
@@ -298,7 +298,7 @@ export function VolumePanel({ onClose }: { onClose: () => void }) {
           </Group>
           <Group justify="space-between">
             <Text size="xs" c="dimmed">
-              Net
+              Net, fill minus cut
             </Text>
             <Badge size="xs" color="violet" data-testid="volume-net">
               {formatM3(result.net)}

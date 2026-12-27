@@ -70,8 +70,8 @@ function CutAndFillSection() {
   return (
     <>
       <Text size="xs" c="dimmed">
-        Upload the surfaces in Assets. Design is the later survey or the planned surface, from a LandXML file. Existing ground
-        is the earlier survey, from a LandXML file or a terrain. Ground outside the design is not counted.
+        Compares two drone surveys, or a survey with a planned surface. Upload both in Assets first, each as a GeoTIFF of
+        heights or a LandXML file. Cut is where the new one is lower, fill is where it is higher.
       </Text>
       <EarthworksControls alignedModel={null} />
     </>
@@ -150,6 +150,10 @@ export function ConstructionPanel({ onLoadSurvey, onClose }: ConstructionPanelPr
           <ActionIcon title="Close construction" aria-label="Close construction" size="sm" variant="subtle" onClick={onClose}><IconX size={14} /></ActionIcon>
         </Group>
 
+        <Divider label="Cut and fill" labelPosition="left" />
+        <CutAndFillSection />
+
+        <Divider label="Survey records and milestones" labelPosition="left" />
         <Button size="xs" onClick={handleLoadSurveys} loading={loading} leftSection={<IconCamera size={14} />}>
           Load Surveys
         </Button>
@@ -207,9 +211,6 @@ export function ConstructionPanel({ onLoadSurvey, onClose }: ConstructionPanelPr
             </ScrollArea>
           </>
         )}
-
-        <Divider label="Cut and fill" labelPosition="left" />
-        <CutAndFillSection />
       </Stack>
     </Paper>
   );

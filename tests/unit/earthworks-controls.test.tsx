@@ -35,6 +35,7 @@ const ANSWER = {
     { from: 200, to: 250, ...NOTHING, fillCubicMetres: 200, netCubicMetres: 200, squareMetres: 400, squareMetresWithoutGround: 40 },
   ],
   pastTheEnds: NOTHING,
+  groundSquareMetresWithoutDesign: null,
   image: { west: 10, south: 20, east: 10.01, north: 20.01, darkestMetres: 3.25, pngBase64: '' },
 };
 const CURVE = {
@@ -45,7 +46,7 @@ const CURVE = {
   namedStations: [{ expressId: 1, name: 'Start', distance: 0, value: 12400, valuesDecrease: false }],
 };
 
-const TOTAL_ONLY = { ...ANSWER, intervals: [] };
+const TOTAL_ONLY = { ...ANSWER, intervals: [], groundSquareMetresWithoutDesign: 195319.8 };
 const NO_GROUND = 'there is no ground under the design surface';
 const SURFACES: Record<string, string[]> = { civil: ['Planum', 'DGM_Bestand'], m3: ['Terrain'] };
 
@@ -92,6 +93,7 @@ beforeEach(() => {
         ? { status: 400, body: { code: 'INVALID_PARAMETER', message: NO_GROUND } }
         : { body: TOTAL_ONLY };
     }
+    if (path === '/v1/assets/survey/earthworks' || path === '/v1/assets/resurvey/earthworks') return { body: TOTAL_ONLY };
     const landXmlId = /^\/v1\/assets\/(civil|m3)\/elements$/.exec(path)?.[1];
     if (landXmlId && url.searchParams.get('filter') === '{"@classFullName":"TinSurface"}') {
       const items = SURFACES[landXmlId].map((id) => ({ id, label: id, ifcClass: 'TinSurface', storey: null }));
@@ -104,6 +106,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async () =>
     Response.json([
       { id: 'survey', name: 'Site survey', asset_type: 'terrain', status: 'ready' },
+      { id: 'resurvey', name: 'Site survey in June', asset_type: 'terrain', status: 'ready' },
       { id: 'late', name: 'Unfinished survey', asset_type: 'terrain', status: 'tiling' },
       { id: 'photo', name: 'Photo', asset_type: 'imagery', status: 'ready' },
       { id: 'civil', name: 'surfaces.xml', asset_type: 'model', status: 'ready' },
@@ -127,11 +130,11 @@ it('sends the chosen design and terrain, and lists the volumes per station', asy
   await choose('Values', 'IfcPavement');
   await choose('Design surface', 'Bottom, such as under a pavement');
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: 'Existing ground' }));
+    fireEvent.click(screen.getByRole('textbox', { name: 'Old survey or existing ground' }));
   });
   expect(screen.queryByRole('option', { name: 'Unfinished survey', hidden: true })).toBeNull();
   expect(screen.queryByRole('option', { name: 'Photo', hidden: true })).toBeNull();
-  await choose('Existing ground', 'Site survey');
+  await choose('Old survey or existing ground', 'Site survey');
   await compute();
 
   expect(earthworksRequest().query).toEqual({
@@ -144,6 +147,7 @@ it('sends the chosen design and terrain, and lists the volumes per station', asy
   const rows = screen.getAllByRole('row').map((row) => row.textContent);
   expect(rows).toEqual(['FromCut, m³Fill, m³Net, m³', '12+400.01,2000-1,200', '12+600.00200200', 'Total1,200200-1,000']);
   expect(screen.getByTestId('earthworks-without-ground')).toHaveTextContent('40 m²');
+  expect(screen.queryByTestId('earthworks-without-design')).toBeNull();
   expect(screen.getByTestId('earthworks-legend')).toHaveTextContent('darkest at 3.3 m');
 
   fireEvent.click(screen.getByRole('button', { name: '12+600.0' }));
@@ -152,8 +156,8 @@ it('sends the chosen design and terrain, and lists the volumes per station', asy
 
 it('compares two LandXML surfaces without a model and lists the total alone', async () => {
   await renderControls(null);
-  await choose('Design', 'Planum, surfaces.xml');
-  await choose('Existing ground', 'DGM_Bestand, surfaces.xml');
+  await choose('New survey or design', 'Planum, surfaces.xml');
+  await choose('Old survey or existing ground', 'DGM_Bestand, surfaces.xml');
   await compute();
 
   expect(earthworksRequest()).toEqual({
@@ -162,15 +166,46 @@ it('compares two LandXML surfaces without a model and lists the total alone', as
   });
   const rows = screen.getAllByRole('row').map((row) => row.textContent);
   expect(rows).toEqual(['Cut, m³Fill, m³Net, m³', 'Total1,200200-1,000']);
-  expect(screen.getByTestId('earthworks-legend')).toBeInTheDocument();
+  expect(screen.getByTestId('earthworks-without-design')).toHaveTextContent('195,320 m² of the old survey');
+  expect(screen.getByTestId('earthworks-legend')).toHaveTextContent('Hide the model');
   expect(screen.queryByRole('button', { name: 'Download CSV' })).toBeNull();
+});
+
+it.each([
+  ['Site survey in June', 'Site survey', 'resurvey', { terrain: 'survey' }],
+  ['Site survey', 'Site survey in June', 'survey', { terrain: 'resurvey' }],
+  ['Site survey', 'Planum, surfaces.xml', 'survey', { ground: 'civil', groundSurface: 'Planum' }],
+  ['Planum, surfaces.xml', 'Site survey', 'civil', { surface: 'Planum', terrain: 'survey' }],
+])('compares %s as the new survey with %s as the old one', async (newSurvey, oldSurvey, designAssetId, query) => {
+  await renderControls(null);
+  await choose('New survey or design', newSurvey);
+  await choose('Old survey or existing ground', oldSurvey);
+  await compute();
+
+  expect(earthworksRequest()).toEqual({ path: `/v1/assets/${designAssetId}/earthworks`, query });
+  expect(screen.getByRole('row', { name: /^Total/ })).toHaveTextContent('Total1,200200-1,000');
+});
+
+it('hides the settings of model elements when the design is a terrain', async () => {
+  await renderControls(ALIGNED_MODEL);
+  expect(screen.getByRole('textbox', { name: 'Interval, m' })).toBeInTheDocument();
+  await choose('New survey or design', 'Site survey in June');
+  await choose('Old survey or existing ground', 'Site survey');
+  await compute();
+
+  expect(screen.getAllByRole('textbox').map((field) => field.getAttribute('placeholder'))).toEqual([
+    'Terrain or LandXML surface',
+    'Terrain or LandXML surface',
+  ]);
+  expect(screen.queryByRole('button', { name: 'Download CSV' })).toBeNull();
+  expect(screen.getByTestId('earthworks-legend')).not.toHaveTextContent('Hide the model');
 });
 
 it('takes a LandXML surface as the ground of model elements', async () => {
   await renderControls(ALIGNED_MODEL);
   await choose('Values', 'IfcPavement');
   await choose('Design surface', 'Bottom, such as under a pavement');
-  await choose('Existing ground', 'Terrain, M3.LandXML');
+  await choose('Old survey or existing ground', 'Terrain, M3.LandXML');
   await compute();
 
   expect(earthworksRequest()).toMatchObject({
@@ -181,9 +216,9 @@ it('takes a LandXML surface as the ground of model elements', async () => {
 
 it('shows the message of the server when a LandXML design beside a model is refused', async () => {
   await renderControls(ALIGNED_MODEL);
-  await choose('Design', 'Planum, surfaces.xml');
+  await choose('New survey or design', 'Planum, surfaces.xml');
   expect(screen.queryByRole('textbox', { name: 'Interval, m' })).toBeNull();
-  await choose('Existing ground', 'Terrain, M3.LandXML');
+  await choose('Old survey or existing ground', 'Terrain, M3.LandXML');
   await compute();
 
   expect(screen.getByTestId('earthworks-error')).toHaveTextContent(NO_GROUND);

@@ -112,7 +112,7 @@ classification/RBAC.
 | **Real Estate** | Parcel search (APN/address/owner), comparable sales, split/merge editing, a deal per project, site weights that re-rank scored sites, a PDF site report |
 | **Logistics** | Multi-stop delivery ordering. The fleet tab has no vehicle feed and shows an empty state |
 | **Environmental** | Sensor inventory from a configured sensors dataset, server-reported status, filter by type, fly to a sensor |
-| **Construction** | Survey list, cut and fill between two uploaded surfaces, milestone tracking |
+| **Construction** | Cut and fill between two uploaded drone surveys, or a survey and a design, survey list, milestone tracking |
 | **Agriculture** | NDVI field health, soil moisture, crop status |
 | **Telecom** | Tower inventory, a coverage footprint from each tower's radius or radio horizon, terrain viewshed from a candidate site |
 | **Emergency** | Incident dispatch, evacuation routing, affected area analysis |

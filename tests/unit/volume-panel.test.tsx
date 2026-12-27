@@ -130,7 +130,7 @@ describe('VolumePanel', () => {
     expect(cut).toBeGreaterThan(SQUARE_AREA * 10 * 0.99);
     expect(cut).toBeLessThan(SQUARE_AREA * 10 * 1.01);
     expect(numberOf('volume-fill')).toBe(0);
-    expect(numberOf('volume-net')).toBe(cut);
+    expect(numberOf('volume-net')).toBe(-cut);
     expect(screen.getByTestId('volume-detail')).toHaveTextContent('4096 cells');
   });
 
@@ -151,7 +151,8 @@ describe('VolumePanel', () => {
     expect(fill).toBeGreaterThan(SQUARE_AREA * 15 * 0.99);
     expect(fill).toBeLessThan(SQUARE_AREA * 15 * 1.01);
     expect(numberOf('volume-cut')).toBe(0);
-    expect(numberOf('volume-net')).toBe(-fill);
+    expect(numberOf('volume-net')).toBe(fill);
+    expect(screen.getByText('Net, fill minus cut')).toBeInTheDocument();
   });
 
   it('surfaces a terrain sampling failure instead of a result', async () => {

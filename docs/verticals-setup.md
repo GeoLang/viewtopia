@@ -91,14 +91,17 @@ green whenever actual is at or above planned.
 
 **Cut and fill:** computed by tiletopia from two uploaded surfaces, so it works
 without the dataset. Sign in, open the CesiumJS renderer and upload the surfaces
-in the Assets panel. Design is a TIN surface of a LandXML file. Existing ground is
-such a surface or a terrain. A drone survey as a GeoTIFF can only be the existing
-ground.
+in the Assets panel, each as a GeoTIFF of heights or a LandXML file. Pick one as
+"New survey or design" and the other as "Old survey or existing ground". The other
+way round, cut and fill are swapped.
 
 Cut, fill and net are in m³, and net is fill minus cut. The volumes cover the area
-where the design has existing ground under it. The panel shows how much of the
-design has none. Existing ground outside the design is not counted, and its area
-is not shown. Without a common area the panel shows tiletopia's error.
+that both surfaces have. The panel shows the area of each that is outside the
+other. That of an old survey of a larger site is large. Without a common area the
+panel shows tiletopia's error.
+
+Vertical datums are not compared. Check that both files name the same vertical
+CRS, or neither, and that ground that did not change shows no cut or fill.
 
 **Feature properties:** none. The panel reads only the row fields above.
 

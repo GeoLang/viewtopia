@@ -1,3 +1,4 @@
+import { writeArrayBuffer } from 'geotiff';
 import { test, expect, allowConsoleError } from './console-guard';
 import { openViewer, uploadAsset } from './model-helpers';
 import { openTool } from './panel-helpers';
@@ -22,7 +23,32 @@ function surface(name, { from, to, height }) {
 }
 
 function expectNear(text, expected) {
-  expect(Math.abs(Number(text.replaceAll(',', '')) - expected)).toBeLessThanOrEqual(expected * TOLERANCE);
+  expect(Math.abs(Number(text.replaceAll(',', '')) - expected)).toBeLessThanOrEqual(Math.abs(expected) * TOLERANCE);
+}
+
+async function openConstructionPanel(page) {
+  await openTool(page, 'Plugins', 'Construction');
+  return page.locator('main > *').filter({ hasText: 'Load Surveys' });
+}
+
+async function choose(page, panel, label, option) {
+  await panel.getByRole('textbox', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: option }).first().click();
+}
+
+function compute(panel) {
+  return panel.getByRole('button', { name: 'Compute cut and fill' }).click();
+}
+
+async function readTotals(panel) {
+  const cells = panel.getByTestId('earthworks-table').locator('tbody td');
+  await expect(cells).toHaveCount(4);
+  const [, cut, fill, net] = await cells.allInnerTexts();
+  return { cut, fill, net };
+}
+
+async function expectSquareMetres(line, expected) {
+  expectNear(/([\d,]+) m²/.exec(await line.innerText())[1], expected);
 }
 
 function landXml(surfaces) {
@@ -40,31 +66,24 @@ test('the Construction panel computes cut and fill from two surveys', async ({ p
   test.setTimeout(300_000);
   page.setDefaultTimeout(30_000);
   await openViewer(page, EDITOR);
-  await uploadAsset(page, EDITOR, { name: 'earlier.xml', text: EARLIER });
-  await uploadAsset(page, EDITOR, { name: 'later.xml', text: LATER });
+  await uploadAsset(page, EDITOR, { name: 'earlier.xml', content: EARLIER });
+  await uploadAsset(page, EDITOR, { name: 'later.xml', content: LATER });
 
-  await openTool(page, 'Plugins', 'Construction');
-  const panel = page.locator('main > *').filter({ hasText: 'Load Surveys' });
-  const choose = async (label, option) => {
-    await panel.getByRole('textbox', { name: label, exact: true }).click();
-    await page.getByRole('option', { name: option }).first().click();
-  };
-  const compute = async (laterSurvey) => {
-    await choose('Design', `${laterSurvey}, later.xml`);
-    await panel.getByRole('button', { name: 'Compute cut and fill' }).click();
+  const panel = await openConstructionPanel(page);
+  const computeLater = async (laterSurvey) => {
+    await choose(page, panel, 'New survey or design', `${laterSurvey}, later.xml`);
+    await compute(panel);
   };
   const expectTotals = async (volume) => {
-    const cells = panel.getByTestId('earthworks-table').locator('tbody td');
-    await expect(cells).toHaveCount(4);
-    const [, cut, fill, net] = await cells.allInnerTexts();
+    const { cut, fill, net } = await readTotals(panel);
     expectNear(cut, volume);
     expectNear(fill, volume);
     expect(Math.abs(Number(net.replaceAll(',', '')))).toBeLessThanOrEqual(1);
     expect(net).not.toBe('-0');
   };
-  await choose('Existing ground', 'Level, earlier.xml');
+  await choose(page, panel, 'Old survey or existing ground', 'Level, earlier.xml');
 
-  await compute('Ramp');
+  await computeLater('Ramp');
   // each half is a wedge 60 m long, 100 m wide and 3 m high at its end
   await expectTotals(9000);
   await expect(panel.getByTestId('earthworks-without-ground')).toHaveCount(0);
@@ -78,14 +97,81 @@ test('the Construction panel computes cut and fill from two surveys', async ({ p
     )
     .toEqual([9, 45.15]);
 
-  await compute('Half outside');
+  await computeLater('Half outside');
   // over the ground each wedge is 50 m long, 60 m wide and 1 m high at its end
   await expectTotals(1500);
-  const withoutGround = await panel.getByTestId('earthworks-without-ground').innerText();
-  expectNear(/([\d,]+) m²/.exec(withoutGround)[1], 6000);
+  await expectSquareMetres(panel.getByTestId('earthworks-without-ground'), 6000);
 
   allowConsoleError(page, /Failed to load resource.*\/earthworks\?/);
-  await compute('Elsewhere');
+  await computeLater('Elsewhere');
   await expect(panel.getByTestId('earthworks-error')).toHaveText('there is no ground under the design surface');
   await expect(panel.getByTestId('earthworks-table')).toHaveCount(0);
+});
+
+const SURVEY_NORTH = SOUTH + 1000;
+
+function surveyTif({ from, to, height }) {
+  const width = to - from;
+  const rows = 100;
+  const heights = Float32Array.from({ length: width * rows }, (_, cell) =>
+    height(from + (cell % width) + 0.5, rows - Math.floor(cell / width) - 0.5),
+  );
+  return writeArrayBuffer(heights, {
+    width,
+    height: rows,
+    ModelPixelScale: [1, 1, 0],
+    ModelTiepoint: [0, 0, 0, WEST + from, SURVEY_NORTH, 0],
+    GTModelTypeGeoKey: 1,
+    ProjectedCSTypeGeoKey: 32632,
+  });
+}
+
+function resurveyedHeight(east, north) {
+  if (north <= 30 || north >= 60) return 100;
+  if (east > 50 && east < 70) return 98;
+  if (east > 80 && east < 110) return 103;
+  return 100;
+}
+
+test('the Construction panel compares two drone surveys uploaded as GeoTIFF', async ({ page }) => {
+  test.setTimeout(300_000);
+  page.setDefaultTimeout(30_000);
+  await openViewer(page, EDITOR);
+  const before = surveyTif({ from: 0, to: 120, height: () => 100 });
+  const after = surveyTif({ from: 40, to: 150, height: resurveyedHeight });
+  await uploadAsset(page, EDITOR, { name: 'drone-before.tif', content: before });
+  await uploadAsset(page, EDITOR, { name: 'drone-after.tif', content: after });
+
+  const panel = await openConstructionPanel(page);
+  const compare = async ({ newSurvey, oldSurvey, cut, fill, withoutGround, withoutDesign }) => {
+    await choose(page, panel, 'New survey or design', newSurvey);
+    await choose(page, panel, 'Old survey or existing ground', oldSurvey);
+    await compute(panel);
+    const shown = await readTotals(panel);
+    expectNear(shown.cut, cut);
+    expectNear(shown.fill, fill);
+    expectNear(shown.net, fill - cut);
+    await expectSquareMetres(panel.getByTestId('earthworks-without-ground'), withoutGround);
+    await expectSquareMetres(panel.getByTestId('earthworks-without-design'), withoutDesign);
+  };
+
+  // the pit is 20 by 30 m and 2 m deep, the mound is 30 by 30 m and 3 m high
+  const pit = 1200;
+  const mound = 2700;
+  await compare({
+    newSurvey: 'drone-after.tif',
+    oldSurvey: 'drone-before.tif',
+    cut: pit,
+    fill: mound,
+    withoutGround: 3000,
+    withoutDesign: 4000,
+  });
+  await compare({
+    newSurvey: 'drone-before.tif',
+    oldSurvey: 'drone-after.tif',
+    cut: mound,
+    fill: pit,
+    withoutGround: 4000,
+    withoutDesign: 3000,
+  });
 });

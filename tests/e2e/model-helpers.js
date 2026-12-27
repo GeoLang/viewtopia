@@ -45,13 +45,13 @@ export async function openModelPanel(page, { id, name }) {
   return openPanel(page, 'Model Elements', name);
 }
 
-export async function uploadAsset(page, editor, { name, text, fields }) {
+export async function uploadAsset(page, editor, { name, content, fields }) {
   const headers = editorHeaders(editor);
   const answer = await page.request.post(ASSETS, {
     headers,
     multipart: {
       ...fields,
-      file: { name, mimeType: 'application/octet-stream', buffer: Buffer.from(text) },
+      file: { name, mimeType: 'application/octet-stream', buffer: Buffer.from(content) },
     },
   });
   expect(answer.status(), await answer.text()).toBe(201);
@@ -70,7 +70,7 @@ export function uploadModel(page, editor, { name, ifc, baseAssetId }) {
     latitude: '45.45',
     ...(baseAssetId === undefined ? {} : { base_asset_id: baseAssetId }),
   };
-  return uploadAsset(page, editor, { name, text: ifc, fields });
+  return uploadAsset(page, editor, { name, content: ifc, fields });
 }
 
 /**

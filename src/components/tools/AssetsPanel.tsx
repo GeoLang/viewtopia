@@ -52,10 +52,12 @@ import { useAppStore } from '../../store/app';
 import {
   isCancelledJob,
   jobErrorText,
+  isUnfinishedJob,
   newestAssetJob,
   readTilingWarning,
+  type AssetJob,
 } from '../../features/elements/assetJobs';
-import { isIfcFileName, isLandXmlFileName, useElementStore } from '../../features/elements/store';
+import { isIfcFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useOpenDocumentAssetStore } from '../../store/openDocumentAssets';
@@ -197,6 +199,8 @@ function layersOfAsset<Layer extends { url: string }>(layers: Layer[], assetId: 
 const tilingPercent = ({ tilingProgress = 0 }: Asset) => Math.round(tilingProgress * 100);
 
 const isTiling = ({ status }: Asset) => status === 'uploading' || status === 'tiling';
+
+const TILED_TYPES_WITH_NOTES = ['model', 'pointcloud'];
 
 const isBuildingModel = ({ name, convertedFromRevit }: Asset) => convertedFromRevit || isIfcFileName(name);
 
@@ -698,7 +702,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
         `${name} stopped updating: the asset service answered HTTP ${status}. A 404 means it was deleted or belongs to another user.`,
       );
     };
-    const readJob = async () => {
+    const readJob = async (): Promise<AssetJob | null> => {
       const res = await fetch(`${API}/jobs/${jobId}`, { headers: authHeaders() }).catch(
         () => null,
       );
@@ -706,7 +710,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       if (res?.status === 404) stopOnRefusal(res.status);
       if (!res?.ok || !jobId) return null;
       const currentJobId = jobId;
-      const job = await res.json().catch(() => null);
+      const job: AssetJob | null = await res.json().catch(() => null);
       const progress = parseJobProgress(job);
       const tilingError = jobErrorText(job);
       setAssets((prev) =>
@@ -722,7 +726,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
             : a,
         ),
       );
-      return tilingError;
+      return job;
     };
     const tick = async () => {
       const res = await fetch(`${API}/assets/${id}`, { headers: authHeaders() }).catch(() => null);
@@ -741,7 +745,8 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       // spread over the previous row: the asset endpoint knows nothing of the
       // job, so a plain replace would drop the progress read from it
       setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, ...asset } : a)));
-      if (asset.status === 'ready') {
+      const isUploadWithNotes = uploadJobId !== null && TILED_TYPES_WITH_NOTES.includes(asset.assetType);
+      if (asset.status === 'ready' && !isUploadWithNotes) {
         stop();
         return;
       }
@@ -749,9 +754,15 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
         jobLookedUp = true;
         jobId = await newestJobId(id);
       }
-      const tilingError = jobId ? await readJob() : null;
+      const job = jobId ? await readJob() : null;
+      const jobText = jobErrorText(job);
       // tiletopia marks the asset as error before it writes the job's error
-      if (asset.status === 'error' && (!jobId || tilingError)) stop();
+      if (asset.status === 'error' && (!jobId || jobText)) stop();
+      // tiletopia marks the asset as ready before it writes the job's notes
+      if (asset.status === 'ready' && job && !isUnfinishedJob(job)) {
+        stop();
+        setAssets((prev) => prev.map((a) => (a.id === id ? { ...a, tilingWarning: jobText ?? undefined } : a)));
+      }
     };
     timers.current.set(
       id,
@@ -1337,11 +1348,11 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                       )}
                       {asset.status === 'ready' && asset.tilingWarning && (
                         <Group gap={4} wrap="nowrap" align="flex-start">
-                          <IconAlertTriangle size={12} color="var(--mantine-color-yellow-5)" />
+                          <IconAlertTriangle size={12} color="var(--mantine-color-yellow-5)" style={{ flexShrink: 0 }} />
                           <Text
                             size="xs"
                             c="yellow"
-                            lineClamp={4}
+                            lineClamp={10}
                             title={asset.tilingWarning}
                             data-testid={`assets-tiling-warning-${asset.id}`}
                           >
@@ -1415,7 +1426,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                             <IconLink size={14} />
                           </ActionIcon>
                         )}
-                        {asset.status === 'ready' && (isBuildingModel(asset) || isLandXmlFileName(asset.name)) && (
+                        {asset.status === 'ready' && TILED_TYPES_WITH_NOTES.includes(asset.assetType) && (
                           <ActionIcon
                             size="sm"
                             variant="subtle"

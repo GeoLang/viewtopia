@@ -55,7 +55,7 @@ function ConstructionPluginPanel({ ctx }: { ctx: PluginContext }) {
 const plugin: PluginDefinition = {
   id: 'construction',
   name: 'Construction',
-  description: 'Surveys, cut and fill between two surfaces, and project milestones',
+  description: 'Cut and fill between two drone surveys or a survey and a design, survey records and milestones',
   version: '1.0.0',
   author: 'TileTopia-HQ',
   icon: <IconCrane size={14} />,

@@ -163,7 +163,10 @@ Search, group-by and filter resolution are plain functions beside it. The Model 
 through `tree/children` one node at a time, draws 200 children of a node and offers the rest behind
 Show more, and reads properties through `getElement`, grouped by the text before the first dot of each
 key. An editor sends `PUT elements/{elementId}/properties` with a key and a value, and a re-tile reads that value from the IFC. A pick in the scene opens the tree to that element through `tree/parents`. Tiletopia's `/jobs`
-is read for a tiling warning only when the panel opens a model or a row's Tiling report is pressed.
+is read for a tiling warning when the panel opens a model, when a row's Tiling report is pressed, and when an upload of
+the current session finishes. Rows of type model and pointcloud have that button, and the note of a finished job, such as a
+missing geoid grid, is shown in the row. Tiletopia marks an asset as ready before it writes the job's note, so an upload is
+polled until its job is done.
 Elements live in one SQLite file with FTS5 per asset in tiletopia, not in ptolemy, because ptolemy
 needs geometry on every insert, caps imports at 50,000 features and has no index on properties.
 
@@ -328,13 +331,16 @@ the file's length unit is the foot, and jumps to a typed number (`src/features/s
 later station value starts a new count, as at a station equation, and a number that occurs twice goes to the
 first place.
 
-Under the alignment, `GET /v1/assets/{id}/earthworks` compares a design with the existing ground. The design is
-chosen elements of the model or a surface of an uploaded LandXML file. The ground is an uploaded terrain or such a
-surface. The panel lists cut, fill and net, per interval when the design is elements, and drapes the answer's image
+Under the alignment, `GET /v1/assets/{id}/earthworks` compares a new survey or design with an old survey or
+existing ground. The new one is chosen elements of the model, an uploaded terrain or a surface of an uploaded LandXML
+file. The old one is a terrain or such a surface. The panel lists cut, fill and net, which is fill minus cut, per
+interval when the design is elements. It shows the area of each that the other does not cover, and drapes the answer's image
 on the globe's terrain, red for cut and blue for fill (`src/features/scene/EarthworksControls.tsx`). A LandXML
 model has no alignment, so there the fields are directly under the section controls and list the total alone. An
-asset is a LandXML when its name ends in `.xml` or `.landxml`. The Construction panel has the same fields for two surveys
-(`src/components/tools/ConstructionPanel.tsx`).
+asset is a LandXML when its name ends in `.xml` or `.landxml`. The Construction panel starts with the same fields and needs
+no model on the globe, so two drone surveys are compared there (`src/components/tools/ConstructionPanel.tsx`).
+The Volume panel measures the globe's terrain in a drawn polygon against a base height, with the same sign of net
+(`src/components/tools/VolumePanel.tsx`).
 
 An editor can move or yaw an element in its parent placement, replace its mesh, or add and delete an
 element or a containment or aggregate relation. The write goes into the IFC through

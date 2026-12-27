@@ -50,8 +50,8 @@ async function choose(label: string, option: string) {
 }
 
 async function compare(laterSurvey: string) {
-  await choose('Design', `${laterSurvey}, later.xml`);
-  await choose('Existing ground', 'Level, earlier.xml');
+  await choose('New survey or design', `${laterSurvey}, later.xml`);
+  await choose('Old survey or existing ground', 'Level, earlier.xml');
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compute cut and fill' }));
   });
@@ -69,7 +69,7 @@ beforeEach(() => {
       const total = VOLUMES[url.searchParams.get('surface') as keyof typeof VOLUMES];
       if (!total) return { status: 400, body: { code: 'INVALID_PARAMETER', message: NO_GROUND } };
       const image = { west: 9, south: 45, east: 9.002, north: 45.002, darkestMetres: 3, pngBase64: '' };
-      return { body: { cellMetres: 0.1, total, intervals: [], pastTheEnds: NOTHING, image } };
+      return { body: { cellMetres: 0.1, total, intervals: [], pastTheEnds: NOTHING, groundSquareMetresWithoutDesign: 0, image } };
     }
     const names = path === '/v1/assets/later/elements' ? ['Ramp', 'Half outside', 'Elsewhere'] : ['Level'];
     const items = names.map((id) => ({ id, label: id, ifcClass: 'TinSurface', storey: null }));
@@ -99,6 +99,7 @@ it('shows equal cut and fill as two volumes', async () => {
   expect(Object.fromEntries(request.url.searchParams)).toEqual({ surface: 'Ramp', ground: 'earlier', groundSurface: 'Level' });
   expect(totals()).toEqual(['Total', '9,000', '9,000', '0']);
   expect(screen.queryByTestId('earthworks-without-ground')).toBeNull();
+  expect(screen.queryByTestId('earthworks-without-design')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Fly to it' }));
   const target = useSpaceTimeStore.getState().flyToTarget;

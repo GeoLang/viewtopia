@@ -794,6 +794,23 @@ describe('AssetsPanel', () => {
       expect(screen.queryByRole('button', { name: 'Elements of road.xml' })).not.toBeInTheDocument();
     });
 
+    it.each([
+      ['site.obj', 'model'],
+      ['site.dxf', 'model'],
+      ['quarry.las', 'pointcloud'],
+    ])('names the missing geoid grid of a finished %s', async (name, assetType) => {
+      const note =
+        'heights are taken as heights above the ellipsoid: DHHN2016 height at 366105, 5702505 needs the grid de_bkg_gcg2016.tif, which this server does not have';
+      respond((url) =>
+        jsonOk(url === JOBS_URL ? [{ id: 'job-1', status: 'done', error: note }] : [{ ...IFC, name, asset_type: assetType }]),
+      );
+      await renderPanel();
+
+      fireEvent.click(screen.getByRole('button', { name: `Tiling report of ${name}` }));
+
+      expect(await screen.findByTestId('assets-tiling-warning-f1a2')).toHaveTextContent(note);
+    });
+
     it('reports on the job before a cancelled one, whose tiles are the ones served', async () => {
       respond((url) =>
         url === JOBS_URL
@@ -830,29 +847,51 @@ describe('AssetsPanel', () => {
       expect(screen.queryByTestId('assets-tiling-clean-f1a2')).not.toBeInTheDocument();
     });
 
-    it('makes no job request when polling finds an upload ready', async () => {
+    it('shows the note of an upload once its job is done, which is after the asset is ready', async () => {
       await renderPanel();
       selectFile('tower.ifc');
       fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
       const xhr = FakeXHR.last;
       if (!xhr) throw new Error('no upload started');
-      respond((url) => (url === '/tiles/v1/assets/f1a2' ? jsonOk(IFC) : jsonOk([])));
+      let job: Record<string, unknown> = { id: 'job-1', status: 'running', progress: 1 };
+      respond((url) => jsonOk(url === '/tiles/v1/jobs/job-1' ? job : IFC));
       await act(async () => {
         xhr.status = 201;
         xhr.responseText = JSON.stringify({ ...IFC, status: 'tiling', job_id: 'job-1' });
         xhr.onload?.();
       });
+      const nextPoll = () =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(POLL_MS);
+        });
+
+      await nextPoll();
+      expect(screen.getByTestId('assets-row-f1a2')).toHaveTextContent('ready');
+      expect(screen.queryByTestId('assets-tiling-warning-f1a2')).not.toBeInTheDocument();
+
+      job = { id: 'job-1', status: 'done', progress: 1, error: LOST };
+      await nextPoll();
+      expect(screen.getByTestId('assets-tiling-warning-f1a2')).toHaveTextContent(LOST);
+
+      const requestCount = fetchMock.mock.calls.length;
+      await nextPoll();
+      expect(fetchMock.mock.calls).toHaveLength(requestCount);
+    });
+
+    it('reads no job when an asset of an earlier session becomes ready', async () => {
+      respond((url) => jsonOk(url === '/tiles/v1/assets' ? [{ ...IFC, status: 'tiling' }] : IFC));
+      await renderPanel();
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(POLL_MS);
       });
 
       expect(screen.getByTestId('assets-row-f1a2')).toHaveTextContent('ready');
-      expect(jobRequests()).toEqual([]);
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('jobs'))).toEqual([]);
     });
 
-    it('offers no tiling report on an asset that is not IFC', async () => {
-      respond(() => jsonOk([READY]));
+    it('offers no tiling report on imagery, which has no tiling job', async () => {
+      respond(() => jsonOk([ORTHOPHOTO]));
       await renderPanel();
 
       expect(screen.queryByRole('button', { name: /^Tiling report of/ })).not.toBeInTheDocument();

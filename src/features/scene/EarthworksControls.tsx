@@ -21,6 +21,7 @@ import {
   type EarthworksRequest,
   type EarthworksVolumes,
   type LandXmlSurface,
+  type UploadedSurface,
 } from './earthworks';
 import { formatStation, stationValueAt } from './stationNumbers';
 
@@ -66,15 +67,15 @@ function useCutAndFillOnMap(image: CutAndFillImage | null, onError: (failure: un
   }, [image, onError]);
 }
 
-function cubicMetres(volume: number): string {
+function wholeNumber(value: number): string {
   // Math.round returns -0 for -0.2, and toLocaleString writes that as -0
-  return (Math.round(volume) + 0).toLocaleString('en');
+  return (Math.round(value) + 0).toLocaleString('en');
 }
 
 function VolumeCells({ volumes }: { volumes: EarthworksVolumes }) {
   return [volumes.cutCubicMetres, volumes.fillCubicMetres, volumes.netCubicMetres].map((volume, column) => (
     <Table.Td key={column} ta="right">
-      {cubicMetres(volume)}
+      {wholeNumber(volume)}
     </Table.Td>
   ));
 }
@@ -86,7 +87,7 @@ function EarthworksTable({
   earthworks: Earthworks;
   alignedModel: AlignedModel | null;
 }) {
-  const { total, intervals, pastTheEnds } = earthworks;
+  const { total, intervals, pastTheEnds, groundSquareMetresWithoutDesign } = earthworks;
   const withDesign = intervals.filter(hasDesign);
   const withoutDesignCount = intervals.length - withDesign.length;
   const stationText = ({ curve, lengthUnitMetres }: AlignedModel, distance: number) => {
@@ -140,8 +141,14 @@ function EarthworksTable({
       </Text>
       {total.squareMetresWithoutGround > 0 && (
         <Text size="xs" c="yellow" data-testid="earthworks-without-ground">
-          There is no existing ground under {cubicMetres(total.squareMetresWithoutGround)} m² of the design. That area has
-          no volume here.
+          {wholeNumber(total.squareMetresWithoutGround)} m² of the new survey or design has no old survey or existing ground
+          under it. That area is not in the volumes.
+        </Text>
+      )}
+      {groundSquareMetresWithoutDesign !== null && groundSquareMetresWithoutDesign > 0 && (
+        <Text size="xs" c="dimmed" data-testid="earthworks-without-design">
+          {wholeNumber(groundSquareMetresWithoutDesign)} m² of the old survey or existing ground is outside the new survey or
+          design, as is normal when the old survey covers a larger site. That area is not in the volumes.
         </Text>
       )}
     </>
@@ -178,11 +185,18 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
   const image = computed?.earthworks.image ?? null;
   useCutAndFillOnMap(coloured ? image : null, showFailure);
 
-  const surfaceOptions = surfaces.map((surface) => ({
-    value: surfaceKey(surface),
-    label: `${surface.elementId}, ${surface.fileName}`,
-  }));
-  const surfaceWithKey = (key: string | null) => surfaces.find((surface) => surfaceKey(surface) === key) ?? null;
+  const uploads: { key: string; label: string; surface: UploadedSurface }[] = [
+    ...terrains.map(({ id, name }) => ({ key: id, label: name, surface: { terrainId: id } })),
+    ...surfaces.map((surface) => ({
+      key: surfaceKey(surface),
+      label: `${surface.elementId}, ${surface.fileName}`,
+      surface,
+    })),
+  ];
+  const uploadedOptions = uploads.map(({ key, label }) => ({ value: key, label }));
+  const uploadedPlaceholder =
+    uploads.length === 0 ? 'Upload a terrain or a LandXML first' : 'Terrain or LandXML surface';
+  const uploadedWithKey = (chosenKey: string | null) => uploads.find(({ key }) => key === chosenKey)?.surface ?? null;
   const modelOfElements = designKey === ELEMENTS_OF_THE_MODEL ? alignedModel : null;
 
   const chosenElements = (): EarthworksRequest['design'] | null => {
@@ -190,13 +204,9 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
     const { assetId, curve } = modelOfElements;
     return { assetId, elements, side, alignmentId: curve.expressId, intervalMetres: Number(intervalMetres) };
   };
-  const chosenGround = (): EarthworksRequest['ground'] | null => {
-    if (groundKey === null) return null;
-    return surfaceWithKey(groundKey) ?? { terrainId: groundKey };
-  };
 
-  const design = surfaceWithKey(designKey) ?? chosenElements();
-  const ground = chosenGround();
+  const design = uploadedWithKey(designKey) ?? chosenElements();
+  const ground = uploadedWithKey(groundKey);
 
   const compute = () => {
     if (!design || !ground) return;
@@ -220,13 +230,13 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
       <Stack gap={4}>
         <Select
           size="xs"
-          label="Design"
-          placeholder="LandXML surface"
+          label="New survey or design"
+          placeholder={uploadedPlaceholder}
           searchable
           allowDeselect={false}
           data={[
             ...(alignedModel ? [{ value: ELEMENTS_OF_THE_MODEL, label: 'Elements of this model' }] : []),
-            ...surfaceOptions,
+            ...uploadedOptions,
           ]}
           value={designKey}
           onChange={changed(setDesignKey)}
@@ -255,12 +265,10 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
         )}
         <Select
           size="xs"
-          label="Existing ground"
-          placeholder={
-            terrains.length + surfaces.length === 0 ? 'Upload a terrain or a LandXML first' : 'Terrain or LandXML surface'
-          }
+          label="Old survey or existing ground"
+          placeholder={uploadedPlaceholder}
           searchable
-          data={[...terrains.map(({ id, name }) => ({ value: id, label: name })), ...surfaceOptions]}
+          data={uploadedOptions}
           value={groundKey}
           onChange={changed(setGroundKey)}
         />
@@ -293,8 +301,8 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
             />
             {coloured && (
               <Text size="xs" c="dimmed" data-testid="earthworks-legend">
-                Red is cut and blue is fill, darkest at {computed.earthworks.image.darkestMetres.toFixed(1)} m. Hide the model to
-                see what is under it.
+                Red is cut and blue is fill, darkest at {computed.earthworks.image.darkestMetres.toFixed(1)} m.
+                {!('terrainId' in computed.request.design) && ' Hide the model to see what is under it.'}
               </Text>
             )}
             <Group gap={4}>
