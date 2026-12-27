@@ -12,7 +12,7 @@ name: Platform E2E (golden path)
 #
 # Building seven Rust service images from scratch is slow, so this does NOT run on every
 # PR — only master pushes that touch code, the weekly schedule, and manual dispatch.
-# Docs-only pushes are skipped: a run takes ~30 min and cancel-in-progress means a
+# Docs-only pushes are skipped: a run takes 50 to 75 min and cancel-in-progress means a
 # markdown commit would otherwise kill the run testing the code before it.
 
 on:
@@ -31,7 +31,7 @@ concurrency:
 jobs:
   golden-path:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     # throwaway secret for this ephemeral CI stack, not a real credential. the
     # fail-closed services refuse to start without it, and the e2e mints editor
     # tokens from the same value (scripts/platform-token.mjs reads this var).
