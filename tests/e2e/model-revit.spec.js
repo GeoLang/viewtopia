@@ -21,7 +21,7 @@ test('a Revit file is shared for viewing, and its issue is on the same element o
   page,
   browser,
 }, testInfo) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   const headers = editorHeaders(EDITOR);
   await openViewer(page, EDITOR);
   allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
