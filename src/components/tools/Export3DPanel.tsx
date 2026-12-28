@@ -7,11 +7,13 @@ import {
   Badge,
   Button,
   ScrollArea,
+  SegmentedControl,
   Select,
 } from '@mantine/core';
 import { IconDownload, IconPrinter } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getAuthToken } from '../../features/auth/store';
+import { CutOutPiece } from '../../features/modelCuts/CutOutPiece';
 import { noticeRefusal } from '../../lib/apiAuth';
 
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
@@ -75,6 +77,7 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [extent, setExtent] = useState('whole');
 
   const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
 
@@ -240,7 +243,7 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <PanelCard width={300} maxHeight="60vh">
+    <PanelCard width={300} maxHeight="70vh">
       <PanelHeader
         icon={<IconPrinter size={16} />}
         title="Asset Export"
@@ -252,6 +255,21 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
           Sign in to export an asset.
         </Text>
       ) : (
+        <SegmentedControl
+          size="xs"
+          fullWidth
+          mb="xs"
+          aria-label="How much to export"
+          data={[
+            { value: 'whole', label: 'Whole asset' },
+            { value: 'piece', label: 'A piece of it' },
+          ]}
+          value={extent}
+          onChange={setExtent}
+        />
+      )}
+      {!needsSignIn && extent === 'piece' && <CutOutPiece />}
+      {!needsSignIn && extent === 'whole' && (
         <Stack gap="xs" style={{ minHeight: 0 }}>
           <Select
             size="xs"

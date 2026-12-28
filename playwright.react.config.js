@@ -38,6 +38,7 @@ export default defineConfig({
     'surfaces.spec.js',
     'satellite-images.spec.js',
     'lidar.spec.js',
+    'cuts-and-classes.spec.js',
   ],
   // cesium on swiftshader runs the heaviest tests here at 40-44s on a loaded
   // box, and the specs' own 30-60s waits only report anything under a larger
@@ -58,11 +59,10 @@ export default defineConfig({
         // the dictation spec reads a microphone, chromium's fake one
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
-        // the basemap hosts are served from disk (see local-basemap.js) and the
-        // DEM lookup is stubbed in panels-smoke, and chromium resolves them
-        // unreliably here. Anything that slips past a stub fails outright
+        // the basemap hosts are served from disk (see local-basemap.js), and chromium
+        // resolves them unreliably here. Anything that slips past a stub fails outright
         // instead of flaking or quietly reaching the real service.
-        '--host-resolver-rules=MAP tiles.openfreemap.org ~NOTFOUND, MAP basemaps.cartocdn.com ~NOTFOUND, MAP tile.openstreetmap.org ~NOTFOUND, MAP server.arcgisonline.com ~NOTFOUND, MAP api.open-elevation.com ~NOTFOUND',
+        '--host-resolver-rules=MAP tiles.openfreemap.org ~NOTFOUND, MAP basemaps.cartocdn.com ~NOTFOUND, MAP tile.openstreetmap.org ~NOTFOUND, MAP server.arcgisonline.com ~NOTFOUND',
       ],
     },
   },

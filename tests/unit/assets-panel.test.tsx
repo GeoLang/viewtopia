@@ -34,6 +34,7 @@ vi.mock('cesium', () => ({
   CzmlDataSource: FakeDataSource,
   KmlDataSource: FakeDataSource,
   GeoJsonDataSource: FakeDataSource,
+  ElementService: class {},
 }));
 
 vi.mock('../../src/viewer/registry', () => ({

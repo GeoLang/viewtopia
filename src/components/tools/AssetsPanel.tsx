@@ -33,6 +33,7 @@ import {
   IconWorldOff,
   IconWorldUpload,
   IconPhoto,
+  IconPolygon,
   IconMountain,
   IconPlayerStop,
 } from '@tabler/icons-react';
@@ -66,6 +67,7 @@ import {
   setTerrainBundle,
   showsTerrainBundle,
 } from '../../features/terrain/bundles';
+import { addOutlineLayer, startOutline } from '../../features/modelCuts/outline';
 import { withTileKey } from '../../lib/tiletopiaAssets';
 
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
@@ -655,6 +657,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const [replacingKeyId, setReplacingKeyId] = useState<string | null>(null);
   const [serviceUrlsAssetId, setServiceUrlsAssetId] = useState<string | null>(null);
   const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
+  const [outlinedId, setOutlinedId] = useState<string | null>(null);
   const [pendingZip, setPendingZip] = useState<File | null>(null);
   const [zipHoldsPhotos, setZipHoldsPhotos] = useState(false);
   const [photoSetPresetNames, setPhotoSetPresetNames] = useState<string[]>([]);
@@ -1033,6 +1036,20 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       await setTerrainBundle(viewer, asset.id);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
+    }
+  };
+
+  const addOutline = async (asset: Asset) => {
+    setError(null);
+    setOutlinedId(asset.id);
+    try {
+      const outlineNumber = await startOutline(asset.id);
+      await refresh();
+      await addOutlineLayer(outlineNumber, asset.name);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setOutlinedId(null);
     }
   };
 
@@ -1435,6 +1452,19 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                             onClick={() => void readTilingReport(asset)}
                           >
                             <IconReportAnalytics size={14} />
+                          </ActionIcon>
+                        )}
+                        {asset.status === 'ready' && TILED_TYPES_WITH_NOTES.includes(asset.assetType) && (
+                          <ActionIcon
+                            size="sm"
+                            variant="subtle"
+                            color="violet"
+                            title={`Add the outline of ${asset.name} on the ground as a layer`} aria-label={`Add the outline of ${asset.name} on the ground as a layer`}
+                            loading={outlinedId === asset.id}
+                            disabled={outlinedId !== null}
+                            onClick={() => void addOutline(asset)}
+                          >
+                            <IconPolygon size={14} />
                           </ActionIcon>
                         )}
                         {asset.status === 'ready' && isBuildingModel(asset) && (

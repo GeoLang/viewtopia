@@ -363,6 +363,14 @@ and area is the area of that polygon. When no point has a height, including ever
 the measurement keeps the ground distance, the geodesic area and a ground-clamped line.
 While a measurement is armed, a marker follows the snap under the pointer, cyan on an edge and yellow on a
 surface. The marker is removed from the scene during the snap so it cannot cover the model.
+"Snap to" in the panel offers an exact edge, corner or centre once a tiletopia model is on the globe. Each
+click then sends one `POST /v1/assets/{id}/elements/{elementId}/snap`, answered from the element's stored
+geometry (`src/viewer/exactSnap.ts`). A click with no such place within 25 pixels adds no point and says so.
+
+Pieces of an asset are cut in the Export panel (`src/features/modelCuts/`): a model or scan, or a terrain
+with an image, along a drawn area or a layer with one area. They are `CLIP_POLYGON` archives of `/v1/archives`,
+listed until the user deletes them. The outline button in Assets runs `/v1/assets/clipping-polygon` and adds
+the result as a vector layer. The outline is an asset of its own too.
 
 A document also carries region watches, which are agora's own schedule rather
 than anything a producer sends. An editor draws a polygon, names a geoplumb
@@ -891,7 +899,7 @@ service, reached at one prefix (§2.2 says what each service is):
 | WMS, WFS and WMTS the platform serves | fenestra | `/ogc/*`, which the viewer asks itself only for SLD conversion (`/ogc/sld/symbology`) |
 | a WMS, WFS, WMTS, XYZ or PMTiles URL the user typed | whichever host that URL names | as typed |
 | basemaps | the configured tile host (`src/hooks/basemapTiles.ts`) | as configured |
-| elevation profiles and cross sections | open-elevation.com | `/api/v1/lookup` |
+| elevation profiles and cross sections | tiletopia | `/tiles/v1/elevation/profile`, with an account |
 
 A layer that cannot load says which of those failed. Every client names the service on
 status 0, 502, 503 and 504 ("<service> is unreachable"), a layer that failed carries the
