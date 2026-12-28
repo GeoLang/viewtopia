@@ -7,11 +7,14 @@ import {
   Badge,
   Button,
   SegmentedControl,
+  Select,
   Tooltip,
 } from '@mantine/core';
 import { IconRuler, IconTrash } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
-import { useMeasureStore, type MeasureMode } from '../../store/measure';
+import { tiletopiaAssetId } from '../../features/elements/store';
+import { useMeasureStore, type MeasureMode, type SnapTarget } from '../../store/measure';
+import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { MEASURE_TOOL_KEYS } from '../../hooks/toolShortcuts';
 
 const modeLabel = (mode: NonNullable<MeasureMode>, label: string) => ({
@@ -24,6 +27,20 @@ const modeLabel = (mode: NonNullable<MeasureMode>, label: string) => ({
     label
   ),
 });
+
+const SNAP_TARGETS: { value: SnapTarget; label: string }[] = [
+  { value: 'drawn', label: 'Edge drawn on the screen' },
+  { value: 'edge', label: 'Exact edge' },
+  { value: 'corner', label: 'Exact corner or middle of an edge' },
+  { value: 'centre', label: 'Exact centre of a circle or face' },
+];
+
+const SNAP_HINTS: Record<SnapTarget, string> = {
+  drawn: 'On a model, the point snaps to an edge.',
+  edge: 'Click near an edge of a building model.',
+  corner: 'Click near a corner or the middle of an edge.',
+  centre: 'Click a face, or near an edge that is an arc.',
+};
 
 export function MeasurementPanel({
   onClose,
@@ -39,6 +56,12 @@ export function MeasurementPanel({
   const cancelPending = useMeasureStore((s) => s.cancelPending);
   const clearAll = useMeasureStore((s) => s.clearAll);
   const removeResult = useMeasureStore((s) => s.removeResult);
+  const snapTarget = useMeasureStore((s) => s.snapTarget);
+  const setSnapTarget = useMeasureStore((s) => s.setSnapTarget);
+  const snapRefusal = useMeasureStore((s) => s.snapRefusal);
+  const hasServerModel = useTiles3dLayerStore((s) =>
+    s.layers.some((layer) => tiletopiaAssetId(layer.url) !== null),
+  );
 
   // the map keeps measuring after the panel is gone, with nothing left to say so
   useEffect(() => () => setMode(null), [setMode]);
@@ -83,10 +106,28 @@ export function MeasurementPanel({
         mb="xs"
       />
 
+      {hasServerModel && (
+        <Select
+          size="xs"
+          mb="xs"
+          label="Snap to"
+          data={SNAP_TARGETS}
+          value={snapTarget}
+          onChange={(target) => setSnapTarget(target as SnapTarget)}
+          allowDeselect={false}
+        />
+      )}
+
+      {snapRefusal && (
+        <Text size="xs" c="red" ta="center" mb="xs" role="alert">
+          {snapRefusal}
+        </Text>
+      )}
+
       {mode && (
         <Text size="xs" c="green" ta="center" mb="xs">
-          {mode === 'distance' && `Click points (${pending.length}). On a model, the point snaps to an edge. Double-click to finish.`}
-          {mode === 'area' && `Click polygon vertices (${pending.length}). On a model, each vertex snaps to an edge. Double-click to finish.`}
+          {mode === 'distance' && `Click points (${pending.length}). ${SNAP_HINTS[snapTarget]} Double-click to finish.`}
+          {mode === 'area' && `Click polygon vertices (${pending.length}). ${SNAP_HINTS[snapTarget]} Double-click to finish.`}
         </Text>
       )}
 

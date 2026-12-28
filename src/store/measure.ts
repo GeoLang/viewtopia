@@ -5,6 +5,9 @@ export type MeasureMode = 'distance' | 'area' | 'elevation' | null;
 
 export type MeasurePoint = [number, number] | [number, number, number];
 
+/** `drawn` is the edge on the screen, the others are computed from the model's geometry on the server. */
+export type SnapTarget = 'drawn' | 'edge' | 'corner' | 'centre';
+
 export interface MeasureResult {
   id: string;
   mode: 'distance' | 'area' | 'elevation';
@@ -117,6 +120,11 @@ interface MeasureState {
   pending: MeasurePoint[];
   liveDistance: number; // meters, updates as points are added
   results: MeasureResult[];
+  snapTarget: SnapTarget;
+  /** why the last click gave no point */
+  snapRefusal: string | null;
+  setSnapTarget: (target: SnapTarget) => void;
+  refuseSnap: (reason: string) => void;
   setMode: (m: MeasureMode) => void;
   addPoint: (lng: number, lat: number, height?: number) => void;
   finishMeasure: () => void;
@@ -130,15 +138,21 @@ export const useMeasureStore = create<MeasureState>((set, get) => ({
   pending: [],
   liveDistance: 0,
   results: [],
+  snapTarget: 'drawn',
+  snapRefusal: null,
 
-  setMode: (mode) => set({ mode, pending: [], liveDistance: 0 }),
+  setSnapTarget: (snapTarget) => set({ snapTarget, snapRefusal: null }),
+
+  refuseSnap: (snapRefusal) => set({ snapRefusal }),
+
+  setMode: (mode) => set({ mode, pending: [], liveDistance: 0, snapRefusal: null }),
 
   addPoint: (lng, lat, height) => {
     const { pending } = get();
     const point: MeasurePoint = height === undefined ? [lng, lat] : [lng, lat, height];
     const newPending = [...pending, point];
     const live = computeDistance(newPending);
-    set({ pending: newPending, liveDistance: live });
+    set({ pending: newPending, liveDistance: live, snapRefusal: null });
   },
 
   finishMeasure: () => {

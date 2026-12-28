@@ -11,11 +11,12 @@ import {
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
 } from 'cesium';
-import { type MeasurePoint, measureToolClicks, pointHasHeight, useMeasureStore } from '../store/measure';
+import { type MeasurePoint, pointHasHeight, useMeasureStore } from '../store/measure';
 import { useAppStore } from '../store/app';
 import { useToolClicksCesium } from './useToolClicksCesium';
 import { depthTestOffUntilHorizon } from '../viewer/horizonDepthTest';
-import { MEASURE_SNAP_HOVER_ID, locateMeasurePoint, snapUnderPointer } from '../viewer/modelSnap';
+import { exactMeasureClicks, locateExactly } from '../viewer/exactSnap';
+import { MEASURE_SNAP_HOVER_ID, snapUnderPointer } from '../viewer/modelSnap';
 
 function measurePositions(points: MeasurePoint[]) {
   if (points.some(pointHasHeight)) {
@@ -27,7 +28,7 @@ function measurePositions(points: MeasurePoint[]) {
 export function useMeasureCesium(
   viewerRef: MutableRefObject<Viewer | null>,
 ) {
-  useToolClicksCesium(viewerRef, useMeasureStore, measureToolClicks, locateMeasurePoint);
+  useToolClicksCesium(viewerRef, useMeasureStore, exactMeasureClicks, locateExactly);
   const entityIdsRef = useRef<string[]>([]);
   // renderer switches destroy and rebuild the viewer, which drops entities on the old canvas
   const renderer = useAppStore((s) => s.renderer);

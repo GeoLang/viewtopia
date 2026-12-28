@@ -1,4 +1,4 @@
-import { ElementService, RequestErrorEvent, Resource } from 'cesium';
+import { ElementService, IonSnapService, Matrix4, RequestErrorEvent, Resource } from 'cesium';
 import { getAuthToken } from '../auth/store';
 import { apiHeaders, authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { tileKeyIn } from '../../lib/tiletopiaAssets';
@@ -133,16 +133,16 @@ function elementApiError(failure: RequestErrorEvent): ElementApiError {
   );
 }
 
-export async function readElementJson<T>(
+function elementResource(
   assetId: string,
   path: string,
   query: Record<string, string | number | undefined> = {},
-): Promise<T> {
+): Resource {
   const layer = useTiles3dLayerStore
     .getState()
     .layers.find((known) => tiletopiaAssetId(known.url) === assetId);
   // tiletopia reads the token from this header only, never the query string
-  const resource = new Resource({
+  return new Resource({
     url: `/v1/assets/${encodeURIComponent(assetId)}/`,
     headers: authHeaders(),
   }).getDerivedResource({
@@ -153,12 +153,39 @@ export async function readElementJson<T>(
       ),
     ),
   });
+}
+
+async function withElementApiError<T>(request: () => Promise<T>): Promise<T> {
   try {
-    return (await resource.fetchJson()) as T;
+    return await request();
   } catch (failure) {
     if (failure instanceof RequestErrorEvent) throw elementApiError(failure);
     throw failure;
   }
+}
+
+export async function readElementJson<T>(
+  assetId: string,
+  path: string,
+  query: Record<string, string | number | undefined> = {},
+): Promise<T> {
+  return withElementApiError(async () => (await elementResource(assetId, path, query).fetchJson()) as T);
+}
+
+type ElementSnapOptions = Parameters<IonSnapService['snap']>[0];
+
+export async function snapToElement(
+  assetId: string,
+  options: ElementSnapOptions,
+): Promise<IonSnapService.Result | undefined> {
+  const { ecefTransform } = await readElementJson<{ ecefTransform: number[][] }>(assetId, 'ecef');
+  const snapper = new IonSnapService({
+    // IonSnapService only stores the number, its requests go to the resource
+    assetId: 0,
+    resource: elementResource(assetId, ''),
+    ecefTransform: Matrix4.fromRowMajorArray(ecefTransform.flat()),
+  });
+  return withElementApiError(() => snapper.snap(options));
 }
 
 export interface ElementQueries {
