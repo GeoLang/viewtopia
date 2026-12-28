@@ -113,7 +113,7 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
   const activeCount = towers.filter((t) => t.status === 'active').length;
 
   return (
-    <Paper p="sm" radius="md" withBorder>
+    <Paper p="sm" radius="md" withBorder w={360}>
       <Stack gap="xs">
         <Group justify="space-between">
           <Group gap="xs">

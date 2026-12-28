@@ -194,7 +194,7 @@ export function DeliveryPanel({
   const totalStops = currentRoute?.stops.length || 0;
 
   return (
-    <Paper p="sm" radius="md" withBorder>
+    <Paper p="sm" radius="md" withBorder w={360}>
       <Stack gap="xs">
         <Group justify="space-between">
           <Group gap="xs">

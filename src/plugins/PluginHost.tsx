@@ -11,6 +11,7 @@
 import { useMemo } from 'react';
 import { PANEL_TOP, PANEL_Z_INDEX } from '../components/PanelCard';
 import { useAppStore } from '../store/app';
+import { flyToBounds } from '../lib/flyToBounds';
 import { addGeoJsonLayer, removeGeoJsonLayer } from '../lib/mapLayers';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { pluginSettingsKey } from './pluginSettingsKey';
@@ -38,12 +39,7 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
       },
       addGeoJsonLayer,
       removeLayer: removeGeoJsonLayer,
-      fitBounds: (bounds) => {
-        const [west, south, east, north] = bounds;
-        const lng = (west + east) / 2;
-        const lat = (south + north) / 2;
-        flyTo(lng, lat, 12);
-      },
+      fitBounds: flyToBounds,
     };
 
     const storeCtx: PluginStoreContext = {
