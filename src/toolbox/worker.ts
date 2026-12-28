@@ -3,6 +3,7 @@
  * engine.ts requests. Collections are structured-cloned in and out, which is
  * what keeps a whole-layer buffer off the UI thread.
  */
+import { featureDistances } from './distances';
 import { areasToLines, collect, explode } from './multipart';
 import { layerStatistics } from './statistics';
 import initStatistics from './statistics-wasm/nubis_statistics_wasm';
@@ -62,6 +63,7 @@ const ops: Record<string, (...args: never[]) => unknown> = {
   'make-valid': topoiMakeValid,
   'repair-lines': topoiRepairLines,
   'repair-areas': topoiRepairAreas,
+  distances: featureDistances,
   explode,
   collect,
   statistics: layerStatistics,

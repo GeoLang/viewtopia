@@ -318,6 +318,8 @@ export async function runTool(
         p.predicate === 'nearest' ? [bboxOf([target, source])] : [],
       );
     }
+    case 'distances':
+      return features('distances', [need(a, 'an input layer'), b]);
     case 'make-valid':
       return features('make-valid', [need(a, 'an input layer')]);
     case 'repair-lines':

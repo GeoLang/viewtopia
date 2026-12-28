@@ -33,6 +33,7 @@ export type ToolId =
   | 'grid-square'
   | 'grid-hex'
   | 'spatial-join'
+  | 'distances'
   | 'validate'
   | 'make-valid'
   | 'repair-lines'
@@ -79,6 +80,7 @@ export interface ToolSpec {
   group: ToolGroup;
   /** label of the second input picker, absent when the tool reads one layer */
   second?: string;
+  isSecondOptional?: boolean;
   /** reads several layers at once, concatenated before the run */
   multi?: boolean;
   /** reads no layer at all */
@@ -219,6 +221,14 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
     second: 'Source layer',
     params: ['predicate', 'prefix'],
     hint: 'intersects and within need polygon sources; nearest works by centroid distance.',
+  },
+  distances: {
+    label: 'Distances between features',
+    group: 'Join',
+    second: 'Second layer (optional)',
+    isSecondOptional: true,
+    params: [],
+    hint: 'The shortest straight line on the ground between every two features of the layer, or from each one to every feature of the second layer. 0 when they touch. The layer has a table with from, to and distance_m.',
   },
   validate: { label: 'Check validity', group: 'Quality', params: [] },
   'make-valid': { label: 'Make valid', group: 'Quality', params: [] },

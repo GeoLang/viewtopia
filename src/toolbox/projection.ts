@@ -17,8 +17,8 @@ export interface Frame {
   mPerDegLat: number;
 }
 
-const WGS84_SEMI_MAJOR_AXIS = 6378137;
-const WGS84_ECCENTRICITY_SQUARED = 0.0066943799901413165;
+export const WGS84_SEMI_MAJOR_AXIS = 6378137;
+export const WGS84_ECCENTRICITY_SQUARED = 0.0066943799901413165;
 
 /** A frame centred on `bbox`, which every input of one op shares. */
 export function frameFor(bbox: Bbox): Frame {

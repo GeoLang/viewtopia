@@ -339,6 +339,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
             value={second}
             onChange={setSecond}
             placeholder="pick a layer"
+            clearable={spec.isSecondOptional}
           />
         )}
 
