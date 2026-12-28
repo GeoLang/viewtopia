@@ -789,7 +789,6 @@ Owner calls 2026-12-28: complete batch A and the five items below, then move to 
 this section is paused, and stays approved.
 
 - [ ] Every algorithm we have can be reached from the viewer or the chat. A layer file, a command line or a server route without a caller does not count.
-- [ ] Repair of line and area layers.
 - [ ] Trends over years from satellite images.
 
 Owner calls 2026-12-28, further work of batch A:

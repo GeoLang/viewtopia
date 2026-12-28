@@ -6,11 +6,23 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-28: Height profiles read tiletopia's terrain and need an account. They sent the line to api.open-elevation.com. The `elevationApi` setting of the terrain-profile plugin is gone.
+- 2026-12-28: The Networks panel saves a network or roads in one request, up to 50,000 lines, and a save that fails leaves nothing behind. It needs the ptolemy release after 0.5.0.
+- 2026-12-28: Delivery orders stops by road time and draws the roads. It used straight lines.
 - 2026-12-28: **Rasters are drawn beneath features** on the flat map, so a surface or a raster result no longer hides the points and
   lines it was made from.
 
 ### Added
 
+- 2026-12-28: **Cut out a piece.** Asset Export cuts a drawn area out of a model, a scan or a terrain with an image, as GLB or 3D Tiles. Assets adds the outline of a model as a layer.
+- 2026-12-28: **Exact points in Measure.** A point snaps to the exact edge, corner or centre of a building model, computed on the server.
+- 2026-12-28: **More in Geoprocessing.** Repair lines, repair areas, cut areas with lines, the skeleton of areas, square corners for buffers, and distances between features.
+- 2026-12-28: **Natural breaks and standard deviation** as classes in the style of a layer.
+- 2026-12-28: **Check a saved dataset.** The Dataset Editor has a Check tab that finds and repairs errors, and the Scenario panel merges a scenario into its base branch. Both need the ptolemy release after 0.5.0.
+- 2026-12-28: **Tracks on roads.** Tracks puts a recorded track on roads, with the kilometres of each. The result stays in the browser. It needs the itinera release after 0.5.0.
+- 2026-12-28: **Public roads.** Networks shows the busiest roads and those cut off from the rest. It needs the itinera release after 0.5.0.
+- 2026-12-28: Whoever made a network or owns its project can delete it in the Networks panel.
+- 2026-12-28: Telecom gives the signal of a mast at a distance.
 - 2026-12-28: **Lidar.** A new panel makes terrain models, surface models and height statistics from an uploaded LAS or LAZ scan, and
   removes its stray points, finds its ground, thins it or colours it from an aerial photo. It needs the tiletopia release after 0.9.0.
 
@@ -121,6 +133,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-28: A GPX import joined places of interest in the file to the recorded track.
 - 2026-12-27: Metres in Geoprocessing are metres on the WGS84 ellipsoid. Distances, buffers included, came out up to 0.54% too long at 47 degrees north.
 - 2026-12-27: The net in the Volume panel is fill minus cut, as in earthworks. It was cut minus fill.
 - 2026-12-27: Building the image from source works on a machine with 8 GB of memory. Node ran out of memory there.
