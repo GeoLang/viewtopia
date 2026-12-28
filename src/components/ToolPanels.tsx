@@ -55,6 +55,7 @@ import { ShadowsPanel } from './tools/ShadowsPanel';
 import { ViewshedPanel } from './tools/ViewshedPanel';
 import { VolumePanel } from './tools/VolumePanel';
 import { TerrainAnalysisPanel } from './tools/TerrainAnalysisPanel';
+import { RasterToolsPanel } from '../features/rasterTools/RasterToolsPanel';
 import { TerrainProfilePanel } from './tools/TerrainProfilePanel';
 import { SpatialStatsPanel } from './tools/SpatialStatsPanel';
 import { ChartsPanel } from './tools/ChartsPanel';
@@ -240,6 +241,8 @@ export function ToolPanels() {
       return <VolumePanel onClose={close} />;
     case 'terrainAnalysis':
       return <TerrainAnalysisPanel onClose={close} />;
+    case 'rasterTools':
+      return <RasterToolsPanel onClose={close} />;
     case 'terrainProfile':
       return <TerrainProfilePanel onClose={close} />;
     case 'spatialStats':

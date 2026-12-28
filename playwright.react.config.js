@@ -32,6 +32,7 @@ export default defineConfig({
     'no-webgl-notice.spec.js',
     'cesium-credits.spec.js',
     'survey-parcel-update.spec.js',
+    'raster-tools.spec.js',
   ],
   // cesium on swiftshader runs the heaviest tests here at 40-44s on a loaded
   // box, and the specs' own 30-60s waits only report anything under a larger

@@ -1,0 +1,1263 @@
+{
+ "ops": [
+  {
+   "kind": "slope",
+   "title": "Slope",
+   "description": "How steep the ground is, in degrees.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {},
+   "required": []
+  },
+  {
+   "kind": "aspect",
+   "title": "Aspect",
+   "description": "The compass direction a slope faces, in degrees from north. Flat ground has no value.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {},
+   "required": []
+  },
+  {
+   "kind": "hillshade",
+   "title": "Hillshade",
+   "description": "The ground lit by a sun at a chosen place in the sky, from 1 for dark to 255 for bright.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "altitude": {
+     "type": "number",
+     "format": "double",
+     "title": "Height of the sun",
+     "minimum": 0.0,
+     "maximum": 90.0,
+     "default": 45.0,
+     "x-unit": "°"
+    },
+    "azimuth": {
+     "type": "number",
+     "format": "double",
+     "title": "Direction of the sun",
+     "minimum": 0.0,
+     "maximum": 360.0,
+     "default": 315.0,
+     "x-unit": "°"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "tri",
+   "title": "Ruggedness",
+   "description": "How much a cell differs from its eight neighbours, in metres.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "algorithm": {
+     "type": "string",
+     "enum": [
+      "riley",
+      "wilson"
+     ],
+     "title": "Formula",
+     "default": "riley"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "tpi",
+   "title": "Topographic position",
+   "description": "The height of a cell above the mean of its eight neighbours, in metres.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {},
+   "required": []
+  },
+  {
+   "kind": "roughness",
+   "title": "Roughness",
+   "description": "The largest height difference between a cell and its eight neighbours, in metres.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {},
+   "required": []
+  },
+  {
+   "kind": "profile_curvature",
+   "title": "Curvature down the slope",
+   "description": "How the slope changes downhill, in 1/m. Water speeds up where it is positive and slows down where it is negative.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {},
+   "required": []
+  },
+  {
+   "kind": "tangential_curvature",
+   "title": "Curvature across the slope",
+   "description": "How the slope bends sideways, in 1/m. Water spreads where it is positive and gathers where it is negative.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {},
+   "required": []
+  },
+  {
+   "kind": "geomorphon",
+   "title": "Landforms",
+   "description": "One of ten landforms for each cell: 1 flat, 2 peak, 3 ridge, 4 shoulder, 5 spur, 6 slope, 7 hollow, 8 footslope, 9 valley, 10 pit. The search distance is the size of the landforms, 10 to 50 cells as a rule.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "flatness_degrees": {
+     "type": "number",
+     "format": "double",
+     "title": "Steepest flat ground",
+     "minimum": 0.0,
+     "maximum": 45.0,
+     "default": 1.0,
+     "x-unit": "°"
+    },
+    "search_metres": {
+     "type": "number",
+     "format": "double",
+     "title": "Search distance",
+     "minimum": 1.0,
+     "maximum": 10000.0,
+     "x-unit": "m"
+    }
+   },
+   "required": [
+    "search_metres"
+   ]
+  },
+  {
+   "kind": "viewshed",
+   "title": "Visible ground",
+   "description": "The ground an observer sees: 1 where it is visible, 0 where terrain hides it. Ground outside the area hides nothing.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "radius": {
+     "type": "number",
+     "format": "double",
+     "title": "How far",
+     "minimum": 1.0,
+     "maximum": 50000.0,
+     "x-unit": "m"
+    },
+    "observer": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "format": "double"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "x-pick": "point",
+     "title": "Observer"
+    },
+    "height": {
+     "type": "number",
+     "format": "double",
+     "title": "Eye height",
+     "minimum": 0.0,
+     "maximum": 1000.0,
+     "default": 2.0,
+     "x-unit": "m"
+    }
+   },
+   "required": [
+    "observer",
+    "radius"
+   ]
+  },
+  {
+   "kind": "solar_energy",
+   "title": "Sun on the ground",
+   "description": "The energy of the sun on one clear day in Wh/m², or the hours of direct sun, with the shadows of the terrain. Terrain outside the area casts no shadow.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "albedo": {
+     "type": "number",
+     "format": "double",
+     "title": "Share of light the ground reflects",
+     "minimum": 0.0,
+     "maximum": 1.0,
+     "default": 0.2
+    },
+    "year": {
+     "type": "integer",
+     "format": "uint16",
+     "minimum": 1800,
+     "maximum": 2200,
+     "title": "Year",
+     "default": 2026
+    },
+    "month": {
+     "type": "integer",
+     "format": "uint8",
+     "minimum": 1,
+     "maximum": 12,
+     "title": "Month",
+     "default": 6
+    },
+    "day": {
+     "type": "integer",
+     "format": "uint8",
+     "minimum": 1,
+     "maximum": 31,
+     "title": "Day",
+     "default": 21
+    },
+    "output": {
+     "type": "string",
+     "enum": [
+      "energy",
+      "sun_hours"
+     ],
+     "title": "Result",
+     "default": "energy"
+    },
+    "linke_turbidity": {
+     "type": "number",
+     "format": "double",
+     "title": "Haze of the air (Linke turbidity)",
+     "minimum": 1.0,
+     "maximum": 10.0,
+     "default": 3.0
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "flow_direction",
+   "title": "Flow direction",
+   "description": "The direction water leaves each cell in: 1 east, 2 south-east, 4 south, 8 south-west, 16 west, 32 north-west, 64 north, 128 north-east.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "depressions": {
+     "type": "string",
+     "enum": [
+      "fill",
+      "breach"
+     ],
+     "title": "Depressions",
+     "default": "breach"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "flow_accumulation",
+   "title": "Contributing area",
+   "description": "The ground that drains through each cell, in m². Water from outside the area is not counted.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "partition": {
+     "type": "string",
+     "enum": [
+      "single",
+      "multiple"
+     ],
+     "title": "Lower neighbours the water goes to",
+     "default": "single"
+    },
+    "depressions": {
+     "type": "string",
+     "enum": [
+      "fill",
+      "breach"
+     ],
+     "title": "Depressions",
+     "default": "breach"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "watershed",
+   "title": "Drainage basins",
+   "description": "A number for each basin that drains to one outlet at the edge of the area.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "depressions": {
+     "type": "string",
+     "enum": [
+      "fill",
+      "breach"
+     ],
+     "title": "Depressions",
+     "default": "breach"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "stream_order",
+   "title": "Stream order",
+   "description": "Streams numbered after Strahler, 1 for those without a tributary. Water from outside the area is not counted.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "threshold": {
+     "type": "number",
+     "format": "double",
+     "title": "Smallest catchment of a stream",
+     "minimum": 1.0,
+     "x-unit": "m²"
+    },
+    "depressions": {
+     "type": "string",
+     "enum": [
+      "fill",
+      "breach"
+     ],
+     "title": "Depressions",
+     "default": "breach"
+    }
+   },
+   "required": [
+    "threshold"
+   ]
+  },
+  {
+   "kind": "height_above_drainage",
+   "title": "Height above the stream",
+   "description": "How far each cell lies above the stream its water reaches, in metres. A river that rises by 2 m reaches the cells under 2.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "threshold": {
+     "type": "number",
+     "format": "double",
+     "title": "Smallest catchment of a stream",
+     "minimum": 1.0,
+     "x-unit": "m²"
+    }
+   },
+   "required": [
+    "threshold"
+   ]
+  },
+  {
+   "kind": "flood_depth",
+   "title": "Flood depth",
+   "description": "The depth of water at one level, in metres, where it is connected to a starting point in the water.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "starting_points": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-pick": "point"
+     },
+     "title": "Points in the water",
+     "minItems": 1,
+     "maxItems": 100
+    },
+    "water_level": {
+     "type": "number",
+     "format": "double",
+     "title": "Water level",
+     "minimum": -12000.0,
+     "maximum": 9000.0,
+     "x-unit": "m"
+    }
+   },
+   "required": [
+    "water_level",
+    "starting_points"
+   ]
+  },
+  {
+   "kind": "runoff",
+   "title": "Runoff of a storm",
+   "description": "Steady rain on dry ground, in three bands: water depth in metres at the end, the flow that leaves each cell in m³/s, and the flow per metre of width in m²/s.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "roughness": {
+     "type": "number",
+     "format": "double",
+     "title": "Roughness of the ground (Manning), 0.011 asphalt, 0.03 short grass, 0.1 brush",
+     "minimum": 0.01,
+     "maximum": 1.0,
+     "default": 0.03
+    },
+    "rainfall_mm_per_hour": {
+     "type": "number",
+     "format": "double",
+     "title": "Rain",
+     "minimum": 0.1,
+     "maximum": 500.0,
+     "x-unit": "mm/h"
+    },
+    "infiltration_mm_per_hour": {
+     "type": "number",
+     "format": "double",
+     "title": "Rain that seeps in",
+     "minimum": 0.0,
+     "maximum": 500.0,
+     "default": 0.0,
+     "x-unit": "mm/h"
+    },
+    "duration_minutes": {
+     "type": "number",
+     "format": "double",
+     "title": "Length of the storm",
+     "minimum": 1.0,
+     "maximum": 1440.0,
+     "x-unit": "min"
+    }
+   },
+   "required": [
+    "rainfall_mm_per_hour",
+    "duration_minutes"
+   ]
+  },
+  {
+   "kind": "ls_factor",
+   "title": "Slope length and steepness",
+   "description": "The LS factor of the soil loss equation RUSLE. Ground steeper than 60 percent has no value.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "longest_slope_metres": {
+     "type": "number",
+     "format": "double",
+     "title": "Longest slope",
+     "minimum": 1.0,
+     "maximum": 304.8,
+     "default": 121.92,
+     "x-unit": "m"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "contours",
+   "title": "Contour lines",
+   "description": "Lines of equal height, each with its elevation.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "features",
+   "properties": {
+    "base": {
+     "type": "number",
+     "format": "double",
+     "title": "Height of one line",
+     "minimum": -12000.0,
+     "maximum": 9000.0,
+     "default": 0.0,
+     "x-unit": "m"
+    },
+    "interval": {
+     "type": "number",
+     "format": "double",
+     "title": "Height between two lines",
+     "minimum": 0.01,
+     "maximum": 5000.0,
+     "x-unit": "m"
+    }
+   },
+   "required": [
+    "interval"
+   ]
+  },
+  {
+   "kind": "walking_time",
+   "title": "Walking time",
+   "description": "The time a walker needs from the nearest start, in seconds. Cells without a height are barriers.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "starts": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-pick": "point"
+     },
+     "title": "Starts",
+     "minItems": 1,
+     "maxItems": 100
+    }
+   },
+   "required": [
+    "starts"
+   ]
+  },
+  {
+   "kind": "walking_path",
+   "title": "Fastest walk",
+   "description": "The path a walker takes from the nearest start to a destination, with its time in seconds.",
+   "x-input": "elevation",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "features",
+   "properties": {
+    "destination": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "format": "double"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "x-pick": "point",
+     "title": "Destination"
+    },
+    "starts": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-pick": "point"
+     },
+     "title": "Starts",
+     "minItems": 1,
+     "maxItems": 100
+    }
+   },
+   "required": [
+    "starts",
+    "destination"
+   ]
+  },
+  {
+   "kind": "cumulative_cost",
+   "title": "Travel cost",
+   "description": "The cost of the cheapest way from the nearest start, for a raster with the cost of one metre in each cell. Cells without a value are barriers.",
+   "x-input": "cost",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "starts": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-pick": "point"
+     },
+     "title": "Starts",
+     "minItems": 1,
+     "maxItems": 100
+    }
+   },
+   "required": [
+    "starts"
+   ]
+  },
+  {
+   "kind": "least_cost_path",
+   "title": "Cheapest path",
+   "description": "The cheapest way from the nearest start to a destination, for a raster with the cost of one metre in each cell.",
+   "x-input": "cost",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "features",
+   "properties": {
+    "destination": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "format": "double"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "x-pick": "point",
+     "title": "Destination"
+    },
+    "starts": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "format": "double"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-pick": "point"
+     },
+     "title": "Starts",
+     "minItems": 1,
+     "maxItems": 100
+    }
+   },
+   "required": [
+    "starts",
+    "destination"
+   ]
+  },
+  {
+   "kind": "focal",
+   "title": "Neighbourhood statistics",
+   "description": "The mean, median, lowest or highest value of the square around each cell.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "radius": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 1,
+     "title": "Radius",
+     "maximum": 50,
+     "default": 1,
+     "x-unit": "cells"
+    },
+    "op": {
+     "type": "string",
+     "enum": [
+      "mean",
+      "median",
+      "min",
+      "max"
+     ],
+     "title": "Statistic",
+     "default": "mean"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "convolve",
+   "title": "Weighted neighbourhood",
+   "description": "The sum of a cell and its eight neighbours, each times its weight.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "south_east": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight south-east",
+     "default": 0.0
+    },
+    "north_west": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight north-west",
+     "default": 0.0
+    },
+    "north": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight north",
+     "default": 0.0
+    },
+    "north_east": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight north-east",
+     "default": 0.0
+    },
+    "west": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight west",
+     "default": 0.0
+    },
+    "centre": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight of the cell",
+     "default": 1.0
+    },
+    "east": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight east",
+     "default": 0.0
+    },
+    "south_west": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight south-west",
+     "default": 0.0
+    },
+    "south": {
+     "type": "number",
+     "format": "float",
+     "title": "Weight south",
+     "default": 0.0
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "despeckle",
+   "title": "Radar speckle filter",
+   "description": "Takes the speckle out of a radar image. The looks are the independent pictures averaged in it, and fewer looks smooth more.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "looks": {
+     "type": "number",
+     "format": "double",
+     "title": "Looks",
+     "minimum": 0.1,
+     "maximum": 1000.0,
+     "default": 1.0
+    },
+    "filter": {
+     "type": "string",
+     "enum": [
+      "lee",
+      "kuan",
+      "gamma_map"
+     ],
+     "title": "Filter",
+     "default": "lee"
+    },
+    "radius": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 1,
+     "title": "Radius",
+     "maximum": 15,
+     "default": 2,
+     "x-unit": "cells"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "despeckle_frost",
+   "title": "Radar speckle filter, Frost",
+   "description": "Takes the speckle out of a radar image with weights that fall with the distance. A larger falloff keeps more detail.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "falloff": {
+     "type": "number",
+     "format": "double",
+     "title": "Falloff",
+     "minimum": 0.001,
+     "maximum": 100.0,
+     "default": 0.1
+    },
+    "radius": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 1,
+     "title": "Radius",
+     "maximum": 15,
+     "default": 2,
+     "x-unit": "cells"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "mean_shift",
+   "title": "Smoothing that keeps edges",
+   "description": "Moves each cell to the mean of the near cells with a similar value, so that fields and roofs become even and their edges stay.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "range": {
+     "type": "number",
+     "format": "double",
+     "title": "Largest difference of a similar value",
+     "minimum": 1e-06
+    },
+    "radius": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 1,
+     "title": "Radius",
+     "maximum": 10,
+     "default": 5,
+     "x-unit": "cells"
+    }
+   },
+   "required": [
+    "range"
+   ]
+  },
+  {
+   "kind": "texture",
+   "title": "Texture",
+   "description": "Eight Haralick features of the values around each cell, one band each: energy, entropy, correlation, inverse difference moment, inertia, cluster shade, cluster prominence and Haralick correlation.",
+   "x-input": "raster",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "offset_rows": {
+     "type": "integer",
+     "format": "int32",
+     "title": "Compared with the cell this many rows down",
+     "minimum": -15,
+     "maximum": 15,
+     "default": 1,
+     "x-unit": "cells"
+    },
+    "min": {
+     "type": "number",
+     "format": "double",
+     "title": "Lowest value"
+    },
+    "max": {
+     "type": "number",
+     "format": "double",
+     "title": "Highest value"
+    },
+    "bins": {
+     "type": "integer",
+     "format": "uint16",
+     "minimum": 2,
+     "maximum": 64,
+     "title": "Grey levels",
+     "default": 8
+    },
+    "radius": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 1,
+     "title": "Radius",
+     "maximum": 15,
+     "default": 2,
+     "x-unit": "cells"
+    },
+    "offset_columns": {
+     "type": "integer",
+     "format": "int32",
+     "title": "Compared with the cell this many columns to the right",
+     "minimum": -15,
+     "maximum": 15,
+     "default": 1,
+     "x-unit": "cells"
+    }
+   },
+   "required": [
+    "min",
+    "max"
+   ]
+  },
+  {
+   "kind": "fill_nodata",
+   "title": "Fill gaps",
+   "description": "Fills cells without a value from the nearest cells around them. Gaps wider than the search stay open in the middle.",
+   "x-input": "raster",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "smoothing_iterations": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 0,
+     "title": "Times the filled cells are smoothed",
+     "maximum": 20,
+     "default": 0
+    },
+    "maximum_distance": {
+     "type": "number",
+     "format": "double",
+     "title": "Longest search",
+     "minimum": 1.0,
+     "maximum": 500.0,
+     "default": 100.0,
+     "x-unit": "cells"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "bandmath",
+   "title": "Band math",
+   "description": "One band from a formula over the raster's bands, b0 for the first, such as (b1 - b0) / (b1 + b0).",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "expr": {
+     "type": "string",
+     "title": "Formula",
+     "minLength": 1,
+     "maxLength": 500
+    }
+   },
+   "required": [
+    "expr"
+   ]
+  },
+  {
+   "kind": "apply_constant",
+   "title": "Add or multiply",
+   "description": "The same number added to every value of every band, or multiplied with it.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "constant": {
+     "type": "number",
+     "format": "double",
+     "title": "Number"
+    },
+    "op": {
+     "type": "string",
+     "enum": [
+      "add",
+      "multiply"
+     ],
+     "title": "Operation"
+    }
+   },
+   "required": [
+    "op",
+    "constant"
+   ]
+  },
+  {
+   "kind": "apply_function",
+   "title": "Square root, absolute value or logarithm",
+   "description": "One function applied to every value of every band. The logarithm is the natural one.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "function": {
+     "type": "string",
+     "enum": [
+      "sqrt",
+      "abs",
+      "log"
+     ],
+     "title": "Function"
+    }
+   },
+   "required": [
+    "function"
+   ]
+  },
+  {
+   "kind": "cast",
+   "title": "Number format",
+   "description": "The same values stored in another number format. Whole number formats round, and values outside their range become the nearest one inside.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "nodata": {
+     "type": "number",
+     "format": "double",
+     "title": "Number for no value, whole number formats only"
+    },
+    "dtype": {
+     "type": "string",
+     "enum": [
+      "u8",
+      "i8",
+      "u16",
+      "i16",
+      "u32",
+      "i32",
+      "f32",
+      "f64"
+     ],
+     "title": "Format"
+    }
+   },
+   "required": [
+    "dtype"
+   ]
+  },
+  {
+   "kind": "mask",
+   "title": "Keep good cells",
+   "description": "Keeps the cells whose quality band has one of the listed values, such as clear ground in a satellite image, and empties the others.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "valid_values": {
+     "type": "array",
+     "items": {
+      "title": "Value",
+      "type": "object",
+      "properties": {
+       "value": {
+        "title": "Value",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "value"
+      ]
+     },
+     "title": "Values to keep",
+     "minItems": 1,
+     "maxItems": 256
+    },
+    "band": {
+     "type": "integer",
+     "format": "uint",
+     "minimum": 0,
+     "title": "Quality band, 0 for the first",
+     "maximum": 1000
+    }
+   },
+   "required": [
+    "band",
+    "valid_values"
+   ]
+  },
+  {
+   "kind": "reclassify",
+   "title": "Reclassify",
+   "description": "A new value for each range of values. Cells in no range have no value.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "classes": {
+     "type": "array",
+     "items": {
+      "title": "Class",
+      "type": "object",
+      "properties": {
+       "min": {
+        "title": "From",
+        "type": "number",
+        "format": "double"
+       },
+       "max": {
+        "title": "To, not included",
+        "type": "number",
+        "format": "double"
+       },
+       "value": {
+        "title": "New value",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "min",
+       "max",
+       "value"
+      ]
+     },
+     "title": "Classes",
+     "minItems": 1,
+     "maxItems": 256
+    }
+   },
+   "required": [
+    "classes"
+   ]
+  },
+  {
+   "kind": "pca",
+   "title": "Principal components",
+   "description": "The bands combined into fewer bands that differ most from each other, the one with the largest differences first.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "components": {
+     "type": "integer",
+     "format": "uint16",
+     "minimum": 1,
+     "maximum": 16,
+     "title": "Bands of the result",
+     "default": 1
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "kmeans",
+   "title": "Groups of similar cells",
+   "description": "Sorts the cells into groups with similar values in all bands, numbered from 0. The numbers have no order.",
+   "x-input": "raster",
+   "x-one-band": false,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "clusters": {
+     "type": "integer",
+     "format": "uint16",
+     "minimum": 2,
+     "maximum": 50,
+     "title": "Groups",
+     "default": 5
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "sieve",
+   "title": "Remove small patches",
+   "description": "Gives each patch of one class that is smaller than the limit the class of its largest neighbour.",
+   "x-input": "classes",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "raster",
+   "properties": {
+    "connectedness": {
+     "type": "string",
+     "enum": [
+      "sides",
+      "sides_and_corners"
+     ],
+     "title": "Cells of a patch touch at",
+     "default": "sides"
+    },
+    "threshold": {
+     "type": "integer",
+     "format": "uint32",
+     "minimum": 2,
+     "title": "Smallest patch that stays",
+     "maximum": 1000000,
+     "default": 10,
+     "x-unit": "cells"
+    }
+   },
+   "required": []
+  },
+  {
+   "kind": "proximity",
+   "title": "Distance to a class",
+   "description": "How far each cell is from the nearest cell with one of the listed values, in metres.",
+   "x-input": "classes",
+   "x-one-band": true,
+   "x-metres": true,
+   "x-output": "raster",
+   "properties": {
+    "maximum_distance": {
+     "type": "number",
+     "format": "double",
+     "title": "Longest distance, all when empty",
+     "minimum": 0.001,
+     "x-unit": "m"
+    },
+    "values": {
+     "type": "array",
+     "items": {
+      "title": "Value",
+      "type": "object",
+      "properties": {
+       "value": {
+        "title": "Value",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "value"
+      ]
+     },
+     "title": "Values to measure from",
+     "minItems": 1,
+     "maxItems": 256
+    }
+   },
+   "required": [
+    "values"
+   ]
+  },
+  {
+   "kind": "polygonize",
+   "title": "Outlines of classes",
+   "description": "One set of polygons for each class of the raster, with its value.",
+   "x-input": "classes",
+   "x-one-band": true,
+   "x-metres": false,
+   "x-output": "features",
+   "properties": {},
+   "required": []
+  }
+ ]
+}

@@ -43,6 +43,9 @@ import { useMeasureCesium } from '../hooks/useMeasureCesium';
 import { useFeaturePickerCesium } from '../hooks/useFeaturePickerCesium';
 import { useFeaturePickerMapLibre } from '../hooks/useFeaturePickerMapLibre';
 import { useMeasureMapLibre } from '../hooks/useMeasureMapLibre';
+import { mapPointPickClicks, useMapPointPickStore } from '../features/rasterTools/mapPointPick';
+import { useToolClicksCesium } from '../hooks/useToolClicksCesium';
+import { useToolClicksMapLibre } from '../hooks/useToolClicksMapLibre';
 import { useShareLinkHash } from '../hooks/useShareLinkHash';
 import { MapCommentsOverlay } from '../live/MapCommentsOverlay';
 import { CesiumNavControl } from './CesiumNavControl';
@@ -119,7 +122,8 @@ export function ViewerArea() {
   const clearFlyTo = useSpaceTimeStore((s) => s.clearFlyTo);
   const drawModeActive = useDrawStore((s) => s.mode !== null);
   const measureModeActive = useMeasureStore((s) => s.mode !== null);
-  const toolCursorActive = drawModeActive || measureModeActive;
+  const pointPickActive = useMapPointPickStore((s) => s.mode !== null);
+  const toolCursorActive = drawModeActive || measureModeActive || pointPickActive;
 
   // Initialize all viewer engines (they mount into DOM containers below)
   const cesiumRef = useCesium({ containerId: 'cesium-container' });
@@ -182,6 +186,9 @@ export function ViewerArea() {
   useMeasureCesium(cesiumRef);
   useFaceClipCesium(cesiumRef);
   useMeasureMapLibre(maplibreRef);
+
+  useToolClicksCesium(cesiumRef, useMapPointPickStore, mapPointPickClicks);
+  useToolClicksMapLibre(maplibreRef, useMapPointPickStore, mapPointPickClicks);
 
   // Feature picker — inspect clicked features (the MapLibre binding also picks
   // the deck overlay's layers)

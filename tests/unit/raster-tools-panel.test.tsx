@@ -1,0 +1,219 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
+
+vi.mock('../../src/duckdb', () => ({ query: vi.fn(), queryAsGeoJson: vi.fn() }));
+vi.mock('../../src/duckdb/importVector', () => ({ importVectorFiles: vi.fn() }));
+vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
+
+import { useAuthStore } from '../../src/features/auth/store';
+import { mapPointPickClicks, useMapPointPickStore } from '../../src/features/rasterTools/mapPointPick';
+import { RasterToolsPanel } from '../../src/features/rasterTools/RasterToolsPanel';
+import { forgetRasterOpRun } from '../../src/features/rasterTools/runStore';
+import { useAgentLayerStore } from '../../src/store/agentLayers';
+import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import served from './fixtures/raster-ops.json';
+
+window.matchMedia = vi.fn().mockReturnValue({
+  matches: false,
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+});
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+Element.prototype.scrollIntoView = vi.fn();
+
+const TOO_FINE = { error: 'The finest cell size that fits is 0.49 m.', finest_cell_size: 0.49 };
+const LINES = {
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', geometry: { type: 'LineString', coordinates: [[7.6, 46.6], [7.7, 46.7]] }, properties: { elevation: 50 } },
+  ],
+};
+
+let role: string;
+let refusal: { status: number; body: unknown } | null;
+let jobs: { status: string; error: string | null }[];
+let sent: Record<string, unknown>[];
+let cancelledJobs: string[];
+
+function answer(path: string, init?: RequestInit): Response {
+  if (path === '/tiles/v1/raster-ops' && init?.method === 'POST') {
+    if (refusal) return Response.json(refusal.body, { status: refusal.status });
+    const body = JSON.parse(String(init.body));
+    sent.push(body);
+    const givesFeatures = body.op.kind === 'contours';
+    const started = { id: 'result', name: body.name, asset_type: givesFeatures ? 'geojson' : 'imagery', tile_key: 'key', job_id: 'job' };
+    return Response.json(started, { status: 202 });
+  }
+  if (path === '/tiles/v1/raster-ops') return Response.json(served);
+  if (path === '/tiles/v1/users/me') return Response.json({ id: 'ada', role });
+  if (path === '/tiles/v1/assets') {
+    return Response.json([
+      { id: 'dem', name: 'dem.tif', asset_type: 'imagery', status: 'ready' },
+      { id: 'model', name: 'house.ifc', asset_type: 'model', status: 'ready' },
+    ]);
+  }
+  if (path === '/tiles/v1/jobs/job/cancel') {
+    cancelledJobs.push('job');
+    return Response.json({});
+  }
+  if (path === '/tiles/v1/jobs/job') return Response.json(jobs.length > 1 ? jobs.shift() : jobs[0]);
+  if (path === '/tiles/v1/assets/dem/imagery/tilejson.json') return Response.json({ bounds: [7, 46, 8, 47] });
+  if (path === '/tiles/v1/assets/result/imagery/tilejson.json') {
+    return Response.json({
+      bounds: [7, 46, 8, 47],
+      summary: { kind: 'values', bands: [{ lowest: 0, highest: 61.25, mean: 14.5 }] },
+    });
+  }
+  if (path === '/tiles/v1/assets/result/documents/summary.json') {
+    return Response.json({ kind: 'features', count: 1, length_metres: 2031, cost: null, walking_seconds: null });
+  }
+  if (path === '/tiles/v1/assets/result/documents/doc.geojson?tile_key=key') return Response.json(LINES);
+  return new Response(null, { status: 404 });
+}
+
+async function renderPanel() {
+  render(
+    <MantineProvider env="test">
+      <RasterToolsPanel onClose={() => {}} />
+    </MantineProvider>,
+  );
+  await screen.findByRole('textbox', { name: 'Tool' });
+}
+
+async function choose(label: string, option: string) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('textbox', { name: label }));
+  });
+  const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
+  await act(async () => {
+    fireEvent.click(await options.findByRole('option', { name: option, hidden: true }));
+  });
+}
+
+const runButton = () => screen.getByRole('button', { name: 'Run' });
+
+beforeEach(() => {
+  role = 'editor';
+  refusal = null;
+  jobs = [{ status: 'done', error: null }];
+  sent = [];
+  cancelledJobs = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
+  useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
+  useOgcLayerStore.setState({ layers: [] });
+  useAgentLayerStore.setState({ layers: [] });
+  forgetRasterOpRun();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('runs a tool on a raster, draws the result and lists its values', async () => {
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  expect(screen.queryByRole('option', { name: 'house.ifc', hidden: true })).toBeNull();
+  await choose('Tool', 'Slope');
+  await act(async () => fireEvent.click(runButton()));
+
+  expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('1014.561.25');
+  expect(sent).toEqual([{ input: { asset: 'dem' }, op: { kind: 'slope' }, name: 'Slope of dem.tif' }]);
+  expect(useOgcLayerStore.getState().layers).toMatchObject([
+    { name: 'Slope of dem.tif', type: 'xyz', url: '/tiles/v1/assets/result/imagery/{z}/{x}/{y}.png?tile_key=key' },
+  ]);
+  expect(screen.getByRole('button', { name: 'Download GeoTIFF' })).toBeEnabled();
+});
+
+it('runs on the terrain inside the view, and draws features', async () => {
+  await renderPanel();
+  await choose('Raster', 'Terrain of this server');
+  await choose('Tool', 'Contour lines');
+  expect(runButton()).toBeDisabled();
+  expect(screen.getByTestId('raster-tools-missing')).toHaveTextContent('Fill in: Height between two lines');
+  fireEvent.change(screen.getByRole('textbox', { name: /^Height between two lines/ }), { target: { value: '50' } });
+  await act(async () => fireEvent.click(runButton()));
+
+  expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('1 feature, length 2.0 km');
+  expect(sent[0]).toMatchObject({ input: 'terrain', op: { kind: 'contours', interval: 50, base: 0 } });
+  expect(sent[0].region).toHaveLength(4);
+  expect(useAgentLayerStore.getState().layers.map(({ geojson }) => geojson.features.length)).toEqual([1]);
+});
+
+it('puts the finest cell size of a refusal in the form', async () => {
+  refusal = { status: 400, body: TOO_FINE };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  await act(async () => fireEvent.click(runButton()));
+  expect(await screen.findByRole('alert')).toHaveTextContent(TOO_FINE.error);
+
+  refusal = null;
+  fireEvent.click(screen.getByRole('button', { name: 'Use cells of 0.49 m' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  await act(async () => fireEvent.click(runButton()));
+  await waitFor(() => expect(sent[0]).toMatchObject({ cell_size: 0.49 }));
+});
+
+it('cancels a run, and shows why one failed', async () => {
+  jobs = [{ status: 'running', error: null }, { status: 'cancelled', error: null }];
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  await act(async () => fireEvent.click(runButton()));
+  await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Cancel' })));
+  expect(await screen.findByText('Cancelled.')).toBeVisible();
+  expect(cancelledJobs).toEqual(['job']);
+
+  jobs = [{ status: 'failed', error: 'the raster op needed more than its memory' }];
+  await act(async () => fireEvent.click(runButton()));
+  expect(await screen.findByRole('alert')).toHaveTextContent('the raster op needed more than its memory');
+  expect(useOgcLayerStore.getState().layers).toEqual([]);
+});
+
+it('takes a place from a click on the map, and Escape stops waiting for one', async () => {
+  await renderPanel();
+  await choose('Tool', 'Visible ground');
+  const pickButton = () => screen.getByRole('button', { name: 'Observer: pick on the map' });
+  const closePanel = vi.fn();
+  window.addEventListener('keydown', closePanel);
+
+  fireEvent.click(pickButton());
+  expect(useMapPointPickStore.getState().mode).not.toBeNull();
+  fireEvent.keyDown(pickButton(), { key: 'Escape' });
+  expect(useMapPointPickStore.getState().mode).toBeNull();
+  expect(closePanel).not.toHaveBeenCalled();
+  window.removeEventListener('keydown', closePanel);
+
+  fireEvent.click(pickButton());
+  act(() => mapPointPickClicks.onClick(7.65, 46.64));
+  expect(screen.getByText('46.64000, 7.65000')).toBeVisible();
+  expect(useMapPointPickStore.getState().mode).toBeNull();
+  expect(useAgentLayerStore.getState().layers.map(({ geojson }) => geojson.features[0].geometry)).toEqual([
+    { type: 'Point', coordinates: [7.65, 46.64] },
+  ]);
+});
+
+it('tells a viewer account which role is missing', async () => {
+  role = 'viewer';
+  await renderPanel();
+  expect(screen.getByTestId('raster-tools-viewer')).toHaveTextContent('it needs the editor role');
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  expect(runButton()).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Upload a GeoTIFF' })).toBeDisabled();
+});
+
+it('offers to sign in without an account', () => {
+  useAuthStore.setState({ token: null, loggedIn: false });
+  render(
+    <MantineProvider env="test">
+      <RasterToolsPanel onClose={() => {}} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText(/need an account/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+});

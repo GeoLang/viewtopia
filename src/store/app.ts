@@ -69,6 +69,7 @@ export type ToolPanel =
   | 'viewshed'
   | 'volume'
   | 'terrainAnalysis'
+  | 'rasterTools'
   | 'terrainProfile'
   | 'spatialStats'
   | 'charts'

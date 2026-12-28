@@ -1,0 +1,182 @@
+import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { withTileKey } from '../../lib/tiletopiaAssets';
+import { uploadForm } from '../../lib/uploadForm';
+import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
+import { saveDownloadedFile } from '../coordination/api';
+
+// nginx rewrites /tiles/ to tiletopia's /api/
+const API = '/tiles/v1';
+const FORBIDDEN = 403;
+const JOB_HAS_ENDED = 409;
+const NO_RESPONSE = 0;
+
+export type LonLat = [longitude: number, latitude: number];
+
+export interface NumberSetting {
+  title: string;
+  type: 'number' | 'integer';
+  minimum?: number;
+  maximum?: number;
+  default?: number;
+  'x-unit'?: string;
+}
+
+export interface RasterOpSetting {
+  title: string;
+  type: 'number' | 'integer' | 'string' | 'array' | 'object';
+  minimum?: number;
+  maximum?: number;
+  minItems?: number;
+  maxItems?: number;
+  minLength?: number;
+  maxLength?: number;
+  enum?: string[];
+  default?: number | string;
+  'x-unit'?: string;
+  'x-pick'?: 'point';
+  items?: {
+    type: string;
+    'x-pick'?: 'point';
+    properties?: Record<string, NumberSetting>;
+  };
+}
+
+export interface RasterOp {
+  kind: string;
+  title: string;
+  description: string;
+  'x-input': 'elevation' | 'cost' | 'raster' | 'classes';
+  'x-output': 'raster' | 'features';
+  properties: Record<string, RasterOpSetting>;
+  required: string[];
+}
+
+export interface RasterOpRequest {
+  input: 'terrain' | { asset: string };
+  op: { kind: string } & Record<string, unknown>;
+  region?: [west: number, south: number, east: number, north: number];
+  cell_size?: number;
+  metres_per_height_unit?: number;
+  name: string;
+}
+
+export interface StartedRasterOp {
+  id: string;
+  name: string;
+  asset_type: 'imagery' | 'geojson';
+  tile_key: string;
+  job_id: string;
+}
+
+export interface RasterOpJob {
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  error: string | null;
+}
+
+interface BandValues {
+  lowest: number;
+  highest: number;
+  mean: number;
+}
+
+export type RasterOpSummary =
+  | { kind: 'classes'; areas: { value: number; square_metres: number }[]; other_square_metres: number }
+  // a band without any value is null
+  | { kind: 'values'; bands: (BandValues | null)[] }
+  | {
+      kind: 'features';
+      count: number;
+      length_metres: number | null;
+      cost: number | null;
+      walking_seconds: number | null;
+    };
+
+export class RasterToolError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly finestCellSize: number | null = null,
+  ) {
+    super(message);
+  }
+}
+
+function reasonForStatus(status: number): string {
+  if (status === FORBIDDEN) return 'Your account may not run raster tools. It needs the editor role.';
+  if (isUnreachableStatus(status)) return unreachableMessage('tiletopia', status);
+  return `The server answered HTTP ${status}.`;
+}
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(`${API}${path}`, { ...init, headers: apiHeaders() }).catch(() => null);
+  if (!response) throw new RasterToolError(unreachableMessage('tiletopia', NO_RESPONSE), NO_RESPONSE);
+  noticeRefusal(response.status);
+  if (response.ok) return response;
+  const body: { error?: string; finest_cell_size?: number } | null = await response.json().catch(() => null);
+  throw new RasterToolError(
+    body?.error ?? reasonForStatus(response.status),
+    response.status,
+    body?.finest_cell_size ?? null,
+  );
+}
+
+export async function listRasterOps(): Promise<RasterOp[]> {
+  const { ops } = await (await request('/raster-ops')).json();
+  return ops;
+}
+
+export async function uploadRaster(file: File, onProgress: (fraction: number) => void): Promise<string> {
+  const form = new FormData();
+  form.append('name', file.name);
+  // tiletopia turns a raster with one band into terrain tiles without this
+  form.append('asset_type', 'imagery');
+  form.append('file', file);
+  const { id } = (await uploadForm(`${API}/assets`, form, onProgress)) as { id: string };
+  return id;
+}
+
+export async function startRasterOp(body: RasterOpRequest): Promise<StartedRasterOp> {
+  return (await request('/raster-ops', { method: 'POST', body: JSON.stringify(body) })).json();
+}
+
+export async function readRasterOpJob(jobId: string): Promise<RasterOpJob> {
+  return (await request(`/jobs/${jobId}`)).json();
+}
+
+export async function cancelRasterOpJob(jobId: string): Promise<void> {
+  try {
+    await request(`/jobs/${jobId}/cancel`, { method: 'POST' });
+  } catch (failure) {
+    if (!(failure instanceof RasterToolError) || failure.status !== JOB_HAS_ENDED) throw failure;
+  }
+}
+
+export interface RasterTileJson {
+  bounds: [west: number, south: number, east: number, north: number];
+  summary?: RasterOpSummary;
+}
+
+export async function readRasterTileJson(assetId: string): Promise<RasterTileJson> {
+  return (await request(`/assets/${assetId}/imagery/tilejson.json`)).json();
+}
+
+export async function readFeatureSummary(assetId: string): Promise<RasterOpSummary> {
+  return (await request(`/assets/${assetId}/documents/summary.json`)).json();
+}
+
+export function rasterTilesUrl({ id, tile_key: tileKey }: StartedRasterOp): string {
+  return withTileKey(`${API}/assets/${id}/imagery/{z}/{x}/{y}.png`, tileKey);
+}
+
+export function featuresUrl({ id, tile_key: tileKey }: StartedRasterOp): string {
+  return withTileKey(`${API}/assets/${id}/documents/doc.geojson`, tileKey);
+}
+
+export async function downloadRasterOpResult({ id, name, asset_type: assetType }: StartedRasterOp): Promise<void> {
+  const file =
+    assetType === 'imagery'
+      ? { path: 'raster.tif', extension: 'tif' }
+      : { path: 'documents/doc.geojson', extension: 'geojson' };
+  const response = await request(`/assets/${id}/${file.path}`);
+  saveDownloadedFile({ name: `${name}.${file.extension}`, blob: await response.blob() });
+}
