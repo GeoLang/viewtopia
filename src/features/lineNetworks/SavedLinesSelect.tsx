@@ -17,14 +17,12 @@ export interface NewLines {
 }
 
 interface SavedLinesSelectProps {
-  /** "network" or "roads" */
   noun: string;
   selectLabel: string;
   datasetId: string | null;
   onOpen: (dataset: DatasetRecord) => Promise<void>;
   onSave: (lines: NewLines) => Promise<DatasetRecord>;
   onLayerChange?: (layer: GeoJsonSource | null) => void;
-  /** fields of the form that only this kind of line has */
   children?: ReactNode;
 }
 

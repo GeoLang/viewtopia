@@ -28,9 +28,7 @@ interface PositionRow {
   rowNumber: number;
   label: string;
   fromMeters: number;
-  /** null for one position */
   toMeters: number | null;
-  /** null for a position typed as km */
   offRoadMeters: number | null;
   geometry: GeoJSON.Point | GeoJSON.LineString;
 }

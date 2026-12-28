@@ -21,7 +21,6 @@ const MAINS = {
 const json = (route, body, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-/** One user's datasets, each with the lines, network and roads saved to it. */
 async function routePtolemy(page) {
   const datasets = [];
   const find = (id) => datasets.find((dataset) => dataset.id === id);

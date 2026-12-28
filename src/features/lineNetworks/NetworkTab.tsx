@@ -46,7 +46,6 @@ interface Answer {
 
 interface Places {
   junctions: number[];
-  /** the junctions used, and how far each is from the point picked */
   features: GeoJSON.Feature[];
   farthestSnapMeters: number;
 }
@@ -79,7 +78,7 @@ function answer(network: LineNetwork, choices: Choices): Answer {
     const { parts, lines } = separateParts(network);
     const listed = parts.slice(0, PARTS_LISTED).map(({ lineCount, lengthMeters }, index): [string, string] => [
       `Part ${index + 1}`,
-      `${lineCount} lines, ${lengthText(lengthMeters)}`,
+      `${lineCount} ${lineCount === 1 ? 'line' : 'lines'}, ${lengthText(lengthMeters)}`,
     ]);
     return {
       name: 'Separate parts',

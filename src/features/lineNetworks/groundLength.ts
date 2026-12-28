@@ -13,7 +13,6 @@ export function groundLength(coordinates: GeoJSON.Position[]): number {
     .reduce((length, position, index) => length + groundDistance(coordinates[index], position), 0);
 }
 
-/** The piece of a line between two distances from its start, which can be one point long. */
 export function linePart(
   coordinates: GeoJSON.Position[],
   fromMeters: number,

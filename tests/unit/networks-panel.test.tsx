@@ -33,7 +33,6 @@ interface Body {
   operations: { feature_id: string; geometry_wkb_hex: string; properties: Record<string, unknown> }[];
 }
 
-/** The ptolemy requests the panel uses, for one user's datasets. */
 function fakePtolemy() {
   const datasets: Record<string, unknown>[] = [];
   const features: Body['operations'] = [];

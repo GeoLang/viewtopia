@@ -15,7 +15,6 @@ export interface DrawnResult {
   kind: ResultKind;
   name: string;
   features: GeoJSON.Feature[];
-  /** null when every result is from a layer the user loaded */
   source: SavedDataset | null;
   shadeColumn?: string;
 }

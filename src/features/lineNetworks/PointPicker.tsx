@@ -45,7 +45,6 @@ interface PointPickerProps {
   label: string;
   points: PickedPoint[];
   onChange: (points: PickedPoint[]) => void;
-  /** null when only a click sets the point */
   layerLabel: string | null;
 }
 

@@ -145,7 +145,6 @@ export interface NearestFacility {
   durationS: number;
 }
 
-/** The facility with the shortest travel time from each point. A point that reaches none is left out. */
 export async function nearestFacilities(
   points: TravelPoint[],
   facilities: TravelPoint[],

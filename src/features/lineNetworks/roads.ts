@@ -10,19 +10,16 @@ export interface Road {
 
 export interface LayerRoads {
   roads: Road[];
-  /** names of the roads whose lines do not make one line without branches or gaps */
   notOneLine: string[];
 }
 
 export interface RoadOptions {
-  /** the column with the road's name, null when the whole layer is one road */
   nameColumn: string | null;
   layerName: string;
   joinMeters: number;
   startsAtOtherEnd: boolean;
 }
 
-/** null when the lines branch, have a gap or make a loop. */
 function oneLine(lines: GeoJSON.Feature[], joinMeters: number): GeoJSON.Position[] | null {
   const network = joinLines({ type: 'FeatureCollection', features: lines }, joinMeters);
   const edgeCounts = network.junctions.map(() => 0);
@@ -67,7 +64,6 @@ export function roadsOfLayer(
 
 export interface RoadRange {
   fromKm: number;
-  /** null for one position */
   toKm: number | null;
   label: string;
 }
@@ -76,7 +72,6 @@ export interface RoadRange {
 const KM = String.raw`(\d+(?:\.\d+)?)(?![.,]?\d)`;
 const RANGE_LINE = new RegExp(String.raw`^${KM}(?:\s*(?:-|to)\s*${KM})?(?:\s*[,;\s]\s*(.*))?$`);
 
-/** One position or range per line, as in "2.4" or "2.4-3.1, cracks". */
 export function parseRanges(text: string): RoadRange[] {
   return text
     .split('\n')

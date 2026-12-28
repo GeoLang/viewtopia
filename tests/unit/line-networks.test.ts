@@ -172,6 +172,38 @@ describe('questions about a network', () => {
   });
 });
 
+describe('distances through a tangle of long and short lines', () => {
+  it('are the shortest ones to every junction', () => {
+    const side = 7;
+    const shift = (row: number, column: number) => 0.0004 * Math.sin(row * 12.9 + column * 78.2);
+    const corner = (row: number, column: number): GeoJSON.Position => [
+      column * 0.001 + shift(row, column),
+      row * 0.001 + shift(column, row + 3),
+    ];
+    const streets = Array.from({ length: side * side }, (_, index): Line[] => {
+      const [row, column] = [Math.floor(index / side), index % side];
+      const detour: GeoJSON.Position = [(column + 0.5) * 0.001, (row + ((index * 7) % 5)) * 0.001 + 0.0003];
+      return [
+        ...(column + 1 < side ? [[`e${index}`, [corner(row, column), detour, corner(row, column + 1)]] as Line] : []),
+        ...(row + 1 < side ? [[`n${index}`, [corner(row, column), corner(row + 1, column)]] as Line] : []),
+      ];
+    }).flat();
+    const network = joinLines(layer(streets), 0.01);
+
+    const shortest = network.junctions.map((_, junction) => (junction === 0 ? 0 : Number.POSITIVE_INFINITY));
+    for (const _ of network.junctions) {
+      for (const { from, to, lengthMeters } of network.edges) {
+        shortest[to] = Math.min(shortest[to], shortest[from] + lengthMeters);
+        shortest[from] = Math.min(shortest[from], shortest[to] + lengthMeters);
+      }
+    }
+    expect(network.junctions.length).toBeGreaterThanOrEqual(side * side);
+    shortest.forEach((meters, junction) => {
+      expect(shortestPath(network, 0, junction)!.lengthMeters).toBeCloseTo(meters, 6);
+    });
+  });
+});
+
 describe('part of a line', () => {
   const line = [[0, 0], [0.001, 0], [0.003, 0]];
   it('keeps the vertices between its ends', () => {

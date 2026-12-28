@@ -34,7 +34,6 @@ export interface SaveProgress {
 
 export interface SavedLinesOptions {
   name: string;
-  /** the open project, whose members can then read the lines */
   projectId: string | null;
   attribution: string | undefined;
   onProgress: (progress: SaveProgress) => void;
@@ -151,7 +150,6 @@ export interface SavedDataset {
 
 export interface SavedNetwork extends SavedDataset {
   network: LineNetwork;
-  /** lines of the dataset without a junction at both ends in the network */
   linesOutside: number;
 }
 
@@ -167,7 +165,6 @@ interface EdgeRecord {
   enabled: boolean;
 }
 
-/** null when the dataset has no network. */
 export async function fetchNetwork(dataset: DatasetRecord): Promise<SavedNetwork | null> {
   const [records, branches, attribution] = await Promise.all([
     readJson<NamedRecord[]>(`/datasets/${dataset.id}/networks`),
@@ -232,7 +229,6 @@ export interface SavedRoads extends SavedDataset {
   roads: SavedRoad[];
 }
 
-/** null when the dataset has no roads. */
 export async function fetchRoads(dataset: DatasetRecord): Promise<SavedRoads | null> {
   const [routes, attribution] = await Promise.all([
     readJson<(NamedRecord & { total_length: number; geometry: GeoJSON.LineString })[]>(
@@ -250,7 +246,6 @@ export async function fetchRoads(dataset: DatasetRecord): Promise<SavedRoads | n
   return { dataset, attribution, roads };
 }
 
-/** Metres from the start of the road to the place on it nearest to each point. */
 export function locateOnRoad(road: SavedRoad, points: GeoJSON.Position[]): Promise<number[]> {
   return inParallel(points, async ([lng, lat]) => {
     const { measure } = await readJson<{ measure: number }>(

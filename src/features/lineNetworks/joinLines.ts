@@ -6,15 +6,12 @@ export const DEFAULT_JOIN_METERS = 1;
 
 interface SourceLine {
   positions: GeoJSON.Position[];
-  /** the same positions in metres */
   planar: GeoJSON.Position[];
   properties: Record<string, unknown>;
 }
 
-/** A place where a line is cut, or one of its ends. */
 interface Cut {
-  /** vertex number plus the fraction of the way to the next vertex */
-  along: number;
+  vertexNumber: number;
   junction: number;
 }
 
@@ -66,8 +63,7 @@ class Junctions {
     return this.byPosition.get(positionKey(position));
   }
 
-  /** The junction closer than the join distance, or a new one. */
-  at(position: GeoJSON.Position, planar: GeoJSON.Position): number {
+  findOrAdd(position: GeoJSON.Position, planar: GeoJSON.Position): number {
     const known = this.find(position);
     if (known !== undefined) return known;
     const junction = this.nearest(planar) ?? this.add(position, planar);
@@ -141,9 +137,9 @@ function cutsOf(
   junctions: Junctions,
   joinMeters: number,
 ): Cut[] {
-  const cuts = positions.flatMap((position, along): Cut[] => {
+  const cuts = positions.flatMap((position, vertexNumber): Cut[] => {
     const junction = junctions.find(position);
-    return junction === undefined ? [] : [{ along, junction }];
+    return junction === undefined ? [] : [{ vertexNumber, junction }];
   });
   planar.slice(1).forEach((segmentEnd, segment) => {
     const segmentStart = planar[segment];
@@ -158,18 +154,13 @@ function cutsOf(
       const fraction = fractionNearest(end.planar, segmentStart, segmentEnd);
       const touch = between(segmentStart, segmentEnd, fraction);
       if (distanceBetween(touch, end.planar) <= joinMeters) {
-        cuts.push({ along: segment + fraction, junction: end.junction });
+        cuts.push({ vertexNumber: segment + fraction, junction: end.junction });
       }
     }
   });
-  return cuts.sort((a, b) => a.along - b.along);
+  return cuts.sort((a, b) => a.vertexNumber - b.vertexNumber);
 }
 
-/**
- * Line ends closer than `joinMeters` become one junction, a line end on another
- * line cuts that line, and lines that share a vertex are joined there. Lines
- * that only cross are not joined.
- */
 export function joinLines(layer: GeoJSON.FeatureCollection, joinMeters: number): LineNetwork {
   if (!(joinMeters > 0)) throw new Error('The join distance must be more than 0 m.');
   if (!layer.features.some(({ geometry }) => linesOf(geometry).length > 0)) {
@@ -182,14 +173,14 @@ export function joinLines(layer: GeoJSON.FeatureCollection, joinMeters: number):
     .flatMap(({ positions, planar }): LineEnd[] =>
       [0, positions.length - 1].map((vertex) => ({
         planar: planar[vertex],
-        junction: junctions.at(positions[vertex], planar[vertex]),
+        junction: junctions.findOrAdd(positions[vertex], planar[vertex]),
       })),
     )
     .sort((a, b) => a.planar[0] - b.planar[0]);
   const shared = sharedPositions(lines);
   for (const { positions, planar } of lines) {
     positions.forEach((position, vertex) => {
-      if (shared.has(positionKey(position))) junctions.at(position, planar[vertex]);
+      if (shared.has(positionKey(position))) junctions.findOrAdd(position, planar[vertex]);
     });
   }
 
@@ -197,7 +188,7 @@ export function joinLines(layer: GeoJSON.FeatureCollection, joinMeters: number):
     const cuts = cutsOf(line, endsFromWest, junctions, joinMeters);
     return cuts.slice(1).flatMap((end, index) => {
       const start = cuts[index];
-      const inside = line.positions.slice(Math.floor(start.along) + 1, Math.ceil(end.along));
+      const inside = line.positions.slice(Math.floor(start.vertexNumber) + 1, Math.ceil(end.vertexNumber));
       const coordinates = withoutRepeats([
         junctions.positions[start.junction],
         ...inside,

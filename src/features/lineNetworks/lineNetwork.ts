@@ -4,7 +4,6 @@ export interface NetworkEdge {
   from: number;
   to: number;
   lengthMeters: number;
-  /** from the `from` junction to the `to` junction */
   coordinates: GeoJSON.Position[];
   properties: Record<string, unknown>;
 }
@@ -41,7 +40,6 @@ function nextEdges({ edges }: LineNetwork, direction: FlowDirection): NextEdges 
 interface Arrival {
   junction: number;
   meters: number;
-  /** null at a start */
   edge: number | null;
 }
 
@@ -144,11 +142,9 @@ export function traceNetwork(
 
 export interface NetworkPath extends NetworkResult {
   steps: { edge: NetworkEdge; isForward: boolean }[];
-  /** from the start to the end, against the drawn direction where needed */
   coordinates: GeoJSON.Position[];
 }
 
-/** null when the two junctions are not joined. */
 export function shortestPath(network: LineNetwork, from: number, to: number): NetworkPath | null {
   const reached = arrivals(network, [from], nextEdges(network, 'both'));
   const end = reached.get(to);
@@ -186,7 +182,6 @@ function reachedParts(
   return parts.filter(([start, end]) => end > start);
 }
 
-/** Lines are cut where the distance along them runs out. */
 export function withinDistance(
   network: LineNetwork,
   starts: number[],
@@ -210,7 +205,6 @@ export function withinDistance(
 }
 
 export interface SeparateParts extends NetworkResult {
-  /** longest first */
   parts: { lineCount: number; lengthMeters: number }[];
 }
 
