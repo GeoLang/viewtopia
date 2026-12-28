@@ -11,9 +11,12 @@ export const extendLine: (a: number, b: number, c: number, d: number, e: number,
 export const fcBuffer: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const fcCentroid: (a: number, b: number) => [number, number, number, number];
 export const fcClipRect: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const fcConcaveHull: (a: number, b: number, c: number) => [number, number, number, number];
 export const fcConvexHull: (a: number, b: number) => [number, number, number, number];
+export const fcDelaunay: (a: number, b: number) => [number, number, number, number];
 export const fcDissolve: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const fcGrid: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const fcLinesToAreas: (a: number, b: number) => [number, number, number, number];
 export const fcMakeValid: (a: number, b: number) => [number, number, number, number];
 export const fcOverlay: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const fcSimplify: (a: number, b: number, c: number) => [number, number, number, number];
@@ -21,7 +24,9 @@ export const fcSpatialJoin: (a: number, b: number, c: number, d: number, e: numb
 export const fcValidate: (a: number, b: number) => [number, number, number, number];
 export const fcVoronoi: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const orthogonalizeFeature: (a: number, b: number, c: number) => [number, number, number, number];
+export const parallelFeature: (a: number, b: number, c: number) => [number, number, number, number];
 export const pointInPolygon: (a: any, b: any) => [number, number, number];
+export const pointsAlongFeature: (a: number, b: number, c: number) => [number, number, number, number];
 export const polygonDifference: (a: any, b: any) => [number, number, number];
 export const polygonIntersection: (a: any, b: any) => [number, number, number];
 export const polygonUnion: (a: any, b: any) => [number, number, number];
@@ -31,6 +36,7 @@ export const reshapeFeature: (a: number, b: number, c: number, d: number, e: num
 export const simplifyLine: (a: any, b: number) => [number, number, number];
 export const snapindex_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
 export const snapindex_snap: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const splitFeatureByLength: (a: number, b: number, c: number) => [number, number, number, number];
 export const splitPolygon: (a: any, b: any) => [number, number, number];
 export const trimLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
 export const __wbindgen_malloc: (a: number, b: number) => number;

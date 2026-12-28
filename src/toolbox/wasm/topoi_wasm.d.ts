@@ -67,10 +67,14 @@ export function fcCentroid(fc_json: string): string;
  */
 export function fcClipRect(fc_json: string, min_x: number, min_y: number, max_x: number, max_y: number): string;
 
+export function fcConcaveHull(fc_json: string, longest_edge: number): string;
+
 /**
  * One convex hull over every coordinate in the collection.
  */
 export function fcConvexHull(fc_json: string): string;
+
+export function fcDelaunay(fc_json: string): string;
 
 /**
  * Union the polygon features, grouped by the `by` property when given.
@@ -82,13 +86,16 @@ export function fcDissolve(fc_json: string, by?: string | null): string;
  */
 export function fcGrid(min_x: number, min_y: number, max_x: number, max_y: number, cell_size: number, kind: string): string;
 
+export function fcLinesToAreas(fc_json: string): string;
+
 /**
  * Repair every feature, keeping properties.
  */
 export function fcMakeValid(fc_json: string): string;
 
 /**
- * Overlay two collections. `op` is "intersection", "difference" or "clip".
+ * Overlay two collections. `op` is "intersection", "difference", "clip" or
+ * "symmetric-difference".
  */
 export function fcOverlay(a_json: string, b_json: string, op: string): string;
 
@@ -115,12 +122,16 @@ export function fcVoronoi(fc_json: string, min_x: number, min_y: number, max_x: 
 
 export function orthogonalizeFeature(fc_json: string, angle_threshold_degrees: number): string;
 
+export function parallelFeature(fc_json: string, offset: number): string;
+
 /**
  * Test if a point is inside a polygon.
  * Input: {x, y} point and JsPolygon.
  * Returns: boolean.
  */
 export function pointInPolygon(point_js: any, polygon_js: any): boolean;
+
+export function pointsAlongFeature(fc_json: string, interval: number): string;
 
 /**
  * Subject minus clip.
@@ -164,6 +175,8 @@ export function reshapeFeature(target_json: string, sketch_json: string, touch_t
  */
 export function simplifyLine(points_js: any, tolerance: number): any;
 
+export function splitFeatureByLength(fc_json: string, length: number): string;
+
 /**
  * Split a polygon with a cutting polyline.
  * Input: JsPolygon JSON, JSON array of {x, y} forming the cut line.
@@ -187,9 +200,12 @@ export interface InitOutput {
     readonly fcBuffer: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly fcCentroid: (a: number, b: number) => [number, number, number, number];
     readonly fcClipRect: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly fcConcaveHull: (a: number, b: number, c: number) => [number, number, number, number];
     readonly fcConvexHull: (a: number, b: number) => [number, number, number, number];
+    readonly fcDelaunay: (a: number, b: number) => [number, number, number, number];
     readonly fcDissolve: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly fcGrid: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly fcLinesToAreas: (a: number, b: number) => [number, number, number, number];
     readonly fcMakeValid: (a: number, b: number) => [number, number, number, number];
     readonly fcOverlay: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly fcSimplify: (a: number, b: number, c: number) => [number, number, number, number];
@@ -197,7 +213,9 @@ export interface InitOutput {
     readonly fcValidate: (a: number, b: number) => [number, number, number, number];
     readonly fcVoronoi: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly orthogonalizeFeature: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly parallelFeature: (a: number, b: number, c: number) => [number, number, number, number];
     readonly pointInPolygon: (a: any, b: any) => [number, number, number];
+    readonly pointsAlongFeature: (a: number, b: number, c: number) => [number, number, number, number];
     readonly polygonDifference: (a: any, b: any) => [number, number, number];
     readonly polygonIntersection: (a: any, b: any) => [number, number, number];
     readonly polygonUnion: (a: any, b: any) => [number, number, number];
@@ -207,6 +225,7 @@ export interface InitOutput {
     readonly simplifyLine: (a: any, b: number) => [number, number, number];
     readonly snapindex_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly snapindex_snap: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly splitFeatureByLength: (a: number, b: number, c: number) => [number, number, number, number];
     readonly splitPolygon: (a: any, b: any) => [number, number, number];
     readonly trimLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;

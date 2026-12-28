@@ -288,6 +288,33 @@ export function fcClipRect(fc_json, min_x, min_y, max_x, max_y) {
 }
 
 /**
+ * @param {string} fc_json
+ * @param {number} longest_edge
+ * @returns {string}
+ */
+export function fcConcaveHull(fc_json, longest_edge) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +longest_edge;
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.fcConcaveHull(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * One convex hull over every coordinate in the collection.
  * @param {string} fc_json
  * @returns {string}
@@ -299,6 +326,31 @@ export function fcConvexHull(fc_json) {
         const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.fcConvexHull(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * @param {string} fc_json
+ * @returns {string}
+ */
+export function fcDelaunay(fc_json) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.fcDelaunay(ptr0, len0);
         var ptr2 = ret[0];
         var len2 = ret[1];
         if (ret[3]) {
@@ -386,6 +438,31 @@ export function fcGrid(min_x, min_y, max_x, max_y, cell_size, kind) {
 }
 
 /**
+ * @param {string} fc_json
+ * @returns {string}
+ */
+export function fcLinesToAreas(fc_json) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.fcLinesToAreas(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Repair every feature, keeping properties.
  * @param {string} fc_json
  * @returns {string}
@@ -412,7 +489,8 @@ export function fcMakeValid(fc_json) {
 }
 
 /**
- * Overlay two collections. `op` is "intersection", "difference" or "clip".
+ * Overlay two collections. `op` is "intersection", "difference", "clip" or
+ * "symmetric-difference".
  * @param {string} a_json
  * @param {string} b_json
  * @param {string} op
@@ -612,6 +690,33 @@ export function orthogonalizeFeature(fc_json, angle_threshold_degrees) {
 }
 
 /**
+ * @param {string} fc_json
+ * @param {number} offset
+ * @returns {string}
+ */
+export function parallelFeature(fc_json, offset) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +offset;
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.parallelFeature(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * Test if a point is inside a polygon.
  * Input: {x, y} point and JsPolygon.
  * Returns: boolean.
@@ -625,6 +730,33 @@ export function pointInPolygon(point_js, polygon_js) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return ret[0] !== 0;
+}
+
+/**
+ * @param {string} fc_json
+ * @param {number} interval
+ * @returns {string}
+ */
+export function pointsAlongFeature(fc_json, interval) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +interval;
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pointsAlongFeature(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
 }
 
 /**
@@ -756,6 +888,33 @@ export function simplifyLine(points_js, tolerance) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * @param {string} fc_json
+ * @param {number} length
+ * @returns {string}
+ */
+export function splitFeatureByLength(fc_json, length) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +length;
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.splitFeatureByLength(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
 }
 
 /**
