@@ -25,21 +25,23 @@ export function emptyRow(setting: RasterOpSetting): SettingRow {
   return Object.fromEntries(rowColumns(setting).map(([name]) => [name, '']));
 }
 
-function firstValue(setting: RasterOpSetting): SettingValue {
+function firstValue(setting: RasterOpSetting, isRequired: boolean): SettingValue {
   switch (settingShape(setting)) {
     case 'point':
       return null;
     case 'points':
       return [];
     case 'rows':
-      return [emptyRow(setting)];
+      return isRequired ? [emptyRow(setting)] : [];
     default:
       return setting.default ?? '';
   }
 }
 
 export function firstValues(op: RasterOp): SettingValues {
-  return Object.fromEntries(Object.entries(op.properties).map(([name, setting]) => [name, firstValue(setting)]));
+  return Object.fromEntries(
+    Object.entries(op.properties).map(([name, setting]) => [name, firstValue(setting, op.required.includes(name))]),
+  );
 }
 
 interface NumberLimits {

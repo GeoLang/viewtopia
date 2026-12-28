@@ -115,7 +115,14 @@ export interface ImageSummary {
   credit: string;
 }
 
+export interface RasterOpReport {
+  kind: 'report';
+  values: { name: string; value: number; unit: string }[];
+  notes: string[];
+}
+
 export type RasterOpSummary =
+  | RasterOpReport
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
   | ({ kind: 'values'; bands: (BandValues | null)[]; surface?: SurfaceQuality } & Partial<ImageSummary>)

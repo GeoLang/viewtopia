@@ -4,7 +4,7 @@ import { numberText } from '../../lib/numberText';
 import { ImageSummaryView } from '../satelliteImages/ImageSummaryView';
 import { formatArea } from '../scenario/compare';
 import { SurfaceQualityView } from '../surfaces/SurfaceQualityView';
-import type { RasterOpSummary } from './rasterOps';
+import type { RasterOpReport, RasterOpSummary } from './rasterOps';
 
 const MINUTES_PER_HOUR = 60;
 
@@ -14,14 +14,21 @@ function walkingTimeText(seconds: number): string {
   return `${Math.floor(minutes / MINUTES_PER_HOUR)} h ${minutes % MINUTES_PER_HOUR} min`;
 }
 
-function SummaryTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
+interface SummaryTableProps {
+  columns: string[];
+  rows: string[][];
+  startsWithText?: boolean;
+}
+
+function SummaryTable({ columns, rows, startsWithText = false }: SummaryTableProps) {
+  const alignment = (index: number) => (index === 0 && startsWithText ? 'left' : 'right');
   return (
     <ScrollArea.Autosize mah={220}>
       <Table fz="xs" verticalSpacing={2} data-testid="raster-tools-summary">
         <Table.Thead>
           <Table.Tr>
-            {columns.map((column) => (
-              <Table.Th key={column} ta="right">
+            {columns.map((column, index) => (
+              <Table.Th key={column} ta={alignment(index)}>
                 {column}
               </Table.Th>
             ))}
@@ -31,7 +38,7 @@ function SummaryTable({ columns, rows }: { columns: string[]; rows: string[][] }
           {rows.map((cells) => (
             <Table.Tr key={cells[0]}>
               {cells.map((cell, index) => (
-                <Table.Td key={columns[index]} ta="right">
+                <Table.Td key={columns[index]} ta={alignment(index)}>
                   {cell}
                 </Table.Td>
               ))}
@@ -40,6 +47,23 @@ function SummaryTable({ columns, rows }: { columns: string[]; rows: string[][] }
         </Table.Tbody>
       </Table>
     </ScrollArea.Autosize>
+  );
+}
+
+function ReportSummary({ values, notes }: RasterOpReport) {
+  const rows = values.map(({ name, value, unit }) => [
+    name,
+    unit === 'm²' ? formatArea(value) : `${numberText(value)} ${unit}`,
+  ]);
+  return (
+    <>
+      {notes.map((note) => (
+        <Text key={note} size="xs" c="dimmed">
+          {note}
+        </Text>
+      ))}
+      <SummaryTable columns={['Measure', 'Value']} rows={rows} startsWithText />
+    </>
   );
 }
 
@@ -66,6 +90,7 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
       </>
     );
   }
+  if (summary.kind === 'report') return <ReportSummary {...summary} />;
   const { count, length_metres: length, cost, walking_seconds: walkingSeconds } = summary;
   const parts = [
     `${count.toLocaleString('en')} ${count === 1 ? 'feature' : 'features'}`,

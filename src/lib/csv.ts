@@ -1,3 +1,6 @@
+// Excel reads a csv without this mark in the local code page and garbles accented names
+export const CSV_BYTE_ORDER_MARK = '\uFEFF';
+
 export interface CsvTable {
   columns: string[];
   rows: string[][];

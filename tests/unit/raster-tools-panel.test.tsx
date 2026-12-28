@@ -142,6 +142,48 @@ it.each([
   expect((await screen.findByTestId('raster-tools-summary')).textContent).toBe(table);
 });
 
+it('shows a report with its notes and gives it as a CSV file', async () => {
+  summary = {
+    kind: 'report',
+    values: [
+      { name: 'Area with a curve number', value: 6_030_000, unit: 'm²' },
+      { name: 'Runoff volume', value: 312_705.4, unit: 'm³' },
+    ],
+    notes: ['The basin reaches the edge of the heights, and is not complete.'],
+  };
+  const saved: Blob[] = [];
+  URL.createObjectURL = (blob) => {
+    saved.push(blob as Blob);
+    return 'blob:report';
+  };
+  URL.revokeObjectURL = () => {};
+  const fileNames: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    fileNames.push(this.download);
+  });
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  await act(async () => fireEvent.click(runButton()));
+
+  expect((await screen.findByTestId('raster-tools-summary')).textContent).toBe(
+    'MeasureValueArea with a curve number603.00 haRunoff volume312,705 m³',
+  );
+  expect(screen.getByText(/is not complete/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Download CSV' }));
+  expect(fileNames).toEqual(['Slope of dem.tif.csv']);
+  // Blob.text drops the byte order mark
+  expect(await saved[0].text()).toBe(
+    [
+      'Measure,Value,Unit',
+      'Area with a curve number,6030000,m²',
+      'Runoff volume,312705.4,m³',
+      '"The basin reaches the edge of the heights, and is not complete.",,',
+      '',
+    ].join('\r\n'),
+  );
+});
+
 it('runs on the terrain inside the view, and draws features', async () => {
   await renderPanel();
   await choose('Raster', 'Terrain of this server');

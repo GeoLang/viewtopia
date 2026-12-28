@@ -1,10 +1,8 @@
-import { csvNumber, csvOf, parseCsv } from '../../lib/csv';
+import { CSV_BYTE_ORDER_MARK, csvNumber, csvOf, parseCsv } from '../../lib/csv';
 import { readElementJson, sendElementChange } from './elementService';
 
 const MATERIAL_COLUMN = 'material';
 const FACTOR_COLUMN = 'kg_co2e_per_m3';
-// Excel reads a csv without this mark in the local code page and garbles accented names
-const BYTE_ORDER_MARK = '\uFEFF';
 
 export interface CarbonFactor {
   material: string;
@@ -34,7 +32,7 @@ export function carbonFactorsCsv({ factors, materials }: CarbonFactors): string 
       .filter(({ material }) => !inThisVersion.has(material))
       .map(({ material, kgCo2ePerCubicMetre }) => [material, '', kgCo2ePerCubicMetre]),
   ]);
-  return BYTE_ORDER_MARK + table;
+  return CSV_BYTE_ORDER_MARK + table;
 }
 
 export function carbonFactorsFrom(csv: string, { factors, materials }: CarbonFactors): CarbonFactor[] {

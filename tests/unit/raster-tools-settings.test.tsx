@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import type { LonLat, RasterOp } from '../../src/features/rasterTools/rasterOps';
 import { SettingField } from '../../src/features/rasterTools/SettingField';
 import {
+  emptyRow,
   firstProblem,
   firstValues,
   rowColumns,
@@ -46,9 +47,10 @@ function op(kind: string): RasterOp {
 it.each(OPS.map((served) => [served.kind, served] as const))('every setting of %s has a form field', (_kind, served) => {
   const values = firstValues(served);
   for (const [name, setting] of Object.entries(served.properties)) {
+    const isTableToAddTo = settingShape(setting) === 'rows' && !served.required.includes(name);
     const { unmount } = render(
       <MantineProvider env="test">
-        <SettingField setting={setting} isRequired={false} value={values[name]} onChange={() => {}} />
+        <SettingField setting={setting} isRequired={false} value={isTableToAddTo ? [emptyRow(setting)] : values[name]} onChange={() => {}} />
       </MantineProvider>,
     );
     const shape = settingShape(setting);
@@ -77,6 +79,12 @@ const FILLED: [kind: string, values: Record<string, SettingValue>, sent: Record<
   ['proximity', { values: [{ value: 80 }] }, { values: [{ value: 80 }] }],
   ['bandmath', { expr: 'b1 - b0' }, { expr: 'b1 - b0' }],
   ['cast', { dtype: 'u8' }, { dtype: 'u8' }],
+  ['curve_number_runoff', { storm_depth_mm: 80, soil_group: 'B' }, { storm_depth_mm: 80, soil_group: 'B' }],
+  [
+    'basin_report',
+    { outlet: PLACE, threshold: '500000', curve_number: 70, storm_depth_mm: 80 },
+    { outlet: PLACE, snap_metres: 100, threshold: 500000, curve_number: 70, storm_depth_mm: 80 },
+  ],
 ];
 
 it.each(FILLED)('%s asks for its missing settings and sends numbers', (kind, values, sent) => {

@@ -1,7 +1,9 @@
-import { Button, Group, Progress, Stack, Text } from '@mantine/core';
+import { Button, Progress, Stack, Text } from '@mantine/core';
 import { IconDownload, IconPlayerStop } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
-import { downloadRasterOpResult, type StartedRasterOp } from './rasterOps';
+import { CSV_BYTE_ORDER_MARK, csvOf } from '../../lib/csv';
+import { saveDownloadedFile } from '../coordination/api';
+import { downloadRasterOpResult, type RasterOpReport, type StartedRasterOp } from './rasterOps';
 import { ResultSummary } from './ResultSummary';
 import { cancelRasterOpRun, forgetRasterOpRun, useRasterOpRunStore, type RasterOpRun } from './runStore';
 
@@ -81,6 +83,21 @@ function RunningStep({ run }: { run: UnfinishedRun }) {
   );
 }
 
+function reportCsv({ values, notes }: RasterOpReport): string {
+  const rows = values.map(({ name, value, unit }) => [name, value, unit]);
+  return CSV_BYTE_ORDER_MARK + csvOf([['Measure', 'Value', 'Unit'], ...rows, ...notes.map((note) => [note, '', ''])]);
+}
+
+function ReportDownloadButton({ name, report }: { name: string; report: RasterOpReport }) {
+  const download = () =>
+    saveDownloadedFile({ name: `${name}.csv`, blob: new Blob([reportCsv(report)], { type: 'text/csv' }) });
+  return (
+    <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={download}>
+      Download CSV
+    </Button>
+  );
+}
+
 function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres: number) => void }) {
   switch (run.phase) {
     case 'starting':
@@ -122,9 +139,8 @@ function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres
           </Text>
           <ResultSummary summary={run.summary} />
           {run.drawingProblem && <FailureText>{run.drawingProblem}</FailureText>}
-          <Group grow>
-            <DownloadButton started={run.started} />
-          </Group>
+          <DownloadButton started={run.started} />
+          {run.summary.kind === 'report' && <ReportDownloadButton name={run.started.name} report={run.summary} />}
         </Stack>
       );
   }
