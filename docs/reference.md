@@ -297,10 +297,11 @@ projicio's, in the browser.
 ### Geoprocessing
 | Feature | Description |
 |---------|-------------|
-| **Geometry** | Buffer, simplify, centroid, convex hull, explode, collect |
-| **Overlay** | Intersection, difference, clip to a layer or to an extent |
+| **Geometry** | Buffer, simplify, centroid, convex hull, concave hull, explode, collect |
+| **Lines** | Points along lines at a distance, pieces of a line by length, parallel lines, closed lines to areas, areas to lines |
+| **Overlay** | Intersection, difference, symmetric difference, clip to a layer or to an extent |
 | **Aggregate** | Dissolve by field, union of several layers |
-| **Generate** | Voronoi cells, square and hex grids |
+| **Generate** | Voronoi cells, triangles between points, square and hex grids |
 | **Join** | Spatial join by intersects, within or nearest |
 | **Quality** | Validity report per feature, make valid |
 | **Statistics** | Linear regression (OLS) with its diagnostics, Moran's I, clusters and outliers (LISA), hot spots (Getis-Ord Gi*) |
@@ -309,6 +310,9 @@ projicio's, in the browser.
 Runs topoi compiled to WASM in a worker. Every distance, tolerance and cell
 size is metres: ops compute in a local equirectangular frame centred on their
 inputs.
+
+The chat runs the line tools, symmetric difference, triangles between points and
+the concave hull with the action `toolbox.run`. The other tools have no action.
 
 The statistics run nubis compiled to WASM in the same worker, on up to 20,000
 features. Distances are great circle distances between points, or between the

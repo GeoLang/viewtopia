@@ -1,5 +1,5 @@
 /**
- * Multi-part to single-part and back. Pure geometry bookkeeping, so these two
+ * Multi-part to single-part and back, and areas to lines. Pure geometry bookkeeping, so these
  * never reach the wasm module, but they sit in the same ops registry so the
  * panel and the batch runner treat them like any other tool.
  */
@@ -69,4 +69,24 @@ export function collect(fc: Fc): Fc {
       },
     ],
   };
+}
+
+export function areasToLines(fc: Fc): Fc {
+  return {
+    type: 'FeatureCollection',
+    features: fc.features.flatMap((feature, index) => {
+      if (!feature.geometry) return [];
+      return [{ ...feature, geometry: outlineOf(feature.geometry, index) }];
+    }),
+  };
+}
+
+function outlineOf(geometry: GeoJSON.Geometry, index: number): GeoJSON.Geometry {
+  if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') {
+    throw new Error(`feature ${index + 1} is a ${geometry.type}, areas to lines needs polygons`);
+  }
+  const rings = geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat();
+  return rings.length === 1
+    ? { type: 'LineString', coordinates: rings[0] }
+    : { type: 'MultiLineString', coordinates: rings };
 }

@@ -814,7 +814,6 @@ An item is deleted when its track is pushed.
   - [ ] A storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and never compared.
   - [ ] Raster values at points and statistics per polygon as table columns.
   - [ ] Surfaces from points: kriging, inverse distance, and the spline.
-  - [ ] Line tools: points and pieces at a distance, parallel lines, line to area and back, symmetric difference, triangulation, concave hull.
   - [ ] ptolemy's networks and road positions and itinera's nearest facility.
   - [ ] Image periods: a statistic of one period, the difference of two, and presets for burn, moisture, built-up and ground temperature.
   - [ ] The value of any raster on click, with a chart of its bands or dates.

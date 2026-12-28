@@ -15,21 +15,27 @@ import {
   projectFc,
   unprojectFc,
 } from '../../src/toolbox/projection';
-import { collect, explode } from '../../src/toolbox/multipart';
+import { areasToLines, collect, explode } from '../../src/toolbox/multipart';
 import {
   topoiBuffer,
   topoiCentroid,
   topoiClipRect,
+  topoiConcaveHull,
   topoiConvexHull,
   topoiDissolve,
   topoiExtendLine,
   topoiGrid,
+  topoiLinesToAreas,
   topoiMakeValid,
   topoiOrthogonalize,
   topoiOverlay,
+  topoiParallelLines,
+  topoiPointsAlongLines,
   topoiReshape,
   topoiSimplify,
   topoiSpatialJoin,
+  topoiSplitLines,
+  topoiTriangulation,
   topoiTrimLine,
   topoiValidate,
   topoiVoronoi,
@@ -350,6 +356,116 @@ describe('geometry tools', () => {
   });
 });
 
+function line(coordinates: number[][], properties: GeoJSON.GeoJsonProperties = {}): GeoJSON.Feature {
+  return { type: 'Feature', properties, geometry: { type: 'LineString', coordinates } };
+}
+
+describe('line tools', () => {
+  // the cosine of 60 degrees is a half, so 0.01 degrees of longitude are 556.6 m there
+  const eastwards = line([[10, 60], [10.01, 60]], { name: 'E6' });
+  // 0.01 degrees of latitude are 1105.4 m
+  const northwards = line([[-79, 43], [-79, 43.01]], { name: '400' });
+
+  it('puts points at metres on the ground, each line at its own latitude', () => {
+    const points = topoiPointsAlongLines(fc([eastwards, northwards]), 500);
+
+    expect(points.features.map((feature) => feature.properties)).toEqual([
+      { name: 'E6', along_m: 0 },
+      { name: 'E6', along_m: 500 },
+      { name: '400', along_m: 0 },
+      { name: '400', along_m: 500 },
+      { name: '400', along_m: 1000 },
+    ]);
+    const [, east, , , north] = allCoords(points);
+    expect(east[0]).toBeCloseTo(10 + (0.01 * 500) / 556.6, 9);
+    expect(north[1]).toBeCloseTo(43 + 1000 / M_PER_DEG_LAT, 9);
+  });
+
+  it('cuts a line into pieces that meet, the last one shorter', () => {
+    const pieces = topoiSplitLines(fc([northwards]), 500);
+
+    const positions = pieces.features.map((feature) => feature.properties);
+    expect(positions.map((p) => p?.from_m)).toEqual([0, 500, 1000]);
+    expect(positions[2]?.to_m).toBeCloseTo(1105.4, 6);
+    const [first, second] = pieces.features.map(
+      (feature) => (feature.geometry as GeoJSON.LineString).coordinates,
+    );
+    expect(first[1]).toEqual(second[0]);
+  });
+
+  it('draws a parallel line on the left, and on the right for a negative distance', () => {
+    const [left, right] = [100, -100].map((distance) =>
+      allCoords(topoiParallelLines(fc([eastwards]), distance)),
+    );
+    expect(left[0][1]).toBeCloseTo(60 + 100 / M_PER_DEG_LAT, 9);
+    expect(right[0][1]).toBeCloseTo(60 - 100 / M_PER_DEG_LAT, 9);
+    expect(left[1][0]).toBeCloseTo(10.01, 9);
+  });
+
+  it('says which feature is not a line', () => {
+    const mixed = fc([eastwards, box(7, 45, 7.1, 45.1)]);
+    expect(() => topoiPointsAlongLines(mixed, 100)).toThrow(/feature 2: .*a polygon is not a line/);
+    expect(() => topoiSplitLines(fc([eastwards]), 0)).toThrow(/greater than zero/);
+  });
+
+  it('turns an area with a hole into lines and back', () => {
+    const outside = [[7, 45], [7.1, 45], [7.1, 45.1], [7, 45.1], [7, 45]];
+    const hole = [[7.04, 45.04], [7.04, 45.06], [7.06, 45.06], [7.06, 45.04], [7.04, 45.04]];
+    const lake: GeoJSON.Feature = {
+      type: 'Feature',
+      properties: { name: 'lake' },
+      geometry: { type: 'Polygon', coordinates: [outside, hole] },
+    };
+
+    const lines = areasToLines(fc([lake, box(8, 45, 8.1, 45.1)]));
+    expect(lines.features.map((feature) => feature.geometry)).toEqual([
+      { type: 'MultiLineString', coordinates: [outside, hole] },
+      { type: 'LineString', coordinates: [[8, 45], [8.1, 45], [8.1, 45.1], [8, 45.1], [8, 45]] },
+    ]);
+
+    const [area] = topoiLinesToAreas(lines).features;
+    expect(area.properties).toEqual({ name: 'lake' });
+    const rings = (area.geometry as GeoJSON.Polygon).coordinates;
+    expect(rings).toHaveLength(2);
+    const roundedCorners = (ring: number[][]) =>
+      [...new Set(ring.map(([x, y]) => `${x.toFixed(9)} ${y.toFixed(9)}`))].sort();
+    expect(rings.map(roundedCorners)).toEqual([outside, hole].map(roundedCorners));
+
+    expect(() => areasToLines(fc([eastwards]))).toThrow(/feature 1 is a LineString/);
+  });
+});
+
+describe('outline tools', () => {
+  // an L of points 0.001 degrees apart, 6 by 6 without the upper right 3 by 3
+  const pointsOfL = fc(
+    [0, 1, 2, 3, 4, 5, 6].flatMap((x) =>
+      [0, 1, 2, 3, 4, 5, 6]
+        .filter((y) => x <= 3 || y <= 3)
+        .map((y) => point(x / 1000, y / 1000)),
+    ),
+  );
+  const cells = (collection: GeoJSON.FeatureCollection) =>
+    collection.features.reduce((sum, feature) => {
+      const [ring] = (feature.geometry as GeoJSON.Polygon).coordinates;
+      const twice = ring.slice(1).reduce((area, [x, y], i) => area + ring[i][0] * y - x * ring[i][1], 0);
+      return sum + (Math.abs(twice) / 2) * 1e6;
+    }, 0);
+
+  it('a concave hull follows the points once the longest edge is short enough', () => {
+    // one step is 111 m, a diagonal 157 m and the cut across the corner 471 m
+    expect(cells(topoiConcaveHull(pointsOfL, 500))).toBeCloseTo(31.5, 6);
+    const follows = cells(topoiConcaveHull(pointsOfL, 160));
+    expect(follows).toBeGreaterThanOrEqual(27 - 1e-6);
+    expect(follows).toBeLessThanOrEqual(27.5 + 1e-6);
+  });
+
+  it('triangles between points cover their convex hull', () => {
+    const triangles = topoiTriangulation(pointsOfL);
+    expect(cells(triangles)).toBeCloseTo(31.5, 6);
+    expect(() => topoiTriangulation(fc([point(0, 0), point(1, 1)]))).toThrow(/three points/);
+  });
+});
+
 describe('overlay tools', () => {
   const a = fc([box(7, 45, 7.2, 45.2, { left: 'A' })]);
   const b = fc([box(7.1, 45.1, 7.3, 45.3, { right: 'B' })]);
@@ -372,6 +488,16 @@ describe('overlay tools', () => {
     // the corner b covered is gone, so the remainder is no longer a rectangle
     const ring = (out.features[0].geometry as GeoJSON.Polygon).coordinates[0];
     expect(ring.length).toBeGreaterThan(5);
+  });
+
+  it('symmetric difference has the parts of both layers that are not shared', () => {
+    const out = topoiOverlay(a, fc([box(7.1, 45.1, 7.3, 45.3, { left: 'B' })]), 'symmetric-difference');
+    expect(out.features.map((feature) => feature.properties)).toEqual([
+      { left: 'A' },
+      { b_left: 'B' },
+    ]);
+    expect(extent(fc([out.features[0]])).minX).toBeCloseTo(7, 9);
+    expect(extent(fc([out.features[1]])).maxX).toBeCloseTo(7.3, 9);
   });
 
   it('clip cuts a line down to the polygons of the second layer', () => {

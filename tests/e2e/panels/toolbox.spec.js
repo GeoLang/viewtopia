@@ -178,3 +178,40 @@ test('a batch feeds each step the one before it and stops at the first error', a
     page.locator(MAP_CARD).getByText('Buffer'),
   ).toBeVisible();
 });
+
+test('points along a line come back every given distance and draw as a layer', async ({ page }) => {
+  await openApp(page);
+  // 0.02 degrees of latitude are 2210.8 m, so a point every 500 m gives 0 to 2000
+  const road = {
+    type: 'Feature',
+    properties: { name: 'road' },
+    geometry: { type: 'LineString', coordinates: [[7, 45], [7, 45.02]] },
+  };
+  await importLayer(page, 'road.geojson', [road]);
+  const panel = await openToolbox(page);
+
+  await choose(page, panel, 'Tool', 'Points along lines');
+  await choose(page, panel, 'Input layer', 'road.geojson');
+  await panel.getByLabel('Distance between points (m)').fill('500');
+  await panel.getByRole('button', { name: 'Run tool' }).click();
+  await expect(panel.getByText('Points along lines: 5 features')).toBeVisible({ timeout: 30000 });
+  await panel.getByRole('button', { name: 'Add as layer' }).click();
+
+  await openMapCardTab(page, 'Layers');
+  await expect(page.locator(MAP_CARD).getByText('Points along lines')).toBeVisible();
+});
+
+test('the chat action runs a line tool and adds its layer', async ({ page }) => {
+  await openApp(page);
+  await importLayer(page, 'parcels.geojson', PARCELS);
+
+  await page.evaluate(() =>
+    window.__viewtopiaRunAction({
+      name: 'toolbox.run',
+      args: { tool: 'areas-to-lines', layer: 'parcels', layer_name: 'Parcel borders' },
+    }),
+  );
+
+  await openMapCardTab(page, 'Layers');
+  await expect(page.locator(MAP_CARD).getByText('Parcel borders')).toBeVisible();
+});

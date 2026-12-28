@@ -4,6 +4,7 @@
  * turns a configured tool into its op and positional arguments, so the panel
  * and the batch runner drive it the same way.
  */
+import { length as measureLength } from '@turf/turf';
 import { createWorkerCall } from '../lib/workerCall';
 import type { ToolId } from './catalog';
 import { columnKinds } from './columns';
@@ -83,6 +84,33 @@ async function features(op: string, args: unknown[], measured: Bbox[] = []): Pro
   };
 }
 
+async function featuresWithSomeLeftOut(
+  op: string,
+  input: Fc,
+  args: unknown[],
+  { reason, measured = [] }: { reason: string; measured?: Bbox[] },
+): Promise<ToolOutput> {
+  const geojson = await call<Fc>(op, [input, ...args]);
+  const withGeometry = (fc: Fc) => fc.features.filter((feature) => feature.geometry).length;
+  const given = withGeometry(input);
+  const leftOut = given - withGeometry(geojson);
+  const warnings = [
+    distanceWarning(measured),
+    leftOut > 0 ? `${leftOut} of ${given} features were left out, because ${reason}.` : null,
+  ].filter((warning) => warning !== null);
+  return { kind: 'features', geojson, warning: warnings.join(' ') || null };
+}
+
+const MAX_FEATURES_ALONG_LINES = 200000;
+
+async function featuresAlongLines(op: string, input: Fc, distance: number): Promise<ToolOutput> {
+  const count = measureLength(input, { units: 'meters' }) / distance;
+  if (distance > 0 && count > MAX_FEATURES_ALONG_LINES) {
+    throw new Error(`that distance gives ${Math.round(count)} features, raise it`);
+  }
+  return features(op, [input, distance], featureExtents(input));
+}
+
 function featureExtents(fc: Fc): Bbox[] {
   return fc.features
     .filter((feature) => feature.geometry)
@@ -148,13 +176,34 @@ export async function runTool(
       return features('explode', [need(a, 'an input layer')]);
     case 'collect':
       return features('collect', [need(a, 'an input layer')]);
+    case 'concave-hull': {
+      const input = need(a, 'an input layer');
+      return features('concave-hull', [input, p.distance], [bboxOf([input])]);
+    }
+    case 'points-along-lines':
+    case 'split-lines':
+      return featuresAlongLines(tool, need(a, 'a line layer'), p.distance);
+    case 'parallel-lines': {
+      const input = need(a, 'a line layer');
+      return featuresWithSomeLeftOut('parallel-lines', input, [p.distance], {
+        reason: 'no parallel line fits at that distance',
+        measured: featureExtents(input),
+      });
+    }
+    case 'lines-to-areas':
+      return featuresWithSomeLeftOut('lines-to-areas', need(a, 'a line layer'), [], {
+        reason: 'their lines are not closed around an area',
+      });
+    case 'areas-to-lines':
+      return features('areas-to-lines', [need(a, 'a polygon layer')]);
     case 'intersection':
     case 'difference':
+    case 'symmetric-difference':
     case 'clip':
       return features('overlay', [
         need(a, 'an input layer'),
         need(b, 'a second layer'),
-        tool === 'clip' ? 'clip' : tool,
+        tool,
       ]);
     case 'clip-rect':
       return features('clip-rect', [need(a, 'an input layer'), need(p.extent, 'an extent')]);
@@ -167,6 +216,10 @@ export async function runTool(
       const sites = need(a, 'a point layer');
       const envelope = need(p.extent, 'an envelope');
       return features('voronoi', [sites, envelope], [bboxOf([sites], [envelope])]);
+    }
+    case 'triangulation': {
+      const points = need(a, 'a point layer');
+      return features('triangulation', [points], [bboxOf([points])]);
     }
     case 'grid-square':
       return grid('square');

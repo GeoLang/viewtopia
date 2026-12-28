@@ -99,6 +99,9 @@ describe('the toolbox panel renders from the catalogue', () => {
     expect(screen.getByLabelText('Property prefix')).toBeInTheDocument();
     expect(screen.queryByLabelText('Distance (m)')).toBeNull();
 
+    pick('Tool', 'Split lines by length');
+    expect(screen.getByLabelText('Piece length (m)')).toBeInTheDocument();
+
     // a grid reads no layer at all, and its extent falls back to the view
     pick('Tool', 'Square grid');
     expect(screen.queryByRole('textbox', { name: 'Input layer' })).toBeNull();

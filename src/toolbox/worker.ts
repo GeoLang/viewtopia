@@ -3,7 +3,7 @@
  * engine.ts requests. Collections are structured-cloned in and out, which is
  * what keeps a whole-layer buffer off the UI thread.
  */
-import { collect, explode } from './multipart';
+import { areasToLines, collect, explode } from './multipart';
 import { layerStatistics } from './statistics';
 import initStatistics from './statistics-wasm/nubis_statistics_wasm';
 import {
@@ -11,13 +11,19 @@ import {
   topoiBuffer,
   topoiCentroid,
   topoiClipRect,
+  topoiConcaveHull,
   topoiConvexHull,
   topoiDissolve,
   topoiGrid,
+  topoiLinesToAreas,
   topoiMakeValid,
   topoiOverlay,
+  topoiParallelLines,
+  topoiPointsAlongLines,
   topoiSimplify,
   topoiSpatialJoin,
+  topoiSplitLines,
+  topoiTriangulation,
   topoiValidate,
   topoiVoronoi,
 } from './topoi';
@@ -29,10 +35,17 @@ const ops: Record<string, (...args: never[]) => unknown> = {
   simplify: topoiSimplify,
   centroid: topoiCentroid,
   'convex-hull': topoiConvexHull,
+  'concave-hull': topoiConcaveHull,
+  'points-along-lines': topoiPointsAlongLines,
+  'split-lines': topoiSplitLines,
+  'parallel-lines': topoiParallelLines,
+  'lines-to-areas': topoiLinesToAreas,
+  'areas-to-lines': areasToLines,
   dissolve: topoiDissolve,
   overlay: topoiOverlay,
   'clip-rect': topoiClipRect,
   voronoi: topoiVoronoi,
+  triangulation: topoiTriangulation,
   grid: topoiGrid,
   'spatial-join': topoiSpatialJoin,
   validate: topoiValidate,

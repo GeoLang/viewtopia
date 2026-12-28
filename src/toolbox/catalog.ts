@@ -4,20 +4,30 @@
  * a field the run path needs.
  */
 
+import type { ToolParams } from './engine';
+
 export type ToolId =
   | 'buffer'
   | 'simplify'
   | 'centroid'
   | 'convex-hull'
+  | 'concave-hull'
   | 'explode'
   | 'collect'
+  | 'points-along-lines'
+  | 'split-lines'
+  | 'parallel-lines'
+  | 'lines-to-areas'
+  | 'areas-to-lines'
   | 'intersection'
   | 'difference'
+  | 'symmetric-difference'
   | 'clip'
   | 'clip-rect'
   | 'dissolve'
   | 'union'
   | 'voronoi'
+  | 'triangulation'
   | 'grid-square'
   | 'grid-hex'
   | 'spatial-join'
@@ -29,7 +39,15 @@ export type ToolId =
   | 'local-morans-i'
   | 'hot-spots';
 
-export type ToolGroup = 'Geometry' | 'Overlay' | 'Aggregate' | 'Generate' | 'Join' | 'Quality' | 'Statistics';
+export type ToolGroup =
+  | 'Geometry'
+  | 'Lines'
+  | 'Overlay'
+  | 'Aggregate'
+  | 'Generate'
+  | 'Join'
+  | 'Quality'
+  | 'Statistics';
 
 export type ParamKey =
   | 'distance'
@@ -57,6 +75,7 @@ export interface ToolSpec {
   /** reads no layer at all */
   noInput?: boolean;
   params: readonly ParamKey[];
+  distanceLabel?: string;
   /** where an extent field starts from */
   extentFrom?: 'view' | 'input';
   hint?: string;
@@ -74,10 +93,51 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
   simplify: { label: 'Simplify', group: 'Geometry', params: ['tolerance'] },
   centroid: { label: 'Centroid', group: 'Geometry', params: [] },
   'convex-hull': { label: 'Convex hull', group: 'Geometry', params: [] },
+  'concave-hull': {
+    label: 'Concave hull',
+    group: 'Geometry',
+    params: ['distance'],
+    distanceLabel: 'Longest edge (m)',
+    hint: 'One outline around the whole layer. A shorter longest edge follows the points more closely.',
+  },
   explode: { label: 'Explode to single parts', group: 'Geometry', params: [] },
   collect: { label: 'Collect to multi-part', group: 'Geometry', params: [] },
+  'points-along-lines': {
+    label: 'Points along lines',
+    group: 'Lines',
+    params: ['distance'],
+    distanceLabel: 'Distance between points (m)',
+    hint: 'Starts at the first point of each line. along_m is the distance from there.',
+  },
+  'split-lines': {
+    label: 'Split lines by length',
+    group: 'Lines',
+    params: ['distance'],
+    distanceLabel: 'Piece length (m)',
+    hint: 'The last piece of a line is the rest. from_m and to_m are the distances from its first point.',
+  },
+  'parallel-lines': {
+    label: 'Parallel lines',
+    group: 'Lines',
+    params: ['distance'],
+    hint: 'A positive distance is to the left of the direction a line is drawn in, a negative one to the right.',
+  },
+  'lines-to-areas': {
+    label: 'Lines to areas',
+    group: 'Lines',
+    params: [],
+    hint: 'Closed lines only. A line inside another one of the same feature becomes a hole.',
+  },
+  'areas-to-lines': { label: 'Areas to lines', group: 'Lines', params: [] },
   intersection: { label: 'Intersection', group: 'Overlay', second: 'Overlay layer', params: [] },
   difference: { label: 'Difference', group: 'Overlay', second: 'Overlay layer', params: [] },
+  'symmetric-difference': {
+    label: 'Symmetric difference',
+    group: 'Overlay',
+    second: 'Overlay layer',
+    params: [],
+    hint: 'The areas that are in only one of the two layers.',
+  },
   clip: {
     label: 'Clip to layer',
     group: 'Overlay',
@@ -110,6 +170,12 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
     params: ['extent'],
     extentFrom: 'input',
     hint: 'Point features only. Each cell keeps its point’s properties.',
+  },
+  triangulation: {
+    label: 'Triangles between points',
+    group: 'Generate',
+    params: [],
+    hint: 'Point features only.',
   },
   'grid-square': {
     label: 'Square grid',
@@ -169,8 +235,33 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
   },
 };
 
+export const DEFAULT_PARAMS: Omit<ToolParams, 'extent'> = {
+  distance: 100,
+  segments: 8,
+  tolerance: 10,
+  field: '',
+  cellSize: 1000,
+  predicate: 'intersects',
+  prefix: 'src_',
+  dependent: '',
+  explanatory: [],
+  categories: [],
+  value: '',
+  neighbourRule: 'nearest',
+  neighbourCount: 8,
+  neighbourDistance: 10000,
+  kernel: 'bisquare',
+  bandwidthKind: 'adaptive',
+  bandwidthChoice: 'aicc',
+  bandwidthCount: 100,
+  bandwidthDistance: 100000,
+};
+
+export const RESULT_COLOR = '#9b59b6';
+
 export const TOOL_GROUPS: ToolGroup[] = [
   'Geometry',
+  'Lines',
   'Overlay',
   'Aggregate',
   'Generate',

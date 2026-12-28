@@ -4,30 +4,10 @@ vi.mock('../../src/lib/workerCall', () => ({
   createWorkerCall: () => async () => ({ type: 'FeatureCollection', features: [] }),
 }));
 
+import { DEFAULT_PARAMS } from '../../src/toolbox/catalog';
 import { runTool, type ToolParams } from '../../src/toolbox/engine';
 
-const PARAMS: ToolParams = {
-  distance: 1000,
-  segments: 8,
-  tolerance: 10,
-  field: '',
-  extent: null,
-  cellSize: 1000,
-  predicate: 'nearest',
-  prefix: 'src_',
-  dependent: '',
-  explanatory: [],
-  categories: [],
-  value: '',
-  neighbourRule: 'nearest',
-  neighbourCount: 8,
-  neighbourDistance: 10000,
-  kernel: 'bisquare',
-  bandwidthKind: 'adaptive',
-  bandwidthChoice: 'aicc',
-  bandwidthCount: 100,
-  bandwidthDistance: 100000,
-};
+const PARAMS: ToolParams = { ...DEFAULT_PARAMS, extent: null, distance: 1000, predicate: 'nearest' };
 
 const point = (longitude: number, latitude: number): GeoJSON.Feature => ({
   type: 'Feature',
@@ -63,5 +43,35 @@ describe('the distance warning of a run', () => {
     expect(
       await warningOf('spatial-join', inputs, { ...PARAMS, predicate: 'intersects' }),
     ).toBeNull();
+  });
+});
+
+describe('a run on lines', () => {
+  const road: GeoJSON.FeatureCollection = {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: [[7, 45], [8, 45]] },
+      },
+    ],
+  };
+
+  it('is refused when the distance gives more features than a map can draw', async () => {
+    // one degree of longitude at 45 north is about 79 km
+    const inputs = { a: road, b: null };
+    await expect(runTool('points-along-lines', inputs, { ...PARAMS, distance: 0.1 })).rejects.toThrow(
+      /gives 78\d{4} features/,
+    );
+    await expect(runTool('split-lines', inputs, PARAMS)).resolves.toBeDefined();
+  });
+
+  it('counts the lines that gave no result', async () => {
+    const inputs = { a: road, b: null };
+    expect(await warningOf('lines-to-areas', inputs, PARAMS)).toBe(
+      '1 of 1 features were left out, because their lines are not closed around an area.',
+    );
+    expect(await warningOf('parallel-lines', inputs, PARAMS)).toContain('1 of 1 features');
   });
 });

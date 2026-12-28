@@ -26,7 +26,15 @@ import {
 } from '@mantine/core';
 import { IconMap, IconPlayerPlay, IconVectorTriangle, IconX } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
-import { TOOLS, TOOL_GROUPS, toolsInGroup, type ParamKey, type ToolId } from './catalog';
+import {
+  DEFAULT_PARAMS,
+  RESULT_COLOR,
+  TOOLS,
+  TOOL_GROUPS,
+  toolsInGroup,
+  type ParamKey,
+  type ToolId,
+} from './catalog';
 import { runTool, type ToolOutput, type ToolParams } from './engine';
 import { shadeColumns } from './shadeColumns';
 import { StatisticsFields } from './StatisticsFields';
@@ -56,32 +64,8 @@ interface Step {
   params: RawParams;
 }
 
-const DEFAULT_PARAMS: RawParams = {
-  distance: 100,
-  segments: 8,
-  tolerance: 10,
-  field: '',
-  extentText: '',
-  cellSize: 1000,
-  predicate: 'intersects',
-  prefix: 'src_',
-  dependent: '',
-  explanatory: [],
-  categories: [],
-  value: '',
-  neighbourRule: 'nearest',
-  neighbourCount: 8,
-  neighbourDistance: 10000,
-  kernel: 'bisquare',
-  bandwidthKind: 'adaptive',
-  bandwidthChoice: 'aicc',
-  bandwidthCount: 100,
-  bandwidthDistance: 100000,
-};
-
 const MAX_GRID_CELLS = 200000;
 
-const RESULT_COLOR = '#9b59b6';
 const UNSHADED_COLOR = '#9ca3af';
 
 function concat(fcs: Fc[]): Fc {
@@ -117,7 +101,7 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
   const [tool, setTool] = useState<ToolId>('buffer');
   const [from, setFrom] = useState<string[]>([]);
   const [second, setSecond] = useState<string | null>(null);
-  const [params, setParams] = useState<RawParams>(DEFAULT_PARAMS);
+  const [params, setParams] = useState<RawParams>({ ...DEFAULT_PARAMS, extentText: '' });
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ tool: ToolId; output: ToolOutput } | null>(null);
@@ -360,9 +344,9 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
         <Group gap={8}>
           {has('distance') && (
             <NumberInput
-              label="Distance (m)"
+              label={spec.distanceLabel ?? 'Distance (m)'}
               size="xs"
-              w={100}
+              w={spec.distanceLabel ? 190 : 100}
               value={params.distance}
               onChange={(v) => set({ distance: Number(v) })}
             />

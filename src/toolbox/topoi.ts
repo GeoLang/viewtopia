@@ -6,7 +6,7 @@
  *
  * Collections cross the boundary as GeoJSON text and every op runs in meters,
  * so each wrapper projects its inputs into one shared frame and unprojects the
- * result. Buffer, simplify and orthogonalize give each feature a frame of its own. Distances,
+ * result. Buffer, simplify, orthogonalize and the line tools give each feature a frame of its own. Distances,
  * tolerances and cell sizes are therefore meters.
  */
 import initializeWasm, * as wasm from './wasm/topoi_wasm';
@@ -22,7 +22,7 @@ import {
 
 type Fc = GeoJSON.FeatureCollection;
 
-export type OverlayOp = 'intersection' | 'difference' | 'clip';
+export type OverlayOp = 'intersection' | 'difference' | 'clip' | 'symmetric-difference';
 export type JoinPredicate = 'intersects' | 'within' | 'nearest';
 export type GridKind = 'square' | 'hex';
 export type LineEnd = 'start' | 'end';
@@ -54,12 +54,12 @@ function geographic(json: string, frame: Frame): Fc {
   return unprojectFc(JSON.parse(json) as Fc, frame);
 }
 
-function eachInItsOwnFrame(fc: Fc, run: (planarJson: string) => string): Fc {
-  const features = fc.features.flatMap((feature) => {
+function eachInItsOwnFrame(fc: Fc, run: (planarJson: string, index: number) => string): Fc {
+  const features = fc.features.flatMap((feature, index) => {
     if (!feature.geometry) return [feature];
     const single: Fc = { type: 'FeatureCollection', features: [feature] };
     const frame = frameFor(bboxOf([single]));
-    return geographic(run(planar(single, frame)), frame).features;
+    return geographic(run(planar(single, frame), index), frame).features;
   });
   return { type: 'FeatureCollection', features };
 }
@@ -72,6 +72,37 @@ export function topoiSimplify(fc: Fc, tolerance: number): Fc {
   return eachInItsOwnFrame(fc, (json) => wasm.fcSimplify(json, tolerance));
 }
 
+function withFeatureNumber(index: number, run: () => string): string {
+  try {
+    return run();
+  } catch (error) {
+    throw new Error(`feature ${index + 1}: ${(error as Error).message}`, { cause: error });
+  }
+}
+
+export function topoiPointsAlongLines(fc: Fc, distance: number): Fc {
+  return eachInItsOwnFrame(fc, (json, index) =>
+    withFeatureNumber(index, () => wasm.pointsAlongFeature(json, distance)),
+  );
+}
+
+export function topoiSplitLines(fc: Fc, length: number): Fc {
+  return eachInItsOwnFrame(fc, (json, index) =>
+    withFeatureNumber(index, () => wasm.splitFeatureByLength(json, length)),
+  );
+}
+
+export function topoiParallelLines(fc: Fc, distance: number): Fc {
+  return eachInItsOwnFrame(fc, (json, index) =>
+    withFeatureNumber(index, () => wasm.parallelFeature(json, distance)),
+  );
+}
+
+export function topoiLinesToAreas(fc: Fc): Fc {
+  const frame = frameFor(bboxOf([fc]));
+  return geographic(wasm.fcLinesToAreas(planar(fc, frame)), frame);
+}
+
 export function topoiCentroid(fc: Fc): Fc {
   const frame = frameFor(bboxOf([fc]));
   return geographic(wasm.fcCentroid(planar(fc, frame)), frame);
@@ -80,6 +111,16 @@ export function topoiCentroid(fc: Fc): Fc {
 export function topoiConvexHull(fc: Fc): Fc {
   const frame = frameFor(bboxOf([fc]));
   return geographic(wasm.fcConvexHull(planar(fc, frame)), frame);
+}
+
+export function topoiConcaveHull(fc: Fc, longestEdge: number): Fc {
+  const frame = frameFor(bboxOf([fc]));
+  return geographic(wasm.fcConcaveHull(planar(fc, frame), longestEdge), frame);
+}
+
+export function topoiTriangulation(fc: Fc): Fc {
+  const frame = frameFor(bboxOf([fc]));
+  return geographic(wasm.fcDelaunay(planar(fc, frame)), frame);
 }
 
 export function topoiDissolve(fc: Fc, by: string | null): Fc {
