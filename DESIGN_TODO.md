@@ -794,6 +794,22 @@ this section is paused, and stays approved.
 - [ ] Repair of line and area layers.
 - [ ] Trends over years from satellite images.
 
+Owner calls 2026-12-28, further work of batch A:
+
+- [ ] Buildings from aerial photos as polygons, with our published weights only. The licence of the weights and of their
+  training data is checked first. ONNX Runtime and the model add about 80 MB to the image.
+- [ ] Raw satellite scenes: Pleiades, SPOT, WorldView and GeoTIFFs with RPC numbers are set onto the terrain.
+- [ ] Raw Sentinel-1 radar products become a map layer.
+- [ ] ptolemy: one request that saves a whole network, all or nothing, and one that deletes a dataset with everything in it, by
+  its owner or an admin only. The Networks panel uses the first, so a failed save leaves nothing behind.
+- [ ] The height profile and the terrain-profile plugin take heights from tiletopia's `/api/v1/elevation/profile`. Today they
+  send the user's line to api.open-elevation.com.
+- [ ] Last: delete code that repeats something reachable or has no caller, in tiletopia, ptolemy, panoptes, terrano, nubis, topoi
+  and jung. ptolemy's `/trace` and pgRouting routes go too, and the point-sampling plugin once the table tools are pushed. The
+  callers are checked again right before. List: `~/tmp/geolang-fix/batch-a/reach-audit.md`, "What I would delete".
+
+Landsat images come from Planetary Computer.
+
 `docs/grass-gap-plan.md` lists all 536 GRASS modules with what we have, what is missing and what is left out.
 
 Owner call 2026-12-26: bring the main value of the large open source geospatial projects into GeoLang, GRASS first. The
