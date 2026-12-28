@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, Stack, Group, Button, Select, ScrollArea, Badge, TextInput } from '@mantine/core';
+import {
+  Text,
+  Stack,
+  Group,
+  Button,
+  Select,
+  ScrollArea,
+  Badge,
+  Tabs,
+  TextInput,
+} from '@mantine/core';
 import {
   IconDatabaseEdit,
   IconMap,
@@ -23,6 +33,8 @@ import {
   type NamedRecord,
 } from '../../lib/branchFeatures';
 import { addGeoJsonLayer } from '../../lib/mapLayers';
+import { DatasetCheck } from '../../features/datasetCheck/DatasetCheck';
+import { featureLabel } from '../../features/datasetCheck/places';
 import {
   getSyncState,
   onFeatureCommitted,
@@ -42,11 +54,6 @@ import {
 const PANEL_COLOR = 'teal';
 const MAX_LISTED_FEATURES = 500;
 const LAYER_STYLE = { color: '#20c997', opacity: 0.5, lineWidth: 2, filled: true, stroked: true };
-
-function featureLabel(feature: BranchFeature): string {
-  const named = feature.properties.name ?? feature.properties.apn ?? feature.properties.address;
-  return typeof named === 'string' && named ? named : feature.id.slice(0, 8);
-}
 
 function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -124,6 +131,7 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
   const [editingVertices, setEditingVertices] = useState(false);
   const editingVerticesRef = useRef(false);
 
+  const dataset = datasets.find((d) => d.id === datasetId) ?? null;
   const selected = features.find((f) => f.id === selectedId) ?? null;
   const matchingFeatures = features.filter((f) =>
     featureLabel(f).toLowerCase().includes(filter.trim().toLowerCase()),
@@ -375,145 +383,173 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
           </Text>
         )}
 
-        {features.length > MAX_LISTED_FEATURES && (
-          <TextInput
-            size="xs"
-            placeholder="Filter by name"
-            data-testid="dataset-editor-filter"
-            value={filter}
-            onChange={(event) => setFilter(event.currentTarget.value)}
-          />
-        )}
+        <Tabs defaultValue="edit">
+          <Tabs.List grow mb="xs">
+            <Tabs.Tab value="edit">Edit</Tabs.Tab>
+            <Tabs.Tab value="check">Check</Tabs.Tab>
+          </Tabs.List>
 
-        {matchingFeatures.length > MAX_LISTED_FEATURES && (
-          <Text size="xs" c="dimmed">
-            Showing {MAX_LISTED_FEATURES} of {matchingFeatures.length}. Filter to reach the rest.
-          </Text>
-        )}
-
-        {features.length > 0 && (
-          <ScrollArea.Autosize mah={140}>
-            <Stack gap={2}>
-              {listedFeatures.map((f) => (
-                <Group
-                  key={f.id}
-                  data-testid="dataset-editor-feature"
-                  px={6}
-                  py={2}
-                  style={{
-                    borderRadius: 4,
-                    cursor: 'pointer',
-                    background: f.id === selectedId ? 'var(--mantine-color-dark-6)' : 'transparent',
-                  }}
-                  onClick={() => select(f)}
-                >
-                  <Text size="xs" c={f.id === selectedId ? PANEL_COLOR : 'gray.4'}>
-                    {featureLabel(f)}
-                  </Text>
-                </Group>
-              ))}
-            </Stack>
-          </ScrollArea.Autosize>
-        )}
-
-        {selected && (
-          <>
-            <Text size="xs" c="dimmed">
-              Properties
-            </Text>
-            <ScrollArea.Autosize mah={200}>
-              <PropertyRows rows={rows} onChange={edit} color={PANEL_COLOR} />
-            </ScrollArea.Autosize>
-            {redrawing && (
-              <>
-                <Text size="xs" c="green">
-                  Draw the replacement on the map. A line or polygon finishes on
-                  double-click.
-                </Text>
-                <Button size="xs" variant="subtle" color="gray" onClick={stopRedraw}>
-                  Cancel redraw
-                </Button>
-              </>
-            )}
-            {editingVertices && (
-              <>
-                <Text size="xs" c="green">
-                  Drag a handle on the map. Each vertex is saved when you let go.
-                </Text>
-                <Button
+          <Tabs.Panel value="edit">
+            <Stack gap="xs">
+              {features.length > MAX_LISTED_FEATURES && (
+                <TextInput
                   size="xs"
-                  variant="subtle"
-                  color="gray"
-                  data-testid="dataset-editor-vertices-done"
-                  onClick={stopVertexEdit}
-                >
-                  Done
-                </Button>
-              </>
-            )}
-            {!redrawing && !editingVertices && (
+                  placeholder="Filter by name"
+                  data-testid="dataset-editor-filter"
+                  value={filter}
+                  onChange={(event) => setFilter(event.currentTarget.value)}
+                />
+              )}
+
+              {matchingFeatures.length > MAX_LISTED_FEATURES && (
+                <Text size="xs" c="dimmed">
+                  Showing {MAX_LISTED_FEATURES} of {matchingFeatures.length}. Filter to reach the rest.
+                </Text>
+              )}
+
+              {features.length > 0 && (
+                <ScrollArea.Autosize mah={140}>
+                  <Stack gap={2}>
+                    {listedFeatures.map((f) => (
+                      <Group
+                        key={f.id}
+                        data-testid="dataset-editor-feature"
+                        px={6}
+                        py={2}
+                        style={{
+                          borderRadius: 4,
+                          cursor: 'pointer',
+                          background: f.id === selectedId ? 'var(--mantine-color-dark-6)' : 'transparent',
+                        }}
+                        onClick={() => select(f)}
+                      >
+                        <Text size="xs" c={f.id === selectedId ? PANEL_COLOR : 'gray.4'}>
+                          {featureLabel(f)}
+                        </Text>
+                      </Group>
+                    ))}
+                  </Stack>
+                </ScrollArea.Autosize>
+              )}
+
+              {selected && (
+                <>
+                  <Text size="xs" c="dimmed">
+                    Properties
+                  </Text>
+                  <ScrollArea.Autosize mah={200}>
+                    <PropertyRows rows={rows} onChange={edit} color={PANEL_COLOR} />
+                  </ScrollArea.Autosize>
+                  {redrawing && (
+                    <>
+                      <Text size="xs" c="green">
+                        Draw the replacement on the map. A line or polygon finishes on
+                        double-click.
+                      </Text>
+                      <Button size="xs" variant="subtle" color="gray" onClick={stopRedraw}>
+                        Cancel redraw
+                      </Button>
+                    </>
+                  )}
+                  {editingVertices && (
+                    <>
+                      <Text size="xs" c="green">
+                        Drag a handle on the map. Each vertex is saved when you let go.
+                      </Text>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="gray"
+                        data-testid="dataset-editor-vertices-done"
+                        onClick={stopVertexEdit}
+                      >
+                        Done
+                      </Button>
+                    </>
+                  )}
+                  {!redrawing && !editingVertices && (
+                    <Group gap={4} grow>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color={PANEL_COLOR}
+                        data-testid="dataset-editor-redraw"
+                        leftSection={<IconPencil size={12} />}
+                        disabled={!selected.geometry}
+                        onClick={startRedraw}
+                      >
+                        Redraw geometry
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color={PANEL_COLOR}
+                        data-testid="dataset-editor-edit-vertices"
+                        leftSection={<IconVectorTriangle size={12} />}
+                        disabled={!selected.geometry}
+                        onClick={startVertexEditing}
+                      >
+                        Edit vertices
+                      </Button>
+                    </Group>
+                  )}
+                </>
+              )}
+
               <Group gap={4} grow>
                 <Button
                   size="xs"
                   variant="light"
                   color={PANEL_COLOR}
-                  data-testid="dataset-editor-redraw"
-                  leftSection={<IconPencil size={12} />}
-                  disabled={!selected.geometry}
-                  onClick={startRedraw}
+                  leftSection={<IconMap size={12} />}
+                  disabled={features.length === 0}
+                  onClick={showOnMap}
                 >
-                  Redraw geometry
+                  Show on map
                 </Button>
                 <Button
                   size="xs"
-                  variant="light"
-                  color={PANEL_COLOR}
-                  data-testid="dataset-editor-edit-vertices"
-                  leftSection={<IconVectorTriangle size={12} />}
-                  disabled={!selected.geometry}
-                  onClick={startVertexEditing}
+                  variant="subtle"
+                  color="gray"
+                  leftSection={<IconRefresh size={12} />}
+                  disabled={!branchId}
+                  onClick={() => branchId && void loadFeatures(branchId)}
                 >
-                  Edit vertices
+                  Reload
                 </Button>
               </Group>
+
+              <Button
+                size="xs"
+                variant="light"
+                color={PANEL_COLOR}
+                data-testid="dataset-editor-commit"
+                leftSection={<IconCloudUpload size={12} />}
+                disabled={pending === 0}
+                onClick={() => void commit()}
+              >
+                {pending === 0 ? `Nothing to commit (${syncStatus})` : `Commit ${pending} edit(s)`}
+              </Button>
+            </Stack>
+          </Tabs.Panel>
+
+          <Tabs.Panel value="check">
+            {dataset && branchId ? (
+              <DatasetCheck
+                dataset={dataset}
+                datasets={datasets}
+                branchId={branchId}
+                features={features}
+                hasUncommittedEdits={pending > 0}
+                onBranchWritten={() => void loadFeatures(branchId)}
+              />
+            ) : (
+              <Text size="xs" c="dimmed">
+                Pick a dataset to check.
+              </Text>
             )}
-          </>
-        )}
-
-        <Group gap={4} grow>
-          <Button
-            size="xs"
-            variant="light"
-            color={PANEL_COLOR}
-            leftSection={<IconMap size={12} />}
-            disabled={features.length === 0}
-            onClick={showOnMap}
-          >
-            Show on map
-          </Button>
-          <Button
-            size="xs"
-            variant="subtle"
-            color="gray"
-            leftSection={<IconRefresh size={12} />}
-            disabled={!branchId}
-            onClick={() => branchId && void loadFeatures(branchId)}
-          >
-            Reload
-          </Button>
-        </Group>
-
-        <Button
-          size="xs"
-          variant="light"
-          color={PANEL_COLOR}
-          data-testid="dataset-editor-commit"
-          leftSection={<IconCloudUpload size={12} />}
-          disabled={pending === 0}
-          onClick={() => void commit()}
-        >
-          {pending === 0 ? `Nothing to commit (${syncStatus})` : `Commit ${pending} edit(s)`}
-        </Button>
+          </Tabs.Panel>
+        </Tabs>
       </Stack>
     </PanelCard>
   );

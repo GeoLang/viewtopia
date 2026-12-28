@@ -21,6 +21,7 @@ import type {
 } from './statistics';
 import type {
   AreaRepairChanges,
+  GeometryPair,
   GridKind,
   JoinPredicate,
   LineRepairChanges,
@@ -181,6 +182,10 @@ async function statistics(input: Fc, options: StatisticsOptions): Promise<ToolOu
     options,
   ]);
   return { kind: 'features', geojson, statistics: { report, columns } };
+}
+
+export function overlapsOf(pairs: GeometryPair[]): Promise<(GeoJSON.Geometry | null)[]> {
+  return call('pair-overlaps', [pairs]);
 }
 
 export async function runTool(

@@ -133,6 +133,23 @@ export function topoiOverlay(a: Fc, b: Fc, op: OverlayOp): Fc {
   return geographic(wasm.fcOverlay(planar(a, frame), planar(b, frame), op), frame);
 }
 
+export interface GeometryPair {
+  first: GeoJSON.Geometry | null;
+  second: GeoJSON.Geometry | null;
+}
+
+export function topoiPairOverlaps(pairs: GeometryPair[]): (GeoJSON.Geometry | null)[] {
+  const single = (geometry: GeoJSON.Geometry): Fc => ({
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: {}, geometry }],
+  });
+  return pairs.map(({ first, second }) => {
+    if (!first || !second) return null;
+    const overlap = topoiOverlay(single(first), single(second), 'intersection');
+    return overlap.features[0]?.geometry ?? null;
+  });
+}
+
 export function topoiClipRect(fc: Fc, rect: Bbox): Fc {
   const frame = frameFor(bboxOf([fc], [rect]));
   const [minX, minY, maxX, maxY] = projectBbox(rect, frame);

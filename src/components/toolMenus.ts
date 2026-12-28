@@ -91,7 +91,7 @@ export const ACTIONS_MENU: ToolMenuItem[][] = [
     { panel: 'geocoding', label: 'Search', icon: IconSearch },
     { panel: 'buildings', label: 'Buildings', icon: IconBuildingSkyscraper },
     { panel: 'geojsonEditor', label: 'GeoJSON Editor', icon: IconVectorTriangle },
-    { panel: 'datasetEditor', label: 'Dataset Editor', icon: IconDatabaseEdit, keywords: ['ptolemy', 'branch', 'features', 'attributes'] },
+    { panel: 'datasetEditor', label: 'Dataset Editor', icon: IconDatabaseEdit, keywords: ['ptolemy', 'branch', 'features', 'attributes', 'check', 'overlaps', 'gaps', 'repair'] },
     { panel: 'scenario', label: 'Scenario', icon: IconArrowsSplit2, keywords: ['ptolemy', 'branch', 'compare', 'coverage'] },
     { panel: 'styleEditor', label: 'Style Editor', icon: IconPalette },
   ],

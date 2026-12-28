@@ -30,6 +30,7 @@ import {
   topoiOrthogonalize,
   topoiOverlay,
   topoiParallelLines,
+  topoiPairOverlaps,
   topoiPointsAlongLines,
   topoiRepairAreas,
   topoiRepairLines,
@@ -875,5 +876,20 @@ describe('repairing layers', () => {
       return (collection.features[0].geometry as GeoJSON.Polygon).coordinates.length - 1;
     };
     expect([holes(8.5), holes(9.5)]).toEqual([1, 0]);
+  });
+
+  it('gives the shared area of each pair and nothing for a missing shape', () => {
+    const [left, right] = [box(7, 45, 7.2, 45.1), box(7.1, 45, 7.3, 45.1)].map((f) => f.geometry);
+    const [shared, missing] = topoiPairOverlaps([
+      { first: left, second: right },
+      { first: left, second: null },
+    ]);
+    const [west, south, east, north] = bboxOf([
+      fc([{ type: 'Feature', properties: {}, geometry: shared as GeoJSON.Geometry }]),
+    ]);
+    expect(west).toBeCloseTo(7.1, 9);
+    expect(east).toBeCloseTo(7.2, 9);
+    expect([south, north].map((v) => Number(v.toFixed(9)))).toEqual([45, 45.1]);
+    expect(missing).toBeNull();
   });
 });
