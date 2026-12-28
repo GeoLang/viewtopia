@@ -43,7 +43,7 @@ function decode(hex: string): GeoJSON.Geometry | null {
   }
 }
 
-function geometryOf(bytes: number[] | undefined): GeoJSON.Geometry | null {
+export function geometryOf(bytes: number[] | undefined): GeoJSON.Geometry | null {
   if (!bytes?.length) return null;
   return decode(toHex(bytes));
 }

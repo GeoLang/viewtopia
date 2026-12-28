@@ -3,6 +3,7 @@ import { Button, Group, NumberInput, Select, Stack, Text, TextInput } from '@man
 import { notifications } from '@mantine/notifications';
 import { IconArrowsSplit2, IconPlayerStop, IconRefresh } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { MergeScenario } from '../../features/scenario/MergeScenario';
 import { createBranch, fetchBranches, fetchDatasets, type NamedRecord } from '../../lib/branchFeatures';
 import {
   COVERAGE_MOMENT_NOTE,
@@ -118,6 +119,8 @@ export function ScenarioPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const base = branches.find(({ id }) => id === baseId);
+  const scenario = branches.find(({ id }) => id === scenarioId);
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
 
   return (
@@ -279,6 +282,10 @@ export function ScenarioPanel({ onClose }: { onClose: () => void }) {
           >
             Stop comparing
           </Button>
+        )}
+
+        {base && scenario && base.id !== scenario.id && (
+          <MergeScenario key={`${base.id}-${scenario.id}`} base={base} scenario={scenario} />
         )}
       </Stack>
     </PanelCard>
