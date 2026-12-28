@@ -42,10 +42,12 @@ export function ClassAreasView({ summary }: { summary: ClassesSummary }) {
   const { areas, other_square_metres: other, training } = summary;
   const rows = areas.map((area) => [classLabel(area), formatArea(area.square_metres)]);
   if (other > 0) rows.push(['Other', formatArea(other)]);
+  const hasNames = areas.some(({ name }) => name);
   return (
     <>
       <SummaryTable
-        columns={[areas.some(({ name }) => name) ? 'Class' : 'Value', 'Area']}
+        startsWithText={hasNames}
+        columns={[hasNames ? 'Class' : 'Value', 'Area']}
         rows={rows}
         colors={areas.map(({ color }) => color)}
       />

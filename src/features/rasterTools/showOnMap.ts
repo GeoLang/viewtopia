@@ -7,7 +7,7 @@ import { flyToBounds } from '../../lib/flyToBounds';
 import { getViewBounds } from '../../lib/viewBounds';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { importUrlIntoViewer } from '../dataSources/importIntoViewer';
-import { buildCategorized, type CategorizedSymbology, type Symbology } from '../symbology/symbology';
+import { applySymbology, buildCategorized, type CategorizedSymbology } from '../symbology/symbology';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import { featuresUrl, rasterTilesUrl, type RasterOpSummary, type StartedRasterOp } from './rasterOps';
 
@@ -40,20 +40,28 @@ const RESULT_AT_CHECK_PLACES: CategorizedSymbology = {
   ],
 };
 
-function symbologyOfResult(layer: AgentLayer, summary: RasterOpSummary): Symbology | null {
-  if (summary.kind === 'accuracy') return RESULT_AT_CHECK_PLACES;
-  return summary.kind === 'objects' ? buildCategorized(layer, 'class') : null;
+const OUTLINE_BETWEEN_CLASSES = '#263238';
+
+function styledResult(layer: AgentLayer, summary: RasterOpSummary): AgentLayer {
+  if (summary.kind === 'accuracy') {
+    const placed = { ...layer, color: OUTLINE_BETWEEN_CLASSES, style: { opacity: 0.8, lineWidth: 1 } };
+    return applySymbology(placed, RESULT_AT_CHECK_PLACES);
+  }
+  if (summary.kind !== 'objects') return layer;
+  const byClass = buildCategorized(layer, 'class');
+  if (!byClass) return { ...layer, style: { opacity: 0.05, lineWidth: 1 } };
+  // objects are small, and wider outlines hide the colour of their class
+  const outlined = { ...layer, color: OUTLINE_BETWEEN_CLASSES, style: { opacity: 0.6, lineWidth: 0.5 } };
+  return applySymbology(outlined, byClass);
 }
 
 export async function drawFeatureResult(started: StartedRasterOp, summary: RasterOpSummary): Promise<void> {
   const layersBefore = new Set(useAgentLayerStore.getState().layers.map(({ id }) => id));
   const { text, failed } = await importUrlIntoViewer(featuresUrl(started), `${started.name}.geojson`);
   if (failed) throw new Error(text);
-  const { layers, setSymbology } = useAgentLayerStore.getState();
-  for (const layer of layers.filter(({ id }) => !layersBefore.has(id))) {
-    const symbology = symbologyOfResult(layer, summary);
-    if (symbology) setSymbology(layer.id, symbology);
-  }
+  const { layers, addLayer } = useAgentLayerStore.getState();
+  const added = layers.filter(({ id }) => !layersBefore.has(id));
+  for (const layer of added) addLayer(styledResult(layer, summary), false);
 }
 
 export async function drawPointCloudResult({ id, name, tile_key: tileKey }: StartedRasterOp): Promise<string | null> {
