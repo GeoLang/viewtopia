@@ -1,4 +1,4 @@
-import { ScrollArea, Table, Text } from '@mantine/core';
+import { ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { distanceLabel } from '../../components/tools/distanceLabel';
 import { numberText } from '../../lib/numberText';
 import { ImageSummaryView } from '../satelliteImages/ImageSummaryView';
@@ -7,6 +7,11 @@ import { SurfaceQualityView } from '../surfaces/SurfaceQualityView';
 import type { RasterOpReport, RasterOpSummary } from './rasterOps';
 
 const MINUTES_PER_HOUR = 60;
+
+function volumeText(cubicMetres: number): string {
+  // Math.round returns -0 for -0.2, and toLocaleString writes that as -0
+  return `${(Math.round(cubicMetres) + 0).toLocaleString('en')} m³`;
+}
 
 function walkingTimeText(seconds: number): string {
   const minutes = Math.round(seconds / 60);
@@ -91,6 +96,23 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
     );
   }
   if (summary.kind === 'report') return <ReportSummary {...summary} />;
+  if (summary.kind === 'height_change') {
+    const rows = [
+      ['Cut', volumeText(summary.cut_cubic_metres), formatArea(summary.lowered_square_metres)],
+      ['Fill', volumeText(summary.fill_cubic_metres), formatArea(summary.raised_square_metres)],
+      ['Net, fill minus cut', volumeText(summary.net_cubic_metres), ''],
+      ['No change', '', formatArea(summary.unchanged_square_metres)],
+    ];
+    return (
+      <Stack gap={4}>
+        <SummaryTable columns={['Ground', 'Volume', 'Area']} rows={rows} />
+        <Text size="xs" c="dimmed">
+          Changes from {summary.lowest.toFixed(2)} m to {summary.highest.toFixed(2)} m. Cut is red on the map, fill is
+          blue.
+        </Text>
+      </Stack>
+    );
+  }
   const { count, length_metres: length, cost, walking_seconds: walkingSeconds } = summary;
   const parts = [
     `${count.toLocaleString('en')} ${count === 1 ? 'feature' : 'features'}`,

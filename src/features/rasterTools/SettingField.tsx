@@ -1,6 +1,8 @@
 import { ActionIcon, Button, Group, Input, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconMapPin, IconPlus, IconTrash } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import type { ReadyAsset } from '../../lib/tiletopiaAssets';
+import { OutlineField, RasterField } from './InputFields';
 import { stopMapPointPick, useMapPointPick } from './mapPointPick';
 import type { LonLat, NumberSetting, RasterOpSetting } from './rasterOps';
 import {
@@ -53,7 +55,7 @@ function ChoiceField({ setting, isRequired, value, onChange }: FieldProps<string
       size="xs"
       label={setting.title}
       withAsterisk={isRequired}
-      placeholder="Pick one"
+      placeholder={isRequired ? 'Pick one' : 'Optional'}
       allowDeselect={false}
       data={(setting.enum ?? []).map((option) => ({ value: option, label: option.replaceAll('_', ' ') }))}
       value={value || null}
@@ -195,7 +197,13 @@ function RowsField({ setting, isRequired, value, onChange }: FieldProps<SettingR
   );
 }
 
-export function SettingField({ setting, isRequired, value, onChange }: FieldProps<SettingValue>) {
+export function SettingField({
+  setting,
+  isRequired,
+  value,
+  onChange,
+  rasters,
+}: FieldProps<SettingValue> & { rasters: ReadyAsset[] }) {
   const shared = { setting, isRequired, onChange };
   switch (settingShape(setting)) {
     case 'number':
@@ -210,5 +218,9 @@ export function SettingField({ setting, isRequired, value, onChange }: FieldProp
       return <PointsField {...shared} value={value as LonLat[]} />;
     case 'rows':
       return <RowsField {...shared} value={value as SettingRow[]} />;
+    case 'raster':
+      return <RasterField {...shared} value={value as string} rasters={rasters} />;
+    case 'outline':
+      return <OutlineField {...shared} value={value as string} />;
   }
 }

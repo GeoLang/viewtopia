@@ -34,7 +34,8 @@ export interface RasterOpSetting {
   enum?: string[];
   default?: number | string;
   'x-unit'?: string;
-  'x-pick'?: 'point';
+  'x-pick'?: 'point' | 'raster' | 'polygons';
+  'x-values'?: 'elevation' | 'raster' | 'classes';
   items?: {
     type: string;
     'x-pick'?: 'point';
@@ -126,6 +127,18 @@ export type RasterOpSummary =
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
   | ({ kind: 'values'; bands: (BandValues | null)[]; surface?: SurfaceQuality } & Partial<ImageSummary>)
+  // net is fill minus cut
+  | {
+      kind: 'height_change';
+      cut_cubic_metres: number;
+      fill_cubic_metres: number;
+      net_cubic_metres: number;
+      lowered_square_metres: number;
+      raised_square_metres: number;
+      unchanged_square_metres: number;
+      lowest: number;
+      highest: number;
+    }
   | {
       kind: 'features';
       count: number;

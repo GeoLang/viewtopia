@@ -21,6 +21,7 @@ import { getViewBounds } from '../../lib/viewBounds';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
+import { TERRAIN, rasterOptions } from './InputFields';
 import { useMapPointPickStore, type PickedPlace } from './mapPointPick';
 import {
   listRasterOps,
@@ -37,7 +38,6 @@ import { SettingField } from './SettingField';
 import { firstProblem, firstValues, sentSettings, settingShape, type NumberText, type SettingValues } from './settings';
 import { flyToRaster } from './showOnMap';
 
-const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain' };
 const RASTER_ASSET_TYPES = ['imagery', 'terrain'];
 const UPLOAD_EXTENSIONS = '.tif,.tiff,.img,.jp2';
 // tiletopia refuses longer names
@@ -185,9 +185,17 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
 
   const start = () => {
     if (!op || !input) return;
+    setProblem(null);
+    let settings: Record<string, unknown>;
+    try {
+      settings = sentSettings(op, values);
+    } catch (failure) {
+      showProblem(failure as Error);
+      return;
+    }
     const request: RasterOpRequest = {
       input: isTerrain ? 'terrain' : { asset: input.id },
-      op: { kind: op.kind, ...sentSettings(op, values) },
+      op: { kind: op.kind, ...settings },
       ...(area === 'view' ? { region: currentView() } : {}),
       ...(cellSize === '' ? {} : { cell_size: Number(cellSize) }),
       ...(takesHeightUnit && heightUnit ? { metres_per_height_unit: Number(heightUnit) } : {}),
@@ -210,10 +218,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
         placeholder="Pick a raster"
         searchable
         allowDeselect={false}
-        data={[
-          { value: TERRAIN.id, label: 'Terrain of this server' },
-          { group: 'My rasters', items: rasters.map(({ id, name: label }) => ({ value: id, label })) },
-        ]}
+        data={rasterOptions(rasters, true)}
         value={input?.id ?? null}
         onChange={(id) => {
           const chosen = [TERRAIN, ...rasters].find((candidate) => candidate.id === id);
@@ -265,6 +270,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
               setting={schema}
               isRequired={op.required.includes(setting)}
               value={values[setting]}
+              rasters={rasters}
               onChange={(value) => setValues((current) => ({ ...current, [setting]: value }))}
             />
           ))}

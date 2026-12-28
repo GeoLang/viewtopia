@@ -56,6 +56,7 @@ function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/assets') {
     return Response.json([
       { id: 'dem', name: 'dem.tif', asset_type: 'imagery', status: 'ready' },
+      { id: 'survey', name: 'survey-2020.tif', asset_type: 'imagery', status: 'ready' },
       { id: 'model', name: 'house.ifc', asset_type: 'model', status: 'ready' },
     ]);
   }
@@ -197,6 +198,59 @@ it('runs on the terrain inside the view, and draws features', async () => {
   expect(sent[0]).toMatchObject({ input: 'terrain', op: { kind: 'contours', interval: 50, base: 0 } });
   expect(sent[0].region).toHaveLength(4);
   expect(useAgentLayerStore.getState().layers.map(({ geojson }) => geojson.features.length)).toEqual([1]);
+});
+
+it('compares two surveys and lists cut, fill and net', async () => {
+  summary = {
+    kind: 'height_change',
+    cut_cubic_metres: 1500,
+    fill_cubic_metres: 250.4,
+    net_cubic_metres: -1249.6,
+    lowered_square_metres: 900,
+    raised_square_metres: 20_000,
+    unchanged_square_metres: 5000,
+    lowest: -2.5,
+    highest: 1,
+  };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Change between two surveys');
+  expect(screen.getByTestId('raster-tools-missing')).toHaveTextContent('Pick: Earlier heights');
+  await choose('Earlier heights', 'survey-2020.tif');
+  await act(async () => fireEvent.click(runButton()));
+
+  const table = await screen.findByTestId('raster-tools-summary');
+  expect(within(table).getByRole('row', { name: /^Cut/ })).toHaveTextContent('Cut1,500 m³900 m²');
+  expect(within(table).getByRole('row', { name: /^Net/ })).toHaveTextContent('-1,250 m³');
+  expect(sent[0]).toMatchObject({ input: { asset: 'dem' }, op: { kind: 'height_change', earlier: 'survey', error_limit: 0 } });
+});
+
+const RING = [[7.6, 46.6, 900], [7.7, 46.6, 900], [7.7, 46.7, 900], [7.6, 46.6, 900]];
+const FLAT_RING = RING.map(([longitude, latitude]) => [longitude, latitude]);
+
+it('cuts a raster to the areas of a layer', async () => {
+  const feature = (geometry: GeoJSON.Geometry): GeoJSON.Feature => ({ type: 'Feature', properties: {}, geometry });
+  const layerOf = (...features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features });
+  act(() => {
+    const { addLayer } = useAgentLayerStore.getState();
+    addLayer({ id: 'roads', name: 'roads', geojson: LINES as GeoJSON.FeatureCollection }, false);
+    const site = layerOf(
+      feature({ type: 'Polygon', coordinates: [RING] }),
+      feature({ type: 'MultiPolygon', coordinates: [[RING]] }),
+      feature({ type: 'Point', coordinates: [7.6, 46.6] }),
+    );
+    addLayer({ id: 'site', name: 'site', geojson: site }, false);
+  });
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Cut to an outline');
+  expect(runButton()).toBeDisabled();
+  await choose('Outline', 'site');
+  expect(screen.queryByRole('option', { name: 'roads', hidden: true })).toBeNull();
+  await act(async () => fireEvent.click(runButton()));
+
+  await screen.findByTestId('raster-tools-summary');
+  expect(sent[0].op).toEqual({ kind: 'clip_to_outline', outline: [[FLAT_RING], [FLAT_RING]] });
 });
 
 it('puts the finest cell size of a refusal in the form', async () => {

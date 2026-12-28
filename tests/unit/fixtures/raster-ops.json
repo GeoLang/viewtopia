@@ -1440,6 +1440,118 @@
       "x-output": "features",
       "properties": {},
       "required": []
+    },
+    {
+      "kind": "combine",
+      "title": "Combine two rasters",
+      "description": "Adds, subtracts, multiplies or divides two rasters cell by cell, or takes the lower or higher value. The result has the cells of the first raster where both have a value.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "properties": {
+        "other": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Second raster",
+          "x-values": "raster"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "add",
+            "subtract",
+            "multiply",
+            "divide",
+            "min",
+            "max"
+          ],
+          "description": "the per-cell operation a `combine` runs over its inputs, none of\nthem taking a constant",
+          "title": "Operation"
+        }
+      },
+      "required": [
+        "other",
+        "op"
+      ]
+    },
+    {
+      "kind": "height_change",
+      "title": "Change between two surveys",
+      "description": "Heights of the later survey minus those of the earlier one, in metres, with the volumes of cut, fill and both together. The heights of both have to be above the same level.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "properties": {
+        "earlier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Earlier heights",
+          "x-values": "elevation"
+        },
+        "error_limit": {
+          "type": "number",
+          "format": "double",
+          "title": "Error limit, a smaller change counts as none",
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.0,
+          "x-unit": "m"
+        },
+        "earlier_unit": {
+          "type": "string",
+          "enum": [
+            "metres",
+            "feet",
+            "us_survey_feet"
+          ],
+          "title": "Unit of the earlier heights"
+        }
+      },
+      "required": [
+        "earlier"
+      ]
+    },
+    {
+      "kind": "clip_to_outline",
+      "title": "Cut to an outline",
+      "description": "Keeps the cells whose middle is inside the polygons of a layer, such as a site or a parcel, and empties the others.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "properties": {
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "x-pick": "polygons",
+          "title": "Outline",
+          "minItems": 1,
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "outline"
+      ]
     }
   ]
 }

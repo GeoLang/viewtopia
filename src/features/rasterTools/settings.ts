@@ -1,3 +1,4 @@
+import { outlineOfLayer } from './layerShapes';
 import type { LonLat, NumberSetting, RasterOp, RasterOpSetting } from './rasterOps';
 
 // a number stays text while it is typed, such as "0." or "-"
@@ -6,10 +7,12 @@ export type SettingRow = Record<string, NumberText>;
 export type SettingValue = NumberText | LonLat | null | LonLat[] | SettingRow[];
 export type SettingValues = Record<string, SettingValue>;
 
-export type SettingShape = 'number' | 'choice' | 'text' | 'point' | 'points' | 'rows';
+export type SettingShape = 'number' | 'choice' | 'text' | 'point' | 'points' | 'rows' | 'raster' | 'outline';
 
 export function settingShape(setting: RasterOpSetting): SettingShape {
   if (setting['x-pick'] === 'point') return 'point';
+  if (setting['x-pick'] === 'raster') return 'raster';
+  if (setting['x-pick'] === 'polygons') return 'outline';
   if (setting.type === 'array' && setting.items?.['x-pick'] === 'point') return 'points';
   if (setting.type === 'array' && setting.items?.properties) return 'rows';
   if (setting.type === 'number' || setting.type === 'integer') return 'number';
@@ -86,9 +89,8 @@ function settingProblem(setting: RasterOpSetting, value: SettingValue, isRequire
   const shape = settingShape(setting);
   if (isEmpty(value)) {
     if (!isRequired) return null;
-    return shape === 'point' || shape === 'points'
-      ? `Pick on the map: ${setting.title}`
-      : `Fill in: ${setting.title}`;
+    if (shape === 'point' || shape === 'points') return `Pick on the map: ${setting.title}`;
+    return shape === 'raster' || shape === 'outline' ? `Pick: ${setting.title}` : `Fill in: ${setting.title}`;
   }
   if (shape === 'number') return numberProblem(setting.title, setting, value as NumberText);
   return shape === 'rows' ? rowsProblem(setting, value as SettingRow[]) : null;
@@ -105,6 +107,7 @@ export function firstProblem(op: RasterOp, values: SettingValues): string | null
 function sentValue(setting: RasterOpSetting, value: SettingValue): unknown {
   const shape = settingShape(setting);
   if (shape === 'number') return Number(value);
+  if (shape === 'outline') return outlineOfLayer(value as string);
   if (shape !== 'rows') return value;
   return (value as SettingRow[]).map((row) =>
     Object.fromEntries(Object.entries(row).map(([name, text]) => [name, Number(text)])),

@@ -36,6 +36,8 @@ const CONTROL_ROLE: Record<Exclude<SettingShape, 'rows'>, string> = {
   text: 'textbox',
   point: 'button',
   points: 'button',
+  raster: 'textbox',
+  outline: 'textbox',
 };
 
 function op(kind: string): RasterOp {
@@ -50,7 +52,7 @@ it.each(OPS.map((served) => [served.kind, served] as const))('every setting of %
     const isTableToAddTo = settingShape(setting) === 'rows' && !served.required.includes(name);
     const { unmount } = render(
       <MantineProvider env="test">
-        <SettingField setting={setting} isRequired={false} value={isTableToAddTo ? [emptyRow(setting)] : values[name]} onChange={() => {}} />
+        <SettingField setting={setting} isRequired={false} value={isTableToAddTo ? [emptyRow(setting)] : values[name]} onChange={() => {}} rasters={[]} />
       </MantineProvider>,
     );
     const shape = settingShape(setting);
@@ -85,12 +87,14 @@ const FILLED: [kind: string, values: Record<string, SettingValue>, sent: Record<
     { outlet: PLACE, threshold: '500000', curve_number: 70, storm_depth_mm: 80 },
     { outlet: PLACE, snap_metres: 100, threshold: 500000, curve_number: 70, storm_depth_mm: 80 },
   ],
+  ['combine', { other: 'terrain', op: 'subtract' }, { other: 'terrain', op: 'subtract' }],
+  ['height_change', { earlier: 'dem', error_limit: '0.1' }, { earlier: 'dem', error_limit: 0.1 }],
 ];
 
 it.each(FILLED)('%s asks for its missing settings and sends numbers', (kind, values, sent) => {
   const chosen = op(kind);
   const empty = firstValues(chosen);
-  expect(firstProblem(chosen, empty)).toMatch(/^(Fill in|Pick on the map): /);
+  expect(firstProblem(chosen, empty)).toMatch(/^(Fill in|Pick|Pick on the map): /);
   const filled = { ...empty, ...values };
   expect(firstProblem(chosen, filled)).toBeNull();
   expect(sentSettings(chosen, filled)).toEqual(sent);
