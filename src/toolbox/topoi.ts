@@ -169,6 +169,56 @@ export function topoiMakeValid(fc: Fc): Fc {
   return geographic(wasm.fcMakeValid(planar(fc, frame)), frame);
 }
 
+export interface LineRepairChanges {
+  duplicates_removed: number;
+  ends_joined: number;
+  collapsed_removed: number;
+  crossings_cut: number;
+  loose_ends_removed: number;
+}
+
+export interface AreaRepairChanges {
+  shapes_repaired: number;
+  without_area_removed: number;
+  duplicates_removed: number;
+  border_points_joined: number;
+  gaps_closed: number;
+  holes_filled: number;
+}
+
+export interface Repaired<Changes> {
+  collection: Fc;
+  changes: Changes;
+}
+
+function repairedInOneFrame<Changes>(
+  fc: Fc,
+  run: (planarJson: string) => string,
+): Repaired<Changes> {
+  const frame = frameFor(bboxOf([fc]));
+  const { collection, changes } = JSON.parse(run(planar(fc, frame))) as Repaired<Changes>;
+  return { collection: unprojectFc(collection, frame), changes };
+}
+
+export function topoiRepairLines(
+  fc: Fc,
+  snapDistance: number,
+  cutCrossings: boolean,
+  shortestLooseEnd: number,
+): Repaired<LineRepairChanges> {
+  return repairedInOneFrame(fc, (json) =>
+    wasm.fcRepairLines(json, snapDistance, cutCrossings, shortestLooseEnd),
+  );
+}
+
+export function topoiRepairAreas(
+  fc: Fc,
+  snapDistance: number,
+  largestHole: number,
+): Repaired<AreaRepairChanges> {
+  return repairedInOneFrame(fc, (json) => wasm.fcRepairAreas(json, snapDistance, largestHole));
+}
+
 export function topoiReshape(target: Fc, sketch: Fc, touchTolerance: number): Fc {
   const frame = frameFor(bboxOf([target, sketch]));
   return geographic(

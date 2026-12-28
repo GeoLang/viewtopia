@@ -530,6 +530,66 @@ export function fcOverlay(a_json, b_json, op) {
 }
 
 /**
+ * @param {string} fc_json
+ * @param {number} snap_distance
+ * @param {number} largest_hole
+ * @returns {string}
+ */
+export function fcRepairAreas(fc_json, snap_distance, largest_hole) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        const val2 = +snap_distance;
+        const val3 = +largest_hole;
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.fcRepairAreas(ptr0, len0, val2, val3);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * @param {string} fc_json
+ * @param {number} snap_distance
+ * @param {boolean} cut_crossings
+ * @param {number} shortest_loose_end
+ * @returns {string}
+ */
+export function fcRepairLines(fc_json, snap_distance, cut_crossings, shortest_loose_end) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const val2 = +snap_distance;
+        const val3 = +cut_crossings;
+        const val4 = +shortest_loose_end;
+        const ptr0 = passStringToWasm0(fc_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.fcRepairLines(ptr0, len0, val2, val3, val4);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * Douglas-Peucker every linestring and polygon ring.
  * @param {string} fc_json
  * @param {number} tolerance

@@ -369,13 +369,21 @@ a GeoTIFF. tiletopia computes it as a job and stores it in the account, so the r
 | **Aggregate** | Dissolve by field, union of several layers |
 | **Generate** | Voronoi cells, triangles between points, square and hex grids |
 | **Join** | Spatial join by intersects, within or nearest |
-| **Quality** | Validity report per feature, make valid |
+| **Quality** | Validity report per feature, make valid, repair lines, repair areas |
 | **Statistics** | Linear regression (OLS) with its diagnostics, Moran's I, clusters and outliers (LISA), hot spots (Getis-Ord Gi*) |
 | **Batch** | Chain steps, each reading a layer or the previous step's output |
 
 Runs topoi compiled to WASM in a worker. Every distance, tolerance and cell
 size is metres: ops compute in a local equirectangular frame centred on their
 inputs.
+
+Repair lines joins each line end to the nearest end or line within the snap
+distance, cuts lines where they cross, removes duplicates and removes loose ends
+shorter than a length. Repair areas repairs crossed outlines, removes
+duplicates, joins neighbouring borders within the snap distance, closes enclosed
+gaps narrower than it and fills holes up to an area. Both list how many places
+each step changed. A cut line becomes one feature per piece, with the columns of
+the line. Of two duplicates the first one stays.
 
 The chat runs the line tools, symmetric difference, triangles between points and
 the concave hull with the action `toolbox.run`. The other tools have no action.

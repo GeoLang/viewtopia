@@ -14,6 +14,7 @@ import {
   Alert,
   Badge,
   Button,
+  Checkbox,
   Divider,
   Group,
   MultiSelect,
@@ -382,7 +383,46 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
               onChange={(v) => set({ cellSize: Number(v) })}
             />
           )}
+          {has('snapDistance') && (
+            <NumberInput
+              label="Snap distance (m)"
+              size="xs"
+              w={130}
+              min={0}
+              value={params.snapDistance}
+              onChange={(v) => set({ snapDistance: Number(v) })}
+            />
+          )}
+          {has('looseEnd') && (
+            <NumberInput
+              label="Loose ends under (m)"
+              size="xs"
+              w={150}
+              min={0}
+              value={params.looseEnd}
+              onChange={(v) => set({ looseEnd: Number(v) })}
+            />
+          )}
+          {has('largestHole') && (
+            <NumberInput
+              label="Holes up to (m²)"
+              size="xs"
+              w={130}
+              min={0}
+              value={params.largestHole}
+              onChange={(v) => set({ largestHole: Number(v) })}
+            />
+          )}
         </Group>
+
+        {has('cutCrossings') && (
+          <Checkbox
+            label="Cut lines where they cross"
+            size="xs"
+            checked={params.cutCrossings}
+            onChange={(event) => set({ cutCrossings: event.currentTarget.checked })}
+          />
+        )}
 
         {has('field') && (
           <Select
@@ -481,6 +521,11 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
                 {result.output.warning}
               </Text>
             )}
+            {result.output.repairs?.map(({ label, count }) => (
+              <Text key={label} size="xs" c={count === 0 ? 'dimmed' : undefined}>
+                {label}: {count}
+              </Text>
+            ))}
             {result.output.statistics && (
               <StatisticsReportView report={result.output.statistics.report} />
             )}

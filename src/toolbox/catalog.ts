@@ -33,6 +33,8 @@ export type ToolId =
   | 'spatial-join'
   | 'validate'
   | 'make-valid'
+  | 'repair-lines'
+  | 'repair-areas'
   | 'ols'
   | 'gwr'
   | 'morans-i'
@@ -63,7 +65,11 @@ export type ParamKey =
   | 'value'
   | 'neighbours'
   | 'kernel'
-  | 'bandwidth';
+  | 'bandwidth'
+  | 'snapDistance'
+  | 'cutCrossings'
+  | 'looseEnd'
+  | 'largestHole';
 
 export interface ToolSpec {
   label: string;
@@ -200,6 +206,18 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
   },
   validate: { label: 'Check validity', group: 'Quality', params: [] },
   'make-valid': { label: 'Make valid', group: 'Quality', params: [] },
+  'repair-lines': {
+    label: 'Repair lines',
+    group: 'Quality',
+    params: ['snapDistance', 'cutCrossings', 'looseEnd'],
+    hint: 'Joins line ends to the nearest end or line, removes duplicates and short loose ends. 0 skips a step. Turn cutting off for a layer with bridges.',
+  },
+  'repair-areas': {
+    label: 'Repair areas',
+    group: 'Quality',
+    params: ['snapDistance', 'largestHole'],
+    hint: 'Repairs crossed outlines, removes duplicates, joins the borders of neighbours and closes gaps narrower than the snap distance. 0 skips a step. A filled place goes to the neighbour with the longest shared border.',
+  },
   ols: {
     label: 'Linear regression (OLS)',
     group: 'Statistics',
@@ -255,6 +273,10 @@ export const DEFAULT_PARAMS: Omit<ToolParams, 'extent'> = {
   bandwidthChoice: 'aicc',
   bandwidthCount: 100,
   bandwidthDistance: 100000,
+  snapDistance: 0.5,
+  cutCrossings: true,
+  looseEnd: 2,
+  largestHole: 10,
 };
 
 export const RESULT_COLOR = '#9b59b6';

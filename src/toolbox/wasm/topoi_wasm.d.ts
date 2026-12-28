@@ -99,6 +99,10 @@ export function fcMakeValid(fc_json: string): string;
  */
 export function fcOverlay(a_json: string, b_json: string, op: string): string;
 
+export function fcRepairAreas(fc_json: string, snap_distance: number, largest_hole: number): string;
+
+export function fcRepairLines(fc_json: string, snap_distance: number, cut_crossings: boolean, shortest_loose_end: number): string;
+
 /**
  * Douglas-Peucker every linestring and polygon ring.
  */
@@ -208,6 +212,8 @@ export interface InitOutput {
     readonly fcLinesToAreas: (a: number, b: number) => [number, number, number, number];
     readonly fcMakeValid: (a: number, b: number) => [number, number, number, number];
     readonly fcOverlay: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly fcRepairAreas: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly fcRepairLines: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly fcSimplify: (a: number, b: number, c: number) => [number, number, number, number];
     readonly fcSpatialJoin: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly fcValidate: (a: number, b: number) => [number, number, number, number];

@@ -19,7 +19,14 @@ import type {
   StatisticsReport,
   StatisticsResult,
 } from './statistics';
-import type { GridKind, JoinPredicate, ValidateReport } from './topoi';
+import type {
+  AreaRepairChanges,
+  GridKind,
+  JoinPredicate,
+  LineRepairChanges,
+  Repaired,
+  ValidateReport,
+} from './topoi';
 import { withoutSimplestyle } from '../features/symbology/symbology';
 
 type Fc = GeoJSON.FeatureCollection;
@@ -59,6 +66,18 @@ export interface ToolParams {
   bandwidthCount: number;
   /** meters */
   bandwidthDistance: number;
+  /** meters */
+  snapDistance: number;
+  cutCrossings: boolean;
+  /** meters, the length below which a loose end is removed */
+  looseEnd: number;
+  /** square meters */
+  largestHole: number;
+}
+
+export interface RepairStep {
+  label: string;
+  count: number;
 }
 
 export type ToolOutput =
@@ -67,6 +86,7 @@ export type ToolOutput =
       geojson: Fc;
       warning?: string | null;
       statistics?: { report: StatisticsReport; columns: string[] };
+      repairs?: RepairStep[];
     }
   | { kind: 'report'; report: ValidateReport };
 
@@ -115,6 +135,44 @@ function featureExtents(fc: Fc): Bbox[] {
   return fc.features
     .filter((feature) => feature.geometry)
     .map((feature) => bboxOf([{ type: 'FeatureCollection', features: [feature] }]));
+}
+
+const LINE_REPAIR_LABELS: Record<keyof LineRepairChanges, string> = {
+  duplicates_removed: 'Duplicate lines removed',
+  ends_joined: 'Line ends joined',
+  collapsed_removed: 'Lines without length removed',
+  crossings_cut: 'Crossings cut',
+  loose_ends_removed: 'Loose ends removed',
+};
+
+const AREA_REPAIR_LABELS: Record<keyof AreaRepairChanges, string> = {
+  shapes_repaired: 'Outlines repaired',
+  without_area_removed: 'Areas without size removed',
+  duplicates_removed: 'Duplicate areas removed',
+  border_points_joined: 'Border points joined',
+  gaps_closed: 'Gaps closed',
+  holes_filled: 'Holes filled',
+};
+
+async function repair<Step extends string>(
+  op: string,
+  input: Fc,
+  settings: unknown[],
+  labels: Record<Step, string>,
+): Promise<ToolOutput> {
+  const { collection, changes } = await call<Repaired<Record<Step, number>>>(op, [
+    input,
+    ...settings,
+  ]);
+  return {
+    kind: 'features',
+    geojson: collection,
+    warning: distanceWarning([bboxOf([input])]),
+    repairs: (Object.keys(labels) as Step[]).map((step) => ({
+      label: labels[step],
+      count: changes[step],
+    })),
+  };
 }
 
 async function statistics(input: Fc, options: StatisticsOptions): Promise<ToolOutput> {
@@ -236,6 +294,20 @@ export async function runTool(
     }
     case 'make-valid':
       return features('make-valid', [need(a, 'an input layer')]);
+    case 'repair-lines':
+      return repair(
+        tool,
+        need(a, 'a line layer'),
+        [p.snapDistance, p.cutCrossings, p.looseEnd],
+        LINE_REPAIR_LABELS,
+      );
+    case 'repair-areas':
+      return repair(
+        tool,
+        need(a, 'a polygon layer'),
+        [p.snapDistance, p.largestHole],
+        AREA_REPAIR_LABELS,
+      );
     case 'ols': {
       const { input, dependent, explanatory } = regressionInputs();
       return statistics(input, { method: 'ols', neighbours, dependent, explanatory });

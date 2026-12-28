@@ -31,6 +31,8 @@ import {
   topoiOverlay,
   topoiParallelLines,
   topoiPointsAlongLines,
+  topoiRepairAreas,
+  topoiRepairLines,
   topoiReshape,
   topoiSimplify,
   topoiSpatialJoin,
@@ -816,5 +818,62 @@ describe('sketch edits', () => {
     const inMeters = projectFc(squared, frameFor(bboxOf([skewed])));
     expect(worstCornerError(allCoords(inMeters))).toBeLessThan(1e-6);
     expect(worstCornerError(allCoords(squared))).toBeGreaterThan(0.1);
+  });
+});
+
+describe('repairing layers', () => {
+  const degreesNorth = (meters: number) => 45 + meters / M_PER_DEG_LAT;
+  const degreesEast = (meters: number) =>
+    7 + meters / (M_PER_DEG_LON_EQUATOR * Math.cos((45 * Math.PI) / 180));
+  const meterLine = (points: [number, number][]): GeoJSON.Feature => ({
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'LineString',
+      coordinates: points.map(([x, y]) => [degreesEast(x), degreesNorth(y)]),
+    },
+  });
+
+  it('joins an end 30 cm short of a road in meters and leaves one 80 cm short', () => {
+    const roads = fc([
+      meterLine([[0, 0], [100, 0]]),
+      meterLine([[40, 0.3], [40, 50]]),
+      meterLine([[70, 0.8], [70, 50]]),
+    ]);
+    const { collection, changes } = topoiRepairLines(roads, 0.5, true, 0);
+    expect(changes).toEqual({
+      duplicates_removed: 0,
+      ends_joined: 1,
+      collapsed_removed: 0,
+      crossings_cut: 1,
+      loose_ends_removed: 0,
+    });
+    expect(collection.features).toHaveLength(4);
+    const [west, east, joined] = collection.features.map(
+      ({ geometry }) => (geometry as GeoJSON.LineString).coordinates,
+    );
+    expect(west.at(-1)).toEqual(east[0]);
+    expect(joined[0]).toEqual(east[0]);
+  });
+
+  it('fills a hole by its size in square meters', () => {
+    const corner = (x: number, y: number): [number, number] => [degreesEast(x), degreesNorth(y)];
+    const ring = (from: number, to: number) => [
+      corner(from, from),
+      corner(to, from),
+      corner(to, to),
+      corner(from, to),
+      corner(from, from),
+    ];
+    const field: GeoJSON.Feature = {
+      type: 'Feature',
+      properties: { name: 'field' },
+      geometry: { type: 'Polygon', coordinates: [ring(0, 50), ring(20, 23)] },
+    };
+    const holes = (largest: number) => {
+      const { collection } = topoiRepairAreas(fc([field]), 0, largest);
+      return (collection.features[0].geometry as GeoJSON.Polygon).coordinates.length - 1;
+    };
+    expect([holes(8.5), holes(9.5)]).toEqual([1, 0]);
   });
 });

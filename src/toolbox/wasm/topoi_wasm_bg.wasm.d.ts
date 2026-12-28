@@ -19,6 +19,8 @@ export const fcGrid: (a: number, b: number, c: number, d: number, e: number, f: 
 export const fcLinesToAreas: (a: number, b: number) => [number, number, number, number];
 export const fcMakeValid: (a: number, b: number) => [number, number, number, number];
 export const fcOverlay: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const fcRepairAreas: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const fcRepairLines: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const fcSimplify: (a: number, b: number, c: number) => [number, number, number, number];
 export const fcSpatialJoin: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
 export const fcValidate: (a: number, b: number) => [number, number, number, number];

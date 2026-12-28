@@ -162,6 +162,30 @@ describe('running a tool', () => {
   });
 });
 
+describe('a repair run', () => {
+  it('passes the repair settings and lists what each step changed', async () => {
+    vi.mocked(runTool).mockResolvedValue({
+      ...features(square(7)),
+      repairs: [
+        { label: 'Line ends joined', count: 12 },
+        { label: 'Crossings cut', count: 0 },
+      ],
+    });
+    renderPanel();
+    pick('Tool', 'Repair lines');
+    pick('Input layer', 'Plots');
+    fireEvent.change(screen.getByLabelText('Snap distance (m)'), { target: { value: '0.25' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cut lines where they cross' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run tool' }));
+
+    expect(await screen.findByText('Line ends joined: 12')).toBeInTheDocument();
+    expect(screen.getByText('Crossings cut: 0')).toBeInTheDocument();
+    const [tool, , params] = vi.mocked(runTool).mock.calls[0];
+    expect(tool).toBe('repair-lines');
+    expect(params).toMatchObject({ snapDistance: 0.25, cutCrossings: false, looseEnd: 2 });
+  });
+});
+
 describe('the batch runner', () => {
   it('feeds each step the one before it and stops at the first error', async () => {
     renderPanel();
