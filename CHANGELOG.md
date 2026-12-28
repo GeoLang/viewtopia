@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- 2026-12-28: **Rasters are drawn beneath features** on the flat map, so a surface or a raster result no longer hides the points and
+  lines it was made from.
+
 ### Added
 
 - 2026-12-28: **Surface from points.** A new panel under Analysis and the chat action `analysis.surface` make a raster from a number

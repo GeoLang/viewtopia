@@ -26,8 +26,9 @@ function fakeMap() {
     removeSource: (id: string) => {
       delete sources[id];
     },
-    addLayer: (layer: FakeStyleLayer) => {
-      layers.push(layer);
+    addLayer: (layer: FakeStyleLayer, beneath?: string) => {
+      const index = layers.findIndex((l) => l.id === beneath);
+      layers.splice(index < 0 ? layers.length : index, 0, layer);
     },
     removeLayer: (id: string) => {
       layers.splice(
@@ -105,6 +106,21 @@ describe('an OGC layer switch and slider reach the renderers', () => {
       layout: { visibility: 'visible' },
       paint: { 'raster-opacity': 1 },
     });
+  });
+
+  it('draws a raster beneath the features it was made from', () => {
+    useOgcLayerStore.setState({ layers: [wms({ id: 'terrain' }), wms({ id: 'surface', type: 'xyz' })] });
+    const map = fakeMap();
+    for (const id of ['basemap', 'agent-layer-samples-circle', 'agent-layer-roads-line']) map.addLayer({ id });
+    mountMapLibre(map);
+
+    expect(map.getStyle().layers.map(({ id }) => id)).toEqual([
+      'basemap',
+      'ogc-layer-terrain-raster',
+      'ogc-layer-surface-raster',
+      'agent-layer-samples-circle',
+      'agent-layer-roads-line',
+    ]);
   });
 
   it('fades and hides a service on MapLibre', () => {

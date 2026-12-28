@@ -77,6 +77,10 @@ function addTilesetLayers(map: maplibregl.Map, layer: OGCLayer, id: string): voi
   });
 }
 
+function lowestFeatureLayer(map: maplibregl.Map): string | undefined {
+  return map.getStyle().layers.find(({ id }) => id.startsWith(AGENT_LAYER_SOURCE_PREFIX))?.id;
+}
+
 // MapLibre magnifies this tile past it
 const BRANCH_LAYER_MAXIMUM_ZOOM = 16;
 
@@ -93,7 +97,7 @@ function addBranchLayers(map: maplibregl.Map, layer: OGCLayer, id: string): void
     visible: ogcLayerVisible(layer),
     // a city lot is a few pixels wide at zoom 13, and full lines cover it
     lineWidth: ['interpolate', ['linear'], ['zoom'], 13, 0.3, 16, 1.5],
-    beneath: map.getStyle().layers.find(({ id: drawn }) => drawn.startsWith(AGENT_LAYER_SOURCE_PREFIX))?.id,
+    beneath: lowestFeatureLayer(map),
   });
 }
 
@@ -146,13 +150,16 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
           tiles: [rasterTileTemplate(layer)],
           tileSize: 256,
         });
-        map.addLayer({
-          id: `${id}-raster`,
-          type: 'raster',
-          source: id,
-          layout: { visibility: ogcLayerVisible(layer) ? 'visible' : 'none' },
-          paint: { 'raster-opacity': ogcLayerOpacity(layer) },
-        });
+        map.addLayer(
+          {
+            id: `${id}-raster`,
+            type: 'raster',
+            source: id,
+            layout: { visibility: ogcLayerVisible(layer) ? 'visible' : 'none' },
+            paint: { 'raster-opacity': ogcLayerOpacity(layer) },
+          },
+          lowestFeatureLayer(map),
+        );
       }
     };
 
