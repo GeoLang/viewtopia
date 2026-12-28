@@ -408,8 +408,9 @@ gaps narrower than it and fills holes up to an area. Both list how many places
 each step changed. A cut line becomes one feature per piece, with the columns of
 the line. Of two duplicates the first one stays.
 
-The chat runs the line tools, symmetric difference, triangles between points and
-the concave hull with the action `toolbox.run`. The other tools have no action.
+The chat runs the line tools, the skeleton, symmetric difference, cut areas,
+triangles between points, the concave hull and both repair tools with the action
+`toolbox.run`. The other tools have no action.
 
 The statistics run nubis compiled to WASM in the same worker, on up to 20,000
 features. Distances are great circle distances between points, or between the

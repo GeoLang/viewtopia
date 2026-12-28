@@ -1721,13 +1721,13 @@
   },
   {
     "name": "toolbox.run",
-    "description": "Run a Geoprocessing tool on a vector layer of the map and add the result as a new layer. Use it for points every so many metres along lines, cutting lines into pieces, parallel lines, lines to areas and back, the symmetric difference of two layers, triangles between points and a concave hull.",
+    "description": "Run a Geoprocessing tool on a vector layer of the map and add the result as a new layer. Use it for points every so many metres along lines, cutting lines into pieces, parallel lines, lines to areas and back, the symmetric difference of two layers, triangles between points, a concave hull, the skeleton of areas, cutting areas with lines, and repairing the errors of a line or area layer.",
     "parameters": {
       "type": "object",
       "properties": {
         "tool": {
           "type": "string",
-          "description": "Which tool. points-along-lines is Points along lines, split-lines is Split lines by length, parallel-lines is Parallel lines, lines-to-areas is Lines to areas, areas-to-lines is Areas to lines, symmetric-difference is Symmetric difference, triangulation is Triangles between points, concave-hull is Concave hull.",
+          "description": "Which tool. points-along-lines is Points along lines, split-lines is Split lines by length, parallel-lines is Parallel lines, lines-to-areas is Lines to areas, areas-to-lines is Areas to lines, symmetric-difference is Symmetric difference, triangulation is Triangles between points, concave-hull is Concave hull, skeleton is Skeleton of areas, cut-areas is Cut areas with lines, repair-lines is Repair lines, repair-areas is Repair areas.",
           "enum": [
             "points-along-lines",
             "split-lines",
@@ -1736,7 +1736,11 @@
             "areas-to-lines",
             "symmetric-difference",
             "triangulation",
-            "concave-hull"
+            "concave-hull",
+            "skeleton",
+            "cut-areas",
+            "repair-lines",
+            "repair-areas"
           ]
         },
         "layer": {
@@ -1745,11 +1749,27 @@
         },
         "second_layer": {
           "type": "string",
-          "description": "Id or name of the second layer, for symmetric-difference only."
+          "description": "Id or name of the second layer, required by these tools. symmetric-difference: Overlay layer, cut-areas: Line layer."
         },
         "distance": {
           "type": "number",
           "description": "Metres on the ground, required by these tools. points-along-lines: Distance between points (m), split-lines: Piece length (m), parallel-lines: Distance (m), concave-hull: Longest edge (m). A positive distance is to the left of the direction a line is drawn in, a negative one to the right."
+        },
+        "snap_distance": {
+          "type": "number",
+          "description": "Metres, for repair-lines and repair-areas. Ends or borders closer than this are joined, 0 joins none. 0.5 by default."
+        },
+        "cut_crossings": {
+          "type": "boolean",
+          "description": "For repair-lines: cut lines where they cross, true by default. False for a layer with bridges."
+        },
+        "loose_end": {
+          "type": "number",
+          "description": "Metres, for repair-lines. Shorter loose ends are removed, 0 keeps all. 2 by default."
+        },
+        "largest_hole": {
+          "type": "number",
+          "description": "Square metres, for repair-areas. Holes up to this size are filled, 0 fills none. 10 by default."
         },
         "layer_name": {
           "type": "string",

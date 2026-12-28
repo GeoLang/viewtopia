@@ -6,6 +6,7 @@ import '../../src/actions/toolbox';
 import { runAction } from '../../src/actions/registry';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useDrawStore } from '../../src/store/draw';
+import { DEFAULT_PARAMS } from '../../src/toolbox/catalog';
 import { runTool } from '../../src/toolbox/engine';
 
 function road(name: string): GeoJSON.FeatureCollection {
@@ -72,12 +73,41 @@ describe('toolbox.run', () => {
     expect(text).toContain('no layer was added');
   });
 
+  it('repairs with the settings asked for and the defaults of the others, and says what it repaired', async () => {
+    vi.mocked(runTool).mockResolvedValue({
+      kind: 'features',
+      geojson: road('result'),
+      repairs: [
+        { label: 'Line ends joined', count: 3 },
+        { label: 'Crossings cut', count: 0 },
+      ],
+    });
+
+    const { text } = await runAction('toolbox.run', {
+      tool: 'repair-lines',
+      layer: 'Roads',
+      snap_distance: 0,
+      cut_crossings: false,
+    });
+
+    expect(vi.mocked(runTool).mock.calls[0][2]).toMatchObject({
+      snapDistance: 0,
+      cutCrossings: false,
+      looseEnd: DEFAULT_PARAMS.looseEnd,
+      largestHole: DEFAULT_PARAMS.largestHole,
+    });
+    expect(text).toContain('Line ends joined: 3, Crossings cut: 0.');
+  });
+
   it('asks for a missing distance or second layer before it runs', async () => {
     await expect(
       runAction('toolbox.run', { tool: 'points-along-lines', layer: 'Roads' }),
     ).rejects.toThrow('needs a distance');
     await expect(
       runAction('toolbox.run', { tool: 'symmetric-difference', layer: 'Roads' }),
+    ).rejects.toThrow('needs a second_layer');
+    await expect(
+      runAction('toolbox.run', { tool: 'cut-areas', layer: 'Roads' }),
     ).rejects.toThrow('needs a second_layer');
     expect(runTool).not.toHaveBeenCalled();
   });

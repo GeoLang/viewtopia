@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: The chat can repair lines and areas, cut areas with lines, and draw the skeleton of areas.
 - 2026-12-28: **Raw satellite scenes.** A new panel uploads a raw Pleiades, SPOT or WorldView delivery, or a GeoTIFF with RPC numbers, and sets its images onto the terrain as a layer and a GeoTIFF. It needs the tiletopia release after 0.9.0.
 - 2026-12-28: **Trends of satellite images.** Satellite images shows the trend over years where it is significant, a period against earlier years, one day with its clouds filled, the growing season, and Sentinel-1 radar. It needs the tiletopia release after 0.9.0.
 - 2026-12-28: **Land cover from examples.** Raster tools maps classes from a layer or from drawn places, says how good a class map is, with an error table as CSV, and cuts an image into objects. The Legend lists the classes of rasters.
