@@ -119,7 +119,7 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
     ];
     return (
       <Stack gap={4}>
-        <SummaryTable columns={['Ground', 'Volume', 'Area']} rows={rows} />
+        <SummaryTable startsWithText columns={['Ground', 'Volume', 'Area']} rows={rows} />
         <Text size="xs" c="dimmed">
           Changes from {summary.lowest.toFixed(2)} m to {summary.highest.toFixed(2)} m. Cut is red on the map, fill is
           blue.
