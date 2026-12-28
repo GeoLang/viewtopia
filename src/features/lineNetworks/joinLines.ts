@@ -145,12 +145,15 @@ function cutsOf(
     const segmentStart = planar[segment];
     const west = Math.min(segmentStart[0], segmentEnd[0]) - joinMeters;
     const east = Math.max(segmentStart[0], segmentEnd[0]) + joinMeters;
+    const south = Math.min(segmentStart[1], segmentEnd[1]) - joinMeters;
+    const north = Math.max(segmentStart[1], segmentEnd[1]) + joinMeters;
     for (
       let index = firstEndEastOf(endsFromWest, west);
       index < endsFromWest.length && endsFromWest[index].planar[0] <= east;
       index++
     ) {
       const end = endsFromWest[index];
+      if (end.planar[1] < south || end.planar[1] > north) continue;
       const fraction = fractionNearest(end.planar, segmentStart, segmentEnd);
       const touch = between(segmentStart, segmentEnd, fraction);
       if (distanceBetween(touch, end.planar) <= joinMeters) {
