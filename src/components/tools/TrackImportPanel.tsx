@@ -83,7 +83,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
         renderTrack(track);
         const viewer = getActiveCesiumViewer();
         setStatus(
-          `${file.name}: ${parsed.points.length} points${viewer ? ' rendered' : ' (no viewer)'}${skippedRowsNote(parsed.skippedRowCount)}`,
+          `${file.name}: ${parsed.points.length} points${viewer ? ' rendered' : ', drawn on the globe only'}${skippedRowsNote(parsed.skippedRowCount)}`,
         );
       } catch (err) {
         notifications.show({
