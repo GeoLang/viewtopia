@@ -53,6 +53,7 @@ const click = (element: Element) => act(async () => { fireEvent.click(element); 
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -134,6 +135,24 @@ describe('cutting a piece out of an asset', () => {
     answers['POST /v1/archives'] = () => json({ message: 'the clip covers 300.0 square kilometres, and 200 is the most' }, 400);
     await click(panel.getByRole('button', { name: 'Cut out' }));
     expect((await panel.findByRole('alert')).textContent).toContain('200 is the most');
+  });
+
+  it('keeps the reason of a refusal while another cut is waited for', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    archives = [{ id: 6, name: 'bridge', format: 'GLTF', status: 'IN_PROGRESS', bytesArchived: 0 }];
+    drawArea();
+    const { panel, choose } = await openPieces();
+    await choose('Model, scan or terrain', 'office.ifc');
+    answers['POST /v1/archives'] = () => json({ message: '16 archives are unfinished' }, 429);
+    await click(panel.getByRole('button', { name: 'Cut out' }));
+    expect((await panel.findByRole('alert')).textContent).toContain('16 archives');
+
+    const lists = () => requests.filter(({ url }) => url.startsWith('/v1/archives?')).length;
+    const listsBefore = lists();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+
+    expect(lists()).toBe(listsBefore + 1);
+    expect(panel.getByRole('alert').textContent).toContain('16 archives');
   });
 });
 

@@ -51,14 +51,17 @@ export function CutOutPiece() {
   const asset = assets.find(({ id }) => id === assetId);
   const needsImage = asset?.assetType === 'terrain';
 
-  const attempt = useCallback(async (action: () => Promise<void>) => {
-    setError(null);
-    try {
-      await action();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    }
-  }, []);
+  const showFailure = useCallback(
+    (failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure)),
+    [],
+  );
+  const attempt = useCallback(
+    async (action: () => Promise<void>) => {
+      setError(null);
+      await action().catch(showFailure);
+    },
+    [showFailure],
+  );
   const refreshCuts = useCallback(async () => setCuts(await listCuts()), []);
 
   useEffect(() => {
@@ -71,9 +74,9 @@ export function CutOutPiece() {
   const isWaiting = cuts.some(isUnfinishedCut);
   useEffect(() => {
     if (!isWaiting) return;
-    const timer = setInterval(() => void attempt(refreshCuts), POLL_MS);
+    const timer = setInterval(() => void refreshCuts().catch(showFailure), POLL_MS);
     return () => clearInterval(timer);
-  }, [isWaiting, attempt, refreshCuts]);
+  }, [isWaiting, refreshCuts, showFailure]);
 
   const drawnAreas = areas.filter(({ value }) => value.startsWith('draw:features:'));
   const lastDrawnArea = drawnAreas.at(-1)?.value;
