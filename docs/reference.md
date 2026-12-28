@@ -323,6 +323,16 @@ The panel is under Analysis and needs an account with the editor role. It comput
 | **Result** | A map layer and a GeoTIFF, stored under Assets. Raster tools can read it, for example Reclassify for areas per class |
 | **Images used** | Their number and days, how many were too cloudy, and the area without a clear image, which stays empty |
 
+### Lidar
+The Lidar panel makes rasters and cleaned scans from a LAS or LAZ file, stored in the account.
+
+- Results: a terrain model, a surface model, the height of trees and buildings above the ground, a statistic per cell, or a cleaned
+  scan. A raster result is an input for the Raster tools panel.
+- A cleaned scan has stray points removed, the ground found, only the classes you pick, fewer points, or the colours of a photo.
+  It is drawn on the CesiumJS globe and downloads as LAZ.
+- If the file has no coordinate system, type its EPSG code before the upload.
+- It needs an account with the editor or admin role.
+
 ### Raster Analysis
 | Feature | Description |
 |---------|-------------|

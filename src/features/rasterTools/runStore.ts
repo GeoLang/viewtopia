@@ -9,7 +9,8 @@ import {
   type RasterOpSummary,
   type StartedRasterOp,
 } from './rasterOps';
-import { drawFeatureResult, drawRasterResult } from './showOnMap';
+import { readCleanedScan } from '../lidar/scanOps';
+import { drawFeatureResult, drawPointCloudResult, drawRasterResult } from './showOnMap';
 
 const POLL_INTERVAL_MS = 1000;
 
@@ -55,6 +56,10 @@ async function shownResult(started: StartedRasterOp): Promise<RasterOpRun> {
     if (!summary) throw new Error(`${started.name} has no summary`);
     drawRasterResult(started, bounds);
     return { phase: 'done', started, summary, drawingProblem: null };
+  }
+  if (started.asset_type === 'pointcloud') {
+    const summary = await readCleanedScan(started.id);
+    return { phase: 'done', started, summary, drawingProblem: await drawPointCloudResult(started) };
   }
   const summary = await readFeatureSummary(started.id);
   if (summary.kind === 'features' && summary.count === 0) {

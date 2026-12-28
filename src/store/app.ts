@@ -73,6 +73,7 @@ export type ToolPanel =
   | 'rasterTools'
   | 'surfaces'
   | 'satelliteImages'
+  | 'lidar'
   | 'terrainProfile'
   | 'spatialStats'
   | 'charts'

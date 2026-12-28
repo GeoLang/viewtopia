@@ -37,6 +37,12 @@ function CancelButton({ isCancelling }: { isCancelling: boolean }) {
   );
 }
 
+const DOWNLOAD_LABELS = {
+  imagery: 'Download GeoTIFF',
+  geojson: 'Download GeoJSON',
+  pointcloud: 'Download LAZ',
+};
+
 function DownloadButton({ started }: { started: StartedRasterOp }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,7 +62,7 @@ function DownloadButton({ started }: { started: StartedRasterOp }) {
         loading={isDownloading}
         onClick={download}
       >
-        {started.asset_type === 'imagery' ? 'Download GeoTIFF' : 'Download GeoJSON'}
+        {DOWNLOAD_LABELS[started.asset_type]}
       </Button>
       {problem && <FailureText>{problem}</FailureText>}
     </>

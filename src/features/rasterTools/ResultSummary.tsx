@@ -94,6 +94,12 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
     return (
       <>
         <SummaryTable columns={['Band', 'Lowest', 'Mean', 'Highest']} rows={rows} />
+        {summary.ground && (
+          <Text size="xs" c="dimmed">
+            {summary.ground.points.toLocaleString('en')} ground points,{' '}
+            {summary.ground.found_by_the_filter ? 'found by the ground filter' : 'classed as ground in the scan'}.
+          </Text>
+        )}
         {summary.surface && <SurfaceQualityView quality={summary.surface} />}
         {images && <ImageSummaryView images={images} change={change} credit={credit} />}
       </>
@@ -126,6 +132,16 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
         </Text>
       </Stack>
     );
+  }
+  if (summary.kind === 'cleaned_scan') {
+    const rows = [
+      ['Points before', summary.points_read],
+      ['Points after', summary.points_written],
+      ['Stray points removed', summary.stray_points],
+      ['Ground points', summary.ground_points],
+      ['Coloured points', summary.colored_points],
+    ].flatMap(([label, count]) => (count === null ? [] : [[String(label), count.toLocaleString('en')]]));
+    return <SummaryTable startsWithText columns={['', 'Points']} rows={rows} />;
   }
   const { count, length_metres: length, cost, walking_seconds: walkingSeconds } = summary;
   const parts = [

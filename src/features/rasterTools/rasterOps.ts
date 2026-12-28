@@ -67,7 +67,7 @@ export interface RasterOpRequest {
 export interface StartedRasterOp {
   id: string;
   name: string;
-  asset_type: 'imagery' | 'geojson';
+  asset_type: 'imagery' | 'geojson' | 'pointcloud';
   tile_key: string;
   job_id: string;
   // only a run on satellite images downloads files as a job
@@ -78,6 +78,11 @@ export interface RasterOpJob {
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
   progress: number;
   error: string | null;
+}
+
+export interface GroundPoints {
+  points: number;
+  found_by_the_filter: boolean;
 }
 
 interface BandValues {
@@ -138,7 +143,7 @@ export type RasterOpSummary =
   | RasterOpReport
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
-  | ({ kind: 'values'; bands: (BandValues | null)[]; surface?: SurfaceQuality } & Partial<ImageSummary>)
+  | ({ kind: 'values'; bands: (BandValues | null)[]; ground?: GroundPoints; surface?: SurfaceQuality } & Partial<ImageSummary>)
   // net is fill minus cut
   | {
       kind: 'height_change';
@@ -158,6 +163,14 @@ export type RasterOpSummary =
       length_metres: number | null;
       cost: number | null;
       walking_seconds: number | null;
+    }
+  | {
+      kind: 'cleaned_scan';
+      points_read: number;
+      points_written: number;
+      stray_points: number | null;
+      ground_points: number | null;
+      colored_points: number | null;
     };
 
 export class RasterToolError extends Error {
@@ -254,11 +267,14 @@ export function featuresUrl({ id, tile_key: tileKey }: StartedRasterOp): string 
   return withTileKey(`${API}/assets/${id}/documents/doc.geojson`, tileKey);
 }
 
+const RESULT_FILES = {
+  imagery: { path: 'raster.tif', extension: 'tif' },
+  geojson: { path: 'documents/doc.geojson', extension: 'geojson' },
+  pointcloud: { path: 'scan.laz', extension: 'laz' },
+};
+
 export async function downloadRasterOpResult({ id, name, asset_type: assetType }: StartedRasterOp): Promise<void> {
-  const file =
-    assetType === 'imagery'
-      ? { path: 'raster.tif', extension: 'tif' }
-      : { path: 'documents/doc.geojson', extension: 'geojson' };
+  const file = RESULT_FILES[assetType];
   const response = await request(`/assets/${id}/${file.path}`);
   saveDownloadedFile({ name: `${name}.${file.extension}`, blob: await response.blob() });
 }

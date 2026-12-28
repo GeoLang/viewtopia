@@ -56,6 +56,7 @@ import { ShadowsPanel } from './tools/ShadowsPanel';
 import { ViewshedPanel } from './tools/ViewshedPanel';
 import { VolumePanel } from './tools/VolumePanel';
 import { TerrainAnalysisPanel } from './tools/TerrainAnalysisPanel';
+import { LidarPanel } from '../features/lidar/LidarPanel';
 import { RasterToolsPanel } from '../features/rasterTools/RasterToolsPanel';
 import { SurfacePanel } from '../features/surfaces/SurfacePanel';
 import { SatelliteImagesPanel } from '../features/satelliteImages/SatelliteImagesPanel';
@@ -252,6 +253,8 @@ export function ToolPanels() {
       return <SurfacePanel onClose={close} />;
     case 'satelliteImages':
       return <SatelliteImagesPanel onClose={close} />;
+    case 'lidar':
+      return <LidarPanel onClose={close} />;
     case 'terrainProfile':
       return <TerrainProfilePanel onClose={close} />;
     case 'spatialStats':
