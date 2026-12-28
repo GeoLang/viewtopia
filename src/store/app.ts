@@ -74,6 +74,7 @@ export type ToolPanel =
   | 'surfaces'
   | 'satelliteImages'
   | 'lidar'
+  | 'rawScenes'
   | 'terrainProfile'
   | 'spatialStats'
   | 'charts'

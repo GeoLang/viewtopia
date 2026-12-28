@@ -141,6 +141,12 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       icon: IconScan,
       keywords: ['las', 'laz', 'point cloud', 'scan', 'terrain model', 'dtm', 'dsm', 'canopy', 'ground', 'thin'],
     },
+    {
+      panel: 'rawScenes',
+      label: 'Raw satellite scene',
+      icon: IconSatellite,
+      keywords: ['orthorectify', 'rpc', 'pleiades', 'spot', 'worldview', 'dimap', 'ortho'],
+    },
     { panel: 'terrainProfile', label: 'Profile', icon: IconChartAreaLine },
     { panel: 'spatialStats', label: 'Statistics', icon: IconChartHistogram },
   ],

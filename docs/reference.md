@@ -370,6 +370,19 @@ a GeoTIFF. tiletopia computes it as a job and stores it in the account, so the r
 - In the chat, `analysis.surface` takes the layer, the column and the method.
 - It needs an account with the editor or admin role.
 
+### Raw satellite scene
+The Raw satellite scene panel puts an image as the satellite saw it where it belongs on the ground, as a layer and a GeoTIFF.
+tiletopia computes it as a job and stores it in the account, so the raster tools can run on it.
+
+- It takes Pleiades, SPOT 6 and 7 and WorldView deliveries, and any GeoTIFF with RPC numbers in it or in a file beside it.
+- Upload the whole delivery as one zip of up to 4 GB. A GeoTIFF and its RPC file can be picked together without a zip.
+- A delivery mostly has a sharp black and white image and a colour one. Each can be set onto the terrain without another upload.
+- The terrain is the one of the server or a raster of yours. When the file of your terrain does not say whether its heights are
+  above sea level or above the ellipsoid, choose it. A wrong choice moves the scene by up to 50 m.
+- A large scene takes some minutes. The panel can be closed meanwhile.
+- The upload is deleted 48 hours after its last use. The layers stay.
+- It needs an account with the editor or admin role. The chat cannot upload a scene.
+
 ### Geoprocessing
 | Feature | Description |
 |---------|-------------|

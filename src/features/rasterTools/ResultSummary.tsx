@@ -9,6 +9,7 @@ import type { RasterOpReport, RasterOpSummary } from './rasterOps';
 import { Notes, SummaryTable } from './SummaryTable';
 
 const MINUTES_PER_HOUR = 60;
+const LEAST_WHOLE_SHARE = 0.995;
 
 function volumeText(cubicMetres: number): string {
   // Math.round returns -0 for -0.2, and toLocaleString writes that as -0
@@ -95,6 +96,16 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
       ['Coloured points', summary.colored_points],
     ].flatMap(([label, count]) => (count === null ? [] : [[String(label), count.toLocaleString('en')]]));
     return <SummaryTable startsWithText columns={['', 'Points']} rows={rows} />;
+  }
+  if (summary.kind === 'scene') {
+    const { cell_size: cellSize, columns, rows, share_of_scene: share } = summary;
+    return (
+      <Text size="xs" data-testid="raster-tools-summary">
+        {columns.toLocaleString('en')} x {rows.toLocaleString('en')} cells of {numberText(cellSize)} m.
+        {share < LEAST_WHOLE_SHARE &&
+          ` The terrain covers ${Math.round(share * 100)} % of the scene, and the rest is left out.`}
+      </Text>
+    );
   }
   const { count, length_metres: length, cost, walking_seconds: walkingSeconds } = summary;
   const parts = [

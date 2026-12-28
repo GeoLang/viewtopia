@@ -3,6 +3,16 @@ import { authHeaders, noticeRefusal } from './apiAuth';
 
 const NO_RESPONSE = 0;
 
+function refusalText(answer: string): string {
+  try {
+    const { error } = JSON.parse(answer) as { error?: unknown };
+    return typeof error === 'string' ? error : answer;
+  } catch {
+    // the asset and tileset routes refuse with plain text
+    return answer;
+  }
+}
+
 export function uploadForm(
   url: string,
   form: FormData,
@@ -26,7 +36,7 @@ export function uploadForm(
         return;
       }
       if (request.status < 200 || request.status >= 300) {
-        reject(new Error(request.responseText.trim() || `upload failed (HTTP ${request.status})`));
+        reject(new Error(refusalText(request.responseText.trim()) || `upload failed (HTTP ${request.status})`));
         return;
       }
       try {
