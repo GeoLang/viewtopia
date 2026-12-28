@@ -20,6 +20,7 @@ import {
   missingDatasetMessage,
 } from '../../lib/verticals';
 import type { BranchDataset } from '../../lib/branchFeatures';
+import { SignalAtDistance } from '../../plugins/telecom/SignalAtDistance';
 
 export interface TowerSite extends BranchDataset {
   id: string;
@@ -52,6 +53,7 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
   const [simLat, setSimLat] = useState<number | string>('');
   const [simLng, setSimLng] = useState<number | string>('');
   const [simulating, setSimulating] = useState(false);
+  const [pickedTower, setPickedTower] = useState<TowerSite | null>(null);
 
   const handleLoad = async () => {
     setLoading(true);
@@ -153,7 +155,7 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
                 </Table.Thead>
                 <Table.Tbody>
                   {towers.map((t) => (
-                    <Table.Tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => { onFlyTo(t.lat, t.lng, 15); onShowCoverage(t); }}>
+                    <Table.Tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => { onFlyTo(t.lat, t.lng, 15); onShowCoverage(t); setPickedTower(t); }}>
                       <Table.Td><Text size="xs" fw={500}>{t.name}</Text></Table.Td>
                       <Table.Td><Badge size="xs" variant="light">{t.technology}</Badge></Table.Td>
                       <Table.Td><Text size="xs">{t.height}m</Text></Table.Td>
@@ -185,6 +187,8 @@ export function CoveragePanel({ onFlyTo, onShowCoverage, onShowViewshed, onClose
         >
           Run Viewshed
         </Button>
+
+        <SignalAtDistance key={pickedTower?.id} tower={pickedTower} />
       </Stack>
     </Paper>
   );

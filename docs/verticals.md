@@ -83,7 +83,7 @@ backend. Panoptes publishes weights for building segmentation only.
 ## Telecom / Network Planning
 
 ### Components
-- **CoveragePanel**: tower inventory, a coverage footprint from each tower's radius or radio horizon, terrain viewshed from a candidate site
+- **CoveragePanel**: tower inventory, a coverage footprint from each tower's radius or radio horizon, terrain viewshed from a candidate site, the signal at a distance by the Hata and COST 231 formulas
 - **ViewshedPanel** (existing): line-of-sight analysis
 - **TerrainAnalysisPanel** (existing): elevation profiles
 - **BuildingsPanel** (existing): 3D building obstruction

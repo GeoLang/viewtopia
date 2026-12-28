@@ -207,7 +207,8 @@ skipped by the coverage overlay.
 
 The coverage footprint is drawn from these attributes alone. The viewshed button
 is separate and calls tiletopia's real terrain viewshed for the entered
-observer height.
+observer height. Signal at a distance starts from the frequency, power and height
+of the clicked site. `power_dbm` is read as radiated power, antenna gain included.
 
 **Settings:**
 
@@ -223,9 +224,8 @@ nothing to create for it.
 
 The Delivery tab takes stops as typed addresses, geocodes each through
 `GET /api/geocode/forward`, and posts them to itinera's
-`POST /api/delivery/optimize`. That returns visit order and a haversine
-distance with no road geometry, so the drawn line is straight segments between
-stops.
+`POST /api/delivery/optimize`. That returns the visit order by road time, and
+the kilometres, minutes and line of the roads between the stops.
 
 The Fleet tab has no data source at all. The platform ships no vehicle-position
 feed, so the panel states that rather than opening a socket that does not exist.
@@ -234,7 +234,7 @@ feed, so the panel states that rather than opening a socket that does not exist.
 
 | Key | Type | Default | Read by the plugin |
 |---|---|---|---|
-| `maxStops` | number | `50` | no |
+| `maxStops` | number | `50`, at most 100 | yes |
 
 ## Real Estate
 

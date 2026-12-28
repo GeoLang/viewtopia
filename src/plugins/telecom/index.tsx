@@ -87,7 +87,7 @@ function TelecomPanel({ ctx }: { ctx: PluginContext }) {
 const plugin: PluginDefinition = {
   id: 'telecom',
   name: 'Telecom',
-  description: 'Cell tower inventory and RF coverage simulation',
+  description: 'Cell tower inventory, coverage footprints and the signal at a distance',
   version: '1.0.0',
   author: 'TileTopia-HQ',
   icon: <IconAntenna size={14} />,
