@@ -135,7 +135,7 @@ describe('vertical plugin map callbacks', () => {
     expect((sector.geometry as GeoJSON.Polygon).coordinates[0]).toContainEqual([10.1, 50.1]);
   });
 
-  it('logistics draws the optimized stop order as points and a sequence line', async () => {
+  it('logistics draws the stops in the order of the optimizer and the roads between them', async () => {
     const geocoded = [
       { lat: 50, lon: 10 },
       { lat: 51, lon: 11 },
@@ -156,6 +156,8 @@ describe('vertical plugin map callbacks', () => {
       ordered_stops: [...stops].reverse().map((s, i) => ({ ...s, sequence: i + 1 })),
       total_distance_m: 1500,
       estimated_duration_s: 180,
+      // latitude first, along a road with a bend
+      geometry: [[51, 11], [50.5, 10.9], [50, 10]],
     }));
 
     renderPlugin('logistics');
@@ -175,6 +177,7 @@ describe('vertical plugin map callbacks', () => {
     const line = layer('logistics-route-sequence')!.geojson.features[0];
     expect((line.geometry as GeoJSON.LineString).coordinates).toEqual([
       [11, 51],
+      [10.9, 50.5],
       [10, 50],
     ]);
     const stops = layer('logistics-route-stops')!.geojson.features;

@@ -5,6 +5,7 @@
 
 import { apiHeaders, noticeRefusal } from './apiAuth';
 import { discoverBranch } from './realEstate';
+import { request } from './travelTime';
 
 export { discoverBranch };
 
@@ -186,6 +187,8 @@ export interface DeliveryOptimizeResult {
   ordered_stops: OrderedStop[];
   total_distance_m: number;
   estimated_duration_s: number;
+  /** latitude, longitude */
+  geometry: [number, number][];
 }
 
 export async function optimizeDelivery(
@@ -193,13 +196,8 @@ export async function optimizeDelivery(
   stops: Array<{ id: string; lat: number; lng: number }>,
   returnToDepot = false,
 ): Promise<DeliveryOptimizeResult> {
-  const res = await fetch('/api/delivery/optimize', {
+  return request('/api/delivery/optimize', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ depot, stops, return_to_depot: returnToDepot }),
-  });
-  if (!res.ok) {
-    throw new Error(`delivery/optimize failed: ${res.status} ${res.statusText}`);
-  }
-  return res.json() as Promise<DeliveryOptimizeResult>;
+  }) as Promise<DeliveryOptimizeResult>;
 }

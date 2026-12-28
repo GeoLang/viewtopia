@@ -24,6 +24,7 @@ import {
   IconMapPin,
 } from '@tabler/icons-react';
 import { optimizeDelivery } from '../../lib/verticals';
+import { latLonPairs } from '../../lib/travelTime';
 import { randomUuid } from '../../lib/randomUuid';
 
 interface DeliveryStop {
@@ -49,7 +50,7 @@ interface DeliveryRoute {
 
 interface DeliveryPanelProps {
   onFlyTo: (lat: number, lng: number, zoom?: number) => void;
-  onShowRoute: (stops: Array<{ lat: number; lng: number }>) => void;
+  onShowRoute: (stops: Array<{ lat: number; lng: number }>, roadLine: GeoJSON.Position[]) => void;
   onClose: () => void;
   maxStops: number;
 }
@@ -153,7 +154,10 @@ export function DeliveryPanel({
             : r,
         ),
       );
-      onShowRoute(reordered.map((s) => ({ lat: s.lat, lng: s.lng })));
+      onShowRoute(
+        reordered.map((s) => ({ lat: s.lat, lng: s.lng })),
+        latLonPairs(result.geometry),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Optimization failed');
     } finally {
@@ -258,9 +262,8 @@ export function DeliveryPanel({
                   </Text>
                 </Group>
                 <Text size="xs" c="dimmed">
-                  Visit order and distance come from the optimizer, which works on
-                  straight-line distances. The drawn route connects the stops in
-                  order, it is not road geometry.
+                  The order, kilometres and minutes are by road for a car, at average
+                  speeds without live traffic. The first stop stays first.
                 </Text>
               </>
             )}

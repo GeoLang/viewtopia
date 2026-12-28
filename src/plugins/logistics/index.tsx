@@ -13,9 +13,7 @@ const SEQUENCE_LAYER = 'logistics-route-sequence';
 const MAX_STOPS_DEFAULT = 50;
 
 function LogisticsPanel({ ctx }: { ctx: PluginContext }) {
-  // itinera's optimizer returns the visit order and a haversine distance, no road
-  // geometry, so the line is the straight-line sequence between stops.
-  const showRoute = (stops: Array<{ lat: number; lng: number }>) => {
+  const showRoute = (stops: Array<{ lat: number; lng: number }>, roadLine: GeoJSON.Position[]) => {
     if (stops.length === 0) {
       ctx.map.removeLayer(STOPS_LAYER);
       ctx.map.removeLayer(SEQUENCE_LAYER);
@@ -36,13 +34,13 @@ function LogisticsPanel({ ctx }: { ctx: PluginContext }) {
       { color: '#f76707', lineWidth: 2 },
     );
 
-    if (coords.length > 1) {
+    if (roadLine.length > 1) {
       ctx.map.addGeoJsonLayer(
         SEQUENCE_LAYER,
         {
           type: 'Feature',
-          geometry: { type: 'LineString', coordinates: coords },
-          properties: { geometry_source: 'straight lines between optimized stops' },
+          geometry: { type: 'LineString', coordinates: roadLine },
+          properties: {},
         },
         { color: '#f76707', lineWidth: 3, filled: false },
       );
@@ -79,7 +77,7 @@ const plugin: PluginDefinition = {
   icon: <IconTruck size={14} />,
   Panel: LogisticsPanel,
   settings: [
-    { key: 'maxStops', label: 'Max Delivery Stops', type: 'number', defaultValue: MAX_STOPS_DEFAULT, min: 2, max: 500 },
+    { key: 'maxStops', label: 'Max Delivery Stops', type: 'number', defaultValue: MAX_STOPS_DEFAULT, min: 2, max: 100 },
   ],
 };
 

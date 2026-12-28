@@ -1,7 +1,7 @@
 # GeoLang Logistics MVP
 
 A self-hosted delivery workflow prototype. The delivery panel can optimize a
-multi-stop order and draw a straight-line sequence. The fleet panel shows an
+multi-stop order by road time and draw the roads between the stops. The fleet panel shows an
 empty state and nothing else, since no vehicle feed exists. Geofences are
 created locally and read by one Space-Time analysis.
 
@@ -34,8 +34,7 @@ bash scripts/platform-up.sh https://download.geofabrik.de/europe/monaco-260101.o
 ```
 
 Open http://localhost:5174, or run `pnpm run dev` for the dev server on 5173,
-which proxies to the stack. There is nothing to configure. The plugin declares
-one setting, `maxStops`, which nothing reads.
+which proxies to the stack. The plugin has one setting, `maxStops`.
 
 ## Features
 
@@ -48,17 +47,17 @@ one setting, `maxStops`, which nothing reads.
 ### Delivery Management (DeliveryPanel)
 - **Create delivery routes** with multiple stops
 - **Address geocoding**: type address, auto-resolve coordinates
-- **Route optimization**: itinera reorders the stops by nearest neighbour plus 2-opt over great-circle distances
+- **Route optimization**: itinera orders the stops by travel time on the road. The first stop stays first
 - **Progress tracking**: check off completed deliveries
 - **Distance & time estimates** after optimization
 - Click any stop to fly to it on map
 
 ### Route Optimization (itinera)
-- `POST /api/delivery/optimize` returns a visit order and a haversine distance,
-  and a duration at a fixed 30 km/h
-- No road geometry comes back, so the drawn line is straight segments
-- The plugin declares a `maxStops` setting, 50 by default, but nothing reads it,
-  so the stop count has no cap
+- `POST /api/delivery/optimize` returns a visit order, and the kilometres,
+  minutes and line of the roads between the stops. The minutes are for a car
+  without live traffic. The order is not proven to be the fastest one
+- A stop that no road joins with the others is refused by its number
+- `maxStops` limits the stops of a route, 50 by default and at most 100
 
 ### Geofencing (GeofencePanel)
 - The Geofences panel has no UI entry point in the current viewer.
