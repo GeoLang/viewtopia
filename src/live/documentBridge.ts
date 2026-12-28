@@ -106,7 +106,10 @@ function layerIdsOnScreen(): Set<string> {
 }
 
 function isUnshared(layerId: string): boolean {
-  return useLiveStore.getState().unsharedLayerIds.has(layerId);
+  return (
+    useLiveStore.getState().unsharedLayerIds.has(layerId) ||
+    useAgentLayerStore.getState().layers.some(({ id, staysInBrowser }) => staysInBrowser && id === layerId)
+  );
 }
 
 function forgetSharedAndRemovedLayers(): void {

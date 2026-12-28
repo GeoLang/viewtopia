@@ -38,7 +38,7 @@ export function listViewerLayers(): ViewerLayer[] {
   };
 
   const agent = useAgentLayerStore.getState();
-  for (const layer of agent.layers) {
+  for (const layer of agent.layers.filter(({ staysInBrowser }) => !staysInBrowser)) {
     add({
       id: layer.id,
       name: layer.name,

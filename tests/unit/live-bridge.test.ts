@@ -146,6 +146,18 @@ describe('live document bridge', () => {
     expect(entry.order.length).toBeGreaterThan(0);
   });
 
+  it('never sends a layer that stays in the browser', () => {
+    goLive();
+    const { addLayer, setLayerColor } = useAgentLayerStore.getState();
+    addLayer({ ...agentLayer('driven'), staysInBrowser: true });
+    addLayer(agentLayer('shared'));
+    setLayerColor('driven', '#00ff00');
+    setLayerVisible('driven', false);
+
+    expect(Object.keys(documentLayers())).toEqual(['shared']);
+    expect(layerEntriesSent('driven', 0)).toEqual([]);
+  });
+
   it('keeps locally added layers in list order', () => {
     goLive();
     for (const id of ['a', 'b', 'c']) useAppStore.getState().addLayer(appLayer(id));

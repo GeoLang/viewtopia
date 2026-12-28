@@ -128,7 +128,7 @@ export function serializeProject(name: string): ViewtopiaProject {
       : {}),
     camera: liveCamera(app.renderer),
     splitView: { active: split.active, comparePanes: split.comparePanes },
-    agentLayers: agent.layers.map(withoutDrawnFeatures),
+    agentLayers: agent.layers.filter((layer) => !layer.staysInBrowser).map(withoutDrawnFeatures),
     markers: agent.markers,
     imageOverlays: [
       ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),

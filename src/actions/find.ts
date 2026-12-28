@@ -72,7 +72,7 @@ registerAction({
   reads: true,
   run: (args) => {
     const query = (args.query as string).trim().toLowerCase();
-    const loaded = useAgentLayerStore.getState().layers;
+    const loaded = useAgentLayerStore.getState().layers.filter(({ staysInBrowser }) => !staysInBrowser);
     const searched =
       args.layer === undefined ? loaded : [resolveOne('layer', args.layer as string, loaded)];
 

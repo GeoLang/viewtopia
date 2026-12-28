@@ -77,6 +77,8 @@ export interface AgentLayer extends FeatureDisplay {
   sourceGeojson?: GeoJSON.FeatureCollection;
   /** Unset counts as visible. */
   visible?: boolean;
+  /** Set for personal data: left out of saved projects, live maps and what the chat model reads. */
+  staysInBrowser?: boolean;
   /** Unset means the layer draws at every zoom. */
   zoomRange?: ZoomRange;
 }
