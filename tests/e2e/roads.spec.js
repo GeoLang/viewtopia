@@ -28,6 +28,7 @@ const ANSWERS = {
   '/api/network/cut-off-roads': {
     main_part_m: 9000000,
     part_count: 1,
+    service_only_part_count: 4,
     cut_off_m: 420,
     parts: [{ longest_named_road: 'Island Road', junctions: 3, distance_m: 420, lines: [[[43.62, -79.38], [43.62, -79.375]]] }],
   },
@@ -87,7 +88,7 @@ test('the busiest and the cut off public roads are listed and drawn', async ({ p
   await panel.getByRole('tab', { name: 'Public roads' }).click();
   await panel.getByRole('button', { name: 'Calculate' }).click();
   await expect(panel.getByTestId('public-roads-result')).toContainText('Highway 40121.0 %');
-  await expect.poll(() => drawnRoads(page, 'public-roads-result')).toEqual(['Highway 401', 'Highway 427']);
+  await expect.poll(() => drawnRoads(page, 'public-roads-result')).toEqual(['Highway 427', 'Highway 401']);
 
   await panel.getByRole('textbox', { name: 'Find' }).click();
   await page.getByRole('option', { name: 'Roads cut off from the rest' }).click();

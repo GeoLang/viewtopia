@@ -104,6 +104,7 @@ export interface CutOffPart {
 export interface CutOffRoads {
   mainPartMeters: number;
   partCount: number;
+  serviceOnlyPartCount: number;
   cutOffMeters: number;
   parts: CutOffPart[];
 }
@@ -112,6 +113,7 @@ export async function fetchCutOffRoads(profile: TravelProfile): Promise<CutOffRo
   const answer = (await request(`/api/network/cut-off-roads?profile=${profile}`)) as {
     main_part_m: number;
     part_count: number;
+    service_only_part_count: number;
     cut_off_m: number;
     parts: {
       longest_named_road: string | null;
@@ -123,6 +125,7 @@ export async function fetchCutOffRoads(profile: TravelProfile): Promise<CutOffRo
   return {
     mainPartMeters: answer.main_part_m,
     partCount: answer.part_count,
+    serviceOnlyPartCount: answer.service_only_part_count,
     cutOffMeters: answer.cut_off_m,
     parts: answer.parts.map(({ longest_named_road, junctions, distance_m, lines }) => ({
       label: longest_named_road ?? 'Unnamed',

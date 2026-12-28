@@ -10,7 +10,7 @@ export function NetworksPanel({ onClose }: { onClose: () => void }) {
   return (
     <PanelCard width={360} maxHeight="80vh" testId="networks-panel">
       <PanelHeader icon={<IconAffiliate size={16} />} title="Networks" onClose={onClose} />
-      <ScrollArea flex={1}>
+      <ScrollArea flex={1} offsetScrollbars>
         <Tabs defaultValue="network">
           <Tabs.List mb="xs">
             <Tabs.Tab value="network">Network</Tabs.Tab>

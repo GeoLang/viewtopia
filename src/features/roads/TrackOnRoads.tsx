@@ -13,14 +13,25 @@ import { type MatchedTrack, putTrackOnRoads } from './publicRoads';
 import { TravelProfileSelect } from './TravelProfileSelect';
 
 const ROADS_COLOR = '#f03e3e';
+const TRACK_COLOR = '#fbbf24';
 
-export function trackRoadsLayerId(trackId: string): string {
-  return `track-roads-${trackId}`;
+interface Track extends ParsedTrack {
+  id: string;
 }
 
-function drawRoads(trackId: string, name: string, { roads }: MatchedTrack): void {
-  useAgentLayerStore.getState().addLayer({
-    id: trackRoadsLayerId(trackId),
+const roadsLayerId = (trackId: string) => `track-roads-${trackId}`;
+const trackLayerId = (trackId: string) => `track-on-roads-${trackId}`;
+
+export function removeTrackLayers(trackId: string): void {
+  const { removeLayer } = useAgentLayerStore.getState();
+  removeLayer(roadsLayerId(trackId));
+  removeLayer(trackLayerId(trackId));
+}
+
+function drawTrackAndRoads({ id, name, points }: Track, { roads }: MatchedTrack): void {
+  const { addLayer } = useAgentLayerStore.getState();
+  addLayer({
+    id: roadsLayerId(id),
     name: `Roads of ${name}`,
     color: ROADS_COLOR,
     style: { filled: false, stroked: true, lineWidth: 4 },
@@ -32,6 +43,23 @@ function drawRoads(trackId: string, name: string, { roads }: MatchedTrack): void
         geometry: { type: 'MultiLineString', coordinates: lines },
         properties: { road: label, km: Number(kmText(meters)) },
       })),
+    },
+  });
+  addLayer({
+    id: trackLayerId(id),
+    name: `Track ${name}`,
+    color: TRACK_COLOR,
+    style: { filled: false, stroked: true, lineWidth: 1.5 },
+    staysInBrowser: true,
+    geojson: {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: points.map(([lon, lat]) => [lon, lat]) },
+          properties: {},
+        },
+      ],
     },
   });
 }
@@ -49,7 +77,7 @@ function summaryRows(matched: MatchedTrack): [string, string][] {
   ];
 }
 
-export function TrackOnRoads({ track }: { track: ParsedTrack & { id: string } }) {
+export function TrackOnRoads({ track }: { track: Track }) {
   const [profile, setProfile] = useState<TravelProfile>('car');
   const [matched, setMatched] = useState<MatchedTrack | null>(null);
   const { isBusy, failure, run } = useAction();
@@ -58,7 +86,7 @@ export function TrackOnRoads({ track }: { track: ParsedTrack & { id: string } })
     run(async () => {
       setMatched(null);
       const next = await putTrackOnRoads(track.points, profile);
-      drawRoads(track.id, track.name, next);
+      drawTrackAndRoads(track, next);
       setMatched(next);
     });
 
@@ -76,7 +104,7 @@ export function TrackOnRoads({ track }: { track: ParsedTrack & { id: string } })
       </Button>
       <Text size="xs" c="dimmed">
         The points go to the routing service of this server, which does not store them. The result
-        stays in this browser: saved projects and live maps leave it out.
+        stays in this browser: saved projects, live maps and the chat leave it out.
       </Text>
       {failure}
       {matched && (

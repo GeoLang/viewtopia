@@ -34,6 +34,7 @@ const ANSWERS: Record<string, unknown> = {
   '/api/network/cut-off-roads?profile=bicycle': {
     main_part_m: 250000,
     part_count: 3,
+    service_only_part_count: 40,
     cut_off_m: 900,
     parts: [
       { longest_named_road: 'Island Road', junctions: 4, distance_m: 600, lines: [[[43, -79], [43.02, -79]]] },
@@ -77,7 +78,7 @@ describe('Public roads', () => {
 
     const rows = within(result()).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual(['Bridge42.0 %', 'Unnamed (primary)30.0 %']);
-    expect(drawn()[0].geojson.features.map(({ properties }) => properties!.percent_of_trips)).toEqual([42, 30, 20]);
+    expect(drawn()[0].geojson.features.map(({ properties }) => properties!.percent_of_trips)).toEqual([20, 30, 42]);
     expect(drawn()[0].symbology).toMatchObject({ field: 'percent_of_trips' });
   });
 
@@ -90,7 +91,8 @@ describe('Public roads', () => {
 
     expect(result()).toHaveTextContent('Main network250.000 km');
     expect(result()).toHaveTextContent('Cut off groups3');
-    expect(result()).toHaveTextContent('Length cut off900.0 m');
+    expect(result()).toHaveTextContent('Groups of service roads only40');
+    expect(result()).toHaveTextContent('Length of these groups900.0 m');
     expect(result()).toHaveTextContent('Groups drawn, longest first2');
     fireEvent.click(within(result()).getByText('Island Road'));
     const [longitude, latitude] = flyTo.mock.calls[0];

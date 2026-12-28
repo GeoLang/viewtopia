@@ -22,9 +22,9 @@ type Question = (typeof QUESTIONS)[number]['value'];
 
 const EXPLANATIONS: Record<Question, string> = {
   busiest:
-    'The share of fastest trips that use each road, with every junction as likely a start and end as any other. A closure of a road with a high share makes the most trips longer. It is not measured traffic. Turn bans are not used.',
+    'The share of fastest trips that use each road, with every junction as likely a start and end as any other. A closure of a road with a high share makes the most trips longer. It is not measured traffic. Turn bans are not used. The shares come from a sample of start junctions, so they can be a few points off.',
   'cut-off':
-    'Groups of roads that no public road joins to the main network. Roads behind a private road, and roads cut by the edge of the map data, are in the list too.',
+    'Groups of roads that no public road joins to the main network. Roads behind a private road, and roads cut by the edge of the map data, are in the list too. Groups of service roads only, such as car parks, are counted but not listed.',
 };
 
 const ROWS_LISTED = 100;
@@ -61,7 +61,8 @@ function busiestResult({ roads, junctions, sampledStarts }: BusiestRoads): Publi
     kind: 'public-roads',
     name: 'Busiest roads',
     source: null,
-    features,
+    // later features are drawn on top
+    features: [...features].reverse(),
     shadeColumn: 'percent_of_trips',
   });
   // the pieces come with the highest share first
@@ -85,7 +86,13 @@ function busiestResult({ roads, junctions, sampledStarts }: BusiestRoads): Publi
   };
 }
 
-function cutOffResult({ parts, partCount, cutOffMeters, mainPartMeters }: CutOffRoads): PublicRoadsResult {
+function cutOffResult({
+  parts,
+  partCount,
+  serviceOnlyPartCount,
+  cutOffMeters,
+  mainPartMeters,
+}: CutOffRoads): PublicRoadsResult {
   const features = parts.map(
     ({ label, junctions, meters, lines }, index): GeoJSON.Feature => ({
       type: 'Feature',
@@ -98,7 +105,8 @@ function cutOffResult({ parts, partCount, cutOffMeters, mainPartMeters }: CutOff
     summary: [
       ['Main network', lengthText(mainPartMeters)],
       ['Cut off groups', String(partCount)],
-      ['Length cut off', lengthText(cutOffMeters)],
+      ['Length of these groups', lengthText(cutOffMeters)],
+      ['Groups of service roads only', String(serviceOnlyPartCount)],
       ...(partCount > parts.length
         ? [['Groups drawn, longest first', String(parts.length)] as [string, string]]
         : []),

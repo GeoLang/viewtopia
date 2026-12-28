@@ -66,6 +66,15 @@ describe('distances between features', () => {
     expect(end[1]).toBeCloseTo(45.004378, 5);
   });
 
+  it('finds the closest place whichever layer has the corner', () => {
+    const bent = layer(line([-0.7, 0.3], [0.7, 0.3], [0.05, 0]));
+    const origin = layer(point(0, 0));
+    expect(meters(origin, bent)).toEqual([5565.97]);
+    expect(meters(bent, origin)).toEqual([5565.97]);
+    const long = layer(line([-80, 45], [-78, 45]));
+    expect(meters(long, layer(point(-79, 44.9)))).toEqual(meters(layer(point(-79, 44.9)), long));
+  });
+
   it('gives 0 and no line for features that touch, cross or are inside', () => {
     const area = layer(square(0, 0, 0.01));
     const others = layer(

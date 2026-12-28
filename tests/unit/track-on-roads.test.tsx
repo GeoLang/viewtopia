@@ -99,7 +99,7 @@ describe('a track put on roads', () => {
     await importTrack();
     await putOnRoads();
 
-    expect(layers().map(({ name }) => name)).toEqual(['Other', 'Roads of van.csv']);
+    expect(layers().map(({ name }) => name)).toEqual(['Other', 'Roads of van.csv', 'Track van.csv']);
     expect(serializeProject('p').agentLayers.map(({ name }) => name)).toEqual(['Other']);
     expect(listViewerLayers().map(({ name }) => name)).toEqual(['Other']);
   });

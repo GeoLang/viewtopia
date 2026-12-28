@@ -21,8 +21,7 @@ import { getActiveCesiumViewer } from '../../viewer/registry';
 import { skippedRowsNote } from '../../lib/csv';
 import { parseTrack, type ParsedTrack } from '../../lib/trackParsers';
 import { randomUuid } from '../../lib/randomUuid';
-import { TrackOnRoads, trackRoadsLayerId } from '../../features/roads/TrackOnRoads';
-import { useAgentLayerStore } from '../../store/agentLayers';
+import { removeTrackLayers, TrackOnRoads } from '../../features/roads/TrackOnRoads';
 
 interface ImportedTrack extends ParsedTrack {
   id: string;
@@ -62,7 +61,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
       const gone = viewer.entities.values.filter((e) => e.id.startsWith(`track-line-${id}`) || e.id.startsWith(`track-pt-${id}`));
       for (const e of gone) viewer.entities.remove(e);
     }
-    useAgentLayerStore.getState().removeLayer(trackRoadsLayerId(id));
+    removeTrackLayers(id);
     setTracks((prev) => prev.filter((t) => t.id !== id));
   };
 
