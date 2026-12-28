@@ -11,6 +11,19 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Lidar.** A new panel makes terrain models, surface models and height statistics from an uploaded LAS or LAZ scan, and
+  removes its stray points, finds its ground, thins it or colours it from an aerial photo. It needs the tiletopia release after 0.9.0.
+
+- 2026-12-28: **Satellite images.** A new panel computes vegetation, water, burned land, moisture, built-up land or ground temperature
+  from the clear images of a period, or the change between two periods. The indices of Raster Analysis come from TileTopia. It needs
+  the tiletopia release after 0.9.0.
+
+- 2026-12-28: **Two rasters in one tool.** Raster tools has fields for a second raster, several rasters, an outline and a layer with a
+  column. The change between two surveys lists cut, fill and net volume, with cut in red and fill in blue on the map.
+
+- 2026-12-28: **Water reports.** "Basin above a point" in Raster tools gives a basin's area, slope, longest flow path, time of
+  concentration, height curve and runoff volume as a table and a CSV file. "Runoff from land cover" reads ESA WorldCover or your own table.
+
 - 2026-12-28: **Surface from points.** A new panel under Analysis and the chat action `analysis.surface` make a raster from a number
   column of a point layer, by kriging, inverse distance or a spline, with its typical error. It needs an account with the editor role
   and the tiletopia release after 0.9.0.
