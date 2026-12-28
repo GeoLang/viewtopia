@@ -1087,6 +1087,27 @@
       ]
     },
     {
+      "kind": "trend",
+      "title": "Trend over time",
+      "description": "How much each cell changes per year, from a raster with one band for each date, in three bands: the change where it is significant, the change of every cell, and the chance of such a trend in values without one. Significant is a chance of 0.05 or less. A cell needs a value on 5 dates.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "dates": {
+          "type": "string",
+          "title": "Date of each band, separated by commas, such as 2019, 2020 or 2019-06-30",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "dates"
+      ]
+    },
+    {
       "kind": "apply_constant",
       "title": "Add or multiply",
       "description": "The same number added to every value of every band, or multiplied with it.",

@@ -14,6 +14,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Trends of satellite images.** Satellite images shows the trend over years where it is significant, a period against earlier years, one day with its clouds filled, the growing season, and Sentinel-1 radar. It needs the tiletopia release after 0.9.0.
+- 2026-12-28: **Land cover from examples.** Raster tools maps classes from a layer or from drawn places, says how good a class map is, with an error table as CSV, and cuts an image into objects. The Legend lists the classes of rasters.
 - 2026-12-28: **Cut out a piece.** Asset Export cuts a drawn area out of a model, a scan or a terrain with an image, as GLB or 3D Tiles. Assets adds the outline of a model as a layer.
 - 2026-12-28: **Exact points in Measure.** A point snaps to the exact edge, corner or centre of a building model, computed on the server.
 - 2026-12-28: **More in Geoprocessing.** Repair lines, repair areas, cut areas with lines, the skeleton of areas, square corners for buffers, and distances between features.
