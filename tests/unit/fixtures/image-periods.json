@@ -18,7 +18,9 @@
         "nir",
         "swir1",
         "swir2"
-      ]
+      ],
+      "has_clouds": true,
+      "note_for_trends": null
     },
     {
       "id": "landsat",
@@ -39,7 +41,21 @@
         "nir",
         "swir1",
         "swir2"
-      ]
+      ],
+      "has_clouds": true,
+      "note_for_trends": "Landsat 4 to 7 and Landsat 8 and 9 record slightly different colours, so a small trend across 2013 can come from the change of satellite."
+    },
+    {
+      "id": "sentinel-1",
+      "title": "Sentinel-1 radar, 10 m, since 2014",
+      "credit": "Contains modified Copernicus Sentinel data, processed by Catalyst for Microsoft Planetary Computer, CC BY 4.0",
+      "cell_size": 10.0,
+      "measures": [
+        "vv",
+        "vh"
+      ],
+      "has_clouds": false,
+      "note_for_trends": null
     }
   ],
   "measures": [
@@ -54,8 +70,8 @@
       ],
       "unit": null,
       "value_range": [
-        -1,
-        1
+        -1.0,
+        1.0
       ],
       "least_change": null,
       "source": "Rouse et al. 1974, Monitoring vegetation systems in the Great Plains with ERTS, NASA SP-351"
@@ -72,8 +88,8 @@
       ],
       "unit": null,
       "value_range": [
-        -1,
-        1
+        -1.0,
+        1.0
       ],
       "least_change": null,
       "source": "Huete et al. 2002, Remote Sensing of Environment 83, 195-213"
@@ -89,8 +105,8 @@
       ],
       "unit": null,
       "value_range": [
-        -1,
-        1
+        -1.0,
+        1.0
       ],
       "least_change": null,
       "source": "McFeeters 1996, International Journal of Remote Sensing 17, 1425-1432"
@@ -106,8 +122,8 @@
       ],
       "unit": null,
       "value_range": [
-        -1,
-        1
+        -1.0,
+        1.0
       ],
       "least_change": 0.27,
       "source": "Key and Benson 2006, Landscape Assessment, USDA Forest Service RMRS-GTR-164-CD"
@@ -123,8 +139,8 @@
       ],
       "unit": null,
       "value_range": [
-        -1,
-        1
+        -1.0,
+        1.0
       ],
       "least_change": null,
       "source": "Wilson and Sader 2002, Remote Sensing of Environment 80, 385-396"
@@ -140,8 +156,8 @@
       ],
       "unit": null,
       "value_range": [
-        -1,
-        1
+        -1.0,
+        1.0
       ],
       "least_change": null,
       "source": "Zha, Gao and Ni 2003, International Journal of Remote Sensing 24, 583-594"
@@ -158,6 +174,32 @@
       "value_range": null,
       "least_change": null,
       "source": "USGS, Landsat Collection 2 Level-2 Science Products, surface temperature"
+    },
+    {
+      "kind": "vv",
+      "title": "Radar echo VV",
+      "description": "In decibels, through clouds and at night. Low on calm water, so floods fall by several decibels. High on buildings.",
+      "formula": "10 * log(vv) / log(10)",
+      "bands": [
+        "vv"
+      ],
+      "unit": "dB",
+      "value_range": null,
+      "least_change": null,
+      "source": "Small 2011, Flattening gamma, IEEE Transactions on Geoscience and Remote Sensing 49, 3081-3093"
+    },
+    {
+      "kind": "vh",
+      "title": "Radar echo VH",
+      "description": "In decibels, through clouds and at night. High in forest and tall crops, and it falls where trees were cut.",
+      "formula": "10 * log(vh) / log(10)",
+      "bands": [
+        "vh"
+      ],
+      "unit": "dB",
+      "value_range": null,
+      "least_change": null,
+      "source": "Small 2011, Flattening gamma, IEEE Transactions on Geoscience and Remote Sensing 49, 3081-3093"
     },
     {
       "kind": "blue",

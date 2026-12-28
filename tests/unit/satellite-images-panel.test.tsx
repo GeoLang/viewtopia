@@ -50,6 +50,7 @@ const SUMMARY = {
   credit: 'Contains modified Copernicus Sentinel data',
 };
 
+let summary: unknown;
 let choices: unknown;
 let role: string;
 let sent: Record<string, unknown>[];
@@ -72,13 +73,14 @@ function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/users/me') return Response.json({ id: 'ada', role });
   if (path === '/tiles/v1/jobs/job') return Response.json(jobs.length > 1 ? jobs.shift() : jobs[0]);
   if (path === '/tiles/v1/assets/result/imagery/tilejson.json') {
-    return Response.json({ bounds: [7.6, 46.6, 7.7, 46.7], summary: SUMMARY });
+    return Response.json({ bounds: [7.6, 46.6, 7.7, 46.7], summary });
   }
   return Response.json({}, { status: 404 });
 }
 
 beforeEach(() => {
   choices = served;
+  summary = SUMMARY;
   role = 'editor';
   sent = [];
   jobs = [{ status: 'done', progress: 1, error: null }];
@@ -118,7 +120,7 @@ it('sends both periods with the change of the burn index and shows the areas and
   await pick('Show', 'Burned land (NBR)');
   setDay('Images from', '2026-09-01');
   setDay('Images to', '2026-09-30');
-  fireEvent.click(screen.getByLabelText('Subtract an earlier period'));
+  await pick('Result', 'Change since an earlier period');
   setDay('Earlier from', '2026-06-01');
   setDay('Earlier to', '2026-06-30');
   await run();
@@ -128,6 +130,7 @@ it('sends both periods with the change of the burn index and shows the areas and
       collection: 'sentinel-2',
       measure: 'nbr',
       statistic: 'median',
+      result: 'period',
       period: ['2026-09-01', '2026-09-30'],
       compare_with: ['2026-06-01', '2026-06-30'],
       least_change: 0.27,
@@ -136,12 +139,12 @@ it('sends both periods with the change of the burn index and shows the areas and
     },
   ]);
   expect(await screen.findByText('Downloading images, 40 %')).toBeInTheDocument();
-  const summary = await screen.findByTestId('image-summary', {}, { timeout: 5000 });
-  expect(summary).toHaveTextContent('Fell by 0.27 or more');
-  expect(summary).toHaveTextContent(
+  const shown = await screen.findByTestId('image-summary', {}, { timeout: 5000 });
+  expect(shown).toHaveTextContent('Fell by 0.27 or more');
+  expect(shown).toHaveTextContent(
     '2026-09-01 to 2026-09-30: 2 images used, not used: 2 with too much cloud, 1 without a clear cell here.',
   );
-  expect(summary).toHaveTextContent('had none and is left empty');
+  expect(shown).toHaveTextContent('had none and is left empty');
   expect(useOgcLayerStore.getState().layers).toHaveLength(1);
 });
 
@@ -165,7 +168,7 @@ it('says what is wrong with the days and the cell size before a run', async () =
   setDay('Images to', '2026-09-01');
   expect(screen.getByTestId('satellite-images-missing')).toHaveTextContent('has to end after it starts');
   setDay('Images from', '2026-08-01');
-  fireEvent.click(screen.getByLabelText('Subtract an earlier period'));
+  await pick('Result', 'Change since an earlier period');
   setDay('Earlier from', '2026-08-15');
   setDay('Earlier to', '2026-08-20');
   expect(screen.getByTestId('satellite-images-missing')).toHaveTextContent('has to start before');
@@ -192,4 +195,63 @@ it('starts with the last whole month, and a year earlier is the same month', () 
   expect(lastWholeMonth(new Date('2026-03-31T12:00:00Z'))).toEqual(['2026-02-01', '2026-02-28']);
   expect(lastWholeMonth(new Date('2026-01-05T12:00:00Z'))).toEqual(['2025-12-01', '2025-12-31']);
   expect(oneYearEarlier(['2024-02-01', '2024-02-29'])).toEqual(['2023-02-01', '2023-02-28']);
+});
+
+it('sends a first year with an unusual result and says how many cells chance makes unusual', async () => {
+  const years = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+  summary = {
+    ...SUMMARY,
+    change: null,
+    images: years.map((year) => ofPeriod([`${year}-06-01`, `${year}-06-30`], [`${year}-06-10`])),
+    unusual: { first_year: 2020, deviations: 2, below_square_metres: 50_000, above_square_metres: 0 },
+  };
+  await openPanel();
+  await pick('Result', 'Unusual against earlier years');
+  setDay('Images from', '2026-06-01');
+  setDay('Images to', '2026-06-30');
+  const firstYear = screen.getByLabelText('Same days of each year since');
+  fireEvent.change(firstYear, { target: { value: '2022' } });
+  expect(screen.getByTestId('satellite-images-missing')).toHaveTextContent('has to be 2021 or earlier');
+  fireEvent.change(firstYear, { target: { value: '2020' } });
+  await run();
+  expect(sent[0]).toMatchObject({ result: 'unusual', first_year: 2020, statistic: 'median' });
+  const shown = await screen.findByTestId('image-summary', {}, { timeout: 5000 });
+  expect(shown).toHaveTextContent('Unusually low: 5.00 ha. Unusually high: 0');
+  expect(shown).toHaveTextContent('about 1 cell in 10');
+  expect(shown).toHaveTextContent('from 06-01 to 06-30 of each year: 2026: 2, 2025: 2');
+});
+
+it('fills one day of the period and sends no statistic', async () => {
+  await openPanel();
+  await pick('Result', 'One day, gaps filled');
+  expect(screen.queryByLabelText('Statistic of the clear images')).toBeNull();
+  setDay('Images from', '2026-05-01');
+  setDay('Images to', '2026-06-30');
+  setDay('Day', '2026-07-01');
+  expect(screen.getByTestId('satellite-images-missing')).toHaveTextContent('has to be between');
+  setDay('Day', '2026-06-05');
+  await run();
+  expect(sent[0]).toMatchObject({ result: 'filled', day: '2026-06-05', period: ['2026-05-01', '2026-06-30'] });
+  expect(sent[0]).not.toHaveProperty('statistic');
+  expect(sent[0]).not.toHaveProperty('first_year');
+});
+
+it('looks for a growing season in an index over the last whole year', async () => {
+  await openPanel();
+  await pick('Show', 'Red band');
+  await pick('Result', 'Growing season');
+  expect(screen.getByRole('textbox', { name: 'Show' })).toHaveValue('Vegetation (NDVI)');
+  const year = new Date().getUTCFullYear() - 1;
+  await run();
+  expect(sent[0]).toMatchObject({ result: 'season', measure: 'ndvi', period: [`${year}-01-01`, `${year}-12-31`] });
+});
+
+it('offers no clouds and no growing season for radar images', async () => {
+  await openPanel();
+  await pick('Images', served.collections[2].title);
+  expect(screen.queryByLabelText('Most cloud, %')).toBeNull();
+  expect(screen.getByRole('textbox', { name: 'Show' })).toHaveValue('Radar echo VV');
+  await pick('Result', 'Growing season');
+  expect(screen.getByTestId('satellite-images-missing')).toHaveTextContent('needs images of plants');
+  expect(screen.getByRole('button', { name: 'Run for the current view' })).toBeDisabled();
 });

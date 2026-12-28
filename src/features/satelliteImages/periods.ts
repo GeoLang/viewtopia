@@ -10,6 +10,25 @@ export function lastWholeMonth(today: Date): Period {
   return [dayText(year, month - 1, 1), dayText(year, month, 0)];
 }
 
+export function lastWholeYear(today: Date): Period {
+  const year = today.getUTCFullYear() - 1;
+  return [`${year}-01-01`, `${year}-12-31`];
+}
+
+const DAY_MILLISECONDS = 86_400_000;
+
+export function daysIn([first, last]: Period): number {
+  return (Date.parse(last) - Date.parse(first)) / DAY_MILLISECONDS + 1;
+}
+
+export function middleDay([first, last]: Period): string {
+  return new Date((Date.parse(first) + Date.parse(last)) / 2).toISOString().slice(0, 10);
+}
+
+export function yearOf([first]: Period): number {
+  return Number(first.slice(0, 4));
+}
+
 export function oneYearEarlier([first, last]: Period): Period {
   const earlier = (day: string) => {
     const [year, month, date] = day.split('-').map(Number);

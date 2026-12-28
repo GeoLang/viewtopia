@@ -120,6 +120,17 @@ export interface ImageSummary {
   // the period first, then the one it is compared with
   images: ImagesOfPeriod[];
   change: { least_change: number; fell_square_metres: number; rose_square_metres: number } | null;
+  trend?: {
+    first_year: number;
+    last_year: number;
+    fell_square_metres: number;
+    rose_square_metres: number;
+    not_significant_square_metres: number;
+    too_few_years_square_metres: number;
+  };
+  unusual?: { first_year: number; deviations: number; below_square_metres: number; above_square_metres: number };
+  filled?: { day: string; filled_square_metres: number; empty_square_metres: number };
+  season?: { without_season_square_metres: number };
   credit: string;
 }
 
@@ -143,7 +154,13 @@ export type RasterOpSummary =
   | RasterOpReport
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
-  | ({ kind: 'values'; bands: (BandValues | null)[]; ground?: GroundPoints; surface?: SurfaceQuality } & Partial<ImageSummary>)
+  | ({
+      kind: 'values';
+      bands: (BandValues | null)[];
+      band_names?: string[];
+      ground?: GroundPoints;
+      surface?: SurfaceQuality;
+    } & Partial<ImageSummary>)
   // net is fill minus cut
   | {
       kind: 'height_change';

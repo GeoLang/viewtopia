@@ -313,12 +313,16 @@ parts of up to 10,000 points or 1,000 polygons. One polygon can cover 134 millio
 divided by the number of bands. The limits are in tiletopia's reference under Raster values.
 
 ### Satellite images
-The panel is under Analysis and needs an account with the editor role. It computes from Sentinel-2 or Landsat images of the current view, without clouds. TileTopia's [reference](https://github.com/GeoLang/tiletopia/blob/master/docs/reference.md#satellite-images-of-a-period) has the formulas, bands, sources and limits.
+The panel is under Analysis and needs an account with the editor role. It computes from Sentinel-2, Landsat or Sentinel-1 radar images of the current view, without clouds. For a trend of your own rasters, use Trend over time in Raster tools on a raster with one band for each date. TileTopia's [reference](https://github.com/GeoLang/tiletopia/blob/master/docs/reference.md#satellite-images-of-a-period) has the formulas, bands, sources and limits.
 
 | Feature | Description |
 |---------|-------------|
-| **What it shows** | Vegetation, open water, burned land, moisture, built-up land, ground temperature (Landsat), or one band |
+| **What it shows** | Vegetation, open water, burned land, moisture, built-up land, ground temperature (Landsat), radar echo through clouds (Sentinel-1), or one band |
 | **Statistic** | Median, mean, lowest, highest, latest, standard deviation or number of the clear images between two days |
+| **Trend** | One value for the same days of each year, and the change per year. Only significant trends are drawn, brown for a fall and green for a rise. The other bands have every cell and the chance that there is no trend |
+| **Unusual years** | How far a period is from the mean of the same days in earlier years, in standard deviations |
+| **One day, gaps filled** | The values on one day, estimated under clouds from the clear images before and after |
+| **Growing season** | The days of start, peak and end |
 | **Change** | The period minus an earlier one, with the area that fell and rose. Land that burned falls by 0.27 or more |
 | **Result** | A map layer and a GeoTIFF, stored under Assets. Raster tools can read it, for example Reclassify for areas per class |
 | **Images used** | Their number and days, how many were too cloudy, and the area without a clear image, which stays empty |

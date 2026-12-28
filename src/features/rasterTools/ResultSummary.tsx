@@ -87,10 +87,10 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
   }
   if (summary.kind === 'values') {
     const rows = summary.bands.map((band, index) => [
-      String(index + 1),
+      summary.band_names?.[index] ?? String(index + 1),
       ...(band ? [band.lowest, band.mean, band.highest].map(numberText) : ['no values', '', '']),
     ]);
-    const { images, change = null, credit = '' } = summary;
+    const { images, change = null, credit = '', trend, unusual, filled, season } = summary;
     return (
       <>
         <SummaryTable columns={['Band', 'Lowest', 'Mean', 'Highest']} rows={rows} />
@@ -101,7 +101,7 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
           </Text>
         )}
         {summary.surface && <SurfaceQualityView quality={summary.surface} />}
-        {images && <ImageSummaryView images={images} change={change} credit={credit} />}
+        {images && <ImageSummaryView {...{ images, change, credit, trend, unusual, filled, season }} />}
       </>
     );
   }

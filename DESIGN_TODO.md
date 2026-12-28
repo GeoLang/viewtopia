@@ -443,8 +443,8 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       over regions. Grow by demand, not by checklist.
 
 - [ ] **seasonal decomposition over a raster stack.** `RasterStack` in
-      `terrano-core/src/timeseries.rs` computes composites, a per-pixel linear
-      trend, change detection, a z-score anomaly and phenology metrics.
+      `terrano-core/src/timeseries.rs` computes composites and change detection,
+      and `series.rs` the trend, the unusual year and the season of one cell.
       Seasonal decomposition is the gap in that set. No request behind it.
 
 - [ ] **register external STAC items in ptolemy, plus a lazy COG copy to S3.**
@@ -789,7 +789,6 @@ Owner calls 2026-12-28: complete batch A and the five items below, then move to 
 this section is paused, and stays approved.
 
 - [ ] Every algorithm we have can be reached from the viewer or the chat. A layer file, a command line or a server route without a caller does not count.
-- [ ] Trends over years from satellite images.
 
 Owner calls 2026-12-28, further work of batch A:
 
