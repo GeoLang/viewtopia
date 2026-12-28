@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Networks.** A new panel under Analysis makes a network from a line layer and answers trace, shortest path, reach and separate
+  parts. It finds km positions on roads, and the nearest facility by road.
 - 2026-12-27: **Raster tools.** A new panel under Analysis runs 42 tools on an uploaded GeoTIFF or on the server's terrain, such as slope,
   contours, visible ground, flood depth, streams and cheapest path. The result is a layer with its numbers and a download. It needs an
   account with the editor role and the tiletopia release after 0.9.0.
