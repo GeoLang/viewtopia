@@ -72,7 +72,8 @@ describe('distances between features', () => {
     expect(meters(origin, bent)).toEqual([5565.97]);
     expect(meters(bent, origin)).toEqual([5565.97]);
     const long = layer(line([-80, 45], [-78, 45]));
-    expect(meters(long, layer(point(-79, 44.9)))).toEqual(meters(layer(point(-79, 44.9)), long));
+    const beside = layer(point(-78.98, 44.9));
+    expect(meters(long, beside)).toEqual(meters(beside, long));
   });
 
   it('gives 0 and no line for features that touch, cross or are inside', () => {
