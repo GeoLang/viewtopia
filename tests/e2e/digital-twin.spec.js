@@ -153,7 +153,7 @@ test.describe('digital twin — live platform stack', () => {
 
     // Inspect is the picking mode, so the button arms it on its own
     await openTool(page, 'Map', 'Inspect');
-    await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
+    await expect(page.getByLabel('Click the map to inspect')).toBeChecked();
 
     // the assets sit ~40m apart, so put this one alone under the cursor before
     // clicking rather than trusting whatever zoom the layer was framed at

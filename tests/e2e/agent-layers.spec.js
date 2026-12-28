@@ -293,7 +293,7 @@ test.describe('feature picker on agent layers', () => {
   /** The Inspect button is the picking mode — it arms the picker on its own. */
   async function enableInspect(page) {
     await openTool(page, 'Map', 'Inspect');
-    await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
+    await expect(page.getByLabel('Click the map to inspect')).toBeChecked();
   }
 
   test('the Inspect button arms picking on its own', async ({ page }) => {
@@ -303,7 +303,7 @@ test.describe('feature picker on agent layers', () => {
 
     // Opening the panel used to leave picking off, so a click did nothing.
     await openTool(page, 'Map', 'Inspect');
-    await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
+    await expect(page.getByLabel('Click the map to inspect')).toBeChecked();
 
     await clickAt(page, cesiumProject);
     await expect(featureInfo(page)).toContainText('Cafe Central');

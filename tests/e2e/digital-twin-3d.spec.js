@@ -223,7 +223,7 @@ test.describe('digital twin on the globe — live platform stack', () => {
     // Inspect is the picking mode, so the button arms it on its own. It opens
     // before the point is scanned for, so the panel cannot move the canvas after
     await openTool(page, 'Map', 'Inspect');
-    await expect(page.getByLabel('Click a feature to inspect')).toBeChecked();
+    await expect(page.getByLabel('Click the map to inspect')).toBeChecked();
 
     // the box the click lands on decides which asset the rest follows, so the
     // inspector and the colour are answering for the same one
@@ -266,8 +266,8 @@ test.describe('digital twin on the globe — live platform stack', () => {
     // the click selected the watched asset as a model element, whose highlight
     // replaces its readings colour until picking is switched off
     // mantine hides the real <input>, so the visible label toggles it
-    await page.getByText('Click a feature to inspect').click();
-    await expect(page.getByLabel('Click a feature to inspect')).not.toBeChecked();
+    await page.getByText('Click the map to inspect').click();
+    await expect(page.getByLabel('Click the map to inspect')).not.toBeChecked();
     await expectAssetColor(page, watched, OFFLINE_COLOR, OFFLINE_TIMEOUT_MS);
   });
 });
