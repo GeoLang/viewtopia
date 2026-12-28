@@ -123,7 +123,6 @@ const plugin: PluginDefinition = {
   icon: <IconChartLine size={14} />,
   Panel: TerrainProfilePanel,
   settings: [
-    { key: 'elevationApi', label: 'Elevation API', type: 'select', defaultValue: 'open-elevation', options: [{ value: 'open-elevation', label: 'Open-Elevation' }, { value: 'mapzen', label: 'Mapzen Terrain Tiles' }] },
     { key: 'defaultSamples', label: 'Default Sample Count', type: 'number', defaultValue: 50, min: 10, max: 500 },
   ],
 };

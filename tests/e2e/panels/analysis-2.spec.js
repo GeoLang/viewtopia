@@ -2,6 +2,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { test, expect } from '../console-guard';
 import { PANEL, openApp, openTool } from '../panel-helpers.js';
+import { serveHeights, signIn } from '../terrain-heights.js';
+import { mintToken } from '../../../scripts/platform-token.mjs';
 
 /**
  * Functional smoke for Analysis ▸ Profile, Statistics, Space-Time against the
@@ -61,17 +63,10 @@ test.describe('Analysis panels (batch 2)', () => {
   test.describe.configure({ mode: 'parallel' });
 
   test('Profile: a drawn line generates its elevation profile', async ({ page }) => {
-    // Open-Elevation is a third-party DEM service, so serve a ramp of one metre
-    // per sample: the stats line then pins down how many points the panel really
-    // sampled and gain/loss over them. The requested locations are also the only
-    // record of which coordinates the panel sampled, so keep them.
-    const elevationRequests = [];
-    await page.route('https://api.open-elevation.com/**', async (route) => {
-      const locations = new URL(route.request().url()).searchParams.get('locations') ?? '';
-      elevationRequests.push(locations);
-      const results = locations.split('|').map((_, i) => ({ elevation: 100 + i }));
-      await route.fulfill({ json: { results } });
-    });
+    // a ramp of one metre per sample: the stats line then pins down how many points
+    // the panel really sampled and gain/loss over them
+    await signIn(page, mintToken({ role: 'editor', sub: 'profile-tester' }));
+    const requested = await serveHeights(page, (index) => 100 + index);
 
     await openApp(page);
     await openPanel(page, 'Profile');
@@ -120,10 +115,7 @@ test.describe('Analysis panels (batch 2)', () => {
 
     // the DEM request carries the coordinates the panel actually sampled: 21 of
     // them, running from the first click to the last
-    const sampled = elevationRequests.at(-1).split('|').map((s) => {
-      const [lat, lng] = s.split(',').map(Number);
-      return [lng, lat];
-    });
+    const sampled = requested.at(-1);
     expect(sampled).toHaveLength(21);
     // ~13 km per pixel at this zoom, so allow a pixel or so of click rounding
     expect(haversineKm(sampled[0], clickedCoords[0])).toBeLessThan(20);

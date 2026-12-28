@@ -1,6 +1,7 @@
 import { test, expect } from '../console-guard';
 import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
 import { mintToken } from '../../../scripts/platform-token.mjs';
+import { serveHeights } from '../terrain-heights.js';
 
 /**
  * Functional smoke for the Analysis menu panels against the live platform stack.
@@ -204,16 +205,8 @@ test.describe('Analysis panels', () => {
   test('crossSection: Generate Profile samples the line into a chart and draws it', async ({
     page,
   }) => {
-    // The DEM comes from the public Open-Elevation API, which is outside this
-    // stack: serve a ramp instead, so the profile values are the panel's own work.
-    await page.route('https://api.open-elevation.com/**', async (route) => {
-      const locations = new URL(route.request().url()).searchParams.get('locations') ?? '';
-      const results = locations.split('|').map((loc, i) => {
-        const [latitude, longitude] = loc.split(',').map(Number);
-        return { latitude, longitude, elevation: i * 10 };
-      });
-      await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ results }) });
-    });
+    // a ramp instead of the stack's terrain, so the profile values are the panel's own work
+    await serveHeights(page, (index) => index * 10);
 
     await openViewer(page);
     const panel = await openPanel(page, 'Section');

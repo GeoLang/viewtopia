@@ -4,7 +4,9 @@
  * Used by the Terrain Profile plugin and the Cross Section tool panel.
  */
 import * as turf from '@turf/turf';
+import { getAuthToken } from '../features/auth/store';
 import { requireOnline } from '../offline/network';
+import { authHeaders, noticeRefusal } from './apiAuth';
 
 export interface ProfilePoint {
   distance: number; // meters from start
@@ -21,36 +23,43 @@ export interface ProfileStats {
   loss: number; // meters
 }
 
-/** The lookup is a GET with the points in the query string, so long lists go in chunks. */
-const LOOKUP_CHUNK = 100;
+const POINTS_PER_REQUEST = 300;
+// tiletopia downloads the terrain of a place that nobody asked for before
+const REQUEST_TIMEOUT_MS = 60_000;
 
-async function lookupChunk(coords: [number, number][]): Promise<number[]> {
-  const locations = coords.map(([lng, lat]) => `${lat},${lng}`).join('|');
-  const resp = await fetch(`https://api.open-elevation.com/api/v1/lookup?locations=${locations}`, {
-    signal: AbortSignal.timeout(8000),
+const REFUSALS: Record<number, string> = {
+  401: 'Sign in to read heights from the terrain.',
+  404: 'This server has no terrain for part of that line.',
+  503: 'The terrain for that line could not be downloaded. Try again in a moment.',
+};
+
+async function readHeights(coords: [number, number][]): Promise<number[]> {
+  // nginx refuses a request line over 8 kB, and six decimals are 0.1 m
+  const path = coords.map((point) => point.map((degrees) => degrees.toFixed(6)).join(',')).join(';');
+  const response = await fetch(`/tiles/v1/elevation/profile?path=${path}`, {
+    headers: authHeaders(),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
-  if (!resp.ok) throw new Error(`elevation lookup failed: ${resp.status} ${resp.statusText}`);
-  const data = await resp.json();
-  const elevations: unknown = data?.results?.map((r: { elevation: number }) => r.elevation);
-  if (!Array.isArray(elevations) || elevations.length !== coords.length) {
-    throw new Error('elevation lookup returned no usable data');
+  noticeRefusal(response.status);
+  if (response.status === 400) throw new Error(await response.text());
+  if (!response.ok) {
+    throw new Error(
+      REFUSALS[response.status] ?? `The terrain service answered HTTP ${response.status}.`,
+    );
   }
-  return elevations as number[];
+  const { points } = (await response.json()) as { points: { elevation_m: number }[] };
+  return points.map((point) => point.elevation_m);
 }
 
-/**
- * Fetch elevations from the free Open-Elevation API. Throws when the lookup
- * fails: callers must show the failure rather than plot invented terrain.
- * Online only, since every profile samples its own line and no two lookups ask
- * for the same coordinates.
- */
+/** Throws when the terrain has no height for a point, so that no caller draws invented ground. */
 export async function fetchElevations(coords: [number, number][]): Promise<number[]> {
-  requireOnline('the elevation lookup');
-  const out: number[] = [];
-  for (let i = 0; i < coords.length; i += LOOKUP_CHUNK) {
-    out.push(...(await lookupChunk(coords.slice(i, i + LOOKUP_CHUNK))));
+  requireOnline('the terrain');
+  if (!getAuthToken()) throw new Error(REFUSALS[401]);
+  const heights: number[] = [];
+  for (let start = 0; start < coords.length; start += POINTS_PER_REQUEST) {
+    heights.push(...(await readHeights(coords.slice(start, start + POINTS_PER_REQUEST))));
   }
-  return out;
+  return heights;
 }
 
 export function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {

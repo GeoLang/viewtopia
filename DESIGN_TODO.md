@@ -798,8 +798,6 @@ Owner calls 2026-12-28, further work of batch A:
   training data is checked first. ONNX Runtime and the model add about 80 MB to the image.
 - [ ] Raw satellite scenes: Pleiades, SPOT, WorldView and GeoTIFFs with RPC numbers are set onto the terrain.
 - [ ] Raw Sentinel-1 radar products become a map layer.
-- [ ] The height profile and the terrain-profile plugin take heights from tiletopia's `/api/v1/elevation/profile`. Today they
-  send the user's line to api.open-elevation.com.
 - [ ] Last: delete code that repeats something reachable or has no caller, in tiletopia, ptolemy, panoptes, terrano, nubis, topoi
   and jung. ptolemy's `/trace` and pgRouting routes go too, and the point-sampling plugin once the table tools are pushed. The
   callers are checked again right before. List: `~/tmp/geolang-fix/batch-a/reach-audit.md`, "What I would delete".

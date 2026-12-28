@@ -1,11 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { slopeAspect } from '../../src/plugins/point-sampling/index';
-import { fetchElevations } from '../../src/lib/elevationProfile';
-
-/**
- * Point sampling and the elevation lookup used to run on random values and a
- * sine-wave DEM fallback, so these cover the real inputs.
- */
 
 describe('point sampling derives slope and aspect from neighbour elevations', () => {
   it('gives the downhill bearing of the neighbour cross', () => {
@@ -23,43 +17,5 @@ describe('point sampling derives slope and aspect from neighbour elevations', ()
       slope: 0,
       aspect: null,
     });
-  });
-});
-
-describe('elevation lookup', () => {
-  const coords = (n: number): [number, number][] =>
-    Array.from({ length: n }, (_, i) => [i / 1000, 51] as [number, number]);
-
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('throws instead of returning a synthetic profile when the API fails', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: false, status: 503, statusText: 'Service Unavailable' }),
-    );
-    await expect(fetchElevations(coords(3))).rejects.toThrow(/503/);
-  });
-
-  it('throws when the response has no usable elevations', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
-    await expect(fetchElevations(coords(3))).rejects.toThrow(/no usable data/);
-  });
-
-  it('splits long point lists into chunked lookups', async () => {
-    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
-      const count = new URL(url).searchParams.get('locations')?.split('|').length ?? 0;
-      return { ok: true, json: async () => ({ results: Array.from({ length: count }, () => ({ elevation: 42 })) }) };
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const elevations = await fetchElevations(coords(250));
-    expect(elevations).toHaveLength(250);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

@@ -290,9 +290,9 @@ describe('the services with no in-tree replacement', () => {
     setOffline(true);
   });
 
-  it('refuses an elevation lookup with a message naming the network', async () => {
+  it('refuses heights along a line with a message naming the network', async () => {
     await expect(fetchElevations([[10, 45]])).rejects.toThrow(
-      'You are offline, and the elevation lookup needs a network connection.',
+      'You are offline, and the terrain needs a network connection.',
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });

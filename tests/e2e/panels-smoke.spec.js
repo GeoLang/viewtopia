@@ -1,5 +1,6 @@
 import { allowConsoleError, test, expect } from './console-guard';
 import { openTool, openMoreTool } from './panel-helpers';
+import { serveEmptyServices, serveHeights, signIn } from './terrain-heights';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -59,7 +60,7 @@ const LAYER_JSON = {
 };
 
 /**
- * Cross Section reads its DEM from the public Open-Elevation API, so serve one
+ * Cross Section reads its DEM from tiletopia, which this suite runs without, so serve one
  * instead: a 7 m climb per sample with one deep notch in the middle. Nothing
  * about those numbers resembles the Thames valley the line actually crosses, so
  * a profile carrying them can only have come from this response.
@@ -68,13 +69,7 @@ const CROSS_SECTION_SAMPLES = 50;
 const NOTCH_SAMPLE = 25;
 const sampleElevation = (index) => (index === NOTCH_SAMPLE ? 500 : 1000 + index * 7);
 
-async function mockOpenElevation(page) {
-  await page.route('https://api.open-elevation.com/**', (route) => {
-    const locations = new URL(route.request().url()).searchParams.get('locations') ?? '';
-    const results = locations.split('|').map((_, i) => ({ elevation: sampleElevation(i) }));
-    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ results }) });
-  });
-}
+const UNSIGNED_TOKEN = `header.${btoa(JSON.stringify({ sub: 'ada' }))}.signature`;
 
 /** Read the live Cesium viewer handle exposed by the renderer registry, if any. */
 async function readViewer(page, expr) {
@@ -212,7 +207,9 @@ test.describe('tool panels', () => {
   });
 
   test('cross section: samples a two-point line into an elevation profile', async ({ page }) => {
-    await mockOpenElevation(page);
+    await signIn(page, UNSIGNED_TOKEN);
+    await serveEmptyServices(page);
+    await serveHeights(page, sampleElevation);
     await page.goto(REACT_URL);
     await openTool(page, 'Analysis', 'Section');
     await expect(page.getByText('Cross Section')).toBeVisible();
@@ -246,15 +243,14 @@ test.describe('tool panels', () => {
     expect(drawn).toEqual(served.map((e) => ((e - lowest) / span).toFixed(4)));
   });
 
-  test('cross section: a failed elevation lookup is shown and plots nothing', async ({ page }) => {
-    // open-elevation is a free public service that answers 5xx when it is loaded
-    let answer = 'unavailable';
-    await page.route('https://api.open-elevation.com/**', (route) =>
-      answer === 'unavailable'
-        ? route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' })
-        : route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) }),
+  test('cross section: refused heights are explained and plot nothing', async ({ page }) => {
+    let status = 503;
+    await signIn(page, UNSIGNED_TOKEN);
+    await serveEmptyServices(page);
+    await page.route('**/tiles/v1/elevation/profile?**', (route) =>
+      route.fulfill({ status, contentType: 'text/plain', body: 'refused' }),
     );
-    allowConsoleError(page, /Failed to load resource.*503.*api\.open-elevation\.com/);
+    allowConsoleError(page, /Failed to load resource.*(503|404).*elevation\/profile/);
 
     await page.goto(REACT_URL);
     await openTool(page, 'Analysis', 'Section');
@@ -262,16 +258,14 @@ test.describe('tool panels', () => {
 
     await page.getByRole('button', { name: 'Generate Profile' }).click();
 
-    await expect(page.getByText('elevation lookup failed: 503')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('could not be downloaded. Try again in a moment.')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('svg[aria-label="elevation profile"]')).toHaveCount(0);
     await expect(page.getByTestId('crosssection-stats')).toHaveCount(0);
 
-    // a 200 carrying nothing usable is the lookup's other failure, and it has to
-    // reach the same surface rather than plot whatever the response parsed to
-    answer = 'nonsense';
+    status = 404;
     await page.getByRole('button', { name: 'Generate Profile' }).click();
 
-    await expect(page.getByText('elevation lookup returned no usable data')).toBeVisible();
+    await expect(page.getByText('This server has no terrain for part of that line.')).toBeVisible();
     await expect(page.locator('svg[aria-label="elevation profile"]')).toHaveCount(0);
     await expect(page.getByTestId('crosssection-stats')).toHaveCount(0);
   });

@@ -8,6 +8,7 @@ import '../../src/actions/layers';
 import '../../src/actions/terrain';
 import { useTerrainAnalysisStore } from '../../src/features/terrain/analysis';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
+import { useAuthStore } from '../../src/features/auth/store';
 import { useAppStore } from '../../src/store/app';
 import { useChatStore } from '../../src/store/chat';
 
@@ -119,10 +120,9 @@ function fakeBackend(input: RequestInfo | URL, init?: RequestInit) {
   if (url.endsWith('/layer.json')) return Promise.resolve(layerJsonResponse());
   if (url.includes('/analysis/viewshed')) return jsonResponse(VISIBLE_SQUARE);
   if (url.includes('/analysis/flood')) return jsonResponse(FLOODED_AREA);
-  if (url.includes('api.open-elevation.com')) {
-    const locations = new URL(url).searchParams.get('locations') ?? '';
-    const results = locations.split('|').map((_, index) => ({ elevation: sampleElevation(index) }));
-    return jsonResponse({ results });
+  if (url.startsWith('/tiles/v1/elevation/profile?path=')) {
+    const points = url.split(';').map((_, index) => ({ elevation_m: sampleElevation(index) }));
+    return jsonResponse({ points });
   }
   throw new Error(`nothing stubbed for ${url}`);
 }
@@ -244,7 +244,14 @@ describe('analysis.flood', () => {
   });
 });
 
+function signedIn() {
+  beforeEach(() => useAuthStore.setState({ token: 'a-session' }));
+  afterEach(() => useAuthStore.setState({ token: null }));
+}
+
 describe('analysis.terrain_profile', () => {
+  signedIn();
+
   it('reads the ground between two points and answers how it rises and falls', async () => {
     const result = await runAction('analysis.terrain_profile', TWO_POINTS);
 
@@ -331,6 +338,8 @@ describe('analysis.terrain_profile', () => {
 });
 
 describe('analysis.cross_section', () => {
+  signedIn();
+
   it('answers the same numbers and draws the line it sampled', async () => {
     const result = await runAction('analysis.cross_section', TWO_POINTS);
 

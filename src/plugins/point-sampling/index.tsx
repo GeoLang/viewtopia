@@ -2,7 +2,7 @@
  * Point Sampling Plugin — Sample DEM values at point locations.
  * Equivalent to: QGIS Point Sampling Tool (662K downloads)
  *
- * Elevation comes from the Open-Elevation API; slope and aspect are finite
+ * Elevation comes from tiletopia's terrain; slope and aspect are finite
  * differences over a cross of four neighbouring elevation samples.
  */
 
@@ -13,7 +13,7 @@ import { fetchElevations } from '../../lib/elevationProfile';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
 import type { PluginDefinition, PluginContext } from '../sdk';
 
-/** Open-Elevation serves ~90 m SRTM, so a tighter cross would read the same cell twice. */
+/** The terrain has samples about 30 m apart, so a much tighter cross reads the same samples twice. */
 const NEIGHBOUR_OFFSET_M = 90;
 const METERS_PER_DEGREE_LAT = 111_320;
 
@@ -178,7 +178,7 @@ function PointSamplingPanel({ ctx }: { ctx: PluginContext }) {
         )}
 
         <Text size="xs" c="dimmed">
-          Elevation from Open-Elevation; slope and aspect from a {NEIGHBOUR_OFFSET_M} m neighbour cross.
+          Elevation from the terrain, slope and aspect from a {NEIGHBOUR_OFFSET_M} m neighbour cross.
         </Text>
 
         <Button
