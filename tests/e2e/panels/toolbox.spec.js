@@ -114,7 +114,7 @@ test('the toolbox runs topoi wasm tools on an imported layer', async ({ page }) 
   await panel.getByRole('button', { name: 'Run tool' }).click();
   await expect(panel.getByText('Centroid: 2 features')).toBeVisible({ timeout: 15000 });
 
-  // the cell size is metres: 0.01 degrees at 45N is 787 m across and 1105 m
+  // the cell size is metres: 0.01 degrees at 45N is 788 m across and 1111 m
   // high, so 200 m cells tile it 4 by 6
   await choose(page, panel, 'Tool', 'Square grid');
   await panel.getByLabel('Extent (w,s,e,n)').fill('7,45,7.01,45.01');

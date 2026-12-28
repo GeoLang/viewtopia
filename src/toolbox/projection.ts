@@ -17,18 +17,23 @@ export interface Frame {
   mPerDegLat: number;
 }
 
-const M_PER_DEG_LAT = 110540;
-const M_PER_DEG_LON_EQUATOR = 111320;
+const WGS84_SEMI_MAJOR_AXIS = 6378137;
+const WGS84_ECCENTRICITY_SQUARED = 0.0066943799901413165;
 
 /** A frame centred on `bbox`, which every input of one op shares. */
 export function frameFor(bbox: Bbox): Frame {
   const lon0 = (bbox[0] + bbox[2]) / 2;
   const lat0 = (bbox[1] + bbox[3]) / 2;
+  const radiansPerDegree = Math.PI / 180;
+  const latitude = lat0 * radiansPerDegree;
+  const flattening = 1 - WGS84_ECCENTRICITY_SQUARED * Math.sin(latitude) ** 2;
+  const eastWestRadius = WGS84_SEMI_MAJOR_AXIS / Math.sqrt(flattening);
+  const northSouthRadius = (eastWestRadius * (1 - WGS84_ECCENTRICITY_SQUARED)) / flattening;
   return {
     lon0,
     lat0,
-    mPerDegLon: M_PER_DEG_LON_EQUATOR * Math.cos((lat0 * Math.PI) / 180),
-    mPerDegLat: M_PER_DEG_LAT,
+    mPerDegLon: eastWestRadius * Math.cos(latitude) * radiansPerDegree,
+    mPerDegLat: northSouthRadius * radiansPerDegree,
   };
 }
 

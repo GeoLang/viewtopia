@@ -47,8 +47,14 @@ beforeAll(() => {
   initSync({ module: readFileSync(wasmPath) });
 });
 
-const M_PER_DEG_LAT = 110540;
-const M_PER_DEG_LON_EQUATOR = 111320;
+// the published series for the length of a degree on WGS84 is exact to about 4e-7 of the length
+function metresPerDegree(latitude: number): { lat: number; lon: number } {
+  const angle = (latitude * Math.PI) / 180;
+  return {
+    lat: 111132.954 - 559.822 * Math.cos(2 * angle) + 1.175 * Math.cos(4 * angle),
+    lon: 111412.84 * Math.cos(angle) - 93.5 * Math.cos(3 * angle) + 0.118 * Math.cos(5 * angle),
+  };
+}
 
 function fc(features: GeoJSON.Feature[]): GeoJSON.FeatureCollection {
   return { type: 'FeatureCollection', features };
@@ -195,13 +201,12 @@ describe('the metric frame', () => {
     const { lon, lat } = extent(buffered);
 
     // a 1000 m radius spans 2000 m north to south whatever the latitude
-    expect(lat * M_PER_DEG_LAT).toBeCloseTo(2000, 6);
+    const degree = metresPerDegree(45);
+    expect(lat * degree.lat).toBeCloseTo(2000, 2);
     // and the same 2000 m is more degrees of longitude than of latitude, by the
     // ratio of the two scales (~1/cos 45)
-    const cos45 = Math.cos(Math.PI / 4);
-    expect(lon / lat).toBeCloseTo(M_PER_DEG_LAT / (M_PER_DEG_LON_EQUATOR * cos45), 6);
-    expect(lon / lat).toBeCloseTo(1 / cos45, 1);
-    expect(lon * M_PER_DEG_LON_EQUATOR * cos45).toBeCloseTo(2000, 0);
+    expect(lon / lat).toBeCloseTo(1 / Math.cos(Math.PI / 4), 1);
+    expect(lon * degree.lon).toBeCloseTo(2000, 2);
   });
 });
 
@@ -212,10 +217,10 @@ describe('a layer spanning many degrees of latitude', () => {
   it('buffers each feature by the distance at its own latitude', () => {
     const buffered = topoiBuffer(fc([point(-79.38, TORONTO), point(-68.52, IQALUIT)]), 1000, 16);
 
-    // 2000 m over 111320 m times the cosine of each latitude
+    // 2000 m over the length of a degree of longitude at each latitude
     const [toronto, iqaluit] = buffered.features.map((feature) => extent(fc([feature])).lon);
-    expect(toronto).toBeCloseTo(0.02483, 6);
-    expect(iqaluit).toBeCloseTo(0.040621, 6);
+    expect(toronto).toBeCloseTo(0.024790, 6);
+    expect(iqaluit).toBeCloseTo(0.040512, 6);
   });
 
   it('simplifies each feature by the tolerance at its own latitude', () => {
@@ -361,9 +366,9 @@ function line(coordinates: number[][], properties: GeoJSON.GeoJsonProperties = {
 }
 
 describe('line tools', () => {
-  // the cosine of 60 degrees is a half, so 0.01 degrees of longitude are 556.6 m there
+  // the cosine of 60 degrees is a half, so 0.01 degrees of longitude are 558 m there
   const eastwards = line([[10, 60], [10.01, 60]], { name: 'E6' });
-  // 0.01 degrees of latitude are 1105.4 m
+  // 0.01 degrees of latitude are 1111 m
   const northwards = line([[-79, 43], [-79, 43.01]], { name: '400' });
 
   it('puts points at metres on the ground, each line at its own latitude', () => {
@@ -377,8 +382,8 @@ describe('line tools', () => {
       { name: '400', along_m: 1000 },
     ]);
     const [, east, , , north] = allCoords(points);
-    expect(east[0]).toBeCloseTo(10 + (0.01 * 500) / 556.6, 9);
-    expect(north[1]).toBeCloseTo(43 + 1000 / M_PER_DEG_LAT, 9);
+    expect(east[0]).toBeCloseTo(10 + 500 / metresPerDegree(60).lon, 7);
+    expect(north[1]).toBeCloseTo(43 + 1000 / metresPerDegree(43.005).lat, 7);
   });
 
   it('cuts a line into pieces that meet, the last one shorter', () => {
@@ -386,7 +391,7 @@ describe('line tools', () => {
 
     const positions = pieces.features.map((feature) => feature.properties);
     expect(positions.map((p) => p?.from_m)).toEqual([0, 500, 1000]);
-    expect(positions[2]?.to_m).toBeCloseTo(1105.4, 6);
+    expect(positions[2]?.to_m).toBeCloseTo(0.01 * metresPerDegree(43.005).lat, 3);
     const [first, second] = pieces.features.map(
       (feature) => (feature.geometry as GeoJSON.LineString).coordinates,
     );
@@ -397,8 +402,8 @@ describe('line tools', () => {
     const [left, right] = [100, -100].map((distance) =>
       allCoords(topoiParallelLines(fc([eastwards]), distance)),
     );
-    expect(left[0][1]).toBeCloseTo(60 + 100 / M_PER_DEG_LAT, 9);
-    expect(right[0][1]).toBeCloseTo(60 - 100 / M_PER_DEG_LAT, 9);
+    expect(left[0][1]).toBeCloseTo(60 + 100 / metresPerDegree(60).lat, 9);
+    expect(right[0][1]).toBeCloseTo(60 - 100 / metresPerDegree(60).lat, 9);
     expect(left[1][0]).toBeCloseTo(10.01, 9);
   });
 
@@ -600,7 +605,7 @@ describe('generate tools', () => {
   });
 
   it('grids cover the extent with metric cells and an id per cell', () => {
-    // 0.01 degrees is 787 m of longitude at 45N but 1105 m of latitude, so a
+    // 0.01 degrees is 788 m of longitude at 45N but 1111 m of latitude, so a
     // 200 m cell needs 4 columns and 6 rows
     const square = topoiGrid([7, 45, 7.01, 45.01], 200, 'square');
     expect(square.features).toHaveLength(24);
@@ -608,8 +613,9 @@ describe('generate tools', () => {
       Array.from({ length: 24 }, (_, i) => i),
     );
     const cell = extent(fc([square.features[0]]));
-    expect(cell.lon * M_PER_DEG_LON_EQUATOR * Math.cos((45.005 * Math.PI) / 180)).toBeCloseTo(200, 3);
-    expect(cell.lat * M_PER_DEG_LAT).toBeCloseTo(200, 3);
+    const degree = metresPerDegree(45.005);
+    expect(cell.lon * degree.lon).toBeCloseTo(200, 3);
+    expect(cell.lat * degree.lat).toBeCloseTo(200, 3);
 
     // hexagons of the same size tile the box in fewer, wider cells
     const hex = topoiGrid([7, 45, 7.01, 45.01], 200, 'hex');

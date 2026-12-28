@@ -89,6 +89,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-27: Metres in Geoprocessing are metres on the WGS84 ellipsoid. Distances, buffers included, came out up to 0.54% too long at 47 degrees north.
 - 2026-12-27: The net in the Volume panel is fill minus cut, as in earthworks. It was cut minus fill.
 - 2026-12-27: Building the image from source works on a machine with 8 GB of memory. Node ran out of memory there.
 - 2026-12-27: The Model Section panel offers the drawing of a cut only for IFC models. Others got an error.
