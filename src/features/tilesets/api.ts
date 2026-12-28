@@ -4,14 +4,12 @@
 // /tiles/* and passes /martin/* through unchanged.
 
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { uploadForm } from '../../lib/uploadForm';
 import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
 import type { TilesetSource } from '../../store/ogcLayers';
 
 const TILESETS_URL = '/tiles/v1/tilesets';
 const MARTIN_URL = '/martin';
-
-/** what an upload that never reached the server is reported as */
-const NO_RESPONSE = 0;
 
 /**
  * Above this a vector file goes to the server instead of into the browser. Held
@@ -101,48 +99,16 @@ export async function deleteTileset(id: string): Promise<void> {
   if (!response.ok) await readError(response, 'could not delete the tileset');
 }
 
-/**
- * Upload one file and get back the row the build was queued against. XHR rather
- * than fetch: it is the only way to read how much of the body has gone out, and
- * a file this size is minutes of upload.
- */
-export function uploadTileset(
+/** Upload one file and get back the row the build was queued against. */
+export async function uploadTileset(
   file: File,
   onProgress: (fraction: number) => void,
 ): Promise<Tileset> {
   const form = new FormData();
   form.append('name', file.name);
   form.append('file', file);
-
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open('POST', TILESETS_URL);
-    for (const [header, value] of Object.entries(authHeaders())) {
-      request.setRequestHeader(header, value);
-    }
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    request.onerror = () => reject(new Error(unreachableMessage('tiletopia', NO_RESPONSE)));
-    request.onload = () => {
-      noticeRefusal(request.status);
-      if (isUnreachableStatus(request.status)) {
-        reject(new Error(unreachableMessage('tiletopia', request.status)));
-        return;
-      }
-      if (request.status < 200 || request.status >= 300) {
-        reject(new Error(request.responseText.trim() || `upload failed (HTTP ${request.status})`));
-        return;
-      }
-      try {
-        const body = JSON.parse(request.responseText) as { tileset: Tileset };
-        resolve(body.tileset);
-      } catch {
-        reject(new Error('the server answered something that is not a tileset'));
-      }
-    };
-    request.send(form);
-  });
+  const { tileset } = (await uploadForm(TILESETS_URL, form, onProgress)) as { tileset: Tileset };
+  return tileset;
 }
 
 /** Ask about a building tileset until it is ready or failed. */
