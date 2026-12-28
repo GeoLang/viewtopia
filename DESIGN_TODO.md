@@ -800,10 +800,9 @@ An item is deleted when its track is pushed.
   - [~] Any op on an uploaded raster or on the platform's terrain, from one panel and one chat tool. The result is a layer and a GeoTIFF.
     Design: `~/tmp/geolang-fix/reach/design.md`, approved on 2026-12-27. The op runs as a tiletopia job in a child process, and the
     op list for panel, chat and checks is generated from geoplumb's `OpConfig`. Slices:
-    - [ ] One panel in place of Terrain Analysis, Flood, Solar and Viewshed.
     - [ ] The chat tool `raster_op`.
-    - [ ] Delete those four panels, tiletopia's `analysis.rs` and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving
-      tiletopia's solar and flood to the new ops.
+    - [ ] Delete the panels Terrain Analysis, Flood, Solar and Viewshed, which Raster tools replaces, and tiletopia's `analysis.rs`
+      and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving tiletopia's solar and flood to the new ops.
     - [ ] Delete the browser-only Raster Analysis panel, once the table tools and image periods below are pushed.
     - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
       One request never holds up other users.

@@ -280,6 +280,17 @@ projicio's, in the browser.
 | **Offline scope** | Map snapshots and overlay bitmaps cache in the browser and sync to the server. Feature-level project data sync is not implemented |
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |
 
+### Raster tools
+The Raster tools panel runs 42 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
+runoff, cheapest path and band math. tiletopia runs them as jobs and stores each result in the account.
+
+- The raster is the server's terrain, a raster under Assets, or a file you upload. The terrain is computed for the current view only.
+- A place, such as an observer, is picked with a click on the map.
+- A raster result is a layer in the Layers panel and a GeoTIFF, with its area per class or its lowest, mean and highest value.
+  A result of lines or polygons is a layer and a GeoJSON.
+- When a run needs too much memory or time, the refusal has the finest cell size that fits, and a button that uses it.
+- It needs an account with the editor or admin role. A new account is a viewer.
+
 ### Raster Analysis
 | Feature | Description |
 |---------|-------------|

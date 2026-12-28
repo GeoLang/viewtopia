@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-27: **Raster tools.** A new panel under Analysis runs 42 tools on an uploaded GeoTIFF or on the server's terrain, such as slope,
+  contours, visible ground, flood depth, streams and cheapest path. The result is a layer with its numbers and a download. It needs an
+  account with the editor role and the tiletopia release after 0.9.0.
+
+- 2026-12-27: **Map services are in the Layers panel**, with show, opacity and remove. Rasters from Assets and all feature layers have "Zoom to".
+
 - 2026-12-27: **Geoprocessing has eight more tools**: points along lines, split lines by length, parallel lines, lines to areas,
   areas to lines, symmetric difference, triangles between points and concave hull. The chat runs them with `toolbox.run`.
 
