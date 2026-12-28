@@ -1,5 +1,5 @@
-import { useAgentLayerStore } from '../store/agentLayers';
-import { featuresToGeoJSON, useDrawStore } from '../store/draw';
+import { useAgentLayerStore, type AgentLayer } from '../store/agentLayers';
+import { featuresToGeoJSON, useDrawStore, type DrawnFeature } from '../store/draw';
 
 export interface GeoJsonSource {
   id: string;
@@ -9,9 +9,17 @@ export interface GeoJsonSource {
 
 /** The drawn features, as one source, plus every loaded/plugin layer. */
 export function useGeoJsonSources(): GeoJsonSource[] {
-  const drawn = useDrawStore((s) => s.features);
-  const layers = useAgentLayerStore((s) => s.layers);
+  return listGeoJsonSources(
+    useDrawStore((s) => s.features),
+    useAgentLayerStore((s) => s.layers),
+  );
+}
 
+export function currentGeoJsonSources(): GeoJsonSource[] {
+  return listGeoJsonSources(useDrawStore.getState().features, useAgentLayerStore.getState().layers);
+}
+
+function listGeoJsonSources(drawn: DrawnFeature[], layers: AgentLayer[]): GeoJsonSource[] {
   const sources: GeoJsonSource[] = [];
   if (drawn.length > 0) {
     sources.push({

@@ -17,6 +17,7 @@ import './scenario';
 import './scene';
 import './terrain';
 import './tileset';
+import './toolbox';
 import './view';
 
 export { actionCatalogue, runAction, findAction, ActionError } from './registry';

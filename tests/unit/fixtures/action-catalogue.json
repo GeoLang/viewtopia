@@ -1677,6 +1677,51 @@
     "destructive": false
   },
   {
+    "name": "toolbox.run",
+    "description": "Run a Geoprocessing tool on a vector layer of the map and add the result as a new layer. Use it for points every so many metres along lines, cutting lines into pieces, parallel lines, lines to areas and back, the symmetric difference of two layers, triangles between points and a concave hull.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "description": "Which tool. points-along-lines is Points along lines, split-lines is Split lines by length, parallel-lines is Parallel lines, lines-to-areas is Lines to areas, areas-to-lines is Areas to lines, symmetric-difference is Symmetric difference, triangulation is Triangles between points, concave-hull is Concave hull.",
+          "enum": [
+            "points-along-lines",
+            "split-lines",
+            "parallel-lines",
+            "lines-to-areas",
+            "areas-to-lines",
+            "symmetric-difference",
+            "triangulation",
+            "concave-hull"
+          ]
+        },
+        "layer": {
+          "type": "string",
+          "description": "Id or name of the input layer."
+        },
+        "second_layer": {
+          "type": "string",
+          "description": "Id or name of the second layer, for symmetric-difference only."
+        },
+        "distance": {
+          "type": "number",
+          "description": "Metres on the ground, required by these tools. points-along-lines: Distance between points (m), split-lines: Piece length (m), parallel-lines: Distance (m), concave-hull: Longest edge (m). A positive distance is to the left of the direction a line is drawn in, a negative one to the right."
+        },
+        "layer_name": {
+          "type": "string",
+          "description": "Name for the new layer, the tool's name by default."
+        }
+      },
+      "required": [
+        "tool",
+        "layer"
+      ]
+    },
+    "reads": false,
+    "destructive": false
+  },
+  {
     "name": "view.set_tab",
     "description": "Show the globe tab or the flat map tab. Leaflet draws the map tab, so asking for leaflet means tab map.",
     "parameters": {
