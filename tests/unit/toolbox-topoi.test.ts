@@ -855,9 +855,9 @@ describe('sketch edits', () => {
 });
 
 describe('repairing layers', () => {
-  const degreesNorth = (meters: number) => 45 + meters / M_PER_DEG_LAT;
-  const degreesEast = (meters: number) =>
-    7 + meters / (M_PER_DEG_LON_EQUATOR * Math.cos((45 * Math.PI) / 180));
+  const degree = metresPerDegree(45);
+  const degreesNorth = (meters: number) => 45 + meters / degree.lat;
+  const degreesEast = (meters: number) => 7 + meters / degree.lon;
   const meterLine = (points: [number, number][]): GeoJSON.Feature => ({
     type: 'Feature',
     properties: {},
