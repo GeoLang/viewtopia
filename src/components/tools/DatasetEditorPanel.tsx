@@ -540,6 +540,7 @@ export function DatasetEditorPanel({ onClose }: { onClose: () => void }) {
                 datasets={datasets}
                 branchId={branchId}
                 features={features}
+                isTruncated={isTruncated}
                 hasUncommittedEdits={pending > 0}
                 onBranchWritten={() => void loadFeatures(branchId)}
               />

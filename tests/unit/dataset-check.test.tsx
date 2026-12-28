@@ -110,6 +110,7 @@ function renderCheck(changes: Partial<Parameters<typeof DatasetCheck>[0]> = {}) 
         ]}
         branchId="br"
         features={PLOTS}
+        isTruncated={false}
         hasUncommittedEdits={false}
         onBranchWritten={onBranchWritten}
         {...changes}
@@ -126,6 +127,7 @@ const QUALITY = {
 };
 
 const ANSWERS = {
+  'GET /datasets/ds/attribute-rules': [],
   'GET /branches/br/quality': QUALITY,
   'POST /checks': { id: 'check-1' },
   'POST /checks/check-1/topology-rules': null,
@@ -247,6 +249,48 @@ describe('the Check tab', () => {
     await screen.findByText('1 broken shape repaired in parcels.');
     expect(onBranchWritten).toHaveBeenCalledOnce();
     expect(useAgentLayerStore.getState().layers).toEqual([]);
+  });
+
+  it('runs the attribute rules a dataset has', async () => {
+    const rule = (id: string, name: string, rule_type: string, batch: boolean) => ({
+      id,
+      name,
+      rule_type,
+      batch,
+      enabled: true,
+    });
+    serve({
+      ...ANSWERS,
+      'GET /datasets/ds/attribute-rules': [
+        rule('r1', 'positive width', 'validation', true),
+        rule('r2', 'full address', 'calculation', true),
+        rule('r3', 'on every edit', 'calculation', false),
+      ],
+      'POST /branches/br/validate': { rules: 1, features: 2, errors: 1 },
+      'GET /branches/br/rule-errors?exceptions=false': [
+        { rule_id: 'r1', feature_id: FIRST, message: 'width is 0', is_exception: false },
+      ],
+      'POST /branches/br/calculate': { updated: 2, errors: 1 },
+    });
+    const { onBranchWritten } = renderCheck();
+    fireEvent.click(await screen.findByTestId('dataset-check-rule-errors'));
+    await screen.findByText('lot 1: positive width: width is 0');
+    fireEvent.click(screen.getByTestId('dataset-check-compute'));
+    await screen.findByText('2 features got new values. 1 rule run failed.');
+    expect(onBranchWritten).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to compute columns of a branch it did not load whole', async () => {
+    serve({
+      ...ANSWERS,
+      'GET /datasets/ds/attribute-rules': [
+        { id: 'r2', name: 'full address', rule_type: 'calculation', batch: true, enabled: true },
+      ],
+    });
+    renderCheck({ isTruncated: true });
+    fireEvent.click(await screen.findByTestId('dataset-check-compute'));
+    await screen.findByText(/up to 50,000 features/);
+    expect(sent.some(({ path }) => path.endsWith('/calculate'))).toBe(false);
   });
 
   it('writes nothing while edits wait to be committed', async () => {

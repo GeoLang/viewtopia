@@ -128,3 +128,43 @@ export async function repairBrokenShapes(branchId: string): Promise<number> {
   );
   return fixed;
 }
+
+export interface AttributeRule {
+  id: string;
+  name: string;
+  rule_type: 'calculation' | 'constraint' | 'validation';
+  enabled: boolean;
+  batch: boolean;
+}
+
+export async function fetchBatchRules(datasetId: string): Promise<AttributeRule[]> {
+  const response = await requestOk(`/datasets/${datasetId}/attribute-rules`);
+  const rules = (await response.json()) as AttributeRule[];
+  return rules.filter((rule) => rule.enabled && rule.batch);
+}
+
+export interface RuleError {
+  rule_id: string;
+  feature_id: string;
+  message: string;
+  is_exception: boolean;
+}
+
+export async function findRuleErrors(branchId: string): Promise<RuleError[]> {
+  await post(`/branches/${branchId}/validate`, {});
+  return fetchRuleErrors(branchId);
+}
+
+export async function fetchRuleErrors(branchId: string): Promise<RuleError[]> {
+  const response = await requestOk(`/branches/${branchId}/rule-errors?exceptions=false`);
+  return (await response.json()) as RuleError[];
+}
+
+export interface CalculationRun {
+  updated: number;
+  errors: number;
+}
+
+export function computeColumns(branchId: string): Promise<CalculationRun> {
+  return post<CalculationRun>(`/branches/${branchId}/calculate`, {});
+}

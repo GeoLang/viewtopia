@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import { IconChecklist, IconTool } from '@tabler/icons-react';
 import {
+  MAX_BRANCH_FEATURES,
   branchFeatureCollection,
   type BranchFeature,
   type NamedRecord,
@@ -26,11 +27,15 @@ import { bboxOf } from '../../toolbox/projection';
 import {
   DATASET_CHECKS,
   checksFor,
+  computeColumns,
+  fetchBatchRules,
   fetchQualityReport,
+  findRuleErrors,
   repairBrokenShapes,
   runCheck,
   shapeFamily,
   utmCodeAround,
+  type AttributeRule,
   type CheckId,
   type QualityReport,
 } from './datasetChecks';
@@ -128,6 +133,8 @@ interface DatasetCheckProps {
   datasets: NamedRecord[];
   branchId: string;
   features: BranchFeature[];
+  /** the branch has more features than the editor loads */
+  isTruncated: boolean;
   hasUncommittedEdits: boolean;
   onBranchWritten: () => void;
 }
@@ -137,6 +144,7 @@ export function DatasetCheck({
   datasets,
   branchId,
   features,
+  isTruncated,
   hasUncommittedEdits,
   onBranchWritten,
 }: DatasetCheckProps) {
@@ -145,6 +153,7 @@ export function DatasetCheck({
   const [picked, setPicked] = useState<CheckId[]>([]);
   const [coveringId, setCoveringId] = useState<string | null>(null);
   const [narrowest, setNarrowest] = useState(DEFAULT_NARROWEST_METERS);
+  const [rules, setRules] = useState<AttributeRule[]>([]);
   const [findings, setFindings] = useState<Findings[]>([]);
   const [quality, setQuality] = useState<QualityReport | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -162,6 +171,11 @@ export function DatasetCheck({
     setError(null);
     return () => removeGeoJsonLayer(placesLayerId(branchId));
   }, [branchId]);
+
+  useEffect(() => {
+    setRules([]);
+    fetchBatchRules(dataset.id).then(setRules).catch((reason) => setError(message(reason)));
+  }, [dataset.id]);
 
   const coveringLabel = picked.map((id) => DATASET_CHECKS[id].covering).find(Boolean);
 
@@ -233,7 +247,35 @@ export function DatasetCheck({
     setDone(`${counted(fixed, 'broken shape')} repaired in ${dataset.name}.`);
   }
 
+  async function ruleErrors() {
+    const nameOf = new Map(rules.map(({ id, name }) => [id, name]));
+    const errors = await findRuleErrors(branchId);
+    const places = await placesOf(
+      errors.map((found) => ({
+        feature_id: found.feature_id,
+        field: null,
+        rule: found.rule_id,
+        message: `${nameOf.get(found.rule_id) ?? 'rule'}: ${found.message}`,
+      })),
+      features,
+    );
+    show([{ title: 'Attribute rule errors', places }]);
+  }
+
+  async function compute() {
+    if (isTruncated) {
+      const most = MAX_BRANCH_FEATURES.toLocaleString('en');
+      throw new Error(`Columns are computed for up to ${most} features. Split the dataset by area.`);
+    }
+    const { updated, errors } = await computeColumns(branchId);
+    if (updated > 0) onBranchWritten();
+    setDone(
+      `${counted(updated, 'feature')} got new values.${errors > 0 ? ` ${counted(errors, 'rule run')} failed.` : ''}`,
+    );
+  }
+
   const brokenCount = quality?.statistics.invalid_geometry_count ?? 0;
+  const has = (type: AttributeRule['rule_type']) => rules.some((rule) => rule.rule_type === type);
   const canWrite = !busy && !hasUncommittedEdits;
 
   return (
@@ -289,6 +331,33 @@ export function DatasetCheck({
       <Text size="xs" c="dimmed">
         A check changes nothing. It needs write access to the dataset.
       </Text>
+
+      {has('validation') && (
+        <Button
+          size="xs"
+          variant="light"
+          color={PANEL_COLOR}
+          data-testid="dataset-check-rule-errors"
+          loading={busy === 'rules'}
+          disabled={busy !== null}
+          onClick={() => void run('rules', ruleErrors)}
+        >
+          Find attribute rule errors
+        </Button>
+      )}
+      {has('calculation') && (
+        <Button
+          size="xs"
+          variant="light"
+          color={PANEL_COLOR}
+          data-testid="dataset-check-compute"
+          loading={busy === 'compute'}
+          disabled={!canWrite}
+          onClick={() => void run('compute', compute)}
+        >
+          Compute columns and save
+        </Button>
+      )}
 
       {error && (
         <Alert color="red" variant="light" p="xs">
