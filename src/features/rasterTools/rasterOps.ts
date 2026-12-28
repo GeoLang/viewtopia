@@ -80,10 +80,24 @@ interface BandValues {
   mean: number;
 }
 
+export interface SurfaceQuality {
+  points: number;
+  averaged_points: number;
+  leave_one_out: { points: number; root_mean_square_error: number; mean_error: number };
+  variogram: {
+    model: string;
+    nugget: number;
+    sill: number;
+    range: number;
+    lags: { distance: number; semivariance: number; pairs: number }[];
+    line: [distance: number, semivariance: number][];
+  } | null;
+}
+
 export type RasterOpSummary =
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
-  | { kind: 'values'; bands: (BandValues | null)[] }
+  | { kind: 'values'; bands: (BandValues | null)[]; surface?: SurfaceQuality }
   | {
       kind: 'features';
       count: number;
@@ -138,6 +152,19 @@ export async function uploadRaster(file: File, onProgress: (fraction: number) =>
 
 export async function startRasterOp(body: RasterOpRequest): Promise<StartedRasterOp> {
   return (await request('/raster-ops', { method: 'POST', body: JSON.stringify(body) })).json();
+}
+
+export type SurfaceMethod = 'kriging' | 'kriging_variance' | 'inverse_distance' | 'spline';
+
+export interface SurfaceRequest {
+  points: [longitude: number, latitude: number, value: number][];
+  method: SurfaceMethod;
+  cell_size?: number;
+  name: string;
+}
+
+export async function startSurface(body: SurfaceRequest): Promise<StartedRasterOp> {
+  return (await request('/surfaces', { method: 'POST', body: JSON.stringify(body) })).json();
 }
 
 export async function readRasterOpJob(jobId: string): Promise<RasterOpJob> {

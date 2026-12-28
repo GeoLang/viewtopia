@@ -606,8 +606,7 @@ ViewTopia sends the active project id when it creates a live document.
   signature and accept the token until it expires, up to 24 hours.
 - tiletopia's premium compute routes are real, not demo payloads: STAC search proxies
   `TILETOPIA_STAC_API`, COG windows read `TILETOPIA_COG_SOURCES` through range requests,
-  static maps render the server's DEM to PNG/JPEG/WebP/SVG/PDF, geostatistics solves the
-  kriging systems (dense solve, capped samples and grid), geoprocessing runs geo's boolean
+  static maps render the server's DEM to PNG/JPEG/WebP/SVG/PDF, geoprocessing runs geo's boolean
   overlays with buffers in a local metric frame. The STAC collection list proxies the
   same upstream as search. Absent data answers 4xx/503, never an invented payload.
 - tiletopia webhooks deliver for real: subscriptions in SQLite with mint-once `whsec_`

@@ -1,13 +1,11 @@
 import { ScrollArea, Table, Text } from '@mantine/core';
 import { distanceLabel } from '../../components/tools/distanceLabel';
+import { numberText } from '../../lib/numberText';
 import { formatArea } from '../scenario/compare';
+import { SurfaceQualityView } from '../surfaces/SurfaceQualityView';
 import type { RasterOpSummary } from './rasterOps';
 
 const MINUTES_PER_HOUR = 60;
-
-function numberText(value: number): string {
-  return value.toLocaleString('en', { maximumSignificantDigits: 6 });
-}
 
 function walkingTimeText(seconds: number): string {
   const minutes = Math.round(seconds / 60);
@@ -58,7 +56,12 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
       String(index + 1),
       ...(band ? [band.lowest, band.mean, band.highest].map(numberText) : ['no values', '', '']),
     ]);
-    return <SummaryTable columns={['Band', 'Lowest', 'Mean', 'Highest']} rows={rows} />;
+    return (
+      <>
+        <SummaryTable columns={['Band', 'Lowest', 'Mean', 'Highest']} rows={rows} />
+        {summary.surface && <SurfaceQualityView quality={summary.surface} />}
+      </>
+    );
   }
   const { count, length_metres: length, cost, walking_seconds: walkingSeconds } = summary;
   const parts = [

@@ -71,6 +71,7 @@ export type ToolPanel =
   | 'volume'
   | 'terrainAnalysis'
   | 'rasterTools'
+  | 'surfaces'
   | 'terrainProfile'
   | 'spatialStats'
   | 'charts'

@@ -15,6 +15,7 @@ import './panel';
 import './project';
 import './scenario';
 import './scene';
+import './surface';
 import './terrain';
 import './tileset';
 import './toolbox';

@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Surface from points.** A new panel under Analysis and the chat action `analysis.surface` make a raster from a number
+  column of a point layer, by kriging, inverse distance or a spline, with its typical error. It needs an account with the editor role
+  and the tiletopia release after 0.9.0.
+
 - 2026-12-28: **Raster values in the Data Table.** Rasters adds columns to a layer: the values at each point, or statistics
   for each polygon, from uploaded rasters, raster results and the server's terrain. Download saves a layer as GeoJSON or CSV.
   Imported layers are listed under their file name. It needs the tiletopia release after 0.9.0.

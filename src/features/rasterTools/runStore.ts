@@ -5,9 +5,7 @@ import {
   readFeatureSummary,
   readRasterOpJob,
   readRasterTileJson,
-  startRasterOp,
   type RasterOpJob,
-  type RasterOpRequest,
   type RasterOpSummary,
   type StartedRasterOp,
 } from './rasterOps';
@@ -66,10 +64,10 @@ async function shownResult(started: StartedRasterOp): Promise<RasterOpRun> {
   return { phase: 'done', started, summary, drawingProblem };
 }
 
-export async function runRasterOp(request: RasterOpRequest): Promise<void> {
+export async function followRun(start: () => Promise<StartedRasterOp>): Promise<void> {
   setRun({ phase: 'starting' });
   try {
-    const started = await startRasterOp(request);
+    const started = await start();
     setRun({ phase: 'running', started, status: 'queued', isCancelling: false });
     const { status, error } = await endedJob(started);
     if (status === 'cancelled') setRun({ phase: 'cancelled' });

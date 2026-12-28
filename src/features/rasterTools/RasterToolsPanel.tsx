@@ -25,13 +25,14 @@ import { useMapPointPickStore, type PickedPlace } from './mapPointPick';
 import {
   listRasterOps,
   readRasterTileJson,
+  startRasterOp,
   uploadRaster,
   type LonLat,
   type RasterOp,
   type RasterOpRequest,
 } from './rasterOps';
 import { RunStatus } from './RunStatus';
-import { runRasterOp, useRasterOpRunStore } from './runStore';
+import { followRun, useRasterOpRunStore } from './runStore';
 import { SettingField } from './SettingField';
 import { firstProblem, firstValues, sentSettings, settingShape, type NumberText, type SettingValues } from './settings';
 import { flyToRaster } from './showOnMap';
@@ -184,14 +185,15 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
 
   const start = () => {
     if (!op || !input) return;
-    void runRasterOp({
+    const request: RasterOpRequest = {
       input: isTerrain ? 'terrain' : { asset: input.id },
       op: { kind: op.kind, ...sentSettings(op, values) },
       ...(area === 'view' ? { region: currentView() } : {}),
       ...(cellSize === '' ? {} : { cell_size: Number(cellSize) }),
       ...(takesHeightUnit && heightUnit ? { metres_per_height_unit: Number(heightUnit) } : {}),
       name: name.trim() || suggestedName,
-    });
+    };
+    void followRun(() => startRasterOp(request));
   };
 
   return (

@@ -318,6 +318,19 @@ divided by the number of bands. The limits are in tiletopia's reference under Ra
 | **Color Ramps** | 11 built-in ramps (viridis, magma, terrain, spectral, etc.) |
 | **Legend** | Auto-generated color legends for any ramp |
 
+### Surface from points
+The Surface from points panel turns one number column of a point layer into a raster of the values in between, as a layer and
+a GeoTIFF. tiletopia computes it as a job and stores it in the account, so the raster tools can run on it.
+
+- The methods are kriging, the variance of kriging, inverse distance and a smooth spline.
+- Between the points the spline can go below the lowest value or above the highest, so a concentration can come out negative.
+- Every result has a leave-one-out error in the unit of the column: each point is left out in turn and estimated from the others.
+  Kriging also shows its variogram, the points and the fitted model.
+- Rows without a number are left out and counted. That includes texts such as `<0.5`. Points at the same place are averaged.
+- Kriging takes 10 to 2,000 points, the others 3 to 10,000. Only the coordinates and the column are sent.
+- In the chat, `analysis.surface` takes the layer, the column and the method.
+- It needs an account with the editor or admin role.
+
 ### Geoprocessing
 | Feature | Description |
 |---------|-------------|

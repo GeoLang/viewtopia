@@ -833,7 +833,6 @@ An item is deleted when its track is pushed.
     - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
       One request never holds up other users.
   - [ ] A storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and never compared.
-  - [ ] Surfaces from points: kriging, inverse distance, and the spline.
   - [ ] Image periods: a statistic of one period, the difference of two, and presets for burn, moisture, built-up and ground temperature.
   - QGIS stays in the geolang image until this batch is pushed.
 - Next batch, approved on 2026-12-27, starts once all ops can be run from the panel and chat. Same rules, one agent per track:
