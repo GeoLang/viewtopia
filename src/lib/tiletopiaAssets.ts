@@ -1,8 +1,10 @@
+import type { LayerBounds } from '../hooks/agentLayerBounds';
 import { authHeaders, noticeRefusal } from './apiAuth';
 
 const ASSETS_URL = '/tiles/v1/assets';
 const TILE_KEY_PARAMETER = 'tile_key';
 const ASSET_TILE_PATH = /^\/(?:tiles|api)\/v1\/assets\/([^/]+)\//;
+const ASSET_IMAGERY_TILES = /(\/v1\/assets\/[^/]+\/imagery\/)\{z\}\/\{x\}\/\{y\}\.png/;
 const UNAUTHORIZED = 401;
 const NOT_FOUND = 404;
 
@@ -60,4 +62,15 @@ export async function assetUrlWithTileKey(url: string): Promise<string> {
   if (!assetId || resolved.searchParams.has(TILE_KEY_PARAMETER)) return url;
   const tileKey = await readTileKey(decodeURIComponent(assetId));
   return tileKey === null ? url : withTileKey(url, tileKey);
+}
+
+export function isAssetImagery(tilesUrl: string): boolean {
+  return ASSET_IMAGERY_TILES.test(tilesUrl);
+}
+
+export async function readAssetImageryBounds(tilesUrl: string): Promise<LayerBounds> {
+  const response = await fetch(tilesUrl.replace(ASSET_IMAGERY_TILES, '$1tilejson.json'));
+  if (!response.ok) throw new Error(`the extent of the layer could not be read (HTTP ${response.status})`);
+  const { bounds } = (await response.json()) as { bounds: LayerBounds };
+  return bounds;
 }

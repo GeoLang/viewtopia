@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { MapCard } from '../../src/components/MapCard';
 import { layerStyle, useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
+import { useSpaceTimeStore } from '../../src/features/spacetime/store';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { buildGraduated } from '../../src/features/symbology/symbology';
 import { cornersOfBbox } from '../../src/overlay/georeference';
@@ -262,6 +263,27 @@ describe('LayerManager agent layers', () => {
 
     expect(useAgentLayerStore.getState().layers[0].visible).toBe(false);
     expect(useAppStore.getState().layers[0].visible).toBe(false);
+  });
+
+  it('lists a raster asset once, zooms to it and removes it', async () => {
+    const url = '/tiles/v1/assets/a1/imagery/{z}/{x}/{y}.png?tile_key=key';
+    const { id } = useOgcLayerStore.getState().addLayer('slope', url, 'xyz');
+    useOgcLayerStore.getState().addLayer('lakes', 'https://maps.example/wfs', 'wfs');
+    // a live map holds the layer in this list too
+    useAppStore.setState({ layers: [{ id, name: 'slope', type: 'raster', visible: true, opacity: 1 }] });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ bounds: [7, 46, 8, 47] }));
+
+    renderPanel();
+    expect(screen.getByText('Layers (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('slope'));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Zoom to' })));
+    expect(fetchSpy).toHaveBeenCalledWith('/tiles/v1/assets/a1/imagery/tilejson.json?tile_key=key');
+    expect(useSpaceTimeStore.getState().flyToTarget).toMatchObject({ lng: 7.5, lat: 46.5 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(useOgcLayerStore.getState().layers.map(({ name }) => name)).toEqual(['lakes']);
+    expect(useAppStore.getState().layers).toEqual([]);
+    fetchSpy.mockRestore();
   });
 
   it('switches and fades an OGC layer in the store the renderers read', async () => {

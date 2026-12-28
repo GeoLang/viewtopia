@@ -28,7 +28,11 @@ import {
   type AgentLayer,
   type AgentRasterLayer,
 } from '../../store/agentLayers';
+import { agentLayersBounds } from '../../hooks/agentLayerBounds';
+import { flyToBounds } from '../../lib/flyToBounds';
+import { isAssetImagery, readAssetImageryBounds } from '../../lib/tiletopiaAssets';
 import { useAppStore } from '../../store/app';
+import { ogcLayerOpacity, ogcLayerVisible, useOgcLayerStore } from '../../store/ogcLayers';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
@@ -60,6 +64,128 @@ function exportPmtiles(layer: AgentLayer): void {
   }
 }
 
+interface ListedLayer {
+  id: string;
+  name: string;
+  type: string;
+  visible: boolean;
+  opacity: number;
+}
+
+function ZoomButton({ onZoom }: { onZoom: () => void }) {
+  return (
+    <Button
+      size="xs"
+      variant="subtle"
+      onClick={(e) => {
+        e.stopPropagation();
+        onZoom();
+      }}
+    >
+      Zoom to
+    </Button>
+  );
+}
+
+function zoomToAssetImagery(tilesUrl: string): void {
+  readAssetImageryBounds(tilesUrl).then(flyToBounds, (failure: Error) =>
+    notifications.show({ title: 'Zoom failed', message: failure.message, color: 'red' }),
+  );
+}
+
+function ListedLayerRow({
+  layer,
+  hasNoAccess,
+  expanded,
+  onExpand,
+  onZoom,
+  onRemove,
+}: {
+  layer: ListedLayer;
+  hasNoAccess: boolean;
+  expanded: boolean;
+  onExpand: () => void;
+  onZoom?: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <Paper
+      p="xs"
+      radius="sm"
+      style={{
+        background: 'var(--mantine-color-dark-6)',
+        border: '1px solid var(--mantine-color-dark-5)',
+        cursor: 'pointer',
+      }}
+      onClick={onExpand}
+      data-testid="listed-layer-row"
+    >
+      <Group justify="space-between" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+          <Switch
+            size="xs"
+            checked={layer.visible}
+            aria-label={`Show ${layer.name}`}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setLayerVisible(layer.id, e.currentTarget.checked)}
+          />
+          <Text size="xs" c="white" lineClamp={1}>
+            {layer.name}
+          </Text>
+        </Group>
+        <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+          <LayerLoadError layerId={layer.id} layerName={layer.name} />
+          <ShareLayerButton layerId={layer.id} layerName={layer.name} />
+          <Badge size="xs" variant="light" color="gray">
+            {layer.type}
+          </Badge>
+        </Group>
+      </Group>
+      {hasNoAccess && (
+        <Text size="xs" c="red" data-testid="layer-no-access">
+          {NO_DATASET_ACCESS}
+        </Text>
+      )}
+
+      {expanded && (
+        <Stack gap="xs" mt="xs">
+          <Group gap="xs" onClick={(e) => e.stopPropagation()}>
+            <Text size="xs" c="dimmed" w={50}>
+              Opacity
+            </Text>
+            <Slider
+              size="xs"
+              flex={1}
+              min={0}
+              max={1}
+              step={0.05}
+              value={layer.opacity}
+              onChange={(v) => setLayerOpacity(layer.id, v)}
+            />
+            <Text size="xs" c="dimmed" w={30}>
+              {Math.round(layer.opacity * 100)}%
+            </Text>
+          </Group>
+          <Group gap="xs">
+            {onZoom && <ZoomButton onZoom={onZoom} />}
+            <Button
+              size="xs"
+              variant="subtle"
+              color="red"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+            >
+              Remove
+            </Button>
+          </Group>
+        </Stack>
+      )}
+    </Paper>
+  );
+}
+
 /**
  * A layer the agent drew, from the store the renderers read. Its controls act on
  * that store, so they reach the drawn layer. The download sits on the header,
@@ -79,6 +205,7 @@ function AgentLayerRow({
 }) {
   const setOpacity = useAgentLayerStore((s) => s.setLayerOpacity);
   const opacity = layerStyle(layer).opacity;
+  const bounds = expanded ? agentLayersBounds([layer]) : null;
 
   return (
     <Paper
@@ -115,7 +242,7 @@ function AgentLayerRow({
             {layer.name}
           </Text>
         </Group>
-        <Group gap={4} wrap="nowrap">
+        <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
@@ -167,6 +294,7 @@ function AgentLayerRow({
             <FeatureDisplayEditor layer={layer} />
           </Box>
           <Group gap="xs">
+            {bounds && <ZoomButton onZoom={() => flyToBounds(bounds)} />}
             <Button
               size="xs"
               variant="subtle"
@@ -426,20 +554,28 @@ export function useLayerRows() {
   const agentLayers = useAgentLayerStore((s) => s.layers);
   const rasterLayers = useAgentLayerStore((s) => s.rasterLayers);
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
+  const services = useOgcLayerStore((s) => s.layers);
+  // the features of a wfs layer have a row as an agent layer, and a tileset has one under Server tilesets
+  const serviceLayers = services.filter(({ type }) => type !== 'wfs' && type !== 'tileset');
   // one row per layer: a plugin or live-document layer sits in both this list
   // and the store the renderers draw from, and only that store's row reaches
   // the map
-  const drawn = new Set([...agentLayers, ...rasterLayers, ...tiles3dLayers].map((l) => l.id));
+  const drawn = new Set([...agentLayers, ...rasterLayers, ...tiles3dLayers, ...serviceLayers].map((l) => l.id));
   const listedLayers = layers.filter((l) => !drawn.has(l.id));
   const count =
-    listedLayers.length + agentLayers.length + rasterLayers.length + tiles3dLayers.length;
-  return { listedLayers, agentLayers, rasterLayers, tiles3dLayers, count };
+    listedLayers.length +
+    serviceLayers.length +
+    agentLayers.length +
+    rasterLayers.length +
+    tiles3dLayers.length;
+  return { listedLayers, serviceLayers, agentLayers, rasterLayers, tiles3dLayers, count };
 }
 
 export function LayerManager() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const { listedLayers, agentLayers, rasterLayers, tiles3dLayers, count } = useLayerRows();
+  const { listedLayers, serviceLayers, agentLayers, rasterLayers, tiles3dLayers, count } = useLayerRows();
   const removeLayer = useAppStore((s) => s.removeLayer);
+  const removeServiceLayer = useOgcLayerStore((s) => s.removeLayer);
   const removeAgentLayer = useAgentLayerStore((s) => s.removeLayer);
   const removeRasterLayer = useAgentLayerStore((s) => s.removeRasterLayer);
   const removeTiles3dLayer = useTiles3dLayerStore((s) => s.removeLayer);
@@ -456,81 +592,33 @@ export function LayerManager() {
       <ScrollArea flex={1}>
         <Stack gap={4}>
           {listedLayers.map((layer) => (
-            <Paper
+            <ListedLayerRow
               key={layer.id}
-              p="xs"
-              radius="sm"
-              style={{
-                background: 'var(--mantine-color-dark-6)',
-                border: '1px solid var(--mantine-color-dark-5)',
-                cursor: 'pointer',
+              layer={layer}
+              hasNoAccess={unreadableLayerIds.includes(layer.id)}
+              expanded={expandedId === layer.id}
+              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
+              onRemove={() => removeLayer(layer.id)}
+            />
+          ))}
+          {serviceLayers.map((layer) => (
+            <ListedLayerRow
+              key={layer.id}
+              layer={{
+                ...layer,
+                type: isAssetImagery(layer.url) ? 'raster' : layer.type,
+                visible: ogcLayerVisible(layer),
+                opacity: ogcLayerOpacity(layer),
               }}
-              onClick={() =>
-                setExpandedId(expandedId === layer.id ? null : layer.id)
-              }
-            >
-              <Group justify="space-between" wrap="nowrap">
-                <Group gap="xs" wrap="nowrap">
-                  <Switch
-                    size="xs"
-                    checked={layer.visible}
-                    aria-label={`Show ${layer.name}`}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      setLayerVisible(layer.id, e.currentTarget.checked);
-                    }}
-                  />
-                  <Text size="xs" c="white" lineClamp={1}>
-                    {layer.name}
-                  </Text>
-                </Group>
-                <Group gap={4} wrap="nowrap">
-                  <LayerLoadError layerId={layer.id} layerName={layer.name} />
-                  <ShareLayerButton layerId={layer.id} layerName={layer.name} />
-                  <Badge size="xs" variant="light" color="gray">
-                    {layer.type}
-                  </Badge>
-                </Group>
-              </Group>
-              {unreadableLayerIds.includes(layer.id) && (
-                <Text size="xs" c="red" data-testid="layer-no-access">
-                  {NO_DATASET_ACCESS}
-                </Text>
-              )}
-
-              {expandedId === layer.id && (
-                <Stack gap="xs" mt="xs">
-                  <Group gap="xs">
-                    <Text size="xs" c="dimmed" w={50}>
-                      Opacity
-                    </Text>
-                    <Slider
-                      size="xs"
-                      flex={1}
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={layer.opacity}
-                      onChange={(v) => setLayerOpacity(layer.id, v)}
-                    />
-                    <Text size="xs" c="dimmed" w={30}>
-                      {Math.round(layer.opacity * 100)}%
-                    </Text>
-                  </Group>
-                  <Button
-                    size="xs"
-                    variant="subtle"
-                    color="red"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeLayer(layer.id);
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </Stack>
-              )}
-            </Paper>
+              hasNoAccess={unreadableLayerIds.includes(layer.id)}
+              expanded={expandedId === layer.id}
+              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
+              onZoom={isAssetImagery(layer.url) ? () => zoomToAssetImagery(layer.url) : undefined}
+              onRemove={() => {
+                removeServiceLayer(layer.id);
+                removeLayer(layer.id);
+              }}
+            />
           ))}
           {agentLayers.map((layer) => (
             <AgentLayerRow
