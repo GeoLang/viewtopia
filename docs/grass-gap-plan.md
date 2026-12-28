@@ -335,7 +335,7 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 | `v.db.addcolumn`, `v.db.dropcolumn`, `v.db.renamecolumn`, `v.db.update`, `v.db.droprow`, `v.db.join`, `v.reclass` | edit attribute columns | have | viewer features/attributes, geodukt `schema_map` `expression`, SQL | P |  |
 | `v.to.db`, `v.report` | length and area as attributes | have | geodukt `expression` `$area` `$length` | P | Slope and azimuth of lines missing. Low, small. |
 | `v.univar`, `v.db.univar`, `db.univar` | statistics of a column | have | viewer AttributeTools.tsx `columnStats`, SQL | P |  |
-| `v.class` | class breaks | have | viewer symbology.ts | P | Equal, quantile and zero centred. Natural breaks missing. Medium, small. Fisher 1958. |
+| `v.class` | class breaks | have | viewer symbology.ts, jung classification.rs | P | Equal, quantile, zero centred, natural breaks, standard deviation. |
 | `v.vect.stats`, `v.neighbors`, `v.qcount` | count and sum points in areas or cells | have | chat `aggregate_by_region`, action `analysis.spatial_stats` | P |  |
 | `v.what.vect`, `v.distance` | attributes or distance of nearest feature | have | toolbox `spatial-join`, chat `find_nearest` | P |  |
 | `v.rast.stats` | raster statistics per polygon | partly | RasterPanel zonal, geoplumb `/zonal` | P L | The result is a table beside the map, not columns of the layer. 1024 pixels a side. High, small. |

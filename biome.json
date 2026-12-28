@@ -13,6 +13,7 @@
 			"!src/raster/wasm",
 			"!src/toolbox/wasm",
 			"!src/toolbox/statistics-wasm",
+			"!src/features/symbology/class-breaks-wasm",
 			"!src/overlay/wasm"
 		]
 	},

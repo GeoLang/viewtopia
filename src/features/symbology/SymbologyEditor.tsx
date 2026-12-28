@@ -10,6 +10,7 @@ import {
   type ZoomRange,
 } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
+import { classifyGraduated } from './classBreaks';
 import { formatExpression, parseExpression } from './expression';
 import { MapboxStyleImport } from './MapboxStyleImport';
 import { QmlImport } from './QmlImport';
@@ -22,7 +23,6 @@ import {
   RULE_OPS,
   buildCategorized,
   buildExpression,
-  buildGraduated,
   defaultGraduated,
   categoricalFields,
   geometryKinds,
@@ -258,9 +258,14 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
     });
   };
 
-  const rebuildGraduated = (g: GraduatedSymbology, patch: Partial<GraduatedSymbology>) => {
-    const next = { ...g, ...patch };
-    apply(buildGraduated(layer, next.field, next.method, next.breaks.length, next.ramp) ?? null);
+  const rebuildGraduated = async (
+    shown: GraduatedSymbology,
+    patch: Partial<Pick<GraduatedSymbology, 'field' | 'method' | 'ramp'>> & { classes?: number },
+  ) => {
+    const { field, method, ramp, classes } = { ...shown, classes: shown.breaks.length, ...patch };
+    const next = await classifyGraduated(layer, field, method, classes, ramp);
+    const { layers } = useAgentLayerStore.getState();
+    if (layers.find(({ id }) => id === layer.id)?.symbology === shown) apply(next);
   };
 
   const setRules = (rules: SymbologyRule[]) =>
@@ -283,7 +288,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
             size="xs"
             data={columnOptions(numeric)}
             value={sym.field}
-            onChange={(field) => field && rebuildGraduated(sym, { field })}
+            onChange={(field) => field && void rebuildGraduated(sym, { field })}
             data-testid="agent-layer-field"
             allowDeselect={false}
           />
@@ -294,31 +299,35 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
               data={[
                 { value: 'equal', label: 'Equal intervals' },
                 { value: 'quantile', label: 'Quantiles' },
+                { value: 'natural', label: 'Natural breaks' },
+                { value: 'standard-deviation', label: 'Standard deviation' },
                 { value: 'zero-centred', label: 'Centred on zero' },
               ]}
               value={sym.method}
-              onChange={(method) => method && rebuildGraduated(sym, { method: method as BreakMethod })}
+              onChange={(method) => method && void rebuildGraduated(sym, { method: method as BreakMethod })}
               data-testid="agent-layer-method"
               allowDeselect={false}
             />
-            <NumberInput
-              size="xs"
-              w={54}
-              min={2}
-              max={9}
-              value={sym.breaks.length}
-              onChange={(n) => {
-                const classes = Number(n);
-                if (classes >= 2) apply(buildGraduated(layer, sym.field, sym.method, classes, sym.ramp) ?? null);
-              }}
-              data-testid="agent-layer-classes"
-            />
+            {sym.method !== 'standard-deviation' && (
+              <NumberInput
+                size="xs"
+                w={54}
+                min={2}
+                max={9}
+                value={sym.breaks.length}
+                onChange={(n) => {
+                  const classes = Number(n);
+                  if (classes >= 2) void rebuildGraduated(sym, { classes });
+                }}
+                data-testid="agent-layer-classes"
+              />
+            )}
           </Group>
           <Select
             size="xs"
             data={COLOR_RAMPS}
             value={sym.ramp}
-            onChange={(ramp) => ramp && rebuildGraduated(sym, { ramp: ramp as ColorRamp })}
+            onChange={(ramp) => ramp && void rebuildGraduated(sym, { ramp: ramp as ColorRamp })}
             data-testid="agent-layer-ramp"
             allowDeselect={false}
           />

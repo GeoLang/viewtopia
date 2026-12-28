@@ -89,10 +89,17 @@ const CLASSIFICATION_IDS: Record<BreakMethod, string> = {
   equal: 'EqualInterval',
   quantile: 'Quantile',
   'zero-centred': 'EqualInterval',
+  natural: 'Jenks',
+  'standard-deviation': 'StdDev',
 };
 
-/** The pre-3.10 `<mode name>` spelling of the same two methods. */
-const LEGACY_MODES: Record<string, BreakMethod> = { equal: 'equal', quantile: 'quantile' };
+/** The pre-3.10 `<mode name>` spelling of the same methods. */
+const LEGACY_MODES: Record<string, BreakMethod> = {
+  equal: 'equal',
+  quantile: 'quantile',
+  jenks: 'natural',
+  stddev: 'standard-deviation',
+};
 
 const EXPRESSION_OPS: Record<RuleOp, string> = {
   '==': '=',

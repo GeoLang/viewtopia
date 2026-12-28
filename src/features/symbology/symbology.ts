@@ -32,8 +32,18 @@ export const COLOR_RAMPS: ColorRamp[] = [
   'spectral', 'greens', 'reds', 'blues', 'grays', 'burd',
 ];
 
-export type BreakMethod = 'equal' | 'quantile' | 'zero-centred';
-export const BREAK_METHODS: BreakMethod[] = ['equal', 'quantile', 'zero-centred'];
+export type StatisticalBreakMethod = 'natural' | 'standard-deviation';
+export type BreakMethod = 'equal' | 'quantile' | 'zero-centred' | StatisticalBreakMethod;
+export const BREAK_METHODS: BreakMethod[] = [
+  'equal',
+  'quantile',
+  'zero-centred',
+  'natural',
+  'standard-deviation',
+];
+
+export const isStatisticalMethod = (method: BreakMethod): method is StatisticalBreakMethod =>
+  method === 'natural' || method === 'standard-deviation';
 
 export interface GraduatedSymbology {
   kind: 'graduated';
@@ -152,7 +162,7 @@ export function geometryKinds(geojson: GeoJSON.FeatureCollection): GeometryKind[
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-function numericValues(geojson: GeoJSON.FeatureCollection, field: string): number[] {
+export function numericValues(geojson: GeoJSON.FeatureCollection, field: string): number[] {
   return geojson.features.map((f) => f.properties?.[field]).filter(isNumber);
 }
 
@@ -267,7 +277,7 @@ export const spanAt = ([low, high]: [number, number], position: number) =>
 export function buildGraduated(
   layer: AgentLayer,
   field: string,
-  method: BreakMethod = 'equal',
+  method: Exclude<BreakMethod, StatisticalBreakMethod> = 'equal',
   classes: number = GRADUATED_CLASSES,
   ramp: ColorRamp = GRADUATED_RAMP,
 ): GraduatedSymbology | null {
@@ -296,10 +306,17 @@ export function buildGraduated(
     const width = (max - min) / classes;
     breaks = Array.from({ length: classes }, (_, i) => min + i * width);
   }
-  // generateLegend samples the ramp at `classes` points across the range, which
-  // is the colour scale we want; its values are those sample points rather than
-  // bin bounds, so the lower bounds are derived above
-  const colors = generateLegend(ramp, min, max, breaks.length).map((entry) => entry.color);
+  return graduatedFromBreaks(field, method, ramp, breaks);
+}
+
+export function graduatedFromBreaks(
+  field: string,
+  method: BreakMethod,
+  ramp: ColorRamp,
+  breaks: number[],
+): GraduatedSymbology {
+  // generateLegend gives one colour per class at even steps of the ramp, its values are not the breaks
+  const colors = generateLegend(ramp, 0, 1, breaks.length).map((entry) => entry.color);
   return { kind: 'graduated', field, method, ramp, breaks, colors };
 }
 
