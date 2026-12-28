@@ -8,7 +8,7 @@ import { useAction } from '../../plugins/survey/useAction';
 import { downloadFile } from '../spacetime/analysis/export';
 import { groundDistance, linePart } from './groundLength';
 import { type PickedPoint, PointPicker } from './PointPicker';
-import { drawResult, drawSavedLines, kmText, lengthText } from './results';
+import { countText, drawResult, drawSavedLines, kmText, lengthText } from './results';
 import { parseRanges, type RoadRange, roadsOfLayer } from './roads';
 import {
   fetchRoads,
@@ -162,9 +162,14 @@ export function RoadTab() {
       <SavedLinesSelect
         noun="roads"
         selectLabel="Roads"
-        datasetId={saved?.dataset.id ?? null}
+        opened={saved && { dataset: saved.dataset, contents: countText(saved.roads.length, 'road') }}
         onOpen={open}
         onSave={save}
+        onDeleted={() => {
+          setSaved(null);
+          setRoadId(null);
+          setResult(null);
+        }}
         onLayerChange={(layer) => {
           setNewLayer(layer);
           setNameColumn(null);

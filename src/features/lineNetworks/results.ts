@@ -60,11 +60,22 @@ export function drawSavedLines(
   );
 }
 
+export function removeLayersOf(datasetId: string): void {
+  const { layers, removeLayer } = useAgentLayerStore.getState();
+  for (const { id, datasetIds } of layers) {
+    if (id.endsWith(SESSION) && datasetIds?.includes(datasetId)) removeLayer(id);
+  }
+}
+
 export function pointFeature(
   coordinates: GeoJSON.Position,
   properties: Record<string, unknown>,
 ): GeoJSON.Feature {
   return { type: 'Feature', geometry: { type: 'Point', coordinates }, properties };
+}
+
+export function countText(count: number, noun: string): string {
+  return `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 export function lengthText(meters: number): string {

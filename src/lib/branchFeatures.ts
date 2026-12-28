@@ -117,6 +117,10 @@ export async function createDataset(name: string, geometryType: string): Promise
   return (await res.json()) as DatasetRecord;
 }
 
+export async function deleteDataset(datasetId: string): Promise<void> {
+  await requestOk(`/datasets/${datasetId}`, { method: 'DELETE' });
+}
+
 export async function fetchBranches(datasetId: string): Promise<NamedRecord[]> {
   const res = await requestOk(`/datasets/${datasetId}/branches`);
   return (await res.json()) as NamedRecord[];

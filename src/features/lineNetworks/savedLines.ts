@@ -1,9 +1,6 @@
 import {
-  commitFeatureInserts,
-  createBranch,
-  createDataset,
+  BRANCH_AUTHOR,
   type DatasetRecord,
-  type FeatureInsert,
   fetchBranches,
   fetchBranchFeatures,
   fetchDatasetAttribution,
@@ -12,39 +9,26 @@ import {
   type NamedRecord,
   requestOk,
 } from '../../lib/branchFeatures';
-import { randomUuid } from '../../lib/randomUuid';
 import { geojsonToWkbHex } from '../../lib/wkb';
-import { attachDataset } from '../../projects/api';
 import { groundDistance, groundLength } from './groundLength';
 import type { LineNetwork } from './lineNetwork';
 import type { Road } from './roads';
 
-const MAIN_BRANCH = 'main';
-// ptolemy saves a junction, an edge or a road per request, and has no request for several
+export const MAIN_BRANCH = 'main';
 const REQUESTS_AT_ONCE = 8;
-export const MAX_NETWORK_LINES = 5_000;
-export const MAX_ROADS = 500;
-// ptolemy refuses a request body over 2 MB, and a position is 32 characters of it
-const POSITIONS_PER_COMMIT = 20_000;
-
-export interface SaveProgress {
-  saved: number;
-  total: number;
-}
+// ptolemy refuses more
+const MAX_NETWORK_LINES = 50_000;
+const MAX_ROADS = 500;
+const MAX_MEGABYTES = 60;
 
 export interface SavedLinesOptions {
   name: string;
   projectId: string | null;
   attribution: string | undefined;
-  onProgress: (progress: SaveProgress) => void;
 }
 
 async function readJson<Answer>(path: string): Promise<Answer> {
   return (await (await requestOk(path)).json()) as Answer;
-}
-
-function post(path: string, body: unknown): Promise<Response> {
-  return requestOk(path, { method: 'POST', body: JSON.stringify(body) });
 }
 
 function* entriesOf<Item>(items: Item[]): Generator<[number, Item]> {
@@ -69,78 +53,43 @@ export async function fetchLineDatasets(): Promise<DatasetRecord[]> {
   return (await fetchDatasets()).filter(({ geometry_type }) => geometry_type === 'line_string');
 }
 
-async function createLineDataset({
-  name,
-  projectId,
-  attribution,
-}: SavedLinesOptions): Promise<DatasetRecord> {
-  const dataset = await createDataset(name, 'linestring');
-  if (attribution) {
-    await requestOk(`/datasets/${dataset.id}/metadata`, {
-      method: 'PUT',
-      body: JSON.stringify({ description: '', attribution }),
-    });
+async function saveLines(
+  path: string,
+  { name, projectId, attribution }: SavedLinesOptions,
+  lines: Record<string, unknown>,
+): Promise<DatasetRecord> {
+  const body = JSON.stringify({
+    dataset: { name, created_by: BRANCH_AUTHOR, attribution, project_id: projectId },
+    ...lines,
+  });
+  const megabytes = new Blob([body]).size / 1024 ** 2;
+  if (megabytes > MAX_MEGABYTES) {
+    throw new Error(`The lines take ${Math.ceil(megabytes)} MB, and ${MAX_MEGABYTES} MB is the most that can be saved.`);
   }
-  if (projectId) await attachDataset(dataset.id, projectId);
-  return dataset;
+  return (await (await requestOk(path, { method: 'POST', body })).json()) as DatasetRecord;
 }
 
-function commitBatches(inserts: FeatureInsert[]): FeatureInsert[][] {
-  const batches: FeatureInsert[][] = [];
-  let positionCount = POSITIONS_PER_COMMIT;
-  for (const insert of inserts) {
-    const added = (insert.geometry as GeoJSON.LineString).coordinates.length;
-    if (positionCount + added > POSITIONS_PER_COMMIT) {
-      batches.push([]);
-      positionCount = 0;
-    }
-    batches.at(-1)!.push(insert);
-    positionCount += added;
-  }
-  return batches;
-}
+const lineHex = (coordinates: GeoJSON.Position[]) => geojsonToWkbHex({ type: 'LineString', coordinates });
 
 export async function saveNetwork(
-  network: LineNetwork,
+  { junctions, edges }: LineNetwork,
   options: SavedLinesOptions,
 ): Promise<DatasetRecord> {
-  if (network.edges.length > MAX_NETWORK_LINES) {
+  if (edges.length > MAX_NETWORK_LINES) {
     throw new Error(
-      `The network has ${network.edges.length.toLocaleString('en')} lines between junctions, and ${MAX_NETWORK_LINES.toLocaleString('en')} is the most that can be saved.`,
+      `The network has ${edges.length.toLocaleString('en')} lines between junctions, and ${MAX_NETWORK_LINES.toLocaleString('en')} is the most that can be saved.`,
     );
   }
-  const dataset = await createLineDataset(options);
-  const branch = await createBranch(dataset.id, MAIN_BRANCH);
-  const inserts = network.edges.map(({ coordinates, properties }): FeatureInsert => ({
-    id: randomUuid(),
-    properties,
-    geometry: { type: 'LineString', coordinates },
-  }));
-  for (const batch of commitBatches(inserts)) {
-    await commitFeatureInserts(branch.id, batch, `add ${options.name}`);
-  }
-
-  const total = network.junctions.length + network.edges.length;
-  let saved = 0;
-  const count = () => options.onProgress({ saved: ++saved, total });
-  const created = await post(`/datasets/${dataset.id}/networks`, { name: options.name });
-  const { id: networkId } = (await created.json()) as NamedRecord;
-  const junctionIds = await inParallel(network.junctions, async ([lng, lat]) => {
-    const response = await post(`/networks/${networkId}/junctions`, { lng, lat });
-    count();
-    return ((await response.json()) as { id: string }).id;
+  return saveLines('/datasets/network', options, {
+    junctions,
+    edges: edges.map(({ from, to, lengthMeters, coordinates, properties }) => ({
+      from,
+      to,
+      cost: lengthMeters,
+      geometry_wkb_hex: lineHex(coordinates),
+      properties,
+    })),
   });
-  const lines = network.edges.map((edge, index) => ({ edge, featureId: inserts[index].id }));
-  await inParallel(lines, async ({ edge, featureId }) => {
-    await post(`/networks/${networkId}/edges`, {
-      feature_id: featureId,
-      from_junction: junctionIds[edge.from],
-      to_junction: junctionIds[edge.to],
-      cost: edge.lengthMeters,
-    });
-    count();
-  });
-  return dataset;
 }
 
 export interface SavedDataset {
@@ -209,16 +158,9 @@ export async function saveRoads(roads: Road[], options: SavedLinesOptions): Prom
   if (roads.length > MAX_ROADS) {
     throw new Error(`The layer has ${roads.length} roads, and ${MAX_ROADS} is the most that can be saved.`);
   }
-  const dataset = await createLineDataset(options);
-  let saved = 0;
-  await inParallel(roads, async ({ name, coordinates }) => {
-    await post(`/datasets/${dataset.id}/routes`, {
-      name,
-      geometry_wkb_hex: geojsonToWkbHex({ type: 'LineString', coordinates }),
-    });
-    options.onProgress({ saved: ++saved, total: roads.length });
+  return saveLines('/datasets/roads', options, {
+    roads: roads.map(({ name, coordinates }) => ({ name, geometry_wkb_hex: lineHex(coordinates) })),
   });
-  return dataset;
 }
 
 export interface SavedRoad extends Road {

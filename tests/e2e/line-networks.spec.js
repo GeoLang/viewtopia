@@ -25,42 +25,35 @@ async function routePtolemy(page) {
   const datasets = [];
   const find = (id) => datasets.find((dataset) => dataset.id === id);
   const routes = {
-    'GET /datasets': () => datasets.map(({ id, name }) => ({ id, name, geometry_type: 'line_string', visibility: 'private' })),
-    'POST /datasets': (_, body) => {
+    'GET /datasets': () => datasets.map(({ id, name }) => ({ id, name, geometry_type: 'line_string', visibility: 'private', project_id: null, created_by: 'ada' })),
+    'POST /datasets': (_, { dataset, junctions, edges }) => {
       const id = `d${datasets.length + 1}`;
-      datasets.push({ id, name: body.name, features: [], networks: [], junctions: [], edges: [], routes: [] });
-      return { id, name: body.name, geometry_type: 'line_string', visibility: 'private' };
+      datasets.push({ id, name: dataset.name, junctions, edges });
+      return { id, name: dataset.name, geometry_type: 'line_string', visibility: 'private', project_id: null, created_by: 'ada' };
+    },
+    'DELETE /datasets': ({ id }) => {
+      datasets.splice(datasets.findIndex((dataset) => dataset.id === id), 1);
+      return {};
     },
     'GET /datasets/metadata': () => ({ attribution: null }),
     'GET /datasets/branches': ({ id }) => [{ id, name: 'main' }],
-    'POST /datasets/branches': ({ id }) => ({ id, name: 'main' }),
-    'POST /branches/commit': ({ features }, body) => {
-      features.push(...body.operations);
-      return {};
-    },
-    'GET /branches/features': ({ features }) => ({
-      features: features.map(({ feature_id, geometry_wkb_hex, properties }) => ({
-        id: feature_id,
+    'GET /branches/features': ({ edges }) => ({
+      features: edges.map(({ geometry_wkb_hex, properties }, index) => ({
+        id: `f${index}`,
         geometry_wkb: [...Buffer.from(geometry_wkb_hex, 'hex')],
         properties,
       })),
     }),
-    'GET /datasets/networks': ({ networks }) => networks,
-    'POST /datasets/networks': ({ id, networks }, { name }) => {
-      networks.push({ id, name });
-      return { id, name };
-    },
-    'GET /networks/junctions': ({ junctions }) => junctions,
-    'POST /networks/junctions': ({ junctions }, { lng, lat }) => {
-      const junction = { id: `j${junctions.length}`, geometry: { type: 'Point', coordinates: [lng, lat] } };
-      junctions.push(junction);
-      return { id: junction.id };
-    },
-    'GET /networks/edges': ({ edges }) => edges,
-    'POST /networks/edges': ({ edges }, body) => {
-      edges.push({ ...body, enabled: true });
-      return {};
-    },
+    'GET /datasets/networks': ({ id, name }) => [{ id, name }],
+    'GET /networks/junctions': ({ junctions }) =>
+      junctions.map((coordinates, index) => ({ id: `j${index}`, geometry: { type: 'Point', coordinates } })),
+    'GET /networks/edges': ({ edges }) =>
+      edges.map(({ from, to }, index) => ({
+        feature_id: `f${index}`,
+        from_junction: `j${from}`,
+        to_junction: `j${to}`,
+        enabled: true,
+      })),
   };
   await page.route(
     (url) => url.pathname.startsWith('/api/v1/'),
@@ -156,4 +149,12 @@ test('an imported line layer becomes a network that a click on the map traces', 
   await expect(panel.getByTestId('network-result')).toContainText('Parts not joined to each other2');
   await panel.getByRole('button', { name: 'Download GeoJSON' }).click();
   expect((await download).suggestedFilename()).toBe('separate-parts.geojson');
+
+  await panel.getByRole('button', { name: 'Delete Water mains' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete "Water mains"?' });
+  await expect(dialog).toContainText('This deletes 5 lines and 7 junctions');
+  await page.screenshot({ path: testInfo.outputPath('delete.png') });
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(panel.getByTestId('network-size')).toHaveCount(0);
+  await expect.poll(() => resultLines(page)).toEqual([]);
 });

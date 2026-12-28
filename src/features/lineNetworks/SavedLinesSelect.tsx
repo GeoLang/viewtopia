@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Button, Group, NumberInput, Paper, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Button, NumberInput, Paper, Select, Stack, Text, TextInput } from '@mantine/core';
 import type { DatasetRecord } from '../../lib/branchFeatures';
 import { type GeoJsonSource, useGeoJsonSources } from '../../lib/geojsonSources';
 import { useAction } from '../../plugins/survey/useAction';
@@ -7,8 +7,9 @@ import { useProjectsStore } from '../../projects/projectsStore';
 import { canEdit } from '../../projects/types';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useAuthStore } from '../auth/store';
+import { DeleteSavedLines, type OpenedLines } from './DeleteSavedLines';
 import { DEFAULT_JOIN_METERS, linesOf } from './joinLines';
-import { fetchLineDatasets, type SavedLinesOptions, type SaveProgress } from './savedLines';
+import { fetchLineDatasets, type SavedLinesOptions } from './savedLines';
 
 export interface NewLines {
   layer: GeoJsonSource;
@@ -19,9 +20,10 @@ export interface NewLines {
 interface SavedLinesSelectProps {
   noun: string;
   selectLabel: string;
-  datasetId: string | null;
+  opened: OpenedLines | null;
   onOpen: (dataset: DatasetRecord) => Promise<void>;
   onSave: (lines: NewLines) => Promise<DatasetRecord>;
+  onDeleted: () => void;
   onLayerChange?: (layer: GeoJsonSource | null) => void;
   children?: ReactNode;
 }
@@ -32,9 +34,10 @@ const hasLines = ({ geojson }: GeoJsonSource) =>
 export function SavedLinesSelect({
   noun,
   selectLabel,
-  datasetId,
+  opened,
   onOpen,
   onSave,
+  onDeleted,
   onLayerChange,
   children,
 }: SavedLinesSelectProps) {
@@ -48,7 +51,6 @@ export function SavedLinesSelect({
   const [layerId, setLayerId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [joinMeters, setJoinMeters] = useState<number | string>(DEFAULT_JOIN_METERS);
-  const [progress, setProgress] = useState<SaveProgress | null>(null);
   const { isBusy, failure, run } = useAction();
   const lineLayers = useGeoJsonSources().filter(hasLines);
   const layer = lineLayers.find(({ id }) => id === layerId) ?? null;
@@ -68,23 +70,18 @@ export function SavedLinesSelect({
 
   const save = (from: GeoJsonSource) =>
     run(async () => {
-      try {
-        const dataset = await onSave({
-          layer: from,
-          joinMeters: Number(joinMeters),
-          options: {
-            name: name.trim(),
-            projectId: project && canEdit(project.role) ? project.id : null,
-            attribution: useAgentLayerStore.getState().layers.find(({ id }) => id === from.id)?.attribution,
-            onProgress: setProgress,
-          },
-        });
-        setIsFormOpen(false);
-        await listDatasets();
-        await onOpen(dataset);
-      } finally {
-        setProgress(null);
-      }
+      const dataset = await onSave({
+        layer: from,
+        joinMeters: Number(joinMeters),
+        options: {
+          name: name.trim(),
+          projectId: project && canEdit(project.role) ? project.id : null,
+          attribution: useAgentLayerStore.getState().layers.find(({ id }) => id === from.id)?.attribution,
+        },
+      });
+      setIsFormOpen(false);
+      await listDatasets();
+      await onOpen(dataset);
     });
 
   return (
@@ -94,7 +91,7 @@ export function SavedLinesSelect({
         label={selectLabel}
         placeholder={datasets.length > 0 ? 'Pick a dataset' : `No saved lines, make ${noun} from a layer`}
         data={datasets.map((dataset) => ({ value: dataset.id, label: dataset.name }))}
-        value={datasetId}
+        value={opened?.dataset.id ?? null}
         onDropdownOpen={() => void listDatasets()}
         onChange={(id) => {
           const dataset = datasets.find((candidate) => candidate.id === id);
@@ -104,6 +101,16 @@ export function SavedLinesSelect({
         disabled={isBusy}
       />
       {listFailure}
+      {opened && isLoggedIn && (
+        <DeleteSavedLines
+          key={opened.dataset.id}
+          opened={opened}
+          onDeleted={() => {
+            onDeleted();
+            void listDatasets();
+          }}
+        />
+      )}
       <Button size="xs" variant="subtle" onClick={() => setIsFormOpen(!isFormOpen)}>
         {`New ${noun} from a layer`}
       </Button>
@@ -143,21 +150,14 @@ export function SavedLinesSelect({
                 ? `Everyone in ${project.name} can read it.`
                 : 'Only you can read it.'}
             </Text>
-            <Group gap="xs">
-              <Button
-                size="xs"
-                loading={isBusy}
-                disabled={!layer || name.trim() === '' || !(Number(joinMeters) > 0)}
-                onClick={() => layer && void save(layer)}
-              >
-                {`Save ${noun}`}
-              </Button>
-              {progress && (
-                <Text size="xs" c="dimmed">
-                  {`${progress.saved} of ${progress.total}`}
-                </Text>
-              )}
-            </Group>
+            <Button
+              size="xs"
+              loading={isBusy}
+              disabled={!layer || name.trim() === '' || !(Number(joinMeters) > 0)}
+              onClick={() => layer && void save(layer)}
+            >
+              {`Save ${noun}`}
+            </Button>
           </Stack>
         </Paper>
       )}

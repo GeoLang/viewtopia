@@ -17,7 +17,7 @@ import {
 } from './lineNetwork';
 import { NumberRows } from './NumberRows';
 import { type PickedPoint, PointPicker } from './PointPicker';
-import { drawResult, drawSavedLines, lengthText, pointFeature } from './results';
+import { countText, drawResult, drawSavedLines, lengthText, pointFeature } from './results';
 import { fetchNetwork, type SavedNetwork, saveNetwork } from './savedLines';
 import { type NewLines, SavedLinesSelect } from './SavedLinesSelect';
 
@@ -78,7 +78,7 @@ function answer(network: LineNetwork, choices: Choices): Answer {
     const { parts, lines } = separateParts(network);
     const listed = parts.slice(0, PARTS_LISTED).map(({ lineCount, lengthMeters }, index): [string, string] => [
       `Part ${index + 1}`,
-      `${lineCount} ${lineCount === 1 ? 'line' : 'lines'}, ${lengthText(lengthMeters)}`,
+      `${countText(lineCount, 'line')}, ${lengthText(lengthMeters)}`,
     ]);
     return {
       name: 'Separate parts',
@@ -183,9 +183,18 @@ export function NetworkTab() {
       <SavedLinesSelect
         noun="network"
         selectLabel="Network"
-        datasetId={saved?.dataset.id ?? null}
+        opened={
+          saved && {
+            dataset: saved.dataset,
+            contents: `${countText(saved.network.edges.length + saved.linesOutside, 'line')} and ${countText(saved.network.junctions.length, 'junction')}`,
+          }
+        }
         onOpen={open}
         onSave={save}
+        onDeleted={() => {
+          setSaved(null);
+          setResult(null);
+        }}
       />
       {saved && (
         <>
@@ -194,7 +203,7 @@ export function NetworkTab() {
           </Text>
           {saved.linesOutside > 0 && (
             <Text size="xs" c="yellow">
-              {`${saved.linesOutside} lines of the dataset are not in the network, because saving stopped early or they were added later. Results leave them out.`}
+              {`${saved.linesOutside} lines of the dataset were added after the network was made. Results leave them out.`}
             </Text>
           )}
           <Select

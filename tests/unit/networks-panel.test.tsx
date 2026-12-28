@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { MantineProvider } from '@mantine/core';
+import { ModalsProvider } from '@mantine/modals';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../src/features/auth/store';
@@ -23,85 +24,82 @@ Element.prototype.scrollIntoView = vi.fn();
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-interface Body {
-  name: string;
-  geometry_type: string;
-  lng: number;
-  lat: number;
-  geometry_wkb_hex: string;
-  attribution: string;
-  operations: { feature_id: string; geometry_wkb_hex: string; properties: Record<string, unknown> }[];
+interface SaveBody {
+  dataset: { name: string; attribution?: string; project_id: string | null };
+  junctions: GeoJSON.Position[];
+  edges: { from: number; to: number; geometry_wkb_hex: string; properties: Record<string, unknown> }[];
+  roads: { name: string; geometry_wkb_hex: string }[];
 }
 
 function fakePtolemy() {
   const datasets: Record<string, unknown>[] = [];
-  const features: Body['operations'] = [];
-  const junctions: { id: string; geometry: GeoJSON.Point }[] = [];
-  const edges: Record<string, unknown>[] = [];
-  const networks: Record<string, unknown>[] = [];
-  const routes: { id: string; name: string; total_length: number; geometry: GeoJSON.Geometry }[] = [];
-  const requests: { method: string; path: string; body: Body }[] = [];
-  let attribution: string | null = null;
-  let refuseEdgesAfter = Number.POSITIVE_INFINITY;
+  const branches = [{ id: 'b-1', name: 'main' }];
+  const requests: { method: string; path: string }[] = [];
+  let saved: Partial<SaveBody> = {};
+  let refusal: Response | null = null;
 
   const answer = async (url: string, init?: RequestInit) => {
     const [path] = url.replace('/api/v1', '').split('?');
     const method = init?.method ?? 'GET';
-    const body = init?.body ? (JSON.parse(String(init.body)) as Body) : ({} as Body);
-    requests.push({ method, path, body });
+    requests.push({ method, path });
     const resource = path.split('/').at(-1);
     if (url.startsWith('/api/network/closest-facility')) {
       return json({ assignments: [{ demand_index: 0, facility_index: 1, duration_s: 330 }], unreachable: 1 });
     }
-    if (path === '/datasets') {
-      if (method === 'GET') return json(datasets);
-      const dataset = { id: `d-${datasets.length + 1}`, name: body.name, geometry_type: 'line_string' };
+    if (method !== 'GET' && refusal) return refusal;
+    if (method === 'DELETE') {
+      datasets.splice(datasets.findIndex(({ id }) => id === resource), 1);
+      return new Response(null, { status: 204 });
+    }
+    if (path === '/datasets/network' || path === '/datasets/roads') {
+      saved = JSON.parse(String(init!.body)) as SaveBody;
+      const dataset = {
+        id: `d-${datasets.length + 1}`,
+        name: saved.dataset!.name,
+        geometry_type: 'line_string',
+        project_id: saved.dataset!.project_id,
+        created_by: 'viewtopia',
+      };
       datasets.push(dataset);
       return json(dataset, 201);
     }
-    if (resource === 'metadata') {
-      if (method === 'PUT') attribution = body.attribution;
-      return json({ attribution });
-    }
-    if (resource === 'project') return json({ dataset_id: 'd-1', project_id: 'p-1' });
-    if (resource === 'branches') return method === 'GET' ? json([{ id: 'b-1', name: 'main' }]) : json({ id: 'b-1' });
-    if (resource === 'commit') {
-      features.push(...body.operations);
-      return json({}, 201);
-    }
+    if (path === '/datasets') return json(datasets);
+    if (resource === 'metadata') return json({ attribution: saved.dataset?.attribution ?? null });
+    if (resource === 'branches') return json(branches);
     if (resource === 'features') {
       return json({
-        features: features.map(({ feature_id, geometry_wkb_hex, properties }) => ({
-          id: feature_id,
+        features: saved.edges!.map(({ geometry_wkb_hex, properties }, index) => ({
+          id: `f-${index}`,
           geometry_wkb: [...Buffer.from(geometry_wkb_hex, 'hex')],
           properties,
         })),
       });
     }
-    if (resource === 'networks') {
-      if (method === 'POST') networks.push({ id: 'n-1', name: body.name });
-      return json(method === 'POST' ? networks[0] : networks);
-    }
+    if (resource === 'networks') return json(saved.edges ? [{ id: 'n-1', name: 'network' }] : []);
     if (resource === 'junctions') {
-      if (method === 'GET') return json(junctions);
-      const junction = {
-        id: `j-${junctions.length + 1}`,
-        geometry: { type: 'Point' as const, coordinates: [body.lng, body.lat] },
-      };
-      junctions.push(junction);
-      return json(junction, 201);
+      return json(
+        saved.junctions!.map((coordinates, index) => ({ id: `j-${index}`, geometry: { type: 'Point', coordinates } })),
+      );
     }
     if (resource === 'edges') {
-      if (method === 'GET') return json(edges);
-      if (edges.length >= refuseEdgesAfter) return json({ error: 'internal error' }, 500);
-      edges.push({ ...body, enabled: true });
-      return new Response(null, { status: 201 });
+      return json(
+        saved.edges!.map(({ from, to }, index) => ({
+          feature_id: `f-${index}`,
+          from_junction: `j-${from}`,
+          to_junction: `j-${to}`,
+          enabled: true,
+        })),
+      );
     }
     if (resource === 'routes') {
-      if (method === 'GET') return json(routes);
-      const geometry = wkbHexToGeojson(body.geometry_wkb_hex);
-      routes.push({ id: `r-${routes.length + 1}`, name: body.name, total_length: 333.96, geometry });
-      return json({ id: 'r-1' }, 201);
+      return json(
+        saved.roads!.map(({ name, geometry_wkb_hex }, index) => ({
+          id: `r-${index}`,
+          name,
+          total_length: 333.96,
+          geometry: wkbHexToGeojson(geometry_wkb_hex),
+        })),
+      );
     }
     if (resource === 'locate') return json({ measure: 111.3195 });
     if (resource === 'subline') return json({ type: 'LineString', coordinates: [[0.001, 0], [0.002, 0]] });
@@ -110,12 +108,11 @@ function fakePtolemy() {
   return {
     answer,
     datasets,
-    features,
-    edges,
-    routes,
+    branches,
     requests,
-    refuseEdgesAfter: (count: number) => {
-      refuseEdgesAfter = count;
+    saved: () => saved,
+    refuseWrites: (response: Response) => {
+      refusal = response;
     },
   };
 }
@@ -151,7 +148,9 @@ const layerNamed = (name: string) =>
 async function openPanel() {
   render(
     <MantineProvider>
-      <NetworksPanel onClose={() => {}} />
+      <ModalsProvider>
+        <NetworksPanel onClose={() => {}} />
+      </ModalsProvider>
     </MantineProvider>,
   );
   await act(async () => {});
@@ -206,8 +205,9 @@ describe('Networks panel, network', () => {
     await saveMains();
 
     await waitFor(() => expect(screen.getByTestId('network-size')).toHaveTextContent('4 lines, 5 junctions'));
-    expect(ptolemy.features).toHaveLength(4);
-    expect(ptolemy.edges).toHaveLength(4);
+    expect(ptolemy.requests.filter(({ method }) => method !== 'GET')).toEqual([
+      { method: 'POST', path: '/datasets/network' },
+    ]);
     expect(layerNamed('Mains network')?.datasetIds).toEqual(['d-1']);
     expect(layerNamed('Mains network')?.attribution).toBe('City of Example');
 
@@ -238,22 +238,71 @@ describe('Networks panel, network', () => {
     await openPanel();
     await saveMains();
 
-    expect(ptolemy.requests).toContainEqual({
-      method: 'PUT',
-      path: '/datasets/d-1/project',
-      body: { project_id: 'p-1' },
-    });
+    expect(ptolemy.saved().dataset?.project_id).toBe('p-1');
   });
 
-  it('says how many lines are missing when saving stopped early', async () => {
+  it('reports a save that ptolemy refuses and sends nothing after it', async () => {
     addLayer('Mains', MAINS);
-    ptolemy.refuseEdgesAfter(2);
+    ptolemy.refuseWrites(json({ error: 'viewtopia already created a dataset named "Mains network"' }, 409));
     await openPanel();
     await saveMains();
-    expect(shownPanel().getByText(/internal error/)).toBeInTheDocument();
 
-    await pick('Network', 'Mains network');
-    expect(shownPanel().getByText(/^2 lines of the dataset are not in the network/)).toBeInTheDocument();
+    expect(shownPanel().getByText(/already created a dataset named/)).toBeInTheDocument();
+    expect(ptolemy.requests.at(-1)).toEqual({ method: 'POST', path: '/datasets/network' });
+    expect(shownPanel().queryByTestId('network-size')).toBeNull();
+  });
+
+  it('deletes a network after a confirmation that lists what goes', async () => {
+    useProjectsStore.setState({
+      items: [{ id: 'p-1', name: 'Water', role: 'editor' } as never],
+      activeProjectId: 'p-1',
+    });
+    addLayer('Mains', MAINS);
+    await openPanel();
+    await saveMains();
+    ptolemy.branches.push({ id: 'b-2', name: 'new pump' });
+    await press('Delete Mains network');
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Delete "Mains network"?');
+    expect(dialog).toHaveTextContent('This deletes 4 lines and 5 junctions, and everything else');
+    expect(dialog).toHaveTextContent('Its scenarios are deleted too: new pump.');
+    expect(dialog).toHaveTextContent('Everyone in Water loses it.');
+    expect(ptolemy.datasets).toHaveLength(1);
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    });
+    expect(ptolemy.requests).toContainEqual({ method: 'DELETE', path: '/datasets/d-1' });
+    expect(layerNamed('Mains network')).toBeUndefined();
+    expect(layerNamed('Mains')).toBeDefined();
+    expect(shownPanel().queryByTestId('network-size')).toBeNull();
+  });
+
+  it('keeps a network on the map when ptolemy refuses to delete it', async () => {
+    addLayer('Mains', MAINS);
+    await openPanel();
+    await saveMains();
+    ptolemy.refuseWrites(json({ error: 'deleting dataset d-1 needs an admin grant on it' }, 403));
+    await press('Delete Mains network');
+    await act(async () => {
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    });
+
+    expect(shownPanel().getByText(/needs an admin grant on it/)).toBeInTheDocument();
+    expect(layerNamed('Mains network')).toBeDefined();
+    expect(shownPanel().getByTestId('network-size')).toBeInTheDocument();
+  });
+
+  it('offers no delete button for a network of someone else', async () => {
+    addLayer('Mains', MAINS);
+    await openPanel();
+    await saveMains();
+    ptolemy.datasets.push({ ...ptolemy.datasets[0], id: 'd-9', name: 'Mains of Bob', created_by: 'bob' });
+    await pick('Network', 'Mains of Bob');
+
+    expect(layerNamed('Mains of Bob')).toBeDefined();
+    expect(shownPanel().queryByRole('button', { name: /^Delete/ })).toBeNull();
   });
 
   it('reports a network that ptolemy refuses to show', async () => {
