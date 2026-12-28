@@ -368,7 +368,7 @@ a GeoTIFF. tiletopia computes it as a job and stores it in the account, so the r
 | **Overlay** | Intersection, difference, symmetric difference, clip to a layer or to an extent |
 | **Aggregate** | Dissolve by field, union of several layers |
 | **Generate** | Voronoi cells, triangles between points, square and hex grids |
-| **Join** | Spatial join by intersects, within or nearest. Distances between the features of a layer or of two layers, up to 20,000 pairs |
+| **Join** | Spatial join by intersects, within or nearest. Distances between the features of a layer or of two layers on the ellipsoid, up to 20,000 pairs. Between lines or areas over 10,000 km apart it can be 0.1 % too long |
 | **Quality** | Validity report per feature, make valid, repair lines, repair areas |
 | **Statistics** | Linear regression (OLS) with its diagnostics, Moran's I, clusters and outliers (LISA), hot spots (Getis-Ord Gi*) |
 | **Batch** | Chain steps, each reading a layer or the previous step's output |
