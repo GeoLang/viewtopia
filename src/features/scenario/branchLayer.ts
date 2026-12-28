@@ -15,6 +15,7 @@ import {
 } from '../../lib/branchFeatures';
 import { addGeoJsonLayer } from '../../lib/mapLayers';
 import type { LayerOptions } from '../../plugins/sdk';
+import { useAgentLayerStore } from '../../store/agentLayers';
 import { BRANCH_LAYER_MINIMUM_ZOOM, useOgcLayerStore } from '../../store/ogcLayers';
 
 export const BRANCH_STYLE: LayerOptions = {
@@ -49,6 +50,13 @@ export async function drawBranchLayer(
   const collection = branchFeatureCollection(features);
   addGeoJsonLayer(branchLayerId(branchId), collection, { ...style, ...source });
   return { featureCount: collection.features.length, isTruncated };
+}
+
+export async function refreshDrawnBranch(branchId: string): Promise<void> {
+  const layerId = branchLayerId(branchId);
+  if (!useAgentLayerStore.getState().layers.some(({ id }) => id === layerId)) return;
+  const { features } = await fetchBranchFeatures(branchId);
+  useAgentLayerStore.getState().setLayerFeatures(layerId, branchFeatureCollection(features));
 }
 
 export const BRANCH_TILES_NOTE =

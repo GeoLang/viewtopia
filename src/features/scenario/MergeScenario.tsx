@@ -4,6 +4,7 @@ import { IconEye, IconGitMerge } from '@tabler/icons-react';
 import type { NamedRecord } from '../../lib/branchFeatures';
 import { flyToBounds } from '../../lib/flyToBounds';
 import { bboxOf } from '../../toolbox/projection';
+import { refreshDrawnBranch } from './branchLayer';
 import { recomputeCompare, useScenarioCompareStore } from './compare';
 import {
   PREVIEW_COLORS,
@@ -136,6 +137,7 @@ export function MergeScenario({ base, scenario }: MergeScenarioProps) {
     setPreview(null);
     setDone(`${scenario.name} is merged into ${base.name}.`);
     if (useScenarioCompareStore.getState().compared) await recomputeCompare();
+    else await refreshDrawnBranch(base.id);
   }
 
   const conflicts = preview?.conflicts ?? [];

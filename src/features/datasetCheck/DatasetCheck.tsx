@@ -21,6 +21,7 @@ import {
 import { flyToBounds } from '../../lib/flyToBounds';
 import { addGeoJsonLayer, removeGeoJsonLayer } from '../../lib/mapLayers';
 import { runTool } from '../../toolbox/engine';
+import { refreshDrawnBranch } from '../scenario/branchLayer';
 import { DEFAULT_PARAMS } from '../../toolbox/catalog';
 import { areasToLines } from '../../toolbox/multipart';
 import { bboxOf } from '../../toolbox/projection';
@@ -244,6 +245,7 @@ export function DatasetCheck({
     setQuality(null);
     show([]);
     onBranchWritten();
+    await refreshDrawnBranch(branchId);
     setDone(`${counted(fixed, 'broken shape')} repaired in ${dataset.name}.`);
   }
 
@@ -268,7 +270,10 @@ export function DatasetCheck({
       throw new Error(`Columns are computed for up to ${most} features. Split the dataset by area.`);
     }
     const { updated, errors } = await computeColumns(branchId);
-    if (updated > 0) onBranchWritten();
+    if (updated > 0) {
+      onBranchWritten();
+      await refreshDrawnBranch(branchId);
+    }
     setDone(
       `${counted(updated, 'feature')} got new values.${errors > 0 ? ` ${counted(errors, 'rule run')} failed.` : ''}`,
     );

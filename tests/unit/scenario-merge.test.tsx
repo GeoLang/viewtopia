@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { MergeScenario } from '../../src/features/scenario/MergeScenario';
+import { addGeoJsonLayer } from '../../src/lib/mapLayers';
 import { geojsonToWkbHex } from '../../src/lib/wkb';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 
@@ -81,6 +82,11 @@ function renderMerge() {
   fireEvent.click(screen.getByTestId('scenario-merge-preview'));
 }
 
+function branchPoint(): number[] {
+  const [layer] = useAgentLayerStore.getState().layers;
+  return (layer.geojson.features[0].geometry as GeoJSON.Point).coordinates;
+}
+
 async function choose(name: string, option: string) {
   fireEvent.click(await screen.findByRole('textbox', { name: `Choice for ${name}` }));
   fireEvent.click(await screen.findByRole('option', { name: option }));
@@ -140,13 +146,17 @@ describe('merging a scenario', () => {
     expect(useAgentLayerStore.getState().layers).toEqual([]);
   });
 
-  it('merges without a choice when nothing conflicts', async () => {
+  it('merges without a choice when nothing conflicts and redraws the base branch', async () => {
     serve([], { status: 'success' });
+    addGeoJsonLayer('ptolemy-branch-main', { type: 'FeatureCollection', features: [
+      { type: 'Feature', properties: {}, geometry: point(1) },
+    ] });
     renderMerge();
     await waitFor(() => expect(screen.getByTestId('scenario-merge')).toBeEnabled());
     fireEvent.click(screen.getByTestId('scenario-merge'));
     await screen.findByText('plan is merged into main.');
     expect(posted.map(({ path }) => path)).toEqual(['/branches/main/merge/plan']);
+    await waitFor(() => expect(branchPoint()).toEqual([8, 0]));
   });
 
   it('refuses to merge a preview the branches have moved away from', async () => {
