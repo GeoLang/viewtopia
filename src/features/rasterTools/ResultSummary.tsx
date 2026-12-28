@@ -46,9 +46,12 @@ function SummaryTable({ columns, rows }: { columns: string[]; rows: string[][] }
 
 export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
   if (summary.kind === 'classes') {
-    const rows = summary.areas.map(({ value, square_metres: area }) => [numberText(value), formatArea(area)]);
+    const rows = summary.areas.map(({ value, name, square_metres: area }) => [
+      name ?? numberText(value),
+      formatArea(area),
+    ]);
     if (summary.other_square_metres > 0) rows.push(['Other', formatArea(summary.other_square_metres)]);
-    return <SummaryTable columns={['Value', 'Area']} rows={rows} />;
+    return <SummaryTable columns={[summary.areas.some(({ name }) => name) ? 'Class' : 'Value', 'Area']} rows={rows} />;
   }
   if (summary.kind === 'values') {
     const rows = summary.bands.map((band, index) => [

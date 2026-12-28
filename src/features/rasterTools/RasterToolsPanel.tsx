@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   FileButton,
   NumberInput,
@@ -16,12 +17,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
-import { randomUuid } from '../../lib/randomUuid';
 import { getViewBounds } from '../../lib/viewBounds';
-import { useAgentLayerStore } from '../../store/agentLayers';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
+import { useMapPointPickStore, type PickedPlace } from './mapPointPick';
 import {
   listRasterOps,
   readRasterTileJson,
@@ -36,12 +36,11 @@ import { SettingField } from './SettingField';
 import { firstProblem, firstValues, sentSettings, settingShape, type NumberText, type SettingValues } from './settings';
 import { flyToRaster } from './showOnMap';
 
-const TERRAIN = 'terrain';
+const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain' };
 const RASTER_ASSET_TYPES = ['imagery', 'terrain'];
 const UPLOAD_EXTENSIONS = '.tif,.tiff,.img,.jp2';
 // tiletopia refuses longer names
 const LONGEST_NAME = 200;
-const POINT_COLOR = '#7950f2';
 
 const INPUT_LABELS: Record<RasterOp['x-input'], string> = {
   elevation: 'From heights',
@@ -82,41 +81,13 @@ function opFilter(ops: RasterOp[]): OptionsFilter {
   };
 }
 
-function pickedPoints(op: RasterOp | undefined, values: SettingValues): { title: string; point: LonLat }[] {
-  return Object.entries(op?.properties ?? {}).flatMap(([name, setting]) => {
+function pickedPlaces(op: RasterOp, values: SettingValues): PickedPlace[] {
+  return Object.entries(op.properties).flatMap(([name, setting]) => {
     const shape = settingShape(setting);
     if (shape === 'point' && values[name]) return [{ title: setting.title, point: values[name] as LonLat }];
     if (shape !== 'points') return [];
     return (values[name] as LonLat[]).map((point) => ({ title: setting.title, point }));
   });
-}
-
-function usePickedPointsOnMap(op: RasterOp | undefined, values: SettingValues): void {
-  // members of a live map with the same layer id overwrite each other's points
-  const [layerId] = useState(() => `raster-tools-points-${randomUuid()}`);
-  useEffect(() => {
-    const points = pickedPoints(op, values);
-    if (points.length === 0) return;
-    const { addLayer, removeLayer } = useAgentLayerStore.getState();
-    addLayer(
-      {
-        id: layerId,
-        name: 'Picked places',
-        color: POINT_COLOR,
-        labelField: 'title',
-        geojson: {
-          type: 'FeatureCollection',
-          features: points.map(({ title, point }) => ({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: point },
-            properties: { title },
-          })),
-        },
-      },
-      false,
-    );
-    return () => removeLayer(layerId);
-  }, [op, values, layerId]);
 }
 
 function currentView(): RasterOpRequest['region'] {
@@ -126,7 +97,7 @@ function currentView(): RasterOpRequest['region'] {
 
 function RasterToolsForm({ ops, isViewer }: Loaded) {
   const [rasters, setRasters] = useState<ReadyAsset[]>([]);
-  const [input, setInput] = useState<string | null>(null);
+  const [input, setInput] = useState<ReadyAsset | null>(null);
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [op, setOp] = useState<RasterOp>();
@@ -139,13 +110,15 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
   const run = useRasterOpRunStore((state) => state.run);
   const isRunning = run?.phase === 'starting' || run?.phase === 'running';
   const isDone = run?.phase === 'done';
-  usePickedPointsOnMap(op, values);
+
+  useEffect(() => {
+    useMapPointPickStore.setState({ places: op ? pickedPlaces(op, values) : [] });
+    return () => useMapPointPickStore.setState({ places: [] });
+  }, [op, values]);
 
   const isTerrain = input === TERRAIN;
-  const raster = rasters.find(({ id }) => id === input);
   const area = isTerrain ? 'view' : assetArea;
-  const inputName = isTerrain ? 'terrain' : raster?.name;
-  const suggestedName = op && inputName ? `${op.title} of ${inputName}`.slice(0, LONGEST_NAME) : '';
+  const suggestedName = op && input ? `${op.title} of ${input.name}`.slice(0, LONGEST_NAME) : '';
 
   const showProblem = useCallback((failure: Error) => setProblem(failure.message), []);
 
@@ -161,11 +134,13 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     if (isDone) readRasters().catch(showProblem);
   }, [readRasters, showProblem, isDone]);
 
-  const chooseInput = (chosen: string | null) => {
+  const chooseInput = (chosen: ReadyAsset) => {
     setInput(chosen);
+    setCellSize('');
+    setHeightUnit(null);
     setProblem(null);
-    if (rasters.find(({ id }) => id === chosen)?.assetType !== 'imagery' || !chosen) return;
-    readRasterTileJson(chosen)
+    if (chosen.assetType !== 'imagery') return;
+    readRasterTileJson(chosen.id)
       .then(({ bounds }) => flyToRaster(bounds))
       .catch(showProblem);
   };
@@ -179,8 +154,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     try {
       const id = await uploadRaster(file, setUploadFraction);
       await readRasters();
-      setInput(id);
-      flyToRaster((await readRasterTileJson(id)).bounds);
+      chooseInput({ id, name: file.name, assetType: 'imagery' });
     } catch (failure) {
       showProblem(failure as Error);
     } finally {
@@ -192,6 +166,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     const chosen = ops.find((candidate) => candidate.kind === kind);
     setOp(chosen);
     setValues(chosen ? firstValues(chosen) : {});
+    setName('');
   };
 
   const missing = () => {
@@ -210,7 +185,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
   const start = () => {
     if (!op || !input) return;
     void runRasterOp({
-      input: isTerrain ? TERRAIN : { asset: input },
+      input: isTerrain ? 'terrain' : { asset: input.id },
       op: { kind: op.kind, ...sentSettings(op, values) },
       ...(area === 'view' ? { region: currentView() } : {}),
       ...(cellSize === '' ? {} : { cell_size: Number(cellSize) }),
@@ -220,7 +195,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
   };
 
   return (
-    <Stack gap="xs" flex={1} style={{ overflowY: 'auto' }}>
+    <Stack gap="xs">
       {isViewer && (
         <Text size="xs" c="yellow" data-testid="raster-tools-viewer">
           Your account can only view. To upload rasters and run tools it needs the editor role, which an admin of this
@@ -234,11 +209,14 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
         searchable
         allowDeselect={false}
         data={[
-          { value: TERRAIN, label: 'Terrain of this server' },
+          { value: TERRAIN.id, label: 'Terrain of this server' },
           { group: 'My rasters', items: rasters.map(({ id, name: label }) => ({ value: id, label })) },
         ]}
-        value={input}
-        onChange={chooseInput}
+        value={input?.id ?? null}
+        onChange={(id) => {
+          const chosen = [TERRAIN, ...rasters].find((candidate) => candidate.id === id);
+          if (chosen) chooseInput(chosen);
+        }}
       />
       <FileButton resetRef={resetUpload} accept={UPLOAD_EXTENSIONS} onChange={(file) => void upload(file)}>
         {(props) => (
@@ -375,7 +353,13 @@ export function RasterToolsPanel({ onClose }: { onClose: () => void }) {
       );
     }
     if (problem) return <PanelEmptyState message={problem} actionLabel="Try again" onAction={load} />;
-    return loaded ? <RasterToolsForm {...loaded} /> : <PanelSkeleton />;
+    return loaded ? (
+      <Box flex={1} style={{ overflowY: 'auto' }}>
+        <RasterToolsForm {...loaded} />
+      </Box>
+    ) : (
+      <PanelSkeleton />
+    );
   };
 
   return (

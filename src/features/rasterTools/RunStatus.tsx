@@ -1,9 +1,9 @@
 import { Button, Group, Progress, Stack, Text } from '@mantine/core';
 import { IconDownload, IconPlayerStop } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { downloadRasterOpResult, type StartedRasterOp } from './rasterOps';
 import { ResultSummary } from './ResultSummary';
-import { cancelRasterOpRun, forgetRasterOpRun, useRasterOpRunStore } from './runStore';
+import { cancelRasterOpRun, forgetRasterOpRun, useRasterOpRunStore, type RasterOpRun } from './runStore';
 
 function FailureText({ children }: { children: string }) {
   return (
@@ -61,9 +61,7 @@ function DownloadButton({ started }: { started: StartedRasterOp }) {
   );
 }
 
-export function RunStatus({ onCellSize }: { onCellSize: (metres: number) => void }) {
-  const run = useRasterOpRunStore((state) => state.run);
-  if (!run) return null;
+function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres: number) => void }) {
   switch (run.phase) {
     case 'starting':
     case 'running':
@@ -114,4 +112,19 @@ export function RunStatus({ onCellSize }: { onCellSize: (metres: number) => void
         </Stack>
       );
   }
+}
+
+export function RunStatus({ onCellSize }: { onCellSize: (metres: number) => void }) {
+  const run = useRasterOpRunStore((state) => state.run);
+  const phase = run?.phase;
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // a long form puts this below the visible part of the panel
+    if (phase) container.current?.scrollIntoView({ block: 'nearest' });
+  }, [phase]);
+  return run && (
+    <div ref={container}>
+      <RunOutcome run={run} onCellSize={onCellSize} />
+    </div>
+  );
 }

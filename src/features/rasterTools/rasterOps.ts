@@ -1,3 +1,4 @@
+import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { withTileKey } from '../../lib/tiletopiaAssets';
 import { uploadForm } from '../../lib/uploadForm';
@@ -80,7 +81,7 @@ interface BandValues {
 }
 
 export type RasterOpSummary =
-  | { kind: 'classes'; areas: { value: number; square_metres: number }[]; other_square_metres: number }
+  | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
   | { kind: 'values'; bands: (BandValues | null)[] }
   | {
@@ -152,7 +153,7 @@ export async function cancelRasterOpJob(jobId: string): Promise<void> {
 }
 
 export interface RasterTileJson {
-  bounds: [west: number, south: number, east: number, north: number];
+  bounds: LayerBounds;
   summary?: RasterOpSummary;
 }
 

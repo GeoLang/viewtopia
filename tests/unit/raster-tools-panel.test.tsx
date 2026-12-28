@@ -27,7 +27,7 @@ globalThis.ResizeObserver = class {
 };
 Element.prototype.scrollIntoView = vi.fn();
 
-const TOO_FINE = { error: 'The finest cell size that fits is 0.49 m.', finest_cell_size: 0.49 };
+const TOO_FINE = { error: 'The area is too large for cells of 0.1 m. The finest cell size that fits is 0.49 m. A smaller area can fit too.', finest_cell_size: 0.49 };
 const LINES = {
   type: 'FeatureCollection',
   features: [
@@ -40,6 +40,7 @@ let refusal: { status: number; body: unknown } | null;
 let jobs: { status: string; error: string | null }[];
 let sent: Record<string, unknown>[];
 let cancelledJobs: string[];
+let summary: unknown;
 
 function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/raster-ops' && init?.method === 'POST') {
@@ -67,7 +68,7 @@ function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/assets/result/imagery/tilejson.json') {
     return Response.json({
       bounds: [7, 46, 8, 47],
-      summary: { kind: 'values', bands: [{ lowest: 0, highest: 61.25, mean: 14.5 }] },
+      summary,
     });
   }
   if (path === '/tiles/v1/assets/result/documents/summary.json') {
@@ -104,6 +105,7 @@ beforeEach(() => {
   jobs = [{ status: 'done', error: null }];
   sent = [];
   cancelledJobs = [];
+  summary = { kind: 'values', bands: [{ lowest: 0, highest: 61.25, mean: 14.5 }] };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
   useOgcLayerStore.setState({ layers: [] });
@@ -126,6 +128,18 @@ it('runs a tool on a raster, draws the result and lists its values', async () =>
     { name: 'Slope of dem.tif', type: 'xyz', url: '/tiles/v1/assets/result/imagery/{z}/{x}/{y}.png?tile_key=key' },
   ]);
   expect(screen.getByRole('button', { name: 'Download GeoTIFF' })).toBeEnabled();
+});
+
+it.each([
+  [[{ value: 1, name: 'visible', square_metres: 1900 }, { value: 7, square_metres: 40 }], 'ClassAreavisible1900 m²740 m²'],
+  [[{ value: 1, square_metres: 1900 }], 'ValueArea11900 m²'],
+])('lists classes by name where the server has one', async (areas, table) => {
+  summary = { kind: 'classes', areas, other_square_metres: 0 };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  await act(async () => fireEvent.click(runButton()));
+  expect((await screen.findByTestId('raster-tools-summary')).textContent).toBe(table);
 });
 
 it('runs on the terrain inside the view, and draws features', async () => {
@@ -192,9 +206,7 @@ it('takes a place from a click on the map, and Escape stops waiting for one', as
   act(() => mapPointPickClicks.onClick(7.65, 46.64));
   expect(screen.getByText('46.64000, 7.65000')).toBeVisible();
   expect(useMapPointPickStore.getState().mode).toBeNull();
-  expect(useAgentLayerStore.getState().layers.map(({ geojson }) => geojson.features[0].geometry)).toEqual([
-    { type: 'Point', coordinates: [7.65, 46.64] },
-  ]);
+  expect(useMapPointPickStore.getState().places).toEqual([{ title: 'Observer', point: [7.65, 46.64] }]);
 });
 
 it('tells a viewer account which role is missing', async () => {

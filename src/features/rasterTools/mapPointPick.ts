@@ -3,15 +3,25 @@ import { create } from 'zustand';
 import type { ToolClickHandlers } from '../../hooks/useToolClicksMapLibre';
 import type { LonLat } from './rasterOps';
 
+export interface PickedPlace {
+  title: string;
+  point: LonLat;
+}
+
 interface MapPointPickState {
   // id of the form field that gets the next click on the map
   mode: string | null;
   onPick: (point: LonLat) => void;
+  places: PickedPlace[];
 }
 
 const ignorePick = () => {};
 
-export const useMapPointPickStore = create<MapPointPickState>(() => ({ mode: null, onPick: ignorePick }));
+export const useMapPointPickStore = create<MapPointPickState>(() => ({
+  mode: null,
+  onPick: ignorePick,
+  places: [],
+}));
 
 export function stopMapPointPick(): void {
   useMapPointPickStore.setState({ mode: null, onPick: ignorePick });

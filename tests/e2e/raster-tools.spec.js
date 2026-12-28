@@ -5,7 +5,8 @@ import { openTool } from './panel-helpers';
 const BOOT_TIMEOUT = 60_000;
 const TILE_KEY = 'a'.repeat(32);
 const BOUNDS = [7.6, 46.6, 7.7, 46.7];
-const REASON = 'The finest cell size that fits is 0.49 m. A smaller region can fit too.';
+const REASON =
+  'The area is too large for cells of 0.1 m. The finest cell size that fits is 0.49 m. A smaller area can fit too.';
 const TILE = readFileSync(new URL('fixtures/assets_orthophoto.png', import.meta.url));
 const SERVED_OPS = readFileSync(new URL('../unit/fixtures/raster-ops.json', import.meta.url), 'utf8');
 const LINES = {
@@ -62,7 +63,7 @@ async function routeServices(page) {
         return json(route, { status: seen.pollsOfJob > 1 ? 'done' : 'running', error: null });
       }
       if (path.endsWith('/imagery/tilejson.json')) {
-        const areas = [{ value: 0, square_metres: 50_000 }, { value: 1, square_metres: 9_000 }];
+        const areas = [{ value: 0, name: 'hidden', square_metres: 50_000 }, { value: 1, name: 'visible', square_metres: 9_000 }];
         return json(route, { bounds: BOUNDS, summary: { kind: 'classes', areas, other_square_metres: 0 } });
       }
       if (path === '/assets/result/raster.tif') return route.fulfill({ contentType: 'image/tiff', body: 'II*' });
@@ -116,12 +117,13 @@ test('a raster is uploaded, a tool runs on it, and the result is drawn and downl
   const canvas = await page.locator('#maplibre-container canvas.maplibregl-canvas').boundingBox();
   await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   await expect(panel.getByText(/^46\.6\d+, 7\.6\d+$/)).toBeVisible();
+  await expect(page.locator('.maplibregl-marker[title="Observer"]')).toBeVisible();
 
   await panel.getByRole('button', { name: 'Run' }).click();
   await expect(panel.getByRole('alert')).toHaveText(REASON);
   await panel.getByRole('button', { name: 'Use cells of 0.49 m' }).click();
   await panel.getByRole('button', { name: 'Run' }).click();
-  await expect(panel.getByTestId('raster-tools-summary')).toContainText('5.00 ha');
+  await expect(panel.getByTestId('raster-tools-summary')).toContainText('hidden5.00 ha');
   expect(seen.runs[1]).toMatchObject({ input: { asset: 'dem' }, op: { kind: 'viewshed', radius: 3000, height: 2 }, cell_size: 0.49 });
 
   await expect.poll(() => seen.tiles.length).toBeGreaterThan(0);
@@ -129,12 +131,27 @@ test('a raster is uploaded, a tool runs on it, and the result is drawn and downl
   await panel.getByRole('button', { name: 'Download GeoTIFF' }).click();
   expect((await download).suggestedFilename()).toBe('Visible ground of dem.tif.tif');
 
+  const layerSwitch = page.getByTestId('listed-layer-row').locator('.mantine-Switch-track');
+  const drawnVisibility = () =>
+    page.evaluate(() => {
+      const map = window.__viewtopiaMap;
+      const layer = map.getStyle().layers.find(({ id }) => id.startsWith('ogc-layer-'));
+      return map.getLayoutProperty(layer.id, 'visibility');
+    });
+  await layerSwitch.click();
+  await expect.poll(drawnVisibility).toBe('none');
+  await layerSwitch.click();
+  await expect.poll(drawnVisibility).toBe('visible');
+
   await page.getByRole('button', { name: 'Basemap & renderer' }).click();
   await page.locator('input[value="MapLibre"]').click();
   seen.tiles.length = 0;
   await page.getByRole('option', { name: 'CesiumJS', exact: true }).click();
   await expect.poll(() => seen.tiles.length, { timeout: BOOT_TIMEOUT }).toBeGreaterThan(0);
   expect(new Set(seen.tiles)).toEqual(new Set([TILE_KEY]));
+  const placesOnGlobe = () =>
+    page.evaluate(() => window.__viewtopiaViewer.entities.values.filter(({ name }) => name === 'Observer').length);
+  await expect.poll(placesOnGlobe).toBe(1);
 });
 
 test('contours of the terrain in view are drawn as lines', async ({ page }) => {
@@ -154,4 +171,5 @@ test('contours of the terrain in view are drawn as lines', async ({ page }) => {
       return layers.length === 0 ? 0 : map.queryRenderedFeatures({ layers }).length;
     });
   await expect.poll(drawnFeatures).toBeGreaterThan(0);
+  await expect(page.getByRole('switch', { name: 'Show Contour lines of terrain.geojson' })).toBeChecked();
 });
