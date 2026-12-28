@@ -800,17 +800,13 @@ An item is deleted when its track is pushed.
   - [~] Any op on an uploaded raster or on the platform's terrain, from one panel and one chat tool. The result is a layer and a GeoTIFF.
     Design: `~/tmp/geolang-fix/reach/design.md`, approved on 2026-12-27. The op runs as a tiletopia job in a child process, and the
     op list for panel, chat and checks is generated from geoplumb's `OpConfig`. Slices:
-    - [~] Simple ops such as slope on an uploaded raster over HTTP, with memory and time measured.
-      Owner call 2026-12-27: one request never holds up other users. An op is refused over about a minute, and a running one is
-      stopped once and queued again when another user waits. Pushed after that.
-    - [ ] Tiling of uploads leaves 341 MiB that one large job cannot take, owner call 2026-12-27. The default memory has to rise for it.
-    - [ ] All ops, the platform's terrain, features as results. `crs` and `region` move from the ops to the layer.
     - [ ] One panel in place of Terrain Analysis, Flood, Solar and Viewshed.
     - [ ] The chat tool `raster_op`.
     - [ ] Delete those four panels, tiletopia's `analysis.rs` and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving
       tiletopia's solar and flood to the new ops.
     - [ ] Delete the browser-only Raster Analysis panel, once the table tools and image periods below are pushed.
     - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
+      One request never holds up other users.
   - [ ] A storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and never compared.
   - [ ] Raster values at points and statistics per polygon as table columns.
   - [ ] Surfaces from points: kriging, inverse distance, and the spline.
@@ -833,6 +829,17 @@ An item is deleted when its track is pushed.
   - [ ] F, wildfire and groundwater, owner call 2026-12-27, no longer waiting for a customer: rate of spread, spread and its
     path (`r.ros`, `r.spread`, `r.spreadpath`), groundwater level and flow and the spread of a pollutant (`r.gwflow`,
     `r.solute.transport`). `r3.gwflow` needs voxels, which are left out.
+
+### One MCP server for the platform
+
+Owner call 2026-12-27, after batch A of the GRASS plan and the storage limit per user. Two servers exist and are extended, no third
+one is built: geolang at `/agent/mcp` with the chat's tools, and tiletopia at `/mcp` with 23 tools for assets, tiling jobs and IFC elements.
+
+- [ ] One address and one token: geolang lists tiletopia's tools beside its own and passes the calls on.
+- [ ] Results for an agent without the viewer: a link to the map and to the file, where a tool answers with a viewer command today.
+- [ ] Sign-in with OAuth in place of a pasted token. First check which AI clients require it.
+- [ ] Tools that are missing: `run_workflow` needs an approval in the viewer and is left out, and ptolemy can only be read.
+- Few tools that each cover many jobs, as `raster_op` does, and not one for every route.
 
 ### Cesium Ion, what is left
 

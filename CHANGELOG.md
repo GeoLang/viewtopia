@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-27: **Geoprocessing has eight more tools**: points along lines, split lines by length, parallel lines, lines to areas,
+  areas to lines, symmetric difference, triangles between points and concave hull. The chat runs them with `toolbox.run`.
+
 - 2026-12-27: **TileTopia has 2 GiB for its work in the platform stack**, before it was 1 GiB. That leaves room for
   a second user's tiling job while one runs. `TILETOPIA_MEMORY_LIMIT_MIB` in `.env.platform` sets another size.
 
