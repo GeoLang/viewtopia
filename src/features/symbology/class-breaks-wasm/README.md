@@ -1,6 +1,6 @@
 # jung classification wasm (vendored)
 
-Built artifact of GeoLang/jung `crates/jung-classification-wasm` at dc64c8e, committed so the
+Built artifact of GeoLang/jung `crates/jung-classification-wasm` at ad9defa, committed so the
 app builds without a Rust toolchain.
 
 Regenerate after changing jung, and update the commit above:
