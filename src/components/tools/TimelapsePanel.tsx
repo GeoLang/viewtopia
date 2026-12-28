@@ -23,6 +23,7 @@ import {
   IconTrash,
   IconUpload,
 } from '@tabler/icons-react';
+import { ValuesOverTime } from './ValuesOverTime';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveMapLibre, getPaneMapLibre } from '../../viewer/registry';
 import { useAppStore } from '../../store/app';
@@ -234,6 +235,7 @@ export function TimelapsePanel({ onClose }: { onClose: () => void }) {
   );
   const aStep = steps[aIndex] ?? null;
   const bStep = steps[bIndex] ?? null;
+  const stepsUpToB = useMemo(() => steps.slice(0, bIndex + 1), [steps, bIndex]);
   const comparing = geoplumbActive && !!layerName && steps.length > 0;
 
   const series = useMemo(() => orderedArchives(archives), [archives]);
@@ -634,7 +636,7 @@ export function TimelapsePanel({ onClose }: { onClose: () => void }) {
             </>
           )}
 
-          {comparing && (
+          {comparing && layerName && (
             <>
               <Select
                 size="xs"
@@ -713,6 +715,8 @@ export function TimelapsePanel({ onClose }: { onClose: () => void }) {
                 onPlaying={setPlaying}
                 disabled={steps.length < 2}
               />
+
+              <ValuesOverTime key={layerName} layer={layerName} steps={stepsUpToB} stepSize={stepSize} />
 
               {(aTilesLoading || bTilesLoading) && (
                 <Group gap="xs">

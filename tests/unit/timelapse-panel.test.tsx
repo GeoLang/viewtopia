@@ -184,3 +184,32 @@ describe('TimelapsePanel tile loading', () => {
     expect(spinner()).toBeInTheDocument();
   });
 });
+
+describe('values at a place over time', () => {
+  it('reads one step after the other up to B at the clicked place', async () => {
+    const sent: { url: string; body: { bbox: number[]; t: string } }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        sent.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ rows: [{ mean: sent.length === 2 ? null : sent.length / 10 }] }));
+      }),
+    );
+    await panel();
+    pick('Layer', 'sentinel-ndvi');
+    pick('B', '2024-03');
+    fireEvent.click(screen.getByRole('button', { name: 'Values at a place' }));
+    active.emit('click', { lngLat: { wrap: () => ({ lng: 8.1, lat: 46.6 }) } });
+    await screen.findByText('Lowest 0.1, highest 0.3');
+    expect(sent.map(({ body }) => body.t)).toEqual([
+      '2024-01-01T00:00:00Z/2024-02-01T00:00:00Z',
+      '2024-02-01T00:00:00Z/2024-03-01T00:00:00Z',
+      '2024-03-01T00:00:00Z/2024-04-01T00:00:00Z',
+    ]);
+    expect(sent[0].url).toBe('/plumb/zonal/sentinel-ndvi');
+    expect(sent[0].body.bbox.slice(0, 2)).toEqual([8.1, 46.6]);
+    active.emit('click', { lngLat: { wrap: () => ({ lng: 9, lat: 47 }) } });
+    expect(sent).toHaveLength(3);
+    vi.unstubAllGlobals();
+  });
+});

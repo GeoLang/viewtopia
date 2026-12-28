@@ -152,7 +152,12 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
     { panel: 'splitView', label: 'Split View', icon: IconLayoutColumns },
     { panel: 'stories', label: 'Stories', icon: IconBook },
     { panel: 'timeline', label: 'Timeline', icon: IconTimeline },
-    { panel: 'dataTable', label: 'Data Table', icon: IconTable },
+    {
+      panel: 'dataTable',
+      label: 'Data Table',
+      icon: IconTable,
+      keywords: ['attributes', 'raster values', 'zonal statistics', 'sample points', 'join'],
+    },
     { panel: 'collaboration', label: 'Collaborate', icon: IconUsers },
     {
       panel: 'regionWatch',

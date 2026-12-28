@@ -11,6 +11,7 @@ import {
 import { IconClick, IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { useElementStore } from '../../features/elements/store';
+import { ValuesUnderClick } from '../../features/rasterValues/ValuesUnderClick';
 import { useAppStore } from '../../store/app';
 import { useFeaturePickerStore, type FeatureProp } from '../../store/featurePicker';
 import { useColumnLabels } from '../../store/datasetSchemas';
@@ -63,6 +64,7 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
   const enabled = useFeaturePickerStore((s) => s.enabled);
   const toggle = useFeaturePickerStore((s) => s.toggle);
   const selected = useFeaturePickerStore((s) => s.selected);
+  const place = useFeaturePickerStore((s) => s.place);
   const { columnLabel } = useColumnLabels();
   const assetId = pickedAssetId(selected);
   const isModelElement = useElementStore(
@@ -92,14 +94,14 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
           color="violet"
           checked={enabled}
           onChange={toggle}
-          label="Click a feature to inspect"
+          label="Click the map to inspect"
         />
 
         {selected === null ? (
           <Text size="xs" c="dimmed">
             {enabled
-              ? 'No feature selected. Click a building/point in the 3D scene.'
-              : 'Enable picking, then click a feature.'}
+              ? 'No feature selected. Click a feature, or a place on a raster.'
+              : 'Enable picking, then click the map.'}
           </Text>
         ) : selected.length === 0 ? (
           <Text size="xs" c="dimmed">
@@ -133,6 +135,8 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
         )}
 
         {assetId && <AssetReadings assetId={assetId} />}
+
+        {enabled && place && <ValuesUnderClick place={place} />}
       </Stack>
     </PanelCard>
   );

@@ -35,12 +35,14 @@ export function fieldRows(bag: Record<string, unknown>, fields: string[]): Featu
 interface FeaturePickerState {
   /** When true, clicking a 3D Tiles feature inspects + highlights it. */
   enabled: boolean;
+  place: [longitude: number, latitude: number] | null;
   /** Properties of the most recently picked feature (null = nothing picked). */
   selected: FeatureProp[] | null;
   /** Pointer is over a pickable feature; read by the deck overlay's getCursor. */
   hovering: boolean;
   toggle: () => void;
   setEnabled: (enabled: boolean) => void;
+  setPlace: (place: [longitude: number, latitude: number] | null) => void;
   setSelected: (selected: FeatureProp[] | null) => void;
   setHovering: (hovering: boolean) => void;
 }
@@ -56,12 +58,14 @@ export function toggleInspectPanel() {
 
 export const useFeaturePickerStore = create<FeaturePickerState>((set) => ({
   enabled: false,
+  place: null,
   selected: null,
   hovering: false,
   toggle: () =>
     set((s) => ({ enabled: !s.enabled, selected: s.enabled ? null : s.selected })),
   setEnabled: (enabled) => set((s) => ({ enabled, hovering: enabled && s.hovering })),
   setHovering: (hovering) => set({ hovering }),
+  setPlace: (place) => set({ place }),
   setSelected: (selected) => {
     // The properties only render inside the picker panel, so a pick made while
     // it's closed would be invisible.

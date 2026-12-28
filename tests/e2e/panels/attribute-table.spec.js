@@ -209,7 +209,7 @@ test('joins a second layer and lands the result as a new layer', async ({ page }
 
   // and the new layer is a layer like any other: the table can read it
   await panel.getByPlaceholder('Select layer…').click();
-  await page.getByRole('option', { name: /^agent-layer-join-/ }).click();
+  await page.getByRole('option', { name: 'parcels.geojson + census.geojson (3)' }).click();
   await expect(panel.locator('thead th')).toHaveText([
     'parcel',
     'pop',

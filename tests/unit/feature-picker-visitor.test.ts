@@ -23,7 +23,7 @@ function mapWithFeaturesUnderCursor(features: unknown[]) {
   renderHook(() =>
     useFeaturePickerMapLibre({ current: map as unknown as maplibregl.Map }),
   );
-  return { click: () => handlers.click({ point: { x: 10, y: 10 } }) };
+  return { click: () => handlers.click({ point: { x: 10, y: 10 }, lngLat: { wrap: () => ({ lng: 7.5, lat: 46.5 }) } }) };
 }
 
 const pickedIds = () => useFeaturePickerStore.getState().selected?.map((row) => row.id) ?? null;

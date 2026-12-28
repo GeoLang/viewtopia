@@ -6,8 +6,16 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Raster values in the Data Table.** Rasters adds columns to a layer: the values at each point, or statistics
+  for each polygon, from uploaded rasters, raster results and the server's terrain. Download saves a layer as GeoJSON or CSV.
+  Imported layers are listed under their file name. It needs the tiletopia release after 0.9.0.
+
+- 2026-12-28: **Raster values under a click.** Inspect shows the values of your visible rasters and the terrain height, on the
+  flat map and on the globe. Timelapse has "Values at a place", a chart of 12 dates.
+
 - 2026-12-28: **Networks.** A new panel under Analysis makes a network from a line layer and answers trace, shortest path, reach and separate
   parts. It finds km positions on roads, and the nearest facility by road.
+
 - 2026-12-27: **Raster tools.** A new panel under Analysis runs 42 tools on an uploaded GeoTIFF or on the server's terrain, such as slope,
   contours, visible ground, flood depth, streams and cheapest path. The result is a layer with its numbers and a download. It needs an
   account with the editor role and the tiletopia release after 0.9.0.

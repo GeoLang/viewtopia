@@ -84,6 +84,8 @@ export function useFeaturePickerMapLibre(
     const onClick = (e: maplibregl.MapMouseEvent) => {
       if (!useFeaturePickerStore.getState().enabled) return;
       if (useMeasureStore.getState().mode !== null) return;
+      const { lng, lat } = e.lngLat.wrap();
+      useFeaturePickerStore.getState().setPlace([lng, lat]);
 
       // A deck layer draws over the basemap, so it answers the click first
       const deckProps = pickDeckProps(e.point);

@@ -68,7 +68,7 @@ function pick(label: string, option: string) {
 function openTable() {
   showPanel(<DataTablePanel onClose={() => {}} />);
   fireEvent.click(screen.getByPlaceholderText('Select layer…'));
-  fireEvent.click(screen.getByText('agent-layer-countries (2)'));
+  fireEvent.click(screen.getByText('countries (2)'));
 }
 
 describe('a layer with a multipart feature', () => {

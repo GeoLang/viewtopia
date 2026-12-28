@@ -39,7 +39,9 @@ import {
   JoinSection,
   StatsSection,
 } from '../../features/attributes/AttributeTools';
-import { agentLayerId } from '../../store/agentLayerNames';
+import { DownloadLayerMenu } from '../../features/attributes/DownloadLayerMenu';
+import { RasterColumnsSection } from '../../features/rasterValues/RasterColumnsSection';
+import { AGENT_LAYER_SOURCE_PREFIX, agentLayerId } from '../../store/agentLayerNames';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
@@ -48,7 +50,14 @@ import { randomUuid } from '../../lib/randomUuid';
 const MAX_ROWS = 500;
 const NO_FIELDS: VirtualField[] = [];
 
-type Tool = 'fields' | 'join' | 'stats';
+type Tool = 'fields' | 'join' | 'stats' | 'rasters';
+
+const TOOL_LABELS: Record<Tool, string> = {
+  fields: 'Fields',
+  join: 'Join',
+  rasters: 'Rasters',
+  stats: 'Stats',
+};
 
 /** A right-hand column name that collides gets this in front of it. */
 function joinPrefix(name: string): string {
@@ -72,9 +81,10 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
   const [virtualValues, setVirtualValues] = useState<Record<string, unknown[]>>({});
   const [evalError, setEvalError] = useState<string | null>(null);
 
+  const storeLayerNames = new Map(agentLayers.map(({ id, name }) => [id, name]));
   const layerOptions = layers.map((l) => ({
     value: l.key,
-    label: `${l.name} (${l.count})`,
+    label: `${storeLayerNames.get(agentLayerId(l.name) ?? '') ?? l.name} (${l.count})`,
   }));
 
   const layer = layers.find((l) => l.key === selectedLayer);
@@ -213,7 +223,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
           )}
         </Group>
         <Group gap="xs">
-          {(['fields', 'join', 'stats'] as Tool[]).map((name) => (
+          {(Object.keys(TOOL_LABELS) as Tool[]).map((name) => (
             <Button
               key={name}
               size="xs"
@@ -222,9 +232,10 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
               disabled={selectedLayer == null}
               onClick={() => setTool(tool === name ? null : name)}
             >
-              {name === 'fields' ? 'Fields' : name === 'join' ? 'Join' : 'Stats'}
+              {TOOL_LABELS[name]}
             </Button>
           ))}
+          {storeLayer && <DownloadLayerMenu layer={storeLayer} />}
           <Select
             size="xs"
             w={200}
@@ -266,6 +277,15 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
           sources={sources.filter((s) => s.id !== storeLayer?.id)}
           onJoin={join}
           joinable={!!storeLayer}
+        />
+      )}
+      {tool === 'rasters' && (
+        <RasterColumnsSection
+          layer={storeLayer}
+          onResult={(id) => {
+            setSelectedLayer(`${AGENT_LAYER_SOURCE_PREFIX}${id}`);
+            setSort(null);
+          }}
         />
       )}
       {tool === 'stats' && (

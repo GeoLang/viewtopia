@@ -75,6 +75,7 @@ function tileFeature(properties: Record<string, unknown>, tileset: unknown = TIL
 function armPicker() {
   const viewer = {
     isDestroyed: () => false,
+    camera: { getPickRay: () => undefined },
     scene: { canvas: document.createElement('canvas'), pick, pickVoxel },
     clock: {},
   } as unknown as Viewer;

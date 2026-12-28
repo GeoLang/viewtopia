@@ -292,6 +292,18 @@ runoff, cheapest path and band math. tiletopia runs them as jobs and stores each
 - When a run needs too much memory or time, the refusal has the finest cell size that fits, and a button that uses it.
 - It needs an account with the editor or admin role. A new account is a viewer.
 
+### Raster values
+| Feature | Description |
+|---------|-------------|
+| **Columns from rasters** | Rasters in the Data Table adds the values of your uploaded rasters, of raster results and of the server's terrain to a layer. A point gets the cell it is in. A polygon gets the count, mean, minimum, maximum, sum, standard deviation, median or most common value of the cells whose centre is inside it. The result is a new layer with all attributes |
+| **Values under a click** | With Inspect on, a click on MapLibre or the Cesium globe shows the values of your visible rasters and the terrain height there, with a chart from three bands on |
+| **Values over time** | Values at a place in Timelapse reads the clicked place on the 12 dates up to B, one after the other. A month of the `ndvi` layer takes 6 to 8 seconds |
+| **Download** | The Data Table saves a layer as GeoJSON or CSV |
+
+Values are the stored cells at full resolution, and only the owner of a raster can read them. Large layers are sent in
+parts of up to 10,000 points or 1,000 polygons. One polygon can cover 134 million cells, or 44 million with the median,
+divided by the number of bands. The limits are in tiletopia's reference under Raster values.
+
 ### Raster Analysis
 | Feature | Description |
 |---------|-------------|

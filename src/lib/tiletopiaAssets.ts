@@ -10,6 +10,13 @@ const NOT_FOUND = 404;
 
 export const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const IMAGERY_TILE_PATH = /^\/(?:tiles|api)\/v1\/assets\/([^/]+)\/imagery\//;
+
+export function imageryAssetIn(url: string): string | null {
+  const { origin, pathname } = new URL(url, window.location.origin);
+  return origin === window.location.origin ? (IMAGERY_TILE_PATH.exec(pathname)?.[1] ?? null) : null;
+}
+
 export function withTileKey(url: string, tileKey: string): string {
   // URL would percent-encode the {z}/{x}/{y} braces of a tile template
   const [address, query = ''] = url.split('?');

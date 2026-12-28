@@ -176,3 +176,27 @@ export function stepLabel(stepStart: string, step: StepSize): string {
 export function tileUrl(layer: string, interval: string): string {
   return `${API}/tiles/${encodeURIComponent(layer)}/{z}/{x}/{y}.png?t=${encodeURIComponent(interval)}`;
 }
+
+const SERVICE_UNAVAILABLE = 503;
+
+/** The value of a layer at one place and interval, null where every scene is cloudy or missing. */
+export async function valueAtPlace(
+  { layer, place: [longitude, latitude], interval }: { layer: string; place: [number, number]; interval: string },
+  signal: AbortSignal,
+): Promise<number | null> {
+  // geoplumb widens the box to whole pixels, and reads no finer than the layer's own
+  const sideDegrees = 1e-7;
+  const box = [longitude, latitude, longitude + sideDegrees, latitude + sideDegrees];
+  const response = await fetch(`${API}/zonal/${encodeURIComponent(layer)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bbox: box, resolution: 1, t: interval }),
+    signal,
+  });
+  if (response.status === SERVICE_UNAVAILABLE) {
+    throw new Error('The tile service is busy with other requests, try again in a minute.');
+  }
+  if (!response.ok) throw new Error(`the value came back HTTP ${response.status}`);
+  const { rows } = (await response.json()) as { rows: { mean: number | null }[] };
+  return rows[0].mean;
+}

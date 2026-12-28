@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import {
   type Viewer,
+  Cartographic,
   Color,
   Entity,
   ScreenSpaceEventHandler,
@@ -9,6 +10,7 @@ import {
   KeyboardEventModifier,
   Cesium3DTileFeature,
   Cesium3DTileVectorFeature,
+  Math as CesiumMath,
   VoxelPrimitive,
   defined,
 } from 'cesium';
@@ -17,6 +19,7 @@ import { useBimModeStore } from '../features/bim/store';
 import { elementIdOf, useElementStore } from '../features/elements/store';
 import { SectionCapPick } from '../features/scene/sectionCut';
 import { armedFaceClipTileset } from '../features/scene/tilesetSection';
+import type { LonLat } from '../features/rasterTools/rasterOps';
 import { voxelCellRows } from '../features/voxels/voxelPrimitive';
 import { assetFeatureProperties, withAssetProperties } from '../live/assetFeatures';
 import { ASSET_ID_PROPERTY } from '../live/types';
@@ -105,6 +108,14 @@ function pickSectionCap({ tileset, elementId }: SectionCapPick, additive: boolea
     .setSelected(withPtolemyAssetRows([toRow(ASSET_ID_PROPERTY, elementId)], elementId));
 }
 
+function groundAt({ camera, scene }: Viewer, position: Cartesian2): LonLat | null {
+  const ray = camera.getPickRay(position);
+  const ground = ray && scene.globe.pick(ray, scene);
+  if (!ground) return null;
+  const { longitude, latitude } = Cartographic.fromCartesian(ground);
+  return [CesiumMath.toDegrees(longitude), CesiumMath.toDegrees(latitude)];
+}
+
 /**
  * Cesium binding for the feature picker (ported from vanilla feature-picker.js).
  * While the picker is enabled, a left click reads the clicked feature's
@@ -143,6 +154,7 @@ export function useFeaturePickerCesium(
         // walking takes every left click as a floor to stand on
         if (useBimModeStore.getState().navigation === 'walk') return;
         clearHighlight();
+        useFeaturePickerStore.getState().setPlace(groundAt(v, position));
         const picked = v.scene.pick(position);
         const isTileFeature =
           picked instanceof Cesium3DTileFeature || picked instanceof Cesium3DTileVectorFeature;

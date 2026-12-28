@@ -90,7 +90,7 @@ function renderTable() {
     </MantineProvider>,
   );
   fireEvent.click(screen.getByPlaceholderText('Select layer…'));
-  fireEvent.click(screen.getByText('agent-layer-plots (3)'));
+  fireEvent.click(screen.getByText('parcels.geojson (3)'));
 }
 
 const headers = () => screen.getAllByRole('columnheader').map((h) => h.textContent);
