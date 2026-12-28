@@ -3,7 +3,8 @@ import { IconDownload, IconPlayerStop } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { CSV_BYTE_ORDER_MARK, csvOf } from '../../lib/csv';
 import { saveDownloadedFile } from '../coordination/api';
-import { downloadRasterOpResult, type RasterOpReport, type StartedRasterOp } from './rasterOps';
+import { accuracyRows } from './ClassSummaries';
+import { downloadRasterOpResult, type AccuracyReport, type RasterOpReport, type StartedRasterOp } from './rasterOps';
 import { ResultSummary } from './ResultSummary';
 import { cancelRasterOpRun, forgetRasterOpRun, useRasterOpRunStore, type RasterOpRun } from './runStore';
 
@@ -89,12 +90,14 @@ function RunningStep({ run }: { run: UnfinishedRun }) {
   );
 }
 
-function reportCsv({ values, notes }: RasterOpReport): string {
-  const rows = values.map(({ name, value, unit }) => [name, value, unit]);
-  return CSV_BYTE_ORDER_MARK + csvOf([['Measure', 'Value', 'Unit'], ...rows, ...notes.map((note) => [note, '', ''])]);
+function reportCsv(report: RasterOpReport | AccuracyReport): string {
+  if (report.kind === 'accuracy') return CSV_BYTE_ORDER_MARK + csvOf(accuracyRows(report));
+  const rows = report.values.map(({ name, value, unit }) => [name, value, unit]);
+  const notes = report.notes.map((note) => [note, '', '']);
+  return CSV_BYTE_ORDER_MARK + csvOf([['Measure', 'Value', 'Unit'], ...rows, ...notes]);
 }
 
-function ReportDownloadButton({ name, report }: { name: string; report: RasterOpReport }) {
+function ReportDownloadButton({ name, report }: { name: string; report: RasterOpReport | AccuracyReport }) {
   const download = () =>
     saveDownloadedFile({ name: `${name}.csv`, blob: new Blob([reportCsv(report)], { type: 'text/csv' }) });
   return (
@@ -146,7 +149,9 @@ function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres
           <ResultSummary summary={run.summary} />
           {run.drawingProblem && <FailureText>{run.drawingProblem}</FailureText>}
           <DownloadButton started={run.started} />
-          {run.summary.kind === 'report' && <ReportDownloadButton name={run.started.name} report={run.summary} />}
+          {(run.summary.kind === 'report' || run.summary.kind === 'accuracy') && (
+            <ReportDownloadButton name={run.started.name} report={run.summary} />
+          )}
         </Stack>
       );
   }

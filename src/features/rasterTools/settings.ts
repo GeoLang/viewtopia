@@ -1,3 +1,4 @@
+import { classedShapesOfLayer } from './classShapes';
 import { outlineOfLayer, valuedShapesOfLayer, type LayerColumn } from './layerShapes';
 import type { LonLat, NumberSetting, RasterOp, RasterOpSetting } from './rasterOps';
 
@@ -17,13 +18,15 @@ export type SettingShape =
   | 'raster'
   | 'rasters'
   | 'outline'
-  | 'layer-column';
+  | 'layer-column'
+  | 'layer-class';
 
 export function settingShape(setting: RasterOpSetting): SettingShape {
   if (setting['x-pick'] === 'point') return 'point';
   if (setting['x-pick'] === 'raster') return 'raster';
   if (setting['x-pick'] === 'polygons') return 'outline';
   if (setting['x-pick'] === 'features') return 'layer-column';
+  if (setting['x-pick'] === 'class_features') return 'layer-class';
   if (setting.type === 'array' && setting.items?.['x-pick'] === 'raster') return 'rasters';
   if (setting.type === 'array' && setting.items?.['x-pick'] === 'point') return 'points';
   if (setting.type === 'array' && setting.items?.properties) return 'rows';
@@ -44,6 +47,7 @@ function firstValue(setting: RasterOpSetting, isRequired: boolean): SettingValue
   switch (settingShape(setting)) {
     case 'point':
     case 'layer-column':
+    case 'layer-class':
       return null;
     case 'points':
     case 'rasters':
@@ -99,7 +103,14 @@ function isEmpty(value: SettingValue): boolean {
   return value === null || value === '' || (Array.isArray(value) && value.length === 0);
 }
 
-const PICKED_IN_A_LIST: SettingShape[] = ['raster', 'rasters', 'outline', 'layer-column'];
+const PICKED_IN_A_LIST: SettingShape[] = ['raster', 'rasters', 'outline', 'layer-column', 'layer-class'];
+
+function classProblem({ minItems = 1 }: RasterOpSetting, picked: LayerColumn): string | null {
+  if (picked.column === null) return 'Pick the column with the class.';
+  const count = classedShapesOfLayer(picked).length;
+  if (count >= minItems) return null;
+  return `Give a class to at least ${minItems} ${minItems === 1 ? 'place' : 'places'}.`;
+}
 
 function settingProblem(setting: RasterOpSetting, value: SettingValue, isRequired: boolean): string | null {
   const shape = settingShape(setting);
@@ -109,6 +120,7 @@ function settingProblem(setting: RasterOpSetting, value: SettingValue, isRequire
     return PICKED_IN_A_LIST.includes(shape) ? `Pick: ${setting.title}` : `Fill in: ${setting.title}`;
   }
   if (shape === 'number') return numberProblem(setting.title, setting, value as NumberText);
+  if (shape === 'layer-class') return classProblem(setting, value as LayerColumn);
   return shape === 'rows' ? rowsProblem(setting, value as SettingRow[]) : null;
 }
 
@@ -125,6 +137,7 @@ function sentValue(setting: RasterOpSetting, value: SettingValue): unknown {
   if (shape === 'number') return Number(value);
   if (shape === 'outline') return outlineOfLayer(value as string);
   if (shape === 'layer-column') return valuedShapesOfLayer(value as LayerColumn);
+  if (shape === 'layer-class') return classedShapesOfLayer(value as LayerColumn);
   if (shape !== 'rows') return value;
   return (value as SettingRow[]).map((row) =>
     Object.fromEntries(Object.entries(row).map(([name, text]) => [name, Number(text)])),

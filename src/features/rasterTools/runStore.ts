@@ -65,7 +65,7 @@ async function shownResult(started: StartedRasterOp): Promise<RasterOpRun> {
   if (summary.kind === 'features' && summary.count === 0) {
     return { phase: 'done', started, summary, drawingProblem: null };
   }
-  const drawingProblem = await drawFeatureResult(started).then(() => null, reasonOf);
+  const drawingProblem = await drawFeatureResult(started, summary).then(() => null, reasonOf);
   return { phase: 'done', started, summary, drawingProblem };
 }
 

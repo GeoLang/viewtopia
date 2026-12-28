@@ -1,10 +1,12 @@
-import { ScrollArea, Stack, Table, Text } from '@mantine/core';
+import { Stack, Text } from '@mantine/core';
 import { distanceLabel } from '../../components/tools/distanceLabel';
 import { numberText } from '../../lib/numberText';
 import { ImageSummaryView } from '../satelliteImages/ImageSummaryView';
 import { formatArea } from '../scenario/compare';
 import { SurfaceQualityView } from '../surfaces/SurfaceQualityView';
+import { AccuracyView, ClassAreasView, ObjectsView } from './ClassSummaries';
 import type { RasterOpReport, RasterOpSummary } from './rasterOps';
+import { Notes, SummaryTable } from './SummaryTable';
 
 const MINUTES_PER_HOUR = 60;
 
@@ -19,46 +21,6 @@ function walkingTimeText(seconds: number): string {
   return `${Math.floor(minutes / MINUTES_PER_HOUR)} h ${minutes % MINUTES_PER_HOUR} min`;
 }
 
-interface SummaryTableProps {
-  columns: string[];
-  rows: string[][];
-  startsWithText?: boolean;
-}
-
-function SummaryTable({ columns, rows, startsWithText = false }: SummaryTableProps) {
-  const alignment = (index: number) => (index === 0 && startsWithText ? 'left' : 'right');
-  return (
-    <ScrollArea.Autosize mah={220}>
-      <Table fz="xs" verticalSpacing={2} data-testid="raster-tools-summary">
-        <Table.Thead>
-          <Table.Tr>
-            {columns.map((column, index) => (
-              <Table.Th key={column} ta={alignment(index)}>
-                {column}
-              </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {rows.map((cells) => (
-            <Table.Tr key={cells[0]}>
-              {cells.map((cell, index) => (
-                <Table.Td
-                  key={columns[index]}
-                  ta={alignment(index)}
-                  style={alignment(index) === 'right' ? { whiteSpace: 'nowrap' } : undefined}
-                >
-                  {cell}
-                </Table.Td>
-              ))}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </ScrollArea.Autosize>
-  );
-}
-
 function ReportSummary({ values, notes }: RasterOpReport) {
   const rows = values.map(({ name, value, unit }) => [
     name,
@@ -66,25 +28,16 @@ function ReportSummary({ values, notes }: RasterOpReport) {
   ]);
   return (
     <>
-      {notes.map((note) => (
-        <Text key={note} size="xs" c="dimmed">
-          {note}
-        </Text>
-      ))}
+      <Notes notes={notes} />
       <SummaryTable columns={['Measure', 'Value']} rows={rows} startsWithText />
     </>
   );
 }
 
 export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
-  if (summary.kind === 'classes') {
-    const rows = summary.areas.map(({ value, name, square_metres: area }) => [
-      name ?? numberText(value),
-      formatArea(area),
-    ]);
-    if (summary.other_square_metres > 0) rows.push(['Other', formatArea(summary.other_square_metres)]);
-    return <SummaryTable columns={[summary.areas.some(({ name }) => name) ? 'Class' : 'Value', 'Area']} rows={rows} />;
-  }
+  if (summary.kind === 'classes') return <ClassAreasView summary={summary} />;
+  if (summary.kind === 'accuracy') return <AccuracyView report={summary} />;
+  if (summary.kind === 'objects') return <ObjectsView summary={summary} />;
   if (summary.kind === 'values') {
     const rows = summary.bands.map((band, index) => [
       summary.band_names?.[index] ?? String(index + 1),

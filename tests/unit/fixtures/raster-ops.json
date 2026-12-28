@@ -317,6 +317,28 @@
       "required": []
     },
     {
+      "kind": "remove_depressions",
+      "title": "Remove depressions",
+      "description": "The heights without the hollows that hold water back, for other flood software. Fill raises a hollow to its lowest rim, breach cuts a channel through what dams it.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "fill",
+            "breach"
+          ],
+          "title": "Method",
+          "default": "breach"
+        }
+      },
+      "required": []
+    },
+    {
       "kind": "watershed",
       "title": "Drainage basins",
       "description": "A number for each basin that drains to one outlet at the edge of the area.",
@@ -346,6 +368,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "features",
+      "x-sets-cells": false,
       "properties": {
         "outlet": {
           "type": "array",
@@ -393,8 +416,7 @@
       "required": [
         "outlet",
         "threshold"
-      ],
-      "x-sets-cells": false
+      ]
     },
     {
       "kind": "stream_order",
@@ -945,7 +967,7 @@
           "type": "number",
           "format": "double",
           "title": "Largest difference of a similar value",
-          "minimum": 1e-06
+          "minimum": 1e-6
         }
       },
       "required": [
@@ -1286,6 +1308,153 @@
       "required": []
     },
     {
+      "kind": "land_cover",
+      "title": "Land cover from examples",
+      "description": "A map of classes, such as forest, water and fields, learned from places where you know the class. It reads all bands of an image, with a random forest. Give at least two classes, and about ten places of each in different parts of the image. The result says how often it was right on places it had not seen.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "geometry"
+            ]
+          },
+          "x-pick": "class_features",
+          "title": "Examples and the column with their class",
+          "minItems": 2,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "examples"
+      ]
+    },
+    {
+      "kind": "objects",
+      "title": "Objects of an image",
+      "description": "Cuts an image into even areas such as fields and roofs, as polygons with the mean and spread of each band. With examples each object gets a class. Start with a difference of about a tenth of the range of the values.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "range": {
+          "type": "number",
+          "format": "double",
+          "title": "Largest difference of a similar value",
+          "minimum": 1e-6
+        },
+        "smallest": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "Smallest object",
+          "maximum": 100000,
+          "default": 50,
+          "x-unit": "cells"
+        },
+        "radius": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "Radius",
+          "maximum": 10,
+          "default": 5,
+          "x-unit": "cells"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "geometry"
+            ]
+          },
+          "x-pick": "class_features",
+          "title": "Examples and the column with their class",
+          "minItems": 2,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "range"
+      ]
+    },
+    {
+      "kind": "class_accuracy",
+      "title": "Accuracy of a class map",
+      "description": "Compares a map of classes with places where you know the class: error table, share that is right, kappa, and precision and recall of each class. Use places that were not examples for the map, since a map is right there more often than elsewhere.",
+      "x-input": "classes",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "geometry"
+            ]
+          },
+          "x-pick": "class_features",
+          "title": "Check places and the column with their class",
+          "minItems": 1,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "checks"
+      ]
+    },
+    {
       "kind": "sieve",
       "title": "Remove small patches",
       "description": "Gives each patch of one class that is smaller than the limit the class of its largest neighbour.",
@@ -1312,6 +1481,37 @@
           ],
           "title": "Cells of a patch touch at",
           "default": "sides"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "most_common_class",
+      "title": "Most common class nearby",
+      "description": "Gives each cell the class that most cells around it have, which cleans a map of land cover. Two classes with as many cells give the lower number.",
+      "x-input": "classes",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "radius": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "Radius",
+          "maximum": 50,
+          "default": 1,
+          "x-unit": "cells"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "square",
+            "circle"
+          ],
+          "title": "Shape",
+          "default": "square"
         }
       },
       "required": []
@@ -1367,6 +1567,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "storm_depth_mm": {
           "type": "number",
@@ -1442,8 +1643,7 @@
       "required": [
         "storm_depth_mm",
         "soil_group"
-      ],
-      "x-sets-cells": false
+      ]
     },
     {
       "kind": "manning_roughness",
@@ -1453,6 +1653,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "roughnesses": {
           "type": "array",
@@ -1483,8 +1684,7 @@
           "maxItems": 256
         }
       },
-      "required": [],
-      "x-sets-cells": false
+      "required": []
     },
     {
       "kind": "polygonize",
@@ -1497,6 +1697,46 @@
       "x-sets-cells": false,
       "properties": {},
       "required": []
+    },
+    {
+      "kind": "reproject",
+      "title": "Change the coordinate system",
+      "description": "The raster in another coordinate system, with a cell size of your choice. For classes such as land cover take nearest or most common, which keep the codes.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": true,
+      "properties": {
+        "epsg": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "EPSG code",
+          "maximum": 999999
+        },
+        "cell_size": {
+          "type": "number",
+          "format": "double",
+          "title": "Cell size, in the unit of the system",
+          "minimum": 1e-9
+        },
+        "resampling": {
+          "type": "string",
+          "enum": [
+            "nearest",
+            "bilinear",
+            "cubic",
+            "average",
+            "most_common"
+          ],
+          "title": "Resampling",
+          "default": "bilinear"
+        }
+      },
+      "required": [
+        "epsg"
+      ]
     },
     {
       "kind": "combine",
@@ -1611,99 +1851,6 @@
       },
       "required": [
         "outline"
-      ]
-    },
-    {
-      "kind": "remove_depressions",
-      "title": "Remove depressions",
-      "description": "The heights without the hollows that hold water back, for other flood software. Fill raises a hollow to its lowest rim, breach cuts a channel through what dams it.",
-      "x-input": "elevation",
-      "x-one-band": true,
-      "x-metres": true,
-      "x-output": "raster",
-      "x-sets-cells": false,
-      "properties": {
-        "method": {
-          "type": "string",
-          "enum": [
-            "fill",
-            "breach"
-          ],
-          "title": "Method",
-          "default": "breach"
-        }
-      },
-      "required": []
-    },
-    {
-      "kind": "most_common_class",
-      "title": "Most common class nearby",
-      "description": "Gives each cell the class that most cells around it have, which cleans a map of land cover. Two classes with as many cells give the lower number.",
-      "x-input": "classes",
-      "x-one-band": true,
-      "x-metres": false,
-      "x-output": "raster",
-      "x-sets-cells": false,
-      "properties": {
-        "radius": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 1,
-          "title": "Radius",
-          "maximum": 50,
-          "default": 1,
-          "x-unit": "cells"
-        },
-        "shape": {
-          "type": "string",
-          "enum": [
-            "square",
-            "circle"
-          ],
-          "title": "Shape",
-          "default": "square"
-        }
-      },
-      "required": []
-    },
-    {
-      "kind": "reproject",
-      "title": "Change the coordinate system",
-      "description": "The raster in another coordinate system, with a cell size of your choice. For classes such as land cover take nearest or most common, which keep the codes.",
-      "x-input": "raster",
-      "x-one-band": false,
-      "x-metres": false,
-      "x-output": "raster",
-      "x-sets-cells": true,
-      "properties": {
-        "epsg": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 1,
-          "title": "EPSG code",
-          "maximum": 999999
-        },
-        "cell_size": {
-          "type": "number",
-          "format": "double",
-          "title": "Cell size, in the unit of the system",
-          "minimum": 1e-09
-        },
-        "resampling": {
-          "type": "string",
-          "enum": [
-            "nearest",
-            "bilinear",
-            "cubic",
-            "average",
-            "most_common"
-          ],
-          "title": "Resampling",
-          "default": "bilinear"
-        }
-      },
-      "required": [
-        "epsg"
       ]
     },
     {

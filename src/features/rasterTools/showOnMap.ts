@@ -7,7 +7,9 @@ import { flyToBounds } from '../../lib/flyToBounds';
 import { getViewBounds } from '../../lib/viewBounds';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { importUrlIntoViewer } from '../dataSources/importIntoViewer';
-import { featuresUrl, rasterTilesUrl, type StartedRasterOp } from './rasterOps';
+import { buildCategorized, type CategorizedSymbology, type Symbology } from '../symbology/symbology';
+import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
+import { featuresUrl, rasterTilesUrl, type RasterOpSummary, type StartedRasterOp } from './rasterOps';
 
 const SMALLEST_VISIBLE_SHARE_OF_VIEW = 0.1;
 
@@ -27,9 +29,31 @@ export function drawRasterResult(started: StartedRasterOp, bounds: LayerBounds):
   flyToRaster(bounds);
 }
 
-export async function drawFeatureResult(started: StartedRasterOp): Promise<void> {
+const RESULT_AT_CHECK_PLACES: CategorizedSymbology = {
+  kind: 'categorized',
+  field: 'result',
+  categories: [
+    { value: 'right', color: '#1a9641' },
+    { value: 'partly right', color: '#fdae61' },
+    { value: 'wrong', color: '#d7191c' },
+    { value: 'not checked', color: '#9e9e9e' },
+  ],
+};
+
+function symbologyOfResult(layer: AgentLayer, summary: RasterOpSummary): Symbology | null {
+  if (summary.kind === 'accuracy') return RESULT_AT_CHECK_PLACES;
+  return summary.kind === 'objects' ? buildCategorized(layer, 'class') : null;
+}
+
+export async function drawFeatureResult(started: StartedRasterOp, summary: RasterOpSummary): Promise<void> {
+  const layersBefore = new Set(useAgentLayerStore.getState().layers.map(({ id }) => id));
   const { text, failed } = await importUrlIntoViewer(featuresUrl(started), `${started.name}.geojson`);
   if (failed) throw new Error(text);
+  const { layers, setSymbology } = useAgentLayerStore.getState();
+  for (const layer of layers.filter(({ id }) => !layersBefore.has(id))) {
+    const symbology = symbologyOfResult(layer, summary);
+    if (symbology) setSymbology(layer.id, symbology);
+  }
 }
 
 export async function drawPointCloudResult({ id, name, tile_key: tileKey }: StartedRasterOp): Promise<string | null> {

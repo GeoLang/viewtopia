@@ -24,7 +24,7 @@ export function hasPolygons({ geojson }: GeoJsonSource): boolean {
   return geojson.features.some(({ geometry }) => polygonsOf(geometry).length > 0);
 }
 
-function layerOnTheMap(layerId: string): GeoJsonSource {
+export function layerOnTheMap(layerId: string): GeoJsonSource {
   const layer = currentGeoJsonSources().find(({ id }) => id === layerId);
   if (!layer) throw new Error('The picked layer is no longer on the map.');
   return layer;

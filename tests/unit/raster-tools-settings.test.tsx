@@ -40,6 +40,7 @@ const CONTROL_ROLE: Record<Exclude<SettingShape, 'rows'>, string> = {
   outline: 'textbox',
   rasters: 'textbox',
   'layer-column': 'textbox',
+  'layer-class': 'textbox',
 };
 
 function op(kind: string): RasterOp {

@@ -282,7 +282,7 @@ projicio's, in the browser.
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |
 
 ### Raster tools
-The Raster tools panel runs 57 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
+The Raster tools panel runs 60 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
 the basin above a point, runoff, cheapest path, band math and the change between two surveys. tiletopia runs them as jobs and
 stores each result in the account.
 
@@ -292,6 +292,12 @@ stores each result in the account.
 - An outline, or shapes with a number, are a layer on the map or what you drew.
 - "Change between two surveys" subtracts older heights from newer ones and lists cut, fill and net volume. Both have to be
   above the same level. A change under the error limit counts as none.
+- "Land cover from examples" learns a map of classes from places on the map: a layer with a column of classes, or points and
+  areas you draw and give a class in the panel. Ten places of each class in different parts of the image are a good start. The
+  result says how often it was right on examples it had not seen. Names and colours are in the Legend.
+- "Accuracy of a class map" compares such a map with places you know: error table, share that is right, kappa, precision and
+  recall. Cells that were examples of the map are left out. The table can be saved as CSV.
+- "Objects of an image" cuts an image into fields, roofs and other even areas as polygons, with a class each when examples are given.
 - A raster result is a layer in the Layers panel and a GeoTIFF, with its area per class or its lowest, mean and highest value.
   A result of lines or polygons is a layer and a GeoJSON.
 - "Basin above a point" and "Runoff from land cover" give a report: area, slope, longest flow path, time of concentration,

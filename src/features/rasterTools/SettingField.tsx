@@ -2,6 +2,7 @@ import { ActionIcon, Button, Group, Input, NumberInput, Select, Stack, Text, Tex
 import { IconMapPin, IconPlus, IconTrash } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import type { ReadyAsset } from '../../lib/tiletopiaAssets';
+import { LayerClassField } from './LayerClassField';
 import { LayerColumnField, OutlineField, RasterField, RastersField } from './InputFields';
 import type { LayerColumn } from './layerShapes';
 import { stopMapPointPick, useMapPointPick } from './mapPointPick';
@@ -225,6 +226,8 @@ export function SettingField({
       return <RastersField {...shared} value={value as string[]} rasters={rasters} />;
     case 'layer-column':
       return <LayerColumnField {...shared} value={value as LayerColumn | null} />;
+    case 'layer-class':
+      return <LayerClassField {...shared} value={value as LayerColumn | null} />;
     case 'outline':
       return <OutlineField {...shared} value={value as string} />;
   }

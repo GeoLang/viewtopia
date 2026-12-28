@@ -34,7 +34,7 @@ export interface RasterOpSetting {
   enum?: string[];
   default?: number | string;
   'x-unit'?: string;
-  'x-pick'?: 'point' | 'raster' | 'polygons' | 'features';
+  'x-pick'?: 'point' | 'raster' | 'polygons' | 'features' | 'class_features';
   'x-values'?: 'elevation' | 'raster' | 'classes';
   items?: {
     type: string;
@@ -150,9 +150,52 @@ export interface ClassStatistics {
   sum: number;
 }
 
+export interface ClassArea {
+  value: number;
+  name?: string;
+  square_metres: number;
+  // as the tiles are drawn
+  color?: string;
+}
+
+export interface TrainingReport {
+  // samples are cells, or objects. The share is null when no example of the class could be left out of the training
+  classes: { name: string; examples: number; samples: number; right_share: number | null }[];
+  right_share: number | null;
+  notes: string[];
+}
+
+export interface AccuracyReport {
+  kind: 'accuracy';
+  right_share: number;
+  kappa: number | null;
+  cells: number;
+  places: number;
+  classes: { name: string; checked: number; mapped: number; precision: number | null; recall: number | null }[];
+  // a row for each class of the check places, a column for each of the map
+  table: number[][];
+  notes: string[];
+}
+
+export interface ClassesSummary {
+  kind: 'classes';
+  areas: ClassArea[];
+  other_square_metres: number;
+  training?: TrainingReport;
+}
+
+export interface ObjectsSummary {
+  kind: 'objects';
+  count: number;
+  areas: ClassArea[];
+  training: TrainingReport | null;
+}
+
 export type RasterOpSummary =
   | RasterOpReport
-  | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
+  | ClassesSummary
+  | AccuracyReport
+  | ObjectsSummary
   // a band without any value is null
   | ({
       kind: 'values';

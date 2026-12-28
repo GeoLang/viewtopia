@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, allowConsoleError } from './console-guard';
-import { openTool } from './panel-helpers';
+import { openTool, PANEL } from './panel-helpers';
 
 const BOOT_TIMEOUT = 60_000;
 const TILE_KEY = 'a'.repeat(32);
@@ -30,6 +30,23 @@ const CHANGE = {
   unchanged_square_metres: 200,
   lowest: -2.1,
   highest: 3.4,
+};
+
+const LAND_COVER = {
+  kind: 'classes',
+  areas: [
+    { value: 1, name: 'forest', square_metres: 50_000, color: '#3cf28a' },
+    { value: 2, name: 'water', square_metres: 9_000, color: '#8a3cf2' },
+  ],
+  other_square_metres: 0,
+  training: {
+    classes: [
+      { name: 'forest', examples: 1, samples: 40, right_share: null },
+      { name: 'water', examples: 1, samples: 30, right_share: null },
+    ],
+    right_share: null,
+    notes: ['"forest", "water": these examples are not enough to say how well the class is found.'],
+  },
 };
 
 const json = (route, body, status = 200) =>
@@ -76,6 +93,7 @@ async function routeServices(page) {
       }
       if (path.endsWith('/imagery/tilejson.json')) {
         if (seen.runs.at(-1)?.op.kind === 'height_change') return json(route, { bounds: BOUNDS, summary: CHANGE });
+        if (seen.runs.at(-1)?.op.kind === 'land_cover') return json(route, { bounds: BOUNDS, summary: LAND_COVER });
         const areas = [{ value: 0, name: 'hidden', square_metres: 50_000 }, { value: 1, name: 'visible', square_metres: 9_000 }];
         return json(route, { bounds: BOUNDS, summary: { kind: 'classes', areas, other_square_metres: 0 } });
       }
@@ -202,4 +220,31 @@ test('two surveys are compared and cut and fill are listed', async ({ page }) =>
     op: { kind: 'height_change', earlier: 'survey', error_limit: 0.1 },
   });
   await expect.poll(() => seen.tiles.length).toBeGreaterThan(0);
+});
+
+test('land cover is mapped from drawn points with a class', async ({ page }) => {
+  const { seen, panel } = await openRasterTools(page);
+  await page.evaluate(() => window.__viewtopiaMap.jumpTo({ center: [7.65, 46.65], zoom: 11 }));
+  await page.keyboard.press('Escape');
+  await openTool(page, 'Actions', 'Draw');
+  const canvas = await page.locator('#maplibre-container canvas.maplibregl-canvas').boundingBox();
+  for (const offset of [-60, 60]) {
+    await page.locator(PANEL).getByText('Point', { exact: true }).click();
+    await page.mouse.click(canvas.x + canvas.width / 2 + offset, canvas.y + canvas.height / 2);
+  }
+  await page.keyboard.press('Escape');
+  await openTool(page, 'Analysis', 'Raster tools');
+  await panel.getByRole('textbox', { name: 'Raster', exact: true }).click();
+  await page.getByRole('option', { name: 'survey-2020.tif' }).click();
+  await chooseTool(page, panel, 'land cover from', 'Land cover from examples');
+  await panel.getByRole('textbox', { name: 'Examples and the column with their class' }).click();
+  await page.getByRole('option', { name: 'Drawn features (2)' }).click();
+  await panel.getByRole('textbox', { name: 'Class of place 1' }).fill('forest');
+  await panel.getByRole('textbox', { name: 'Class of place 2' }).fill('water');
+  await panel.getByRole('button', { name: 'Run' }).click();
+  await expect(panel.getByTestId('raster-tools-summary')).toContainText('forest5.00 ha');
+  const { examples } = seen.runs[0].op;
+  expect(examples.map((of) => [of.class, of.geometry.type])).toEqual([['forest', 'Point'], ['water', 'Point']]);
+  await page.getByRole('tab', { name: 'Legend' }).click();
+  await expect(page.getByTestId('legend-panel')).toContainText('water');
 });
