@@ -15,7 +15,7 @@ const POLL_INTERVAL_MS = 1000;
 
 export type RasterOpRun =
   | { phase: 'starting' }
-  | { phase: 'running'; started: StartedRasterOp; status: RasterOpJob['status']; isCancelling: boolean }
+  | { phase: 'running'; started: StartedRasterOp; status: RasterOpJob['status']; progress: number; isCancelling: boolean }
   | { phase: 'cancelled' }
   | { phase: 'failed'; reason: string; finestCellSize: number | null }
   | { phase: 'done'; started: StartedRasterOp; summary: RasterOpSummary; drawingProblem: string | null };
@@ -44,7 +44,7 @@ async function endedJob(started: StartedRasterOp): Promise<RasterOpJob> {
     const job = await readJobAgainAfterServerErrors(started.job_id);
     if (job && job.status !== 'queued' && job.status !== 'running') return job;
     const { run } = useRasterOpRunStore.getState();
-    if (job && run?.phase === 'running') setRun({ ...run, status: job.status });
+    if (job && run?.phase === 'running') setRun({ ...run, status: job.status, progress: job.progress });
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
 }
@@ -68,7 +68,7 @@ export async function followRun(start: () => Promise<StartedRasterOp>): Promise<
   setRun({ phase: 'starting' });
   try {
     const started = await start();
-    setRun({ phase: 'running', started, status: 'queued', isCancelling: false });
+    setRun({ phase: 'running', started, status: 'queued', progress: 0, isCancelling: false });
     const { status, error } = await endedJob(started);
     if (status === 'cancelled') setRun({ phase: 'cancelled' });
     else if (status === 'done') setRun(await shownResult(started));

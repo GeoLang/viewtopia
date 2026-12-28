@@ -1,6 +1,7 @@
 import { ScrollArea, Table, Text } from '@mantine/core';
 import { distanceLabel } from '../../components/tools/distanceLabel';
 import { numberText } from '../../lib/numberText';
+import { ImageSummaryView } from '../satelliteImages/ImageSummaryView';
 import { formatArea } from '../scenario/compare';
 import { SurfaceQualityView } from '../surfaces/SurfaceQualityView';
 import type { RasterOpSummary } from './rasterOps';
@@ -56,10 +57,12 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
       String(index + 1),
       ...(band ? [band.lowest, band.mean, band.highest].map(numberText) : ['no values', '', '']),
     ]);
+    const { images, change = null, credit = '' } = summary;
     return (
       <>
         <SummaryTable columns={['Band', 'Lowest', 'Mean', 'Highest']} rows={rows} />
         {summary.surface && <SurfaceQualityView quality={summary.surface} />}
+        {images && <ImageSummaryView images={images} change={change} credit={credit} />}
       </>
     );
   }

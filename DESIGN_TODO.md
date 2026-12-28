@@ -829,11 +829,11 @@ An item is deleted when its track is pushed.
     - [ ] The chat tool `raster_op`.
     - [ ] Delete the panels Terrain Analysis, Flood, Solar and Viewshed, which Raster tools replaces, and tiletopia's `analysis.rs`
       and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving tiletopia's solar and flood to the new ops.
-    - [ ] Delete the browser-only Raster Analysis panel, once the table tools and image periods below are pushed.
+    - [ ] Delete the browser-only Raster Analysis panel. Raster tools first needs the index presets for uploaded
+      rasters, a `bandmath` formula from the list in `GET /tiles/v1/image-periods`.
     - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
       One request never holds up other users.
   - [ ] A storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and never compared.
-  - [ ] Image periods: a statistic of one period, the difference of two, and presets for burn, moisture, built-up and ground temperature.
   - QGIS stays in the geolang image until this batch is pushed.
 - Next batch, approved on 2026-12-27, starts once all ops can be run from the panel and chat. Same rules, one agent per track:
   - [ ] Wetness map: where the ground stays wet, from slope and upstream area, compared with `r.topidx`. It uses the flow

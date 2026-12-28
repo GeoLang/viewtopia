@@ -67,10 +67,13 @@ export interface StartedRasterOp {
   asset_type: 'imagery' | 'geojson';
   tile_key: string;
   job_id: string;
+  // only a run on satellite images downloads files as a job
+  download_bytes?: number;
 }
 
 export interface RasterOpJob {
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  progress: number;
   error: string | null;
 }
 
@@ -94,10 +97,28 @@ export interface SurfaceQuality {
   } | null;
 }
 
+export interface ImagesOfPeriod {
+  period: [first: string, last: string];
+  found: number;
+  too_cloudy: number;
+  used: number;
+  days: string[];
+  fewest_per_cell: number;
+  most_per_cell: number;
+  square_metres_without_image: number;
+}
+
+export interface ImageSummary {
+  // the period first, then the one it is compared with
+  images: ImagesOfPeriod[];
+  change: { least_change: number; fell_square_metres: number; rose_square_metres: number } | null;
+  credit: string;
+}
+
 export type RasterOpSummary =
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
   // a band without any value is null
-  | { kind: 'values'; bands: (BandValues | null)[]; surface?: SurfaceQuality }
+  | ({ kind: 'values'; bands: (BandValues | null)[]; surface?: SurfaceQuality } & Partial<ImageSummary>)
   | {
       kind: 'features';
       count: number;
@@ -122,7 +143,7 @@ function reasonForStatus(status: number): string {
   return `The server answered HTTP ${status}.`;
 }
 
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
+export async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(`${API}${path}`, { ...init, headers: apiHeaders() }).catch(() => null);
   if (!response) throw new RasterToolError(unreachableMessage('tiletopia', NO_RESPONSE), NO_RESPONSE);
   noticeRefusal(response.status);

@@ -12,7 +12,6 @@ import {
   terranoAspect,
   terranoContours,
   terranoHillshade,
-  terranoNormalizedDifference,
   terranoFocalStats,
   terranoPolygonize,
   terranoReclass,
@@ -52,30 +51,6 @@ function polygonRings(fc: GeoJSON.FeatureCollection, value: number): GeoJSON.Pos
 }
 
 describe('terrano wasm wrappers', () => {
-  it('ndvi is (nir - red) / (nir + red) with nodata and zero-sum masked', () => {
-    const nir = new Float32Array([0.8, 0.5, -9999, 0.0]);
-    const red = new Float32Array([0.2, 0.5, 0.1, 0.0]);
-    const res = terranoNormalizedDifference(nir, red, 2, 2, -9999, 'ndvi', 'rdylgn');
-
-    expect(res.data[0]).toBeCloseTo(0.6, 6);
-    expect(res.data[1]).toBeCloseTo(0, 6);
-    expect(Number.isNaN(res.data[2])).toBe(true);
-    expect(Number.isNaN(res.data[3])).toBe(true);
-    expect(res.colorMap).toBe('rdylgn');
-  });
-
-  it('ndwi swaps the band roles, so water reads positive where ndvi reads negative', () => {
-    const green = new Float32Array([0.3]);
-    const nir = new Float32Array([0.1]);
-    const ndwi = terranoNormalizedDifference(green, nir, 1, 1, null, 'ndwi', 'blues');
-    const ndvi = terranoNormalizedDifference(nir, green, 1, 1, null, 'ndvi', 'rdylgn');
-
-    expect(ndwi.data[0]).toBeCloseTo(0.5, 6);
-    expect(ndvi.data[0]).toBeCloseTo(-0.5, 6);
-    expect(ndwi.operation).toBe('ndwi');
-    expect(ndwi.colorMap).toBe('blues');
-  });
-
   it('hillshade fills the interior in 0..255 and NaNs the border', () => {
     const res = terranoHillshade(ramp(5, 5, 10), 5, 5, { x: 30, y: 30 }, 1, 315, 45, null);
 

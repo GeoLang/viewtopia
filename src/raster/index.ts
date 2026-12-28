@@ -3,12 +3,10 @@
  */
 
 export type {
-  RasterOperation,
   RasterMetadata,
   CellSpacing,
   RasterResult,
   ColorRamp,
-  NdviParams,
   HillshadeParams,
   SlopeParams,
   AspectParams,
@@ -35,7 +33,6 @@ export {
   terranoContours,
   terranoFocalStats,
   terranoHillshade,
-  terranoNormalizedDifference,
   terranoPolygonize,
   terranoReclass,
   terranoSlope,

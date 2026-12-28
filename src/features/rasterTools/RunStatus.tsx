@@ -61,17 +61,33 @@ function DownloadButton({ started }: { started: StartedRasterOp }) {
   );
 }
 
+type UnfinishedRun = Extract<RasterOpRun, { phase: 'starting' | 'running' }>;
+
+function RunningStep({ run }: { run: UnfinishedRun }) {
+  const step = () => {
+    if (run.phase === 'starting') return { text: 'Checking the request', percent: null };
+    if (run.status === 'queued') return { text: 'Waiting for its turn', percent: null };
+    const isDownloading = run.started.download_bytes !== undefined && run.progress < 1;
+    if (!isDownloading) return { text: 'Computing', percent: null };
+    const percent = Math.round(run.progress * 100);
+    return { text: `Downloading images, ${percent} %`, percent };
+  };
+  const { text, percent } = step();
+  return (
+    <>
+      <Text size="xs">{text}</Text>
+      <Progress size="sm" color="violet" value={percent ?? 100} animated aria-label="Raster tool is running" />
+    </>
+  );
+}
+
 function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres: number) => void }) {
   switch (run.phase) {
     case 'starting':
     case 'running':
       return (
         <Stack gap={6} data-testid="raster-tools-running">
-          <Text size="xs">
-            {run.phase === 'starting' && 'Checking the request'}
-            {run.phase === 'running' && (run.status === 'queued' ? 'Waiting for its turn' : 'Computing')}
-          </Text>
-          <Progress size="sm" color="violet" value={100} animated aria-label="Raster tool is running" />
+          <RunningStep run={run} />
           {run.phase === 'running' && <CancelButton isCancelling={run.isCancelling} />}
         </Stack>
       );

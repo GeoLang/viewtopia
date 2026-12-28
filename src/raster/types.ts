@@ -2,21 +2,6 @@
  * Raster Analysis types.
  */
 
-/** Supported raster operations */
-export type RasterOperation =
-  | 'ndvi'
-  | 'ndwi'
-  | 'evi'
-  | 'hillshade'
-  | 'slope'
-  | 'aspect'
-  | 'band-math'
-  | 'classification'
-  | 'contours'
-  | 'zonal-stats'
-  | 'focal'
-  | 'reclass';
-
 /** Band reference (0-indexed) */
 export interface BandRef {
   band: number;
@@ -47,12 +32,6 @@ export interface CellSpacing {
   y: number;
 }
 
-/** Parameters for NDVI computation */
-export interface NdviParams {
-  nirBand: number; // Near-infrared band index
-  redBand: number; // Red band index
-}
-
 /** Parameters for hillshade */
 export interface HillshadeParams {
   azimuth: number;    // Sun azimuth (degrees, 0=north, clockwise)
@@ -75,8 +54,6 @@ export interface AspectParams {
 export interface BandMathParams {
   /** Expression using b1, b2, b3... for bands, e.g. "(b4 - b3) / (b4 + b3)" */
   expression: string;
-  /** what to label the result as, for an index preset built on an expression */
-  operation?: RasterOperation;
   colorMap?: ColorRamp;
 }
 
@@ -116,7 +93,7 @@ export interface ContourParams {
 /** Result of a raster analysis operation */
 export interface RasterResult {
   /** Operation that produced this result */
-  operation: RasterOperation;
+  operation: string;
   /** Result data (Float32Array for single-band output) */
   data: Float32Array;
   /** Width of result */

@@ -10,7 +10,6 @@ import {
   terranoContours,
   terranoFocalStats,
   terranoHillshade,
-  terranoNormalizedDifference,
   terranoPolygonize,
   terranoReclass,
   terranoSlope,
@@ -23,7 +22,6 @@ import {
 export type WorkerRequest = { id: number; op: string; args: never[] };
 
 const ops: Record<string, (...args: never[]) => unknown> = {
-  normdiff: terranoNormalizedDifference,
   hillshade: terranoHillshade,
   slope: terranoSlope,
   aspect: terranoAspect,

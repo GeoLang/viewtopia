@@ -3,7 +3,7 @@
  * it, computed by terrano-core over wasm in a worker (engine.ts). Results
  * preview inline and can drape onto the map when the raster is EPSG:4326.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Badge,
@@ -39,7 +39,7 @@ import { loadCogFromUrl, loadCogFromBuffer, type LoadedRaster } from './loader';
 import { computeBandMath, computeStats } from './operations';
 import * as engine from './engine';
 import { cellSpacingMeters } from './terrano';
-import { INDEX_PRESETS } from './indices';
+import { indexExpression, listSpectralIndices, usualBand, type SpectralIndex } from './spectralIndices';
 import { equalIntervals, ReclassEditor, type ReclassClass } from './ReclassEditor';
 import { ZonalTable } from './ZonalTable';
 import { useAgentLayerStore } from '../store/agentLayers';
@@ -129,8 +129,10 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
   const [cogWritten, setCogWritten] = useState<{ fileName: string; bytes: number } | null>(null);
 
   // Operation params
-  const [indexKey, setIndexKey] = useState('ndvi');
-  const [indexBands, setIndexBands] = useState<number[]>(INDEX_PRESETS.ndvi.defaults);
+  const [indices, setIndices] = useState<SpectralIndex[]>([]);
+  const [indicesProblem, setIndicesProblem] = useState<string | null>(null);
+  const [index, setIndex] = useState<SpectralIndex | null>(null);
+  const [indexBands, setIndexBands] = useState<number[]>([]);
   const [reclassInput, setReclassInput] = useState('0');
   const [polygonInput, setPolygonInput] = useState('0');
   const [focalInput, setFocalInput] = useState('0');
@@ -157,9 +159,22 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
   // a layer is placed by its lon/lat bbox, so any other frame stays inline
   const canMap = raster?.metadata.crs === 'EPSG:4326';
 
-  const preset = INDEX_PRESETS[indexKey];
-  // preset defaults assume a Landsat-style stack, so a narrower raster clamps
-  // rather than indexing a band that isn't there
+  const chooseIndex = (chosen: SpectralIndex) => {
+    setIndex(chosen);
+    setIndexBands(chosen.bands.map(usualBand));
+  };
+  const hasSeveralBands = (raster?.metadata.bands ?? 0) >= 2;
+  useEffect(() => {
+    if (!hasSeveralBands) return;
+    listSpectralIndices()
+      .then((listed) => {
+        setIndices(listed);
+        setIndex(listed[0]);
+        setIndexBands(listed[0].bands.map(usualBand));
+      })
+      .catch((failure: Error) => setIndicesProblem(failure.message));
+  }, [hasSeveralBands]);
+  // the usual bands are those of a Landsat style stack, so a narrower raster clamps
   const bandCount = raster?.metadata.bands ?? 0;
   const pickedBands = indexBands.map((b) => Math.min(b, Math.max(0, bandCount - 1)));
   // reclass and polygonize read a source band or whatever the panel last
@@ -243,21 +258,12 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
       let res: RasterResult;
       switch (op) {
         case 'index': {
-          res = preset.expression
-            ? computeBandMath(bands, width, height, {
-                expression: preset.expression(pickedBands.map((b) => b + 1)),
-                operation: preset.operation,
-                colorMap: preset.ramp,
-              }, noData)
-            : await engine.normalizedDifference(
-                bands[pickedBands[0]],
-                bands[pickedBands[1]],
-                width,
-                height,
-                noData,
-                preset.operation,
-                preset.ramp,
-              );
+          if (!index) throw new Error('pick an index');
+          const expression = indexExpression(index, pickedBands.map((band) => band + 1));
+          res = {
+            ...computeBandMath(bands, width, height, { expression, colorMap: 'rdylgn' }, noData),
+            operation: index.kind,
+          };
           break;
         }
         case 'reclass': {
@@ -518,32 +524,35 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
                     variant="light"
                     color="green"
                     aria-label="Run index"
+                    disabled={!index}
                     onClick={() => runAnalysis('index')}
                     loading={running === 'index'}
                   >
                     Run
                   </Button>
                 </Group>
+                {indicesProblem && (
+                  <Text size="xs" c="red">
+                    {indicesProblem}
+                  </Text>
+                )}
                 <Select
                   aria-label="Index preset"
                   size="xs"
-                  data={Object.entries(INDEX_PRESETS).map(([value, p]) => ({
-                    value,
-                    label: p.label,
-                  }))}
-                  value={indexKey}
-                  onChange={(v) => {
-                    const key = v ?? 'ndvi';
-                    setIndexKey(key);
-                    setIndexBands(INDEX_PRESETS[key].defaults);
+                  allowDeselect={false}
+                  data={indices.map(({ kind, title }) => ({ value: kind, label: title }))}
+                  value={index?.kind ?? null}
+                  onChange={(kind) => {
+                    const chosen = indices.find((candidate) => candidate.kind === kind);
+                    if (chosen) chooseIndex(chosen);
                   }}
                   mb={4}
                 />
                 <Group gap={8}>
-                  {preset.roles.map((role, i) => (
+                  {index?.bands.map((band, i) => (
                     <NumberInput
-                      key={role}
-                      label={`${role} band`}
+                      key={band}
+                      label={`${band} band`}
                       value={pickedBands[i] + 1}
                       onChange={(v) =>
                         setIndexBands(indexBands.map((b, j) => (j === i ? Number(v) - 1 : b)))
@@ -555,9 +564,9 @@ export function RasterPanel({ onClose, initialUrl = '' }: RasterPanelProps) {
                     />
                   ))}
                 </Group>
-                {preset.hint && (
+                {index?.kind === 'evi' && (
                   <Text size="xs" c="dimmed" mt={4}>
-                    {preset.hint}
+                    EVI needs reflectance from 0 to 1, not the stored numbers.
                   </Text>
                 )}
               </Paper>

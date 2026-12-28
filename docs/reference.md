@@ -304,11 +304,22 @@ Values are the stored cells at full resolution, and only the owner of a raster c
 parts of up to 10,000 points or 1,000 polygons. One polygon can cover 134 million cells, or 44 million with the median,
 divided by the number of bands. The limits are in tiletopia's reference under Raster values.
 
+### Satellite images
+The panel is under Analysis and needs an account with the editor role. It computes from Sentinel-2 or Landsat images of the current view, without clouds. TileTopia's [reference](https://github.com/GeoLang/tiletopia/blob/master/docs/reference.md#satellite-images-of-a-period) has the formulas, bands, sources and limits.
+
+| Feature | Description |
+|---------|-------------|
+| **What it shows** | Vegetation, open water, burned land, moisture, built-up land, ground temperature (Landsat), or one band |
+| **Statistic** | Median, mean, lowest, highest, latest, standard deviation or number of the clear images between two days |
+| **Change** | The period minus an earlier one, with the area that fell and rose. Land that burned falls by 0.27 or more |
+| **Result** | A map layer and a GeoTIFF, stored under Assets. Raster tools can read it, for example Reclassify for areas per class |
+| **Images used** | Their number and days, how many were too cloudy, and the area without a clear image, which stays empty |
+
 ### Raster Analysis
 | Feature | Description |
 |---------|-------------|
 | **COG Loader** | Load Cloud Optimized GeoTIFFs from URL or file (with overviews) |
-| **NDVI** | Normalized Difference Vegetation Index from multispectral imagery |
+| **Spectral indices** | Vegetation, water, burn, moisture and built-up index of a loaded raster. The list with its formulas comes from TileTopia, the same one Satellite images uses |
 | **Hillshade** | Sun-angle illumination model (Horn's method) |
 | **Slope** | Terrain slope in degrees or percent |
 | **Aspect** | Terrain aspect (compass direction of steepest descent) |

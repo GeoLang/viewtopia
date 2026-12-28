@@ -41,7 +41,7 @@ export function computeBandMath(
   }
 
   return {
-    operation: params.operation ?? 'band-math',
+    operation: 'band-math',
     data: result,
     width,
     height,

@@ -1,0 +1,275 @@
+{
+  "collections": [
+    {
+      "id": "sentinel-2",
+      "title": "Sentinel-2, 10 m, since 2017",
+      "credit": "Contains modified Copernicus Sentinel data",
+      "cell_size": 10.0,
+      "measures": [
+        "ndvi",
+        "evi",
+        "ndwi",
+        "nbr",
+        "ndmi",
+        "ndbi",
+        "blue",
+        "green",
+        "red",
+        "nir",
+        "swir1",
+        "swir2"
+      ]
+    },
+    {
+      "id": "landsat",
+      "title": "Landsat 4 to 9, 30 m, since 1982",
+      "credit": "Landsat images courtesy of the U.S. Geological Survey",
+      "cell_size": 30.0,
+      "measures": [
+        "ndvi",
+        "evi",
+        "ndwi",
+        "nbr",
+        "ndmi",
+        "ndbi",
+        "ground_temperature",
+        "blue",
+        "green",
+        "red",
+        "nir",
+        "swir1",
+        "swir2"
+      ]
+    }
+  ],
+  "measures": [
+    {
+      "kind": "ndvi",
+      "title": "Vegetation (NDVI)",
+      "description": "High where plants are green and dense, near 0 on bare ground, below 0 on water.",
+      "formula": "(nir - red) / (nir + red)",
+      "bands": [
+        "nir",
+        "red"
+      ],
+      "unit": null,
+      "value_range": [
+        -1,
+        1
+      ],
+      "least_change": null,
+      "source": "Rouse et al. 1974, Monitoring vegetation systems in the Great Plains with ERTS, NASA SP-351"
+    },
+    {
+      "kind": "evi",
+      "title": "Dense vegetation (EVI)",
+      "description": "Like NDVI, and it still rises in dense forest and crops.",
+      "formula": "2.5 * (nir - red) / (nir + 6 * red - 7.5 * blue + 1)",
+      "bands": [
+        "nir",
+        "red",
+        "blue"
+      ],
+      "unit": null,
+      "value_range": [
+        -1,
+        1
+      ],
+      "least_change": null,
+      "source": "Huete et al. 2002, Remote Sensing of Environment 83, 195-213"
+    },
+    {
+      "kind": "ndwi",
+      "title": "Open water (NDWI)",
+      "description": "Above 0 on open water, below 0 on plants and soil.",
+      "formula": "(green - nir) / (green + nir)",
+      "bands": [
+        "green",
+        "nir"
+      ],
+      "unit": null,
+      "value_range": [
+        -1,
+        1
+      ],
+      "least_change": null,
+      "source": "McFeeters 1996, International Journal of Remote Sensing 17, 1425-1432"
+    },
+    {
+      "kind": "nbr",
+      "title": "Burned land (NBR)",
+      "description": "Falls where vegetation burned. A fall of 0.27 or more between two periods is a burn of moderate severity or higher.",
+      "formula": "(nir - swir2) / (nir + swir2)",
+      "bands": [
+        "nir",
+        "swir2"
+      ],
+      "unit": null,
+      "value_range": [
+        -1,
+        1
+      ],
+      "least_change": 0.27,
+      "source": "Key and Benson 2006, Landscape Assessment, USDA Forest Service RMRS-GTR-164-CD"
+    },
+    {
+      "kind": "ndmi",
+      "title": "Moisture of vegetation (NDMI)",
+      "description": "Falls where plants and wetland dry out.",
+      "formula": "(nir - swir1) / (nir + swir1)",
+      "bands": [
+        "nir",
+        "swir1"
+      ],
+      "unit": null,
+      "value_range": [
+        -1,
+        1
+      ],
+      "least_change": null,
+      "source": "Wilson and Sader 2002, Remote Sensing of Environment 80, 385-396"
+    },
+    {
+      "kind": "ndbi",
+      "title": "Built-up land (NDBI)",
+      "description": "Rises where vegetation became buildings or roads. Bare and dry ground is high too.",
+      "formula": "(swir1 - nir) / (swir1 + nir)",
+      "bands": [
+        "swir1",
+        "nir"
+      ],
+      "unit": null,
+      "value_range": [
+        -1,
+        1
+      ],
+      "least_change": null,
+      "source": "Zha, Gao and Ni 2003, International Journal of Remote Sensing 24, 583-594"
+    },
+    {
+      "kind": "ground_temperature",
+      "title": "Ground temperature",
+      "description": "Temperature of the surface in °C at the time of the image, in the late morning. It is not the air temperature.",
+      "formula": "thermal - 273.15",
+      "bands": [
+        "thermal"
+      ],
+      "unit": "°C",
+      "value_range": null,
+      "least_change": null,
+      "source": "USGS, Landsat Collection 2 Level-2 Science Products, surface temperature"
+    },
+    {
+      "kind": "blue",
+      "title": "Blue band",
+      "description": "Reflectance, 0 to 1.",
+      "formula": "blue",
+      "bands": [
+        "blue"
+      ],
+      "unit": null,
+      "value_range": null,
+      "least_change": null,
+      "source": null
+    },
+    {
+      "kind": "green",
+      "title": "Green band",
+      "description": "Reflectance, 0 to 1.",
+      "formula": "green",
+      "bands": [
+        "green"
+      ],
+      "unit": null,
+      "value_range": null,
+      "least_change": null,
+      "source": null
+    },
+    {
+      "kind": "red",
+      "title": "Red band",
+      "description": "Reflectance, 0 to 1.",
+      "formula": "red",
+      "bands": [
+        "red"
+      ],
+      "unit": null,
+      "value_range": null,
+      "least_change": null,
+      "source": null
+    },
+    {
+      "kind": "nir",
+      "title": "Near infrared band",
+      "description": "Reflectance, 0 to 1.",
+      "formula": "nir",
+      "bands": [
+        "nir"
+      ],
+      "unit": null,
+      "value_range": null,
+      "least_change": null,
+      "source": null
+    },
+    {
+      "kind": "swir1",
+      "title": "Shortwave infrared band, 1.6 µm",
+      "description": "Reflectance, 0 to 1.",
+      "formula": "swir1",
+      "bands": [
+        "swir1"
+      ],
+      "unit": null,
+      "value_range": null,
+      "least_change": null,
+      "source": null
+    },
+    {
+      "kind": "swir2",
+      "title": "Shortwave infrared band, 2.2 µm",
+      "description": "Reflectance, 0 to 1.",
+      "formula": "swir2",
+      "bands": [
+        "swir2"
+      ],
+      "unit": null,
+      "value_range": null,
+      "least_change": null,
+      "source": null
+    }
+  ],
+  "statistics": [
+    {
+      "kind": "median",
+      "title": "Median"
+    },
+    {
+      "kind": "mean",
+      "title": "Mean"
+    },
+    {
+      "kind": "lowest",
+      "title": "Lowest"
+    },
+    {
+      "kind": "highest",
+      "title": "Highest"
+    },
+    {
+      "kind": "latest",
+      "title": "Latest clear image"
+    },
+    {
+      "kind": "standard_deviation",
+      "title": "Standard deviation"
+    },
+    {
+      "kind": "percentile",
+      "title": "Percentile"
+    },
+    {
+      "kind": "count",
+      "title": "Number of clear images"
+    }
+  ]
+}

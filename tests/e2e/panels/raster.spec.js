@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { writeArrayBuffer } from 'geotiff';
 import { test, expect } from '../console-guard';
 import { PANEL, openApp, openTool, MAP_CARD, openMapCardTab } from '../panel-helpers';
@@ -150,7 +151,12 @@ test('a raster result becomes a layer that stacks and can be removed', async ({ 
   await expect(layerPanel.getByText('Layers (1)')).toBeVisible();
 });
 
+const SERVED_IMAGE_CHOICES = readFileSync(new URL('../../unit/fixtures/image-periods.json', import.meta.url), 'utf8');
+
 test('spectral index presets pick their own bands', async ({ page }) => {
+  await page.route('**/tiles/v1/image-periods', (route) =>
+    route.fulfill({ contentType: 'application/json', body: SERVED_IMAGE_CHOICES }),
+  );
   await openApp(page);
   await openTool(page, 'Data', 'Raster Analysis');
   const panel = page.locator(PANEL).filter({ hasText: 'Raster Analysis' });
@@ -164,8 +170,8 @@ test('spectral index presets pick their own bands', async ({ page }) => {
 
   await panel.getByLabel('Index preset').click();
   await page.getByRole('option', { name: /NDWI/ }).click();
-  await panel.getByLabel('Green band').fill('1');
-  await panel.getByLabel('NIR band').fill('2');
+  await panel.getByLabel('green band').fill('1');
+  await panel.getByLabel('nir band').fill('2');
 
   await panel.getByRole('button', { name: 'Run index' }).click();
   await expect(panel.getByText('Result: ndwi')).toBeVisible({ timeout: 30000 });
@@ -173,12 +179,11 @@ test('spectral index presets pick their own bands', async ({ page }) => {
   await expect(panel.getByText('Min -0.500')).toBeVisible();
   await expect(panel.getByText('Max 0.600')).toBeVisible();
 
-  // EVI runs the expression path instead, over three picked bands
   await panel.getByLabel('Index preset').click();
   await page.getByRole('option', { name: /EVI/ }).click();
-  await panel.getByLabel('NIR band').fill('2');
-  await panel.getByLabel('Red band').fill('1');
-  await panel.getByLabel('Blue band').fill('1');
+  await panel.getByLabel('nir band').fill('2');
+  await panel.getByLabel('red band').fill('1');
+  await panel.getByLabel('blue band').fill('1');
   await panel.getByRole('button', { name: 'Run index' }).click();
   await expect(panel.getByText('Result: evi')).toBeVisible({ timeout: 15000 });
 });

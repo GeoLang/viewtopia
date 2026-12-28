@@ -19,18 +19,6 @@ const call = createWorkerCall(
   () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
 );
 
-export function normalizedDifference(
-  a: Float32Array,
-  b: Float32Array,
-  width: number,
-  height: number,
-  noData: number | null,
-  operation: RasterResult['operation'],
-  colorMap: string,
-): Promise<RasterResult> {
-  return call('normdiff', [a, b, width, height, noData, operation, colorMap]);
-}
-
 export function hillshade(
   dem: Float32Array,
   width: number,

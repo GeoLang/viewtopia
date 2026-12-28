@@ -94,21 +94,6 @@ function result(
 // nodata value still masks correctly
 const NO_NODATA = Number.NaN;
 
-/** (a - b) / (a + b), the shape every normalized-difference index shares. */
-export function terranoNormalizedDifference(
-  a: Float32Array,
-  b: Float32Array,
-  width: number,
-  height: number,
-  noData: number | null,
-  operation: RasterResult['operation'],
-  colorMap: string,
-): RasterResult {
-  const nodata = noData ?? NO_NODATA;
-  const out = wasm.normalizedDifference(toF64(a), toF64(b), width, height, 1.0, nodata);
-  return result(operation, toF32(out, nodata), width, height, colorMap);
-}
-
 export function terranoHillshade(
   dem: Float32Array,
   width: number,

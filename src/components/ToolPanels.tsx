@@ -58,6 +58,7 @@ import { VolumePanel } from './tools/VolumePanel';
 import { TerrainAnalysisPanel } from './tools/TerrainAnalysisPanel';
 import { RasterToolsPanel } from '../features/rasterTools/RasterToolsPanel';
 import { SurfacePanel } from '../features/surfaces/SurfacePanel';
+import { SatelliteImagesPanel } from '../features/satelliteImages/SatelliteImagesPanel';
 import { TerrainProfilePanel } from './tools/TerrainProfilePanel';
 import { SpatialStatsPanel } from './tools/SpatialStatsPanel';
 import { ChartsPanel } from './tools/ChartsPanel';
@@ -249,6 +250,8 @@ export function ToolPanels() {
       return <RasterToolsPanel onClose={close} />;
     case 'surfaces':
       return <SurfacePanel onClose={close} />;
+    case 'satelliteImages':
+      return <SatelliteImagesPanel onClose={close} />;
     case 'terrainProfile':
       return <TerrainProfilePanel onClose={close} />;
     case 'spatialStats':

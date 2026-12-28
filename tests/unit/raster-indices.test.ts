@@ -1,38 +1,27 @@
 import { describe, it, expect } from 'vitest';
-import { INDEX_PRESETS } from '../../src/raster/indices';
+import { indexExpression, usualBand } from '../../src/raster/spectralIndices';
 import { equalIntervals } from '../../src/raster/ReclassEditor';
 import { computeBandMath } from '../../src/raster/operations';
+import served from './fixtures/image-periods.json';
 
-describe('index presets', () => {
-  it('every preset picks as many default bands as it has roles', () => {
-    for (const [key, preset] of Object.entries(INDEX_PRESETS)) {
-      expect(preset.defaults, key).toHaveLength(preset.roles.length);
-    }
-  });
+describe('spectral indices of the server', () => {
+  // blue, green, red, nir, swir1 and swir2 of one cell
+  const cell = [0.03, 0.06, 0.05, 0.45, 0.25, 0.15].map((value) => new Float32Array([value]));
 
-  it('evi evaluates its expression over the picked bands', () => {
-    const preset = INDEX_PRESETS.evi;
-    // bands 1..3 = blue, red, nir, so the picked 0-indexed set is [2, 1, 0]
-    const blue = new Float32Array([0.05]);
-    const red = new Float32Array([0.1]);
-    const nir = new Float32Array([0.5]);
+  it.each([
+    ['ndvi', 0.8],
+    ['evi', 1 / 1.525],
+    ['ndwi', -0.39 / 0.51],
+    ['nbr', 0.5],
+    ['ndmi', 0.2 / 0.7],
+    ['ndbi', -0.2 / 0.7],
+  ])('%s is computed from its usual bands', (kind, expected) => {
+    const index = served.measures.find((measure) => measure.kind === kind)!;
+    const expression = indexExpression(index, index.bands.map((band) => usualBand(band) + 1));
 
-    const res = computeBandMath([blue, red, nir], 1, 1, {
-      expression: preset.expression!([3, 2, 1]),
-      operation: preset.operation,
-      colorMap: preset.ramp,
-    }, null);
+    const { data } = computeBandMath(cell, 1, 1, { expression }, null);
 
-    const expected = (2.5 * (0.5 - 0.1)) / (0.5 + 6 * 0.1 - 7.5 * 0.05 + 1);
-    expect(res.data[0]).toBeCloseTo(expected, 5);
-    expect(res.operation).toBe('evi');
-    expect(res.colorMap).toBe('greens');
-  });
-
-  it('band math still defaults to its own label when a preset does not set one', () => {
-    const res = computeBandMath([new Float32Array([2])], 1, 1, { expression: 'b1 * 3' }, null);
-    expect(res.data[0]).toBe(6);
-    expect(res.operation).toBe('band-math');
+    expect(data[0]).toBeCloseTo(expected, 5);
   });
 });
 

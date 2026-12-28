@@ -27,10 +27,8 @@ altitude = 45.0
 # median over the requested interval is what drops most of the cloud; without
 # a ?t= the request falls back to the summer below.
 #
-# The anchor bbox must sit in ONE utm zone's core: the source pins its crs on
-# the most recent anchor item and skips items projected differently, and
-# sentinel-2 granules overlap zone boundaries. 7.0-8.0E caught a zone-31
-# granule as anchor and skipped all of zone 32, rendering nothing.
+# The anchor bbox is in the core of one utm zone: the source takes its crs from
+# the most recent anchor item, and items of other zones are resampled onto it.
 [[layer]]
 name = "ndvi"
 source = { kind = "stac", api = "https://earth-search.aws.element84.com/v1", collection = "sentinel-2-l2a", assets = [
