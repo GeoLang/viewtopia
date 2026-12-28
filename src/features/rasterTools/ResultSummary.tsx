@@ -43,7 +43,11 @@ function SummaryTable({ columns, rows, startsWithText = false }: SummaryTablePro
           {rows.map((cells) => (
             <Table.Tr key={cells[0]}>
               {cells.map((cell, index) => (
-                <Table.Td key={columns[index]} ta={alignment(index)}>
+                <Table.Td
+                  key={columns[index]}
+                  ta={alignment(index)}
+                  style={alignment(index) === 'right' ? { whiteSpace: 'nowrap' } : undefined}
+                >
                   {cell}
                 </Table.Td>
               ))}
@@ -96,6 +100,16 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
     );
   }
   if (summary.kind === 'report') return <ReportSummary {...summary} />;
+  if (summary.kind === 'class_statistics') {
+    const rows = summary.classes.map((statistics) => [
+      numberText(statistics.value),
+      formatArea(statistics.square_metres),
+      ...[statistics.lowest, statistics.mean, statistics.highest, statistics.standard_deviation, statistics.sum].map(
+        numberText,
+      ),
+    ]);
+    return <SummaryTable columns={['Class', 'Area', 'Lowest', 'Mean', 'Highest', 'Std dev', 'Sum']} rows={rows} />;
+  }
   if (summary.kind === 'height_change') {
     const rows = [
       ['Cut', volumeText(summary.cut_cubic_metres), formatArea(summary.lowered_square_metres)],

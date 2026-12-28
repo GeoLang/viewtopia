@@ -8,6 +8,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -19,6 +20,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -30,6 +32,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "azimuth": {
           "type": "number",
@@ -60,6 +63,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "algorithm": {
           "type": "string",
@@ -81,6 +85,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -92,6 +97,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -103,6 +109,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -114,6 +121,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -125,6 +133,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "search_metres": {
           "type": "number",
@@ -156,6 +165,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "observer": {
           "type": "array",
@@ -199,6 +209,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "year": {
           "type": "integer",
@@ -260,6 +271,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "depressions": {
           "type": "string",
@@ -281,6 +293,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "depressions": {
           "type": "string",
@@ -311,6 +324,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "depressions": {
           "type": "string",
@@ -379,7 +393,8 @@
       "required": [
         "outlet",
         "threshold"
-      ]
+      ],
+      "x-sets-cells": false
     },
     {
       "kind": "stream_order",
@@ -389,6 +404,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "depressions": {
           "type": "string",
@@ -419,6 +435,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "threshold": {
           "type": "number",
@@ -440,6 +457,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "water_level": {
           "type": "number",
@@ -479,6 +497,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "rainfall_mm_per_hour": {
           "type": "number",
@@ -527,6 +546,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "longest_slope_metres": {
           "type": "number",
@@ -548,6 +568,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "features",
+      "x-sets-cells": false,
       "properties": {
         "interval": {
           "type": "number",
@@ -579,6 +600,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "starts": {
           "type": "array",
@@ -609,6 +631,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "features",
+      "x-sets-cells": false,
       "properties": {
         "starts": {
           "type": "array",
@@ -651,6 +674,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "starts": {
           "type": "array",
@@ -681,6 +705,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "features",
+      "x-sets-cells": false,
       "properties": {
         "starts": {
           "type": "array",
@@ -718,11 +743,12 @@
     {
       "kind": "focal",
       "title": "Neighbourhood statistics",
-      "description": "The mean, median, lowest or highest value of the square around each cell.",
+      "description": "The mean, median, lowest or highest value of the cells around each cell, their sum, the range from the lowest to the highest, or the standard deviation.",
       "x-input": "raster",
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "op": {
           "type": "string",
@@ -730,7 +756,10 @@
             "mean",
             "median",
             "min",
-            "max"
+            "max",
+            "sum",
+            "range",
+            "standard_deviation"
           ],
           "title": "Statistic",
           "default": "mean"
@@ -743,6 +772,15 @@
           "maximum": 50,
           "default": 1,
           "x-unit": "cells"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "square",
+            "circle"
+          ],
+          "title": "Shape",
+          "default": "square"
         }
       },
       "required": []
@@ -755,6 +793,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "north_west": {
           "type": "number",
@@ -821,6 +860,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "filter": {
           "type": "string",
@@ -860,6 +900,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "radius": {
           "type": "integer",
@@ -889,6 +930,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "radius": {
           "type": "integer",
@@ -918,6 +960,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "min": {
           "type": "number",
@@ -978,6 +1021,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "maximum_distance": {
           "type": "number",
@@ -1007,6 +1051,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "expr": {
           "type": "string",
@@ -1027,6 +1072,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "op": {
           "type": "string",
@@ -1055,6 +1101,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "function": {
           "type": "string",
@@ -1078,6 +1125,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "dtype": {
           "type": "string",
@@ -1111,6 +1159,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "band": {
           "type": "integer",
@@ -1154,6 +1203,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "classes": {
           "type": "array",
@@ -1201,6 +1251,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "components": {
           "type": "integer",
@@ -1221,6 +1272,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "clusters": {
           "type": "integer",
@@ -1241,6 +1293,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "threshold": {
           "type": "integer",
@@ -1271,6 +1324,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "values": {
           "type": "array",
@@ -1388,7 +1442,8 @@
       "required": [
         "storm_depth_mm",
         "soil_group"
-      ]
+      ],
+      "x-sets-cells": false
     },
     {
       "kind": "manning_roughness",
@@ -1428,7 +1483,8 @@
           "maxItems": 256
         }
       },
-      "required": []
+      "required": [],
+      "x-sets-cells": false
     },
     {
       "kind": "polygonize",
@@ -1438,6 +1494,7 @@
       "x-one-band": true,
       "x-metres": false,
       "x-output": "features",
+      "x-sets-cells": false,
       "properties": {},
       "required": []
     },
@@ -1449,6 +1506,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "other": {
           "type": "string",
@@ -1485,6 +1543,7 @@
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "earlier": {
           "type": "string",
@@ -1525,6 +1584,7 @@
       "x-one-band": false,
       "x-metres": false,
       "x-output": "raster",
+      "x-sets-cells": false,
       "properties": {
         "outline": {
           "type": "array",
@@ -1551,6 +1611,303 @@
       },
       "required": [
         "outline"
+      ]
+    },
+    {
+      "kind": "remove_depressions",
+      "title": "Remove depressions",
+      "description": "The heights without the hollows that hold water back, for other flood software. Fill raises a hollow to its lowest rim, breach cuts a channel through what dams it.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "fill",
+            "breach"
+          ],
+          "title": "Method",
+          "default": "breach"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "most_common_class",
+      "title": "Most common class nearby",
+      "description": "Gives each cell the class that most cells around it have, which cleans a map of land cover. Two classes with as many cells give the lower number.",
+      "x-input": "classes",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "radius": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "Radius",
+          "maximum": 50,
+          "default": 1,
+          "x-unit": "cells"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "square",
+            "circle"
+          ],
+          "title": "Shape",
+          "default": "square"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "reproject",
+      "title": "Change the coordinate system",
+      "description": "The raster in another coordinate system, with a cell size of your choice. For classes such as land cover take nearest or most common, which keep the codes.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": true,
+      "properties": {
+        "epsg": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "EPSG code",
+          "maximum": 999999
+        },
+        "cell_size": {
+          "type": "number",
+          "format": "double",
+          "title": "Cell size, in the unit of the system",
+          "minimum": 1e-09
+        },
+        "resampling": {
+          "type": "string",
+          "enum": [
+            "nearest",
+            "bilinear",
+            "cubic",
+            "average",
+            "most_common"
+          ],
+          "title": "Resampling",
+          "default": "bilinear"
+        }
+      },
+      "required": [
+        "epsg"
+      ]
+    },
+    {
+      "kind": "stack_bands",
+      "title": "Bands of several rasters in one",
+      "description": "Puts the bands of other rasters behind those of the first, on its cells, so that band math works on all of them. b0 is the first band of the first raster.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-pick": "raster"
+          },
+          "title": "Other rasters, in order",
+          "minItems": 1,
+          "maxItems": 15,
+          "x-values": "raster"
+        }
+      },
+      "required": [
+        "others"
+      ]
+    },
+    {
+      "kind": "mosaic",
+      "title": "Join map sheets",
+      "description": "One raster from several that lie side by side, on the cells of the first. Where two overlap, the one named first is used.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-pick": "raster"
+          },
+          "title": "Other rasters",
+          "minItems": 1,
+          "maxItems": 15,
+          "x-values": "raster"
+        }
+      },
+      "required": [
+        "others"
+      ]
+    },
+    {
+      "kind": "rasterize",
+      "title": "Shapes to raster",
+      "description": "Writes a number of each area, line or point of a layer into the cells it covers, on the cells of the raster. Cells without a shape are empty.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Layer and column",
+          "minItems": 1,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "features"
+      ]
+    },
+    {
+      "kind": "class_statistics",
+      "title": "Statistics for each class",
+      "description": "The mean, lowest, highest, sum and spread of the raster for each class of another one, such as the mean slope of each land cover. The map shows the one you choose.",
+      "x-input": "raster",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "classes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Raster of classes",
+          "x-values": "classes"
+        },
+        "statistic": {
+          "type": "string",
+          "enum": [
+            "mean",
+            "min",
+            "max",
+            "sum",
+            "standard_deviation"
+          ],
+          "title": "On the map",
+          "default": "mean"
+        }
+      },
+      "required": [
+        "classes"
+      ]
+    },
+    {
+      "kind": "pansharpen",
+      "title": "Sharpen a colour image",
+      "description": "Gives a colour satellite image the detail of its finer black and white band. The first raster is the black and white band, and both have the same coordinate system.",
+      "x-input": "raster",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": true,
+      "properties": {
+        "colours": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Colour image",
+          "x-values": "raster"
+        }
+      },
+      "required": [
+        "colours"
+      ]
+    },
+    {
+      "kind": "topographic_correction",
+      "title": "Even out mountain light",
+      "description": "Removes the bright and dark sides of mountains from a satellite image before land cover is mapped. Not for an image that is corrected for the terrain already, such as Sentinel-2 L2A. Slopes the sun does not reach have no value.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "dem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Heights",
+          "x-values": "elevation"
+        },
+        "sun_height": {
+          "type": "number",
+          "format": "double",
+          "title": "Height of the sun, from the data of the scene",
+          "minimum": 5.0,
+          "maximum": 90.0,
+          "x-unit": "°"
+        },
+        "sun_direction": {
+          "type": "number",
+          "format": "double",
+          "title": "Direction of the sun, from north",
+          "minimum": 0.0,
+          "maximum": 360.0,
+          "x-unit": "°"
+        },
+        "height_unit": {
+          "type": "string",
+          "enum": [
+            "metres",
+            "feet",
+            "us_survey_feet"
+          ],
+          "title": "Unit of the heights"
+        }
+      },
+      "required": [
+        "dem",
+        "sun_height",
+        "sun_direction"
       ]
     }
   ]

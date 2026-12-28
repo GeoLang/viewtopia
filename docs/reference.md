@@ -282,11 +282,16 @@ projicio's, in the browser.
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |
 
 ### Raster tools
-The Raster tools panel runs 45 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
-the basin above a point, runoff, cheapest path and band math. tiletopia runs them as jobs and stores each result in the account.
+The Raster tools panel runs 57 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
+the basin above a point, runoff, cheapest path, band math and the change between two surveys. tiletopia runs them as jobs and
+stores each result in the account.
 
 - The raster is the server's terrain, a raster under Assets, or a file you upload. The terrain is computed for the current view only.
 - A place, such as an observer, is picked with a click on the map.
+- Some tools read a second raster, picked from the same list. The result has the cells of the raster at the top.
+- An outline, or shapes with a number, are a layer on the map or what you drew.
+- "Change between two surveys" subtracts older heights from newer ones and lists cut, fill and net volume. Both have to be
+  above the same level. A change under the error limit counts as none.
 - A raster result is a layer in the Layers panel and a GeoTIFF, with its area per class or its lowest, mean and highest value.
   A result of lines or polygons is a layer and a GeoJSON.
 - "Basin above a point" and "Runoff from land cover" give a report: area, slope, longest flow path, time of concentration,

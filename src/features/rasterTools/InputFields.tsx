@@ -1,7 +1,8 @@
-import { Select } from '@mantine/core';
+import { MultiSelect, Select, Text } from '@mantine/core';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
 import type { ReadyAsset } from '../../lib/tiletopiaAssets';
-import { hasPolygons } from './layerShapes';
+import { useColumnLabels } from '../../store/datasetSchemas';
+import { hasPolygons, numberColumnsOf, shapesWithoutNumber, type LayerColumn } from './layerShapes';
 import type { RasterOpSetting } from './rasterOps';
 
 export const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain' };
@@ -50,5 +51,77 @@ export function OutlineField({ setting, isRequired, value, onChange }: InputFiel
       value={layers.some(({ id }) => id === value) ? value : null}
       onChange={(id) => onChange(id ?? '')}
     />
+  );
+}
+
+export function RastersField({
+  setting,
+  isRequired,
+  value,
+  onChange,
+  rasters,
+}: Omit<InputFieldProps, 'value' | 'onChange'> & {
+  value: string[];
+  onChange: (value: string[]) => void;
+  rasters: ReadyAsset[];
+}) {
+  return (
+    <MultiSelect
+      size="xs"
+      label={setting.title}
+      placeholder={value.length > 0 ? undefined : 'Pick rasters'}
+      searchable
+      withAsterisk={isRequired}
+      maxValues={setting.maxItems}
+      data={rasterOptions(rasters, false)}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+export function LayerColumnField({
+  setting,
+  isRequired,
+  value,
+  onChange,
+}: Omit<InputFieldProps, 'value' | 'onChange'> & {
+  value: LayerColumn | null;
+  onChange: (value: LayerColumn) => void;
+}) {
+  const layers = useGeoJsonSources();
+  const { columnOptions } = useColumnLabels();
+  const layer = layers.find(({ id }) => id === value?.layerId);
+  const leftOut = layer && value?.column ? shapesWithoutNumber(layer, value.column) : 0;
+  return (
+    <>
+      <Select
+        size="xs"
+        label={setting.title}
+        placeholder={layers.length > 0 ? 'Pick a layer' : 'Draw a shape or add a layer'}
+        disabled={layers.length === 0}
+        withAsterisk={isRequired}
+        allowDeselect={false}
+        data={layers.map(({ id, name }) => ({ value: id, label: name }))}
+        value={layer?.id ?? null}
+        onChange={(layerId) => layerId && onChange({ layerId, column: null })}
+      />
+      {layer && (
+        <Select
+          size="xs"
+          aria-label="Column with the number"
+          placeholder="1 for every shape, or pick a column"
+          clearable
+          data={columnOptions(numberColumnsOf(layer))}
+          value={value?.column ?? null}
+          onChange={(column) => onChange({ layerId: layer.id, column })}
+        />
+      )}
+      {leftOut > 0 && (
+        <Text size="xs" c="yellow">
+          {leftOut} of {layer?.geojson.features.length} shapes have no number in this column and are left out.
+        </Text>
+      )}
+    </>
   );
 }

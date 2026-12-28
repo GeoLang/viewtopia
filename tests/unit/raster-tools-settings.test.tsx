@@ -38,6 +38,8 @@ const CONTROL_ROLE: Record<Exclude<SettingShape, 'rows'>, string> = {
   points: 'button',
   raster: 'textbox',
   outline: 'textbox',
+  rasters: 'textbox',
+  'layer-column': 'textbox',
 };
 
 function op(kind: string): RasterOp {
@@ -88,6 +90,7 @@ const FILLED: [kind: string, values: Record<string, SettingValue>, sent: Record<
     { outlet: PLACE, snap_metres: 100, threshold: 500000, curve_number: 70, storm_depth_mm: 80 },
   ],
   ['combine', { other: 'terrain', op: 'subtract' }, { other: 'terrain', op: 'subtract' }],
+  ['mosaic', { others: ['east', 'north'] }, { others: ['east', 'north'] }],
   ['height_change', { earlier: 'dem', error_limit: '0.1' }, { earlier: 'dem', error_limit: 0.1 }],
 ];
 

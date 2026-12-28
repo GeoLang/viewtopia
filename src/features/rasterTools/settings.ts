@@ -1,18 +1,30 @@
-import { outlineOfLayer } from './layerShapes';
+import { outlineOfLayer, valuedShapesOfLayer, type LayerColumn } from './layerShapes';
 import type { LonLat, NumberSetting, RasterOp, RasterOpSetting } from './rasterOps';
 
 // a number stays text while it is typed, such as "0." or "-"
 export type NumberText = number | string;
 export type SettingRow = Record<string, NumberText>;
-export type SettingValue = NumberText | LonLat | null | LonLat[] | SettingRow[];
+export type SettingValue = NumberText | LonLat | null | LonLat[] | SettingRow[] | string[] | LayerColumn;
 export type SettingValues = Record<string, SettingValue>;
 
-export type SettingShape = 'number' | 'choice' | 'text' | 'point' | 'points' | 'rows' | 'raster' | 'outline';
+export type SettingShape =
+  | 'number'
+  | 'choice'
+  | 'text'
+  | 'point'
+  | 'points'
+  | 'rows'
+  | 'raster'
+  | 'rasters'
+  | 'outline'
+  | 'layer-column';
 
 export function settingShape(setting: RasterOpSetting): SettingShape {
   if (setting['x-pick'] === 'point') return 'point';
   if (setting['x-pick'] === 'raster') return 'raster';
   if (setting['x-pick'] === 'polygons') return 'outline';
+  if (setting['x-pick'] === 'features') return 'layer-column';
+  if (setting.type === 'array' && setting.items?.['x-pick'] === 'raster') return 'rasters';
   if (setting.type === 'array' && setting.items?.['x-pick'] === 'point') return 'points';
   if (setting.type === 'array' && setting.items?.properties) return 'rows';
   if (setting.type === 'number' || setting.type === 'integer') return 'number';
@@ -31,8 +43,10 @@ export function emptyRow(setting: RasterOpSetting): SettingRow {
 function firstValue(setting: RasterOpSetting, isRequired: boolean): SettingValue {
   switch (settingShape(setting)) {
     case 'point':
+    case 'layer-column':
       return null;
     case 'points':
+    case 'rasters':
       return [];
     case 'rows':
       return isRequired ? [emptyRow(setting)] : [];
@@ -85,12 +99,14 @@ function isEmpty(value: SettingValue): boolean {
   return value === null || value === '' || (Array.isArray(value) && value.length === 0);
 }
 
+const PICKED_IN_A_LIST: SettingShape[] = ['raster', 'rasters', 'outline', 'layer-column'];
+
 function settingProblem(setting: RasterOpSetting, value: SettingValue, isRequired: boolean): string | null {
   const shape = settingShape(setting);
   if (isEmpty(value)) {
     if (!isRequired) return null;
     if (shape === 'point' || shape === 'points') return `Pick on the map: ${setting.title}`;
-    return shape === 'raster' || shape === 'outline' ? `Pick: ${setting.title}` : `Fill in: ${setting.title}`;
+    return PICKED_IN_A_LIST.includes(shape) ? `Pick: ${setting.title}` : `Fill in: ${setting.title}`;
   }
   if (shape === 'number') return numberProblem(setting.title, setting, value as NumberText);
   return shape === 'rows' ? rowsProblem(setting, value as SettingRow[]) : null;
@@ -108,6 +124,7 @@ function sentValue(setting: RasterOpSetting, value: SettingValue): unknown {
   const shape = settingShape(setting);
   if (shape === 'number') return Number(value);
   if (shape === 'outline') return outlineOfLayer(value as string);
+  if (shape === 'layer-column') return valuedShapesOfLayer(value as LayerColumn);
   if (shape !== 'rows') return value;
   return (value as SettingRow[]).map((row) =>
     Object.fromEntries(Object.entries(row).map(([name, text]) => [name, Number(text)])),

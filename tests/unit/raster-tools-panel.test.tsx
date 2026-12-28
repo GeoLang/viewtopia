@@ -253,6 +253,44 @@ it('cuts a raster to the areas of a layer', async () => {
   expect(sent[0].op).toEqual({ kind: 'clip_to_outline', outline: [[FLAT_RING], [FLAT_RING]] });
 });
 
+it('writes a column of a layer into a raster and says which shapes have no number', async () => {
+  const zone = (cost: unknown): GeoJSON.Feature => ({
+    type: 'Feature',
+    properties: { cost, name: 'zone' },
+    geometry: { type: 'Polygon', coordinates: [FLAT_RING] },
+  });
+  const zoning: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [zone('2.5'), zone(null), zone(4)] };
+  act(() => useAgentLayerStore.getState().addLayer({ id: 'zoning', name: 'zoning', geojson: zoning }, false));
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Shapes to raster');
+  await choose('Layer and column', 'zoning');
+  await choose('Column with the number', 'cost');
+  expect(screen.queryByRole('option', { name: 'name', hidden: true })).toBeNull();
+  expect(screen.getByText('1 of 3 shapes have no number in this column and are left out.')).toBeVisible();
+  await act(async () => fireEvent.click(runButton()));
+
+  await screen.findByTestId('raster-tools-summary');
+  const geometry = { type: 'Polygon', coordinates: [FLAT_RING] };
+  expect(sent[0].op).toEqual({ kind: 'rasterize', features: [{ value: 2.5, geometry }, { value: 4, geometry }] });
+});
+
+it('lists the statistics of each class and sends no cell size to a tool that sets it', async () => {
+  const statistics = { square_metres: 900, mean: 12.5, lowest: 0, highest: 40, standard_deviation: 3, sum: 125 };
+  summary = { kind: 'class_statistics', classes: [{ value: 10, ...statistics }] };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Cell size, m' }), { target: { value: '5' } });
+  await choose('Tool', 'Sharpen a colour image');
+  expect(screen.queryByRole('textbox', { name: 'Cell size, m' })).toBeNull();
+  await choose('Colour image', 'survey-2020.tif');
+  await act(async () => fireEvent.click(runButton()));
+
+  expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('10900 m²012.5403125');
+  expect(sent[0]).not.toHaveProperty('cell_size');
+});
+
 it('puts the finest cell size of a refusal in the form', async () => {
   refusal = { status: 400, body: TOO_FINE };
   await renderPanel();

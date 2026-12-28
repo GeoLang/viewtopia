@@ -177,7 +177,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     if (isTerrain && op['x-input'] === 'classes') {
       return 'This tool reads classes, and the terrain has heights. Pick one of your rasters.';
     }
-    if (cellSize !== '' && !(Number(cellSize) > 0)) return 'The cell size has to be above 0.';
+    if (cellSize !== '' && !op['x-sets-cells'] && !(Number(cellSize) > 0)) return 'The cell size has to be above 0.';
     return firstProblem(op, values);
   };
   const missingText = missing();
@@ -197,7 +197,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
       input: isTerrain ? 'terrain' : { asset: input.id },
       op: { kind: op.kind, ...settings },
       ...(area === 'view' ? { region: currentView() } : {}),
-      ...(cellSize === '' ? {} : { cell_size: Number(cellSize) }),
+      ...(cellSize === '' || op['x-sets-cells'] ? {} : { cell_size: Number(cellSize) }),
       ...(takesHeightUnit && heightUnit ? { metres_per_height_unit: Number(heightUnit) } : {}),
       name: name.trim() || suggestedName,
     };
@@ -296,15 +296,17 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
             value={area}
             onChange={(chosen) => setAssetArea(chosen as Area)}
           />
-          <NumberInput
-            size="xs"
-            label="Cell size, m"
-            placeholder={isTerrain ? '30' : 'As in the raster'}
-            clampBehavior="none"
-            min={0}
-            value={cellSize}
-            onChange={setCellSize}
-          />
+          {!op['x-sets-cells'] && (
+            <NumberInput
+              size="xs"
+              label="Cell size, m"
+              placeholder={isTerrain ? '30' : 'As in the raster'}
+              clampBehavior="none"
+              min={0}
+              value={cellSize}
+              onChange={setCellSize}
+            />
+          )}
           <TextInput
             size="xs"
             label="Name of the result"

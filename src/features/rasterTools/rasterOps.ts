@@ -34,11 +34,11 @@ export interface RasterOpSetting {
   enum?: string[];
   default?: number | string;
   'x-unit'?: string;
-  'x-pick'?: 'point' | 'raster' | 'polygons';
+  'x-pick'?: 'point' | 'raster' | 'polygons' | 'features';
   'x-values'?: 'elevation' | 'raster' | 'classes';
   items?: {
     type: string;
-    'x-pick'?: 'point';
+    'x-pick'?: 'point' | 'raster';
     properties?: Record<string, NumberSetting>;
   };
 }
@@ -49,6 +49,8 @@ export interface RasterOp {
   description: string;
   'x-input': 'elevation' | 'cost' | 'raster' | 'classes';
   'x-output': 'raster' | 'features';
+  // it takes no cell_size beside its settings
+  'x-sets-cells': boolean;
   properties: Record<string, RasterOpSetting>;
   required: string[];
 }
@@ -122,6 +124,16 @@ export interface RasterOpReport {
   notes: string[];
 }
 
+export interface ClassStatistics {
+  value: number;
+  square_metres: number;
+  mean: number;
+  lowest: number;
+  highest: number;
+  standard_deviation: number;
+  sum: number;
+}
+
 export type RasterOpSummary =
   | RasterOpReport
   | { kind: 'classes'; areas: { value: number; name?: string; square_metres: number }[]; other_square_metres: number }
@@ -139,6 +151,7 @@ export type RasterOpSummary =
       lowest: number;
       highest: number;
     }
+  | { kind: 'class_statistics'; classes: ClassStatistics[] }
   | {
       kind: 'features';
       count: number;

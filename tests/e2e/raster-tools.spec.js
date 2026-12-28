@@ -20,6 +20,18 @@ const LINES = {
   ],
 };
 
+const CHANGE = {
+  kind: 'height_change',
+  cut_cubic_metres: 1763,
+  fill_cubic_metres: 1823,
+  net_cubic_metres: 60,
+  lowered_square_metres: 5100,
+  raised_square_metres: 4900,
+  unchanged_square_metres: 200,
+  lowest: -2.1,
+  highest: 3.4,
+};
+
 const json = (route, body, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
@@ -27,7 +39,7 @@ const ready = (id, name) => ({ id, name, asset_type: 'imagery', status: 'ready',
 
 async function routeServices(page) {
   const seen = { runs: [], uploads: [], tiles: [], pollsOfJob: 0 };
-  const assets = [];
+  const assets = [ready('survey', 'survey-2020.tif')];
   await page.route(
     (url) => /^\/(agora|agent|tiles|api)\//.test(url.pathname),
     (route, request) => {
@@ -41,7 +53,7 @@ async function routeServices(page) {
       if (path === '/assets' && isPost) {
         seen.uploads.push(request.postData());
         assets.push(ready('dem', 'dem.tif'));
-        return json(route, assets[0], 201);
+        return json(route, assets.at(-1), 201);
       }
       if (path === '/assets') return json(route, assets);
       if (path === '/raster-ops' && isPost) {
@@ -63,6 +75,7 @@ async function routeServices(page) {
         return json(route, { status: seen.pollsOfJob > 1 ? 'done' : 'running', error: null });
       }
       if (path.endsWith('/imagery/tilejson.json')) {
+        if (seen.runs.at(-1)?.op.kind === 'height_change') return json(route, { bounds: BOUNDS, summary: CHANGE });
         const areas = [{ value: 0, name: 'hidden', square_metres: 50_000 }, { value: 1, name: 'visible', square_metres: 9_000 }];
         return json(route, { bounds: BOUNDS, summary: { kind: 'classes', areas, other_square_metres: 0 } });
       }
@@ -172,4 +185,21 @@ test('contours of the terrain in view are drawn as lines', async ({ page }) => {
     });
   await expect.poll(drawnFeatures).toBeGreaterThan(0);
   await expect(page.getByRole('switch', { name: 'Show Contour lines of terrain.geojson' })).toBeChecked();
+});
+
+test('two surveys are compared and cut and fill are listed', async ({ page }) => {
+  const { seen, panel } = await openRasterTools(page);
+  await panel.locator('input[type="file"]').setInputFiles({ name: 'dem.tif', mimeType: 'image/tiff', buffer: Buffer.from('II*') });
+  await expect(panel.getByRole('textbox', { name: 'Raster', exact: true })).toHaveValue('dem.tif');
+  await chooseTool(page, panel, 'cut, fill', 'Change between two surveys');
+  await panel.getByRole('textbox', { name: 'Earlier heights', exact: true }).click();
+  await page.getByRole('option', { name: 'survey-2020.tif' }).click();
+  await panel.getByRole('textbox', { name: /^Error limit/ }).fill('0.1');
+  await panel.getByRole('button', { name: 'Run' }).click();
+  await expect(panel.getByTestId('raster-tools-summary')).toContainText('Net, fill minus cut60 m³');
+  expect(seen.runs[0]).toMatchObject({
+    input: { asset: 'dem' },
+    op: { kind: 'height_change', earlier: 'survey', error_limit: 0.1 },
+  });
+  await expect.poll(() => seen.tiles.length).toBeGreaterThan(0);
 });
