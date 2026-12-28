@@ -1,6 +1,7 @@
 import type { Icon } from '@tabler/icons-react';
 import {
   IconAccessible,
+  IconAffiliate,
   IconArrowsSplit2,
   IconBook,
   IconBookmark,
@@ -96,6 +97,12 @@ export const ACTIONS_MENU: ToolMenuItem[][] = [
 export const ANALYSIS_MENU: ToolMenuItem[][] = [
   [
     { panel: 'travelTime', label: 'Travel Time', icon: IconClockHour4 },
+    {
+      panel: 'networks',
+      label: 'Networks',
+      icon: IconAffiliate,
+      keywords: ['trace', 'pipes', 'mains', 'power lines', 'shortest path', 'km', 'chainage', 'station', 'nearest facility'],
+    },
     { panel: 'clipping', label: 'Clip', icon: IconScissors },
     { panel: 'modelSection', label: 'Model Section', icon: IconSlice, keywords: ['bim', 'ifc', 'clip', 'cut'] },
     { panel: 'crossSection', label: 'Section', icon: IconRuler2 },

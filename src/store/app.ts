@@ -35,6 +35,7 @@ export type ToolPanel =
   | 'bookmark'
   | 'routing'
   | 'travelTime'
+  | 'networks'
   | 'draw'
   | 'annotate'
   | 'geofence'

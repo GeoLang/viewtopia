@@ -9,6 +9,7 @@ import { apiHeaders, noticeRefusal } from './apiAuth';
 
 const ISOCHRONE_URL = '/api/isochrone';
 const OD_MATRIX_URL = '/api/network/od-matrix';
+const CLOSEST_FACILITY_URL = '/api/network/closest-facility';
 
 /** The four graph profiles itinera builds speeds for. */
 export const TRAVEL_PROFILES = ['car', 'bicycle', 'pedestrian', 'truck'] as const;
@@ -138,7 +139,37 @@ export async function odMatrix(
   });
 }
 
-function minutes(seconds: number): number {
+export interface NearestFacility {
+  pointIndex: number;
+  facilityIndex: number;
+  durationS: number;
+}
+
+/** The facility with the shortest travel time from each point. A point that reaches none is left out. */
+export async function nearestFacilities(
+  points: TravelPoint[],
+  facilities: TravelPoint[],
+  profile: TravelProfile,
+): Promise<NearestFacility[]> {
+  const coordinates = ({ lat, lon }: TravelPoint) => ({ lat, lon });
+  const { assignments } = (await request(CLOSEST_FACILITY_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      demand_points: points.map(coordinates),
+      facilities: facilities.map(coordinates),
+      profile,
+    }),
+  })) as {
+    assignments: { demand_index: number; facility_index: number; duration_s: number }[];
+  };
+  return assignments.map(({ demand_index, facility_index, duration_s }) => ({
+    pointIndex: demand_index,
+    facilityIndex: facility_index,
+    durationS: duration_s,
+  }));
+}
+
+export function minutes(seconds: number): number {
   return Math.round((seconds / 60) * 10) / 10;
 }
 

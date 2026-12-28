@@ -92,6 +92,7 @@ export interface NamedRecord {
 }
 
 export interface DatasetRecord extends NamedRecord {
+  geometry_type: string;
   project_id: string | null;
   visibility: 'public' | 'private';
   created_by: string;

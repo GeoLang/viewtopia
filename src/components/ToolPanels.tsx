@@ -23,6 +23,7 @@ import { DataSourcesPanel, dataSourceTab } from '../features/dataSources/DataSou
 import { GeocodingPanel } from './tools/GeocodingPanel';
 import { RoutingPanel } from './tools/RoutingPanel';
 import { TravelTimePanel } from './tools/TravelTimePanel';
+import { NetworksPanel } from '../features/lineNetworks/NetworksPanel';
 import { DrawPanel } from './tools/DrawPanel';
 import { AnnotatePanel } from './tools/AnnotatePanel';
 import { GeofencePanel } from './tools/GeofencePanel';
@@ -157,6 +158,8 @@ export function ToolPanels() {
       return <RoutingPanel onClose={close} />;
     case 'travelTime':
       return <TravelTimePanel onClose={close} />;
+    case 'networks':
+      return <NetworksPanel onClose={close} />;
     case 'draw':
       return <DrawPanel onClose={close} />;
     case 'annotate':
