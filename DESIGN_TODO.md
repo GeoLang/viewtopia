@@ -785,6 +785,17 @@ alignments.
 
 Goal, owner call 2026-12-27: as much of GRASS as possible, so that a GeoLang user has no need for GRASS.
 
+Owner calls 2026-12-28: complete batch A and the five items below, then move to areas other than GRASS. Every other open item of
+this section is paused, and stays approved.
+
+- [ ] Every algorithm we have can be reached from the viewer or the chat. A layer file, a command line or a server route without a caller does not count.
+- [ ] Water reports: the basin above a point, curve number runoff, and a basin report.
+- [ ] Change between two DEMs, and lidar statistics per cell.
+- [ ] Repair of line and area layers.
+- [ ] Trends over years from satellite images.
+
+`docs/grass-gap-plan.md` lists all 536 GRASS modules with what we have, what is missing and what is left out.
+
 Owner call 2026-12-26: bring the main value of the large open source geospatial projects into GeoLang, GRASS first. The
 algorithms are written by us from the papers. The GRASS source may be read, never copied. GRASS runs only in proof
 scripts and is never shipped. Kernels go into terrano, elements and layer file ops into geoplumb.
@@ -795,8 +806,7 @@ An item is deleted when its track is pushed.
 
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON. Today they read LAS and COPC.
 - Owner call 2026-12-26: each track is pushed once its audits and the full gate pass. A part an auditor holds back stays out.
-- Batch A, approved on 2026-12-27, runs beside these. Users can run what is there on their own data. The map of all GRASS modules is
-  `~/tmp/geolang-fix/grass/parity.md`. The first item goes alone, the others need its list of ops.
+- Batch A, approved on 2026-12-27, runs beside these. Users can run what is there on their own data. The first item goes alone, the others need its list of ops.
   - [~] Any op on an uploaded raster or on the platform's terrain, from one panel and one chat tool. The result is a layer and a GeoTIFF.
     Design: `~/tmp/geolang-fix/reach/design.md`, approved on 2026-12-27. The op runs as a tiletopia job in a child process, and the
     op list for panel, chat and checks is generated from geoplumb's `OpConfig`. Slices:
@@ -820,11 +830,11 @@ An item is deleted when its track is pushed.
   - [ ] Landscape measures: size, shape and spacing of land cover patches, compared with `r.li` and `r.object.geometry`.
 - [ ] WhiteboxTools (MIT), approved on 2026-12-26, starts once that batch is pushed. First compare its tools with ours and
   list the ones worth having. Its code may be reused with its copyright notice.
-- Batches after WhiteboxTools, approved on 2026-12-27, in this order, tracks listed in `parity.md`. Same rules, audits and gates.
-  - [ ] B, water reports: basin above a point, stream lines, culverts cut into a DEM, curve number runoff, basin report, storm erosion.
-  - [ ] C, building sites: change between two DEMs, lidar statistics per cell, DEM from contour lines, viewshed with earth curvature.
-  - [ ] D, roads, plans and CAD: cross sections every x metres, repair of line and area layers, DXF export, networks.
-  - [ ] E, environmental reports: trends over years, water maps, plant water use, landslide risk, links between habitats.
+- Batches after WhiteboxTools, approved on 2026-12-27, in this order, tracks listed in `docs/grass-gap-plan.md`. Same rules, audits and gates.
+  - [ ] B, water reports: stream lines, culverts cut into a DEM, storm erosion.
+  - [ ] C, building sites: DEM from contour lines, viewshed with earth curvature.
+  - [ ] D, roads, plans and CAD: cross sections every x metres, DXF export, networks.
+  - [ ] E, environmental reports: water maps, plant water use, landslide risk, links between habitats.
   - [ ] F, wildfire and groundwater, owner call 2026-12-27, no longer waiting for a customer: rate of spread, spread and its
     path (`r.ros`, `r.spread`, `r.spreadpath`), groundwater level and flow and the spread of a pollutant (`r.gwflow`,
     `r.solute.transport`). `r3.gwflow` needs voxels, which are left out.
