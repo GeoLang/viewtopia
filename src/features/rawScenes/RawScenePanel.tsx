@@ -30,6 +30,7 @@ import {
   firstImage,
   imageLabel,
   listScenes,
+  resultName,
   startScene,
   uploadScene,
   type RawScene,
@@ -105,7 +106,7 @@ function RawSceneForm() {
 
   const image = scene?.images.find((candidate) => candidate.name === imageName);
   const imageOptions = scene?.images.map((option) => ({ value: option.name, label: imageLabel(option, scene.images) }));
-  const suggestedName = scene && image ? `${scene.name.replace(/\.zip$/i, '')}, ${imageLabel(image, scene.images)}`.slice(0, LONGEST_NAME) : '';
+  const suggestedName = scene && image ? resultName(scene, image) : '';
   const isCellSizeWrong = cellSize !== '' && !(Number(cellSize) > 0);
   const isUploading = uploadFraction !== null;
   const uploadText = uploadFraction === 1 ? 'Reading the files' : 'Uploading';
@@ -133,6 +134,10 @@ function RawSceneForm() {
       <Text size="xs" c="dimmed">
         Puts a raw Pleiades, SPOT or WorldView image, or a GeoTIFF with RPC numbers, where it belongs on the ground.
         Upload the whole delivery as one zip, or a GeoTIFF together with its RPC file.
+      </Text>
+      <Text size="xs" c="dimmed">
+        For radar, upload the zip of a Sentinel-1 GRD product. The ready radar images in the Satellite images panel are
+        enough for most uses, and are also corrected for slopes. Use a product when you need another pass or your own terrain.
       </Text>
       <FileButton resetRef={resetUpload} multiple accept={SCENE_FILES} onChange={(files) => void upload(files)}>
         {(props) => (

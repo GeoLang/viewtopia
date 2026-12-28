@@ -98,12 +98,14 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
     return <SummaryTable startsWithText columns={['', 'Points']} rows={rows} />;
   }
   if (summary.kind === 'scene') {
-    const { cell_size: cellSize, columns, rows, share_of_scene: share } = summary;
+    const { cell_size: cellSize, columns, rows, share_of_scene: share, polarisations } = summary;
     return (
       <Text size="xs" data-testid="raster-tools-summary">
         {columns.toLocaleString('en')} x {rows.toLocaleString('en')} cells of {numberText(cellSize)} m.
         {share < LEAST_WHOLE_SHARE &&
           ` The terrain covers ${Math.round(share * 100)} % of the scene, and the rest is left out.`}
+        {polarisations &&
+          ` Radar echo in dB: ${polarisations.map((name, index) => `band ${index + 1} is ${name}`).join(', ')}.`}
       </Text>
     );
   }

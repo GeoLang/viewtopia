@@ -375,6 +375,10 @@ The Raw satellite scene panel puts an image as the satellite saw it where it bel
 tiletopia computes it as a job and stores it in the account, so the raster tools can run on it.
 
 - It takes Pleiades, SPOT 6 and 7 and WorldView deliveries, and any GeoTIFF with RPC numbers in it or in a file beside it.
+- It also takes Sentinel-1 radar, which sees through clouds: the GRD product as one zip, as the Copernicus Data Space gives it,
+  from March 2018 or later. The result is the radar echo in dB with the noise removed. Take VV and VH together, or one of them
+  at 10 m. Slopes that face the radar are bright, and steep ones fold over or lie in shadow. The ready Sentinel-1 images of
+  Satellite images are corrected for that, so take your own product when you need another pass or another terrain.
 - Upload the whole delivery as one zip of up to 4 GB. A GeoTIFF and its RPC file can be picked together without a zip.
 - A delivery mostly has a sharp black and white image and a colour one. Each can be set onto the terrain without another upload.
 - The terrain is the one of the server or a raster of yours. When the file of your terrain does not say whether its heights are

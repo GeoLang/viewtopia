@@ -509,9 +509,10 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       What is open is in `itinera/docs/transit-plan.md`: the chat tool has no `wheelchair` and
       returns neither live marks nor alerts, and its natural-language eval is not written.
 
-- [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Ready-made Sentinel-1 products
-      and `despeckle` are built, and `despeckle` has yet to be compared with OTB. The Level-1
-      phases wait for a request.
+- [ ] **SAR imagery.** Planned in `geoplumb/docs/sar-plan.md`. Ready-made Sentinel-1 products,
+      raw GRD products and `despeckle` are built, and `despeckle` has yet to be compared with OTB.
+      The correction for slopes, a mask of layover and shadow, and SLC products wait for a
+      request.
 
 - [ ] **survey computation.** Planned in `projicio/docs/survey-plan.md`. Deed entry is built.
       Ground distances, saved parcels, legal descriptions and network adjustment wait for a
@@ -794,7 +795,6 @@ Owner calls 2026-12-28, further work of batch A:
 
 - [ ] Buildings from aerial photos as polygons, with our published weights only. The licence of the weights and of their
   training data is checked first. ONNX Runtime and the model add about 80 MB to the image.
-- [ ] Raw Sentinel-1 radar products become a map layer.
 - [ ] Last: delete code that repeats something reachable or has no caller, in tiletopia, ptolemy, panoptes, terrano, nubis, topoi
   and jung. ptolemy's `/trace` and pgRouting routes go too, and the point-sampling plugin once the table tools are pushed. The
   callers are checked again right before. List: `~/tmp/geolang-fix/batch-a/reach-audit.md`, "What I would delete".

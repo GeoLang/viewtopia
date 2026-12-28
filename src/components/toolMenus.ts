@@ -145,7 +145,7 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       panel: 'rawScenes',
       label: 'Raw satellite scene',
       icon: IconSatellite,
-      keywords: ['orthorectify', 'rpc', 'pleiades', 'spot', 'worldview', 'dimap', 'ortho'],
+      keywords: ['orthorectify', 'rpc', 'pleiades', 'spot', 'worldview', 'dimap', 'ortho', 'radar', 'sar', 'sentinel-1', 'grd'],
     },
     { panel: 'terrainProfile', label: 'Profile', icon: IconChartAreaLine },
     { panel: 'spatialStats', label: 'Statistics', icon: IconChartHistogram },

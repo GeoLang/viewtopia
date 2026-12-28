@@ -11,6 +11,8 @@ export interface SceneImage {
   columns: number;
   rows: number;
   bands: number;
+  // of a radar image, one for each band
+  polarisations: string[] | null;
   cell_size: number;
   bounds: [west: number, south: number, east: number, north: number];
 }
@@ -63,10 +65,18 @@ export async function startScene(id: string, body: OrthorectifyRequest): Promise
 const metres = (cellSize: number) => `${Number(cellSize.toPrecision(2))} m`;
 
 export function imageLabel(image: SceneImage, images: SceneImage[]): string {
+  if (image.polarisations) return `Radar ${image.polarisations.join(' and ')}, ${metres(image.cell_size)}`;
   const kind = image.bands === 1 ? 'Black and white' : `Colour, ${image.bands} bands`;
   const label = `${kind}, ${metres(image.cell_size)}`;
   const isAlone = images.filter(({ bands }) => bands === image.bands).length === 1;
   return isAlone ? label : `${label}, ${image.name.split('/').pop()}`;
+}
+
+export function resultName(scene: RawScene, image: SceneImage): string {
+  const product = scene.name.replace(/(\.safe)?\.zip$/i, '');
+  const label = imageLabel(image, scene.images);
+  // the layer list cuts a long name, and all images of a Sentinel-1 product start with the same 60 letters
+  return (image.polarisations ? [label, product] : [product, label]).join(', ').slice(0, LONGEST_NAME);
 }
 
 export function firstImage({ images }: RawScene): string {

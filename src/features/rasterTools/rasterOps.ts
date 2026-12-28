@@ -217,7 +217,15 @@ export type RasterOpSummary =
       highest: number;
     }
   | { kind: 'class_statistics'; classes: ClassStatistics[] }
-  | { kind: 'scene'; cell_size: number; columns: number; rows: number; share_of_scene: number }
+  | {
+      kind: 'scene';
+      cell_size: number;
+      columns: number;
+      rows: number;
+      share_of_scene: number;
+      // of a radar image, one for each band
+      polarisations: string[] | null;
+    }
   | {
       kind: 'features';
       count: number;

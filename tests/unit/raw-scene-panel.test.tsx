@@ -23,11 +23,12 @@ globalThis.ResizeObserver = class {
 };
 Element.prototype.scrollIntoView = vi.fn();
 
-const image = (name: string, bands: number, cellSize: number) => ({
+const image = (name: string, bands: number, cellSize: number, polarisations: string[] | null = null) => ({
   name,
   columns: 5039,
   rows: 5555,
   bands,
+  polarisations,
   cell_size: cellSize,
   bounds: [4.8, 43.4, 5, 43.6],
 });
@@ -38,12 +39,24 @@ const SCENE = {
   images: [image('P/DIM_P.XML', 1, 0.5012), image('MS/DIM_MS.XML', 4, 2.0049)],
   unusable: ['ORT/DIM_ORT.XML is a PHR_ORTHO product'],
 };
+const RADAR = {
+  ...SCENE,
+  name: 'S1A_IW_GRDH.SAFE.zip',
+  images: [
+    image('S1A.SAFE/VV+VH', 2, 20, ['VV', 'VH']),
+    image('S1A.SAFE/VV', 1, 10, ['VV']),
+    image('S1A.SAFE/VH', 1, 10, ['VH']),
+  ],
+  unusable: [],
+};
 const NO_DATUM = 'the terrain cannot be used: choose sea level or the ellipsoid';
 
 let sent: Record<string, unknown>[];
 let deleted: string[];
 let uploads: string[][];
 let uploadRefusal: string | null;
+let uploaded: object;
+let polarisations: string[] | null;
 
 function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/users/me') return Response.json({ id: 'ada', role: 'editor' });
@@ -67,7 +80,7 @@ function answer(path: string, init?: RequestInit): Response {
   }
   if (path === '/tiles/v1/jobs/job') return Response.json({ status: 'done', error: null });
   if (path === '/tiles/v1/assets/result/imagery/tilejson.json') {
-    const summary = { kind: 'scene', cell_size: 2, columns: 5600, rows: 6100, share_of_scene: 0.52 };
+    const summary = { kind: 'scene', cell_size: 2, columns: 5600, rows: 6100, share_of_scene: 0.52, polarisations };
     return Response.json({ bounds: [4.8, 43.4, 5, 43.6], summary });
   }
   return new Response(null, { status: 404 });
@@ -85,7 +98,7 @@ class UploadRequest {
   send(form: FormData) {
     uploads.push(form.getAll('file').map((file) => (file as File).name));
     this.status = uploadRefusal ? 400 : 201;
-    this.responseText = JSON.stringify(uploadRefusal ? { error: uploadRefusal } : SCENE);
+    this.responseText = JSON.stringify(uploadRefusal ? { error: uploadRefusal } : uploaded);
     queueMicrotask(() => this.onload());
   }
 }
@@ -115,6 +128,8 @@ beforeEach(() => {
   deleted = [];
   uploads = [];
   uploadRefusal = null;
+  uploaded = SCENE;
+  polarisations = null;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
   vi.stubGlobal('XMLHttpRequest', UploadRequest);
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
@@ -142,6 +157,23 @@ it('uploads a delivery, takes its colour image and draws it from the terrain of 
   );
   expect(sent).toEqual([{ image: 'MS/DIM_MS.XML', terrain: 'terrain', name: 'order, Colour, 4 bands, 2 m' }]);
   expect(useOgcLayerStore.getState().layers).toMatchObject([{ name: 'order, Colour, 4 bands, 2 m', type: 'xyz' }]);
+});
+
+it('offers a radar product with both polarisations or one, and says which band is which', async () => {
+  uploaded = RADAR;
+  polarisations = ['VV', 'VH'];
+  await upload('S1A_IW_GRDH.SAFE.zip');
+  expect(await screen.findByRole('textbox', { name: 'Image' })).toHaveValue('Radar VV and VH, 20 m');
+  await run();
+  expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent(
+    'Radar echo in dB: band 1 is VV, band 2 is VH.',
+  );
+  await choose('Image', 'Radar VH, 10 m');
+  await run();
+  expect(sent).toEqual([
+    { image: 'S1A.SAFE/VV+VH', terrain: 'terrain', name: 'Radar VV and VH, 20 m, S1A_IW_GRDH' },
+    { image: 'S1A.SAFE/VH', terrain: 'terrain', name: 'Radar VH, 10 m, S1A_IW_GRDH' },
+  ]);
 });
 
 it('asks what the heights of a terrain of the user are when its file does not say', async () => {

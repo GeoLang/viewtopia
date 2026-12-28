@@ -6,7 +6,7 @@ const BOOT_TIMEOUT = 60_000;
 const TILE_KEY = 'a'.repeat(32);
 const TILE = readFileSync(new URL('fixtures/assets_orthophoto.png', import.meta.url));
 const BOUNDS = [7.6, 46.6, 7.7, 46.7];
-const image = (name, bands, cellSize) => ({ name, columns: 400, rows: 400, bands, cell_size: cellSize, bounds: BOUNDS });
+const image = (name, bands, cellSize) => ({ name, columns: 400, rows: 400, bands, polarisations: null, cell_size: cellSize, bounds: BOUNDS });
 const SCENE = {
   id: 'scene',
   name: 'order.zip',
@@ -44,7 +44,7 @@ test('a delivery is uploaded once, refused at too small cells and then drawn', a
       }
       if (path === '/jobs/job') return json(route, { status: 'done', error: null });
       if (path === '/assets/result/imagery/tilejson.json') {
-        const summary = { kind: 'scene', cell_size: 0.4, columns: 500, rows: 500, share_of_scene: 1 };
+        const summary = { kind: 'scene', cell_size: 0.4, columns: 500, rows: 500, share_of_scene: 1, polarisations: null };
         return json(route, { bounds: BOUNDS, summary });
       }
       if (path.startsWith('/assets/result/imagery/')) {
