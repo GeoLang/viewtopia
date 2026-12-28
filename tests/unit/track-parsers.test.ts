@@ -26,6 +26,12 @@ describe('parseTrack', () => {
     expect(t.points[2][2]).toBeUndefined();
   });
 
+  it('reads the recorded points of a GPX file and not its places of interest', () => {
+    const withPlaces = GPX.replace('<trk>', '<wpt lat="40" lon="3"></wpt><rte><rtept lat="41" lon="4"></rtept></rte><trk>');
+    expect(parseTrack('walk.gpx', withPlaces).points).toEqual(parseTrack('walk.gpx', GPX).points);
+    expect(parseTrack('places.gpx', '<gpx><wpt lat="40" lon="3"></wpt></gpx>').points).toEqual([[3, 40, undefined]]);
+  });
+
   it('parses KML coordinates lon,lat,alt', () => {
     const t = parseTrack('walk.kml', KML);
     expect(t.points.length).toBe(3);

@@ -21,6 +21,8 @@ import { getActiveCesiumViewer } from '../../viewer/registry';
 import { skippedRowsNote } from '../../lib/csv';
 import { parseTrack, type ParsedTrack } from '../../lib/trackParsers';
 import { randomUuid } from '../../lib/randomUuid';
+import { TrackOnRoads, trackRoadsLayerId } from '../../features/roads/TrackOnRoads';
+import { useAgentLayerStore } from '../../store/agentLayers';
 
 interface ImportedTrack extends ParsedTrack {
   id: string;
@@ -60,6 +62,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
       const gone = viewer.entities.values.filter((e) => e.id.startsWith(`track-line-${id}`) || e.id.startsWith(`track-pt-${id}`));
       for (const e of gone) viewer.entities.remove(e);
     }
+    useAgentLayerStore.getState().removeLayer(trackRoadsLayerId(id));
     setTracks((prev) => prev.filter((t) => t.id !== id));
   };
 
@@ -94,7 +97,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <PanelCard width={280} maxHeight="60vh">
+    <PanelCard width={320} maxHeight="80vh" testId="tracks-panel">
       <PanelHeader
         icon={<IconMapRoute size={16} />}
         title="Track Import"
@@ -131,25 +134,27 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
       <ScrollArea flex={1} mt="xs">
         <Stack gap={4}>
           {tracks.map((t) => (
-            <Group
+            <Stack
               key={t.id}
-              justify="space-between"
+              gap={4}
               p="xs"
               style={{ background: 'var(--mantine-color-dark-6)', borderRadius: 4 }}
-              wrap="nowrap"
             >
-              <Text size="xs" c="white" lineClamp={1}>
-                {t.name}
-              </Text>
-              <Group gap={6} wrap="nowrap">
-                <Badge size="xs" variant="light" color="orange">
-                  {t.points.length} pts
-                </Badge>
-                <ActionIcon title="Remove track" aria-label="Remove track" size="xs" variant="subtle" color="red" onClick={() => removeTrack(t.id)}>
-                  <IconTrash size={12} />
-                </ActionIcon>
+              <Group justify="space-between" wrap="nowrap">
+                <Text size="xs" c="white" lineClamp={1}>
+                  {t.name}
+                </Text>
+                <Group gap={6} wrap="nowrap">
+                  <Badge size="xs" variant="light" color="orange">
+                    {t.points.length} pts
+                  </Badge>
+                  <ActionIcon title="Remove track" aria-label="Remove track" size="xs" variant="subtle" color="red" onClick={() => removeTrack(t.id)}>
+                    <IconTrash size={12} />
+                  </ActionIcon>
+                </Group>
               </Group>
-            </Group>
+              <TrackOnRoads track={t} />
+            </Stack>
           ))}
         </Stack>
       </ScrollArea>

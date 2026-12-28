@@ -104,7 +104,7 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       panel: 'networks',
       label: 'Networks',
       icon: IconAffiliate,
-      keywords: ['trace', 'pipes', 'mains', 'power lines', 'shortest path', 'km', 'chainage', 'station', 'nearest facility'],
+      keywords: ['trace', 'pipes', 'mains', 'power lines', 'shortest path', 'km', 'chainage', 'station', 'nearest facility', 'busiest roads', 'cut off roads'],
     },
     { panel: 'clipping', label: 'Clip', icon: IconScissors },
     { panel: 'modelSection', label: 'Model Section', icon: IconSlice, keywords: ['bim', 'ifc', 'clip', 'cut'] },
@@ -227,7 +227,7 @@ export const DATA_MENU: ToolMenuItem[][] = [
     },
     { panel: 'project', label: 'Project', icon: IconDeviceFloppy },
     { panel: 'modelImport', label: 'glTF Models', icon: IconBox },
-    { panel: 'trackImport', label: 'Tracks', icon: IconMapRoute },
+    { panel: 'trackImport', label: 'Tracks', icon: IconMapRoute, keywords: ['gpx', 'gps', 'driven roads', 'kilometres'] },
     {
       panel: 'collecta',
       label: 'Field Data',

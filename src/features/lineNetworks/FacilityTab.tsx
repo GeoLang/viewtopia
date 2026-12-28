@@ -1,19 +1,13 @@
 import { useState } from 'react';
-import { Button, ScrollArea, Select, Stack, Table, Text } from '@mantine/core';
+import { Button, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
 import { csvOf } from '../../lib/csv';
-import { minutes, nearestFacilities, TRAVEL_PROFILES, type TravelProfile } from '../../lib/travelTime';
+import { minutes, nearestFacilities, type TravelProfile } from '../../lib/travelTime';
 import { useAction } from '../../plugins/survey/useAction';
+import { TravelProfileSelect } from '../roads/TravelProfileSelect';
 import { downloadFile } from '../spacetime/analysis/export';
 import { type PickedPoint, PointLayerSelect, PointPicker } from './PointPicker';
 import { drawResult } from './results';
-
-const PROFILE_LABELS: Record<TravelProfile, string> = {
-  car: 'Car',
-  bicycle: 'Bicycle',
-  pedestrian: 'On foot',
-  truck: 'Truck',
-};
 
 interface NearestRow {
   pointIndex: number;
@@ -97,14 +91,7 @@ export function FacilityTab() {
           setFacilities(layerPoints);
         }}
       />
-      <Select
-        size="xs"
-        label="Travel by"
-        data={TRAVEL_PROFILES.map((value) => ({ value, label: PROFILE_LABELS[value] }))}
-        value={profile}
-        onChange={(value) => setProfile((value as TravelProfile | null) ?? 'car')}
-        allowDeselect={false}
-      />
+      <TravelProfileSelect value={profile} onChange={setProfile} />
       <Button
         size="xs"
         loading={isBusy}

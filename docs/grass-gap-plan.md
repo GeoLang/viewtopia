@@ -50,7 +50,7 @@ Ordered by worth to a consultant.
 2. Kriging and inverse distance from any points: tiletopia `POST /api/v1/geostatistics/interpolate`, with the kriging variance. No caller. Soil and pollution samples need it.
 3. Positions along a road in km: ptolemy `/routes/{id}/locate`, `/subline`, `/events`. No caller.
 4. Networks of a user's own lines: ptolemy `/networks/{id}/trace`, `/shortest-path`, `/isochrone`, `/tsp`, `/connectivity`. No caller. Water and power networks need `trace`.
-5. Nearest facility, connected parts and busy links on roads: itinera `/network/closest-facility`, `/network/components`, `/network/betweenness`. No caller.
+5. Nearest facility, cut off roads and busiest roads on public roads: itinera. In the Networks panel since 2026-12-28.
 6. Classes from training areas: geoplumb `classifier`, with `geoplumb accuracy` for the error table. Layer file only.
 7. Resampling, reprojection, mosaic and clip of rasters: geoplumb `run`, `build-vrt`, `clip_raster`. Command line only.
 8. Ground points of a lidar file: `nubis pmf`, and thinning and outliers. Command line only, and tiletopia does not use nubis.
@@ -354,7 +354,7 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 |---|---|---|---|---|---|
 | `v.net.path`, `v.net.iso`, `v.net.allpairs`, `v.net.distance`, `v.net.timetable` | routes, travel time, distance tables, transit | have | itinera, viewer RoutingPanel, TravelTimePanel, chat `compute_route` | P | On the OpenStreetMap roads only. A user's own lines go through ptolemy `/networks/{id}/*`, which nothing calls. |
 | `v.net.salesman` | shortest round trip | have | itinera `/delivery/optimize`, viewer logistics plugin | P |  |
-| `v.net.alloc`, `v.net.components`, `v.net.centrality` | nearest centre, connected parts, busy links | partly | itinera network_analysis.rs, `/network/closest-facility` `/network/components` `/network/betweenness` | S | No panel or chat tool. Closeness and degree missing. |
+| `v.net.alloc`, `v.net.components`, `v.net.centrality` | nearest centre, connected parts, busy links | partly | itinera, viewer Networks panel | P | On public roads. Closeness and degree missing. |
 | `v.net.bridge`, `v.net.connectivity`, `v.net.flow` | weak links, capacity | missing |  |  | Medium: water mains and evacuation. Medium. Line network. Tarjan 1974, Edmonds and Karp 1972. |
 | `v.net.spanningtree`, `v.net.steiner` | shortest connecting network | missing |  |  | Medium: cable and pipe layout. Small. Line network. Kruskal 1956, Kou and others 1981. |
 | `v.net.visibility` | paths around obstacles | missing |  |  | Low. Medium. Polygons. Lee 1978. `least_cost_path` does it on a raster. |

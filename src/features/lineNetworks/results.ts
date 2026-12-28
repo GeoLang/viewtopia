@@ -9,7 +9,7 @@ const SESSION = randomUuid();
 const RESULT_COLOR = '#f03e3e';
 const SAVED_LINES_COLOR = '#4dabf7';
 
-export type ResultKind = 'network' | 'road' | 'facility';
+export type ResultKind = 'network' | 'road' | 'facility' | 'public-roads';
 
 export interface DrawnResult {
   kind: ResultKind;

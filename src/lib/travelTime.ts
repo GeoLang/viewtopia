@@ -16,6 +16,13 @@ export const TRAVEL_PROFILES = ['car', 'bicycle', 'pedestrian', 'truck'] as cons
 
 export type TravelProfile = (typeof TRAVEL_PROFILES)[number];
 
+export const TRAVEL_PROFILE_LABELS: Record<TravelProfile, string> = {
+  car: 'Car',
+  bicycle: 'Bicycle',
+  pedestrian: 'On foot',
+  truck: 'Truck',
+};
+
 export interface TravelPoint {
   lat: number;
   lon: number;

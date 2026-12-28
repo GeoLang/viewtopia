@@ -15,7 +15,10 @@ export interface ParsedTrack {
 
 function parseGpx(text: string): TrackPoint[] {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
-  const nodes = doc.querySelectorAll('trkpt, rtept, wpt');
+  // gpx files list places of interest as wpt beside the recorded trkpt, and planned routes as rtept
+  const nodes = ['trkpt', 'rtept', 'wpt']
+    .map((tag) => [...doc.querySelectorAll(tag)])
+    .find((found) => found.length > 0) ?? [];
   const points: TrackPoint[] = [];
   nodes.forEach((n) => {
     const lat = Number(n.getAttribute('lat'));

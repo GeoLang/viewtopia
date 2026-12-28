@@ -65,7 +65,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Viewshed** | Line-of-sight visibility analysis |
 | **Routing** | itinera point-to-point directions by car (public OSRM demo fallback), and trips by bus, tram, train and ferry when itinera has a GTFS feed, leaving at or arriving by a chosen time. With Leave at, a trip that arrives over an hour after the earliest one is left out. Later departures adds an hour of departures at a time, and in those hours a trip is left out when one that leaves with it or after it arrives over an hour earlier. With Arrive by, a trip that leaves over an hour before the latest one is left out. The panel says how many were left out. Wheelchair plans step-free trips and lists how many trips, stops and station entrances have no accessibility information. When itinera reads live feeds, a ride with a live time is marked Live, and the agency's alerts for its route and stops are shown under it. Alerts for a whole agency, like a strike, are shown once above the trips, also when no trip is found. All are as of the search |
 | **Travel Time** | itinera service-area bands from a point by road or by public transit at a given time, and OD matrices between two point layers |
-| **Networks** | Trace, shortest path, reach within a distance and separate parts of a network made from a line layer, km positions on roads, and the nearest facility by road from itinera. Networks and roads are saved as private ptolemy datasets, up to 50,000 lines between junctions, 500 roads or 60 MB, in one request that saves everything or nothing. Whoever made a network or owns its project can delete it in the panel, with its scenarios. The answers are computed in the browser, because ptolemy's own network routes need pgRouting or the editor role. Reach gives lines, not an area |
+| **Networks** | Trace, shortest path, reach within a distance and separate parts of a network made from a line layer, km positions on roads, and the nearest facility by road from itinera. Public roads has the roads of the loaded extract that the most fastest trips use, and the groups of roads that no other road joins to the rest. Networks and roads are saved as private ptolemy datasets, up to 50,000 lines between junctions, 500 roads or 60 MB, in one request that saves everything or nothing. Whoever made a network or owns its project can delete it in the panel, with its scenarios. The answers are computed in the browser, because ptolemy's own network routes need pgRouting or the editor role. Reach gives lines, not an area |
 | **Charts** | Bar or histogram, line, and pie over a layer's attributes |
 | **Simulate** | Weather and wind from open-meteo, flood level over terrain, lighting, solar irradiance, and traffic tiles from your own provider key or a labelled demo mode |
 
@@ -115,7 +115,7 @@ classification/RBAC.
 | **Environmental** | Sensor inventory from a configured sensors dataset, server-reported status, filter by type, fly to a sensor |
 | **Construction** | Cut and fill between two uploaded drone surveys, or a survey and a design, survey list, milestone tracking |
 | **Agriculture** | NDVI field health, soil moisture, crop status |
-| **Telecom** | Tower inventory, a coverage footprint from each tower's radius or radio horizon, terrain viewshed from a candidate site |
+| **Telecom** | Tower inventory, a coverage footprint from each tower's radius or radio horizon, terrain viewshed from a candidate site, and the signal at a distance in a city by the Hata and COST 231 formulas |
 | **Emergency** | Incident dispatch, evacuation routing, affected area analysis |
 
 None of these draw anything until the dataset they look for exists.
@@ -206,7 +206,7 @@ projicio's, in the browser.
 | **STAC Browser** | Search a STAC catalog by bbox and date, then add an item's asset as a layer. Earth Search, Microsoft Planetary Computer and CEDA are offered before you type a URL |
 | **Convert** | Write a loaded vector layer back out as GeoParquet, FlatGeobuf, PMTiles or GeoJSON, in the browser |
 | **Server Tilesets** | A GeoJSON, FlatGeobuf or CSV over 50 MB is built into a vector tileset by TileTopia and drawn as tiles, MapLibre only. A gzipped GeoJSON goes to the builder whatever its size, since nothing in the browser reads one |
-| **GPX/KML Import** | Track and waypoint rendering |
+| **GPX/KML Import** | Track and waypoint rendering. Put on roads gives the roads a track was driven on and the kilometres of each, from itinera. The track is not stored there, and the result is left out of saved projects, live maps and what the chat model reads |
 | **SQL** | Run DuckDB SQL over imported files and attached Parquet or CSV URLs, draw the result on the map, export CSV or GeoParquet |
 | **Layers and legend** | One card at the top left of the map, with a tab for each. Toggle visibility, set opacity and shading, remove, and see the colour classes of each layer. An expanded layer row also has a filter, a label column and the columns a click shows. A filter applies to every tool that takes the layer, but it is not access control: a shared map still sends every feature and column. It folds to a button and stays available beside any open tool panel. On phones each opens as a panel from the toolbar |
 | **GeoJSON Editor** | Edit the properties of shapes drawn in this browser |
@@ -368,7 +368,7 @@ a GeoTIFF. tiletopia computes it as a job and stores it in the account, so the r
 | **Overlay** | Intersection, difference, symmetric difference, clip to a layer or to an extent |
 | **Aggregate** | Dissolve by field, union of several layers |
 | **Generate** | Voronoi cells, triangles between points, square and hex grids |
-| **Join** | Spatial join by intersects, within or nearest |
+| **Join** | Spatial join by intersects, within or nearest. Distances between the features of a layer or of two layers, up to 20,000 pairs |
 | **Quality** | Validity report per feature, make valid, repair lines, repair areas |
 | **Statistics** | Linear regression (OLS) with its diagnostics, Moran's I, clusters and outliers (LISA), hot spots (Getis-Ord Gi*) |
 | **Batch** | Chain steps, each reading a layer or the previous step's output |
@@ -745,7 +745,7 @@ The app only talks to nginx on 5174, same-origin. Routes:
 | `/api/v1/auth/`, `/api/v1/realtime/` | TileTopia |
 | `/tiles/` (including `/tiles/v1/analysis`), `/martin/` | TileTopia |
 | `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/v2/tokens`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |
-| `/api/route`, `/api/transit/`, `/api/isochrone`, `/api/network/`, `/api/delivery/` | Itinera |
+| `/api/route`, `/api/transit/`, `/api/isochrone`, `/api/network/`, `/api/match`, `/api/delivery/` | Itinera |
 | `/api/geocode/` | Geokode |
 | `/agent/` | GeoLang API |
 | `/api/pipeline/runs` | GeoDukt run history. Its `/run` is not proxied |
