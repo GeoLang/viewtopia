@@ -57,6 +57,8 @@ export function extendLine(line_json: string, end: string, target_json: string, 
  */
 export function fcBuffer(fc_json: string, distance: number, segments: number): string;
 
+export function fcBufferWithSquareCorners(fc_json: string, distance: number): string;
+
 /**
  * Replace every geometry with its centroid.
  */
@@ -73,6 +75,8 @@ export function fcConcaveHull(fc_json: string, longest_edge: number): string;
  * One convex hull over every coordinate in the collection.
  */
 export function fcConvexHull(fc_json: string): string;
+
+export function fcCutAreas(areas_json: string, lines_json: string): string;
 
 export function fcDelaunay(fc_json: string): string;
 
@@ -179,6 +183,8 @@ export function reshapeFeature(target_json: string, sketch_json: string, touch_t
  */
 export function simplifyLine(points_js: any, tolerance: number): any;
 
+export function skeletonOfFeature(fc_json: string): string;
+
 export function splitFeatureByLength(fc_json: string, length: number): string;
 
 /**
@@ -202,10 +208,12 @@ export interface InitOutput {
     readonly delaunayTriangulation: (a: any) => [number, number, number];
     readonly extendLine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly fcBuffer: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly fcBufferWithSquareCorners: (a: number, b: number, c: number) => [number, number, number, number];
     readonly fcCentroid: (a: number, b: number) => [number, number, number, number];
     readonly fcClipRect: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly fcConcaveHull: (a: number, b: number, c: number) => [number, number, number, number];
     readonly fcConvexHull: (a: number, b: number) => [number, number, number, number];
+    readonly fcCutAreas: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly fcDelaunay: (a: number, b: number) => [number, number, number, number];
     readonly fcDissolve: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly fcGrid: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
@@ -229,6 +237,7 @@ export interface InitOutput {
     readonly polygonsIntersect: (a: any, b: any) => [number, number, number];
     readonly reshapeFeature: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly simplifyLine: (a: any, b: number) => [number, number, number];
+    readonly skeletonOfFeature: (a: number, b: number) => [number, number, number, number];
     readonly snapindex_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly snapindex_snap: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly splitFeatureByLength: (a: number, b: number, c: number) => [number, number, number, number];

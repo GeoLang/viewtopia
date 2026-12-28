@@ -22,6 +22,7 @@ import {
   topoiClipRect,
   topoiConcaveHull,
   topoiConvexHull,
+  topoiCutAreas,
   topoiDissolve,
   topoiExtendLine,
   topoiGrid,
@@ -38,6 +39,7 @@ import {
   topoiSimplify,
   topoiSpatialJoin,
   topoiSplitLines,
+  topoiSquareBuffer,
   topoiTriangulation,
   topoiTrimLine,
   topoiValidate,
@@ -113,6 +115,36 @@ function extent(collection: GeoJSON.FeatureCollection) {
   const [minX, minY, maxX, maxY] = bboxOf([collection]);
   return { lon: maxX - minX, lat: maxY - minY, minX, minY, maxX, maxY };
 }
+
+describe('cuts and square corners', () => {
+  it('buffers a square by whole metres and keeps four corners', () => {
+    const side = 0.001;
+    const square = fc([box(7, 46.5, 7 + side, 46.5 + side, { plot: 'a' })]);
+    const buffered = topoiSquareBuffer(square, 10);
+
+    const { lat, lon } = metresPerDegree(46.5 + side / 2);
+    expect(allCoords(buffered)).toHaveLength(5);
+    expect(buffered.features[0].properties).toEqual({ plot: 'a' });
+    expect((extent(buffered).lon - side) * lon).toBeCloseTo(20, 3);
+    expect((extent(buffered).lat - side) * lat).toBeCloseTo(20, 3);
+  });
+
+  it('cuts one of two areas with a line and keeps the columns of both', () => {
+    const areas = fc([box(7, 46, 7.01, 46.01, { plot: 'a' }), box(7.02, 46, 7.03, 46.01, { plot: 'b' })]);
+    const line: GeoJSON.Feature = {
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'LineString', coordinates: [[7.004, 45.99], [7.004, 46.02]] },
+    };
+    const cut = topoiCutAreas(areas, fc([line]));
+
+    expect(cut.features.map((feature) => feature.properties?.plot)).toEqual(['a', 'a', 'b']);
+    const widths = cut.features.map((feature) => extent(fc([feature])).lon).sort();
+    expect(widths[0]).toBeCloseTo(0.004, 9);
+    expect(widths[1]).toBeCloseTo(0.006, 9);
+    expect(widths[2]).toBeCloseTo(0.01, 9);
+  });
+});
 
 describe('the metric frame', () => {
   const mixed = fc([

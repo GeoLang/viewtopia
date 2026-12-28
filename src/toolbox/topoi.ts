@@ -68,6 +68,10 @@ export function topoiBuffer(fc: Fc, distance: number, segments: number): Fc {
   return eachInItsOwnFrame(fc, (json) => wasm.fcBuffer(json, distance, segments));
 }
 
+export function topoiSquareBuffer(fc: Fc, distance: number): Fc {
+  return eachInItsOwnFrame(fc, (json) => wasm.fcBufferWithSquareCorners(json, distance));
+}
+
 export function topoiSimplify(fc: Fc, tolerance: number): Fc {
   return eachInItsOwnFrame(fc, (json) => wasm.fcSimplify(json, tolerance));
 }
@@ -148,6 +152,11 @@ export function topoiPairOverlaps(pairs: GeometryPair[]): (GeoJSON.Geometry | nu
     const overlap = topoiOverlay(single(first), single(second), 'intersection');
     return overlap.features[0]?.geometry ?? null;
   });
+}
+
+export function topoiCutAreas(areas: Fc, lines: Fc): Fc {
+  const frame = frameFor(bboxOf([areas, lines]));
+  return geographic(wasm.fcCutAreas(planar(areas, frame), planar(lines, frame)), frame);
 }
 
 export function topoiClipRect(fc: Fc, rect: Bbox): Fc {
@@ -268,4 +277,8 @@ export function topoiTrimLine(line: Fc, end: LineEnd, target: Fc, touchTolerance
 export function topoiValidate(fc: Fc): ValidateReport {
   const frame = frameFor(bboxOf([fc]));
   return JSON.parse(wasm.fcValidate(planar(fc, frame))) as ValidateReport;
+}
+
+export function topoiSkeleton(fc: Fc): Fc {
+  return eachInItsOwnFrame(fc, (json, index) => withFeatureNumber(index, () => wasm.skeletonOfFeature(json)));
 }

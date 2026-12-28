@@ -352,7 +352,21 @@ export function ToolboxPanel({ onClose }: { onClose: () => void }) {
               onChange={(v) => set({ distance: Number(v) })}
             />
           )}
-          {has('segments') && (
+          {has('corners') && (
+            <Select
+              label="Corners"
+              size="xs"
+              w={100}
+              data={[
+                { value: 'round', label: 'Round' },
+                { value: 'square', label: 'Square' },
+              ]}
+              value={params.corners}
+              onChange={(corners) => set({ corners: corners as RawParams['corners'] })}
+              allowDeselect={false}
+            />
+          )}
+          {has('segments') && params.corners === 'round' && (
             <NumberInput
               label="Segments"
               size="xs"

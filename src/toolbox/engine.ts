@@ -45,6 +45,7 @@ export interface ToolInputs {
 
 export interface ToolParams {
   distance: number;
+  corners: 'round' | 'square';
   segments: number;
   tolerance: number;
   field: string;
@@ -120,6 +121,18 @@ async function featuresWithSomeLeftOut(
     leftOut > 0 ? `${leftOut} of ${given} features were left out, because ${reason}.` : null,
   ].filter((warning) => warning !== null);
   return { kind: 'features', geojson, warning: warnings.join(' ') || null };
+}
+
+async function cutAreas(areas: Fc, lines: Fc): Promise<ToolOutput> {
+  const geojson = await call<Fc>('cut-areas', [areas, lines]);
+  const nothingCut = geojson.features.length === areas.features.length;
+  return {
+    kind: 'features',
+    geojson,
+    warning: nothingCut
+      ? 'Nothing was cut, because no line crosses an area from side to side.'
+      : null,
+  };
 }
 
 const MAX_FEATURES_ALONG_LINES = 200000;
@@ -225,7 +238,9 @@ export async function runTool(
   switch (tool) {
     case 'buffer': {
       const input = need(a, 'an input layer');
-      return features('buffer', [input, p.distance, p.segments], featureExtents(input));
+      return p.corners === 'square'
+        ? features('square-buffer', [input, p.distance], featureExtents(input))
+        : features('buffer', [input, p.distance, p.segments], featureExtents(input));
     }
     case 'simplify': {
       const input = need(a, 'an input layer');
@@ -259,6 +274,10 @@ export async function runTool(
       });
     case 'areas-to-lines':
       return features('areas-to-lines', [need(a, 'a polygon layer')]);
+    case 'skeleton': {
+      const input = need(a, 'a polygon layer');
+      return features('skeleton', [input], featureExtents(input));
+    }
     case 'intersection':
     case 'difference':
     case 'symmetric-difference':
@@ -268,6 +287,8 @@ export async function runTool(
         need(b, 'a second layer'),
         tool,
       ]);
+    case 'cut-areas':
+      return cutAreas(need(a, 'a polygon layer'), need(b, 'a line layer'));
     case 'clip-rect':
       return features('clip-rect', [need(a, 'an input layer'), need(p.extent, 'an extent')]);
     // union is a concatenation the panel already did, dissolved without a field

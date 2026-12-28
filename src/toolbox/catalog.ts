@@ -19,11 +19,13 @@ export type ToolId =
   | 'parallel-lines'
   | 'lines-to-areas'
   | 'areas-to-lines'
+  | 'skeleton'
   | 'intersection'
   | 'difference'
   | 'symmetric-difference'
   | 'clip'
   | 'clip-rect'
+  | 'cut-areas'
   | 'dissolve'
   | 'union'
   | 'voronoi'
@@ -53,6 +55,7 @@ export type ToolGroup =
 
 export type ParamKey =
   | 'distance'
+  | 'corners'
   | 'segments'
   | 'tolerance'
   | 'field'
@@ -93,8 +96,8 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
   buffer: {
     label: 'Buffer',
     group: 'Geometry',
-    params: ['distance', 'segments'],
-    hint: 'A negative distance erodes, and features that erode away are dropped.',
+    params: ['distance', 'corners', 'segments'],
+    hint: 'A negative distance erodes, and features that erode away are dropped. Square corners sharper than 60 degrees are cut off.',
   },
   simplify: { label: 'Simplify', group: 'Geometry', params: ['tolerance'] },
   centroid: { label: 'Centroid', group: 'Geometry', params: [] },
@@ -135,6 +138,12 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
     hint: 'Closed lines only. A line inside another one of the same feature becomes a hole.',
   },
   'areas-to-lines': { label: 'Areas to lines', group: 'Lines', params: [] },
+  skeleton: {
+    label: 'Skeleton of areas',
+    group: 'Lines',
+    params: [],
+    hint: 'The ridges, hips and valleys of a roof whose sides all rise at 45 degrees. part is middle for the lines that touch no corner. start_m and end_m are the heights of such a roof.',
+  },
   intersection: { label: 'Intersection', group: 'Overlay', second: 'Overlay layer', params: [] },
   difference: { label: 'Difference', group: 'Overlay', second: 'Overlay layer', params: [] },
   'symmetric-difference': {
@@ -156,6 +165,13 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
     group: 'Overlay',
     params: ['extent'],
     extentFrom: 'view',
+  },
+  'cut-areas': {
+    label: 'Cut areas with lines',
+    group: 'Overlay',
+    second: 'Line layer',
+    params: [],
+    hint: 'A line has to cross an area from side to side. Lines that meet inside an area cut it together.',
   },
   dissolve: {
     label: 'Dissolve',
@@ -255,6 +271,7 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
 
 export const DEFAULT_PARAMS: Omit<ToolParams, 'extent'> = {
   distance: 100,
+  corners: 'round',
   segments: 8,
   tolerance: 10,
   field: '',
