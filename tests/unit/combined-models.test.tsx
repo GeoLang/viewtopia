@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { BoundingSphere, Cartesian3, type Cesium3DTileset, type Viewer } from 'cesium';
-import { openCombinedModel, type CombinedModel } from '../../src/features/combinedModels/combinedModels';
+import { openCombinedModel, type CombinedModel } from '../../src/features/combinedModels/combinedModelsApi';
 import { useAuthStore } from '../../src/features/auth/store';
 import { ElementPanel } from '../../src/features/elements/ElementPanel';
 import { elementSetsOf, useElementStore } from '../../src/features/elements/store';

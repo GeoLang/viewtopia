@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ScheduleView, type ScheduleViewProps } from '../schedule/ModelSchedule';
-import type { CombinedModel } from './combinedModels';
-import { combinedScheduleRoutes } from './combinedSchedule';
+import type { CombinedModel } from './combinedModelsApi';
+import { combinedScheduleRoutes } from './combinedScheduleRoutes';
 
 export function CombinedSchedule({ combined, ...rest }: { combined: CombinedModel } & ScheduleViewProps) {
   const routes = useMemo(() => combinedScheduleRoutes(combined.id), [combined]);

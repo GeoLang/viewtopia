@@ -9,7 +9,7 @@ import {
   openCombinedModel,
   saveCombinedModel,
   type CombinedModel,
-} from './combinedModels';
+} from './combinedModelsApi';
 
 function withoutTiles({ models }: CombinedModel): number {
   return models.filter(({ newest }) => newest === null).length;

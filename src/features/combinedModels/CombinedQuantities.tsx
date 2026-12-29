@@ -4,7 +4,7 @@ import { GroupedQuantities, useQuantitiesOf } from '../elements/GroupedQuantitie
 import { QuantitiesCsv } from '../elements/QuantitiesCsv';
 import { QuantityRow, QuantityTable } from '../elements/QuantityTable';
 import { totalOf, type Grouping } from '../elements/quantities';
-import type { CombinedModel } from './combinedModels';
+import type { CombinedModel } from './combinedModelsApi';
 import {
   combinedQuantitiesCsvPath,
   deleteCombinedGrouping,
@@ -13,7 +13,7 @@ import {
   quantitiesOfAll,
   readCombinedQuantities,
   saveCombinedGrouping,
-} from './combinedQuantities';
+} from './combinedQuantitiesApi';
 
 function QuantitiesOfAllModels({
   combined,

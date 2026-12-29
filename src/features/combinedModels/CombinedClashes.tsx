@@ -2,7 +2,7 @@ import type { Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { ModelClashes } from '../clashes/ModelClashes';
 import { isIfcFileName, tiletopiaAssetId } from '../elements/store';
-import type { CombinedModel } from './combinedModels';
+import type { CombinedModel } from './combinedModelsApi';
 
 export function CombinedClashes({
   combined,

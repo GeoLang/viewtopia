@@ -1,6 +1,6 @@
 import { downloaded, jsonBody, tiletopiaFetch, tiletopiaJson, type DownloadedFile } from '../coordination/api';
 import { sumOf, type Grouping, type GroupingQuantities } from '../elements/quantities';
-import { combinedModelPath } from './combinedModels';
+import { combinedModelPath } from './combinedModelsApi';
 
 export interface MeasuredModel {
   baseAssetId: string;

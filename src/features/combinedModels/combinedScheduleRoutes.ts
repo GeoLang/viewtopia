@@ -2,7 +2,7 @@ import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { jsonBody, tiletopiaFetch, tiletopiaJson, withQuery } from '../coordination/api';
 import { tiletopiaAssetId } from '../elements/store';
 import type { LinkedElements, ScheduleRoutes } from '../schedule/schedule';
-import { combinedModelPath } from './combinedModels';
+import { combinedModelPath } from './combinedModelsApi';
 
 interface LinkedCombinedModel {
   baseAssetId: string;

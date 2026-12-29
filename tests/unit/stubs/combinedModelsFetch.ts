@@ -1,4 +1,4 @@
-import type { CombinedModel } from '../../../src/features/combinedModels/combinedModels';
+import type { CombinedModel } from '../../../src/features/combinedModels/combinedModelsApi';
 
 type Fetch = (path: string, init?: RequestInit) => unknown;
 
