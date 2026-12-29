@@ -94,6 +94,36 @@ describe('elements of several models', () => {
     expect(shown(pipes, 'same-id')).toBe(false);
     unmount();
   });
+
+  it('colours and leaves out elements per model, also after another of the models is opened', () => {
+    const [walls, pipes] = [fakeTileset(), fakeTileset()];
+    useTiles3dLayerStore.setState({ layers: [MODEL_LAYER, PIPES], loaded: { model: walls, pipes } });
+    const { unmount } = renderHook(() => useElementStyleCesium());
+    const change = (apply: (store: ReturnType<typeof useElementStore.getState>) => void) =>
+      act(() => apply(useElementStore.getState()));
+    const expectBuildState = () => {
+      expect([shown(walls, 'same-id'), shown(pipes, 'same-id')]).toEqual([false, true]);
+      expect(Color.equals(colorOf(pipes, 'same-id'), Color.ORANGE)).toBe(true);
+    };
+
+    change((store) => {
+      store.setShowsAllModels(true);
+      store.openModel(MODEL_LAYER);
+      store.setAppearances(
+        new Map([
+          [MODEL_LAYER.id, { colorById: null, notBuilt: new Set(['same-id']) }],
+          [PIPES.id, { colorById: new Map([['same-id', 'orange']]), notBuilt: new Set<string>() }],
+        ]),
+      );
+    });
+    expectBuildState();
+    change((store) => store.openModel(PIPES));
+    expectBuildState();
+
+    change((store) => store.setAppearances(new Map()));
+    expect([walls.style, pipes.style]).toEqual([undefined, undefined]);
+    unmount();
+  });
 });
 
 describe('the one owner of tileset.style', () => {

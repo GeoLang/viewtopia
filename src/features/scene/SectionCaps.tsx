@@ -2,7 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Text } from '@mantine/core';
 import type { Cesium3DTileset } from 'cesium';
 import { create } from 'zustand';
-import { elementSetsOf, tiletopiaAssetId, useElementStore, type BrowserModel } from '../elements/store';
+import { appearanceOf, elementSetsOf, tiletopiaAssetId, useElementStore, type BrowserModel } from '../elements/store';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { elementIsShown } from '../../viewer/tilesetStyle';
@@ -98,11 +98,10 @@ function ModelSectionCaps({
   const hidden = useElementStore((state) => elementSetsOf(state, layerId).hidden);
   const isolated = useElementStore((state) => elementSetsOf(state, layerId).isolated);
   const suppressed = useElementStore((state) => state.suppressed);
-  const notBuilt = useElementStore((state) => state.notBuilt);
-  const colorById = useElementStore(({ model, colorById: openModelColors, olderVersion }) => {
-    if (model?.layerId === layerId) return openModelColors;
-    return olderVersion?.layerId === layerId ? olderVersion.shownColorById : null;
-  });
+  const notBuilt = useElementStore((state) => appearanceOf(state, layerId).notBuilt);
+  const colorById = useElementStore((state) =>
+    state.olderVersion?.layerId === layerId ? state.olderVersion.shownColorById : appearanceOf(state, layerId).colorById,
+  );
   const onlyColoredAreShown = useElementStore((state) => state.olderVersion?.layerId === layerId);
   const flip = plane.section?.flip ?? false;
   const axis = plane.section?.axis;
@@ -147,7 +146,7 @@ function ModelSectionCaps({
     if (!answer || !viewer || !visible) return;
     const polygons = answer.cut.polygons.filter(({ elementId }) => {
       if (onlyColoredAreShown) return colorById?.has(elementId);
-      return elementIsShown(elementId, { hidden, isolated, ...(modelIsOpen ? { suppressed, notBuilt } : {}) });
+      return elementIsShown(elementId, { hidden, isolated, notBuilt, ...(modelIsOpen ? { suppressed } : {}) });
     });
     const primitives = sectionCapPrimitives({
       tileset: answer.tileset,

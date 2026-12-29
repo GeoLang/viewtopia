@@ -3,20 +3,20 @@ import { usePropertyKeyOptions, usePropertyValues, valueOptionsOf } from './prop
 import type { GroupValues, PropertyValue } from './quantities';
 
 export function ElementSetPicker({
-  assetId,
+  assetIds,
   chosen,
   noValuesText,
   onChange,
   onError,
 }: {
-  assetId: string;
+  assetIds: string[];
   chosen: GroupValues;
   noValuesText: string;
   onChange: (chosen: GroupValues) => void;
   onError: (failure: unknown) => void;
 }) {
-  const keyOptions = usePropertyKeyOptions([assetId], onError);
-  const knownValues = usePropertyValues([assetId], chosen.key, onError);
+  const keyOptions = usePropertyKeyOptions(assetIds, onError);
+  const knownValues = usePropertyValues(assetIds, chosen.key, onError);
   return (
     <>
       <Select

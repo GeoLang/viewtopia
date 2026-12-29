@@ -3,6 +3,7 @@ import { test, expect, allowConsoleError } from './console-guard';
 import { serveBasemapsLocally } from './local-basemap';
 import {
   ASSETS,
+  boxesIfc,
   clickAnElement,
   editorHeaders,
   ifcFixture,
@@ -148,5 +149,117 @@ test('two models open as one building at their newest versions, and a guest sear
   } finally {
     await guestContext.close();
     for (const id of uploaded) await page.request.delete(`${ASSETS}/${id}`, { headers: editorHeaders(EDITOR) });
+  }
+});
+
+const WALL = '0clashwall000000000000';
+const SLAB = '0clashslab000000000000';
+const BEAM = '0clashbeam000000000000';
+const SCHEDULE = [
+  'ERMHDR\t20.12',
+  '%T\tTASK',
+  '%F\ttask_id\ttask_code\ttask_name\ttarget_start_date\ttarget_end_date',
+  '%R\t1\tW\tWalls\t2027-03-01 08:00\t2027-03-05 17:00',
+  '%R\t2\tB\tBeams\t2027-03-08 08:00\t2027-03-12 17:00',
+  '%E',
+  '',
+].join('\r\n');
+
+const featureColors = (page, assetId) => page.evaluate((asset) => {
+  const { primitives } = window.__viewtopiaViewer.scene;
+  const colors = {};
+  const visit = (tile) => {
+    for (let index = 0; index < (tile.content?.featuresLength ?? 0); index += 1) {
+      const feature = tile.content.getFeature(index);
+      colors[feature.getProperty('asset_id')] = feature.color.toCssHexString();
+    }
+    tile.children.forEach(visit);
+  };
+  for (let index = 0; index < primitives.length; index += 1) {
+    const primitive = primitives.get(index);
+    if (primitive?.root && primitive.resource.url.includes(asset)) visit(primitive.root);
+  }
+  return colors;
+}, assetId);
+
+test('two models are tested against each other and built by one schedule', async ({ page }, testInfo) => {
+  test.setTimeout(300_000);
+  await openViewer(page, EDITOR);
+  allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
+  const stamp = Date.now();
+  const [wallsName, beamsName, combinedName] = [`walls-${stamp}.ifc`, `beams-${stamp}.ifc`, `Clashing ${stamp}`];
+  const [wallsId, beamsId] = await Promise.all([
+    uploadModel(page, EDITOR, {
+      name: wallsName,
+      ifc: boxesIfc([
+        { ifcClass: 'IfcWall', id: WALL, at: [0, 0, 0], size: [5, 0.2, 3] },
+        { ifcClass: 'IfcSlab', id: SLAB, at: [0, 0, -0.3], size: [8, 8, 0.3] },
+      ]),
+    }),
+    uploadModel(page, EDITOR, {
+      name: beamsName,
+      ifc: boxesIfc([{ ifcClass: 'IfcBeam', id: BEAM, at: [1, 0, 2], size: [0.3, 4, 0.3] }]),
+    }),
+  ]);
+
+  try {
+    const saved = await page.request.put(`/tiles/v1/combined-models/${crypto.randomUUID()}`, {
+      headers: editorHeaders(EDITOR),
+      data: { name: combinedName, modelIds: [wallsId, beamsId] },
+    });
+    expect(saved.status()).toBe(204);
+    await openTool(page, 'Data', 'Model Elements');
+    const panel = page.getByTestId('element-panel');
+    await panel.getByRole('textbox', { name: 'Combined model' }).click();
+    await page.getByRole('option', { name: combinedName }).click();
+    await expect.poll(() => layerIds(page), { timeout: 60_000 }).toEqual([wallsId, beamsId].sort());
+
+    await panel.getByRole('tab', { name: 'Clashes' }).click();
+    await panel.getByRole('button', { name: 'New clash test' }).click();
+    const editor = panel.getByTestId('clash-test-editor');
+    await editor.getByLabel('Name', { exact: true }).fill('Walls and beams');
+    await expect(editor.getByRole('textbox', { name: 'Model' }).first()).toHaveValue(wallsName);
+    await expect(editor.getByRole('textbox', { name: 'Model' }).last()).toHaveValue(beamsName);
+    await editor.getByRole('button', { name: 'Save' }).click();
+    await panel.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(panel.getByTestId('clash-counts')).toHaveText('1 open, 0 accepted', { timeout: 60_000 });
+    await panel.getByTestId(`clash-${WALL} ${BEAM}`).click();
+    await expect.poll(async () => (await featureColors(page, wallsId))[WALL], { timeout: 60_000 }).toBe('#f76707');
+    await expect.poll(async () => (await featureColors(page, beamsId))[BEAM], { timeout: 60_000 }).toBe('#1c7ed6');
+    expect((await featureColors(page, wallsId))[SLAB]).toHaveLength(9);
+    await page.screenshot({ path: testInfo.outputPath('clash.png') });
+    await panel.getByRole('button', { name: 'Create issue' }).click();
+    await expect(panel.getByTestId('clash-notice')).toContainText(`in the Issues tab of ${wallsName}`);
+
+    await panel.getByRole('tab', { name: 'Schedule' }).click();
+    await expect.poll(async () => (await featureColors(page, beamsId))[BEAM], { timeout: 60_000 }).toBe('#ffffff');
+    await panel.locator('input[type="file"]').setInputFiles({
+      name: 'building.xer', mimeType: 'application/octet-stream', buffer: Buffer.from(SCHEDULE),
+    });
+    await panel.getByRole('button', { name: 'Link elements' }).click();
+    for (const [task, ifcClass] of [['W Walls', 'IfcWall'], ['B Beams', 'IfcBeam']]) {
+      await panel.getByRole('textbox', { name: 'Task', exact: true }).click();
+      await page.getByRole('option', { name: task }).click();
+      await panel.getByRole('textbox', { name: 'Values' }).click();
+      await page.getByRole('option', { name: ifcClass, exact: true }).click();
+      await panel.getByRole('button', { name: 'Add link' }).click();
+    }
+    await panel.getByRole('button', { name: 'Save' }).click();
+    const date = panel.getByRole('slider', { name: 'Date' });
+    await date.press('Home');
+    const wallAndBeam = async () => [
+      ...(await shownElements(page, wallsId, WALL)),
+      ...(await shownElements(page, beamsId, BEAM)),
+    ];
+    await expect.poll(wallAndBeam, { timeout: 60_000 }).toEqual([false, false]);
+    expect(await shownElements(page, wallsId, SLAB)).toEqual([true]);
+    for (let day = 0; day < 8; day += 1) await date.press('ArrowRight');
+    await expect(panel.getByTestId('schedule-date')).toHaveText('8 Mar 2027');
+    await expect.poll(wallAndBeam, { timeout: 60_000 }).toEqual([true, true]);
+    expect((await featureColors(page, beamsId))[BEAM]).toBe('#f08c00');
+    expect((await featureColors(page, wallsId))[WALL]).toBe('#ffffff');
+    await page.screenshot({ path: testInfo.outputPath('schedule.png') });
+  } finally {
+    for (const id of [wallsId, beamsId]) await page.request.delete(`${ASSETS}/${id}`, { headers: editorHeaders(EDITOR) });
   }
 });

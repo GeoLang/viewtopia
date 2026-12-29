@@ -119,6 +119,13 @@ beforeEach(() => {
   onError.mockReset();
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
   useTiles3dLayerStore.setState({ layers: [], loaded: {} });
+  useElementStore.setState(useElementStore.getInitialState(), true);
+  useElementStore.getState().openModel({
+    id: 'house',
+    name: 'house.ifc',
+    url: '/tiles/v1/assets/a1b2/tileset.json',
+    visible: true,
+  });
 });
 
 afterEach(() => {

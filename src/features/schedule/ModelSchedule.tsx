@@ -15,9 +15,10 @@ import {
   tasksByElement,
   uploadSchedule,
   type BuildState,
-  type LinkedElements,
+  type LinkedSchedule,
   type ModelScheduleAnswer,
   type ScheduleLinks,
+  type ScheduleRoutes,
   type ScheduleTask,
 } from './schedule';
 import { BUILD_COLORS, useBuildInScene } from './useBuildInScene';
@@ -39,16 +40,20 @@ function Playback({
   canShowInScene,
 }: {
   tasks: ScheduleTask[];
-  linked: LinkedElements;
+  linked: LinkedSchedule;
   canShowInScene: boolean;
 }) {
   const daysByTask = useMemo(() => new Map(tasks.map((task) => [task.id, taskDays(task)])), [tasks]);
   const { first, last } = useMemo(() => scheduleDays([...daysByTask.values()]), [daysByTask]);
-  const tasksOf = useMemo(() => tasksByElement(linked.elementsByTask, daysByTask), [linked, daysByTask]);
+  const tasksByLayer = useMemo(
+    () => new Map(linked.models.map((model) => [model.layerId, tasksByElement(model.elementsByTask, daysByTask)])),
+    [linked, daysByTask],
+  );
+  const withoutTaskCount = linked.models.reduce((sum, { elementsWithoutTask }) => sum + elementsWithoutTask.length, 0);
   const [day, setDay] = useState(last);
   const [playing, setPlaying] = useState(false);
   const [shownCount, setShownCount] = useState(TASKS_PER_PAGE);
-  const counts = useBuildInScene(tasksOf, day);
+  const counts = useBuildInScene(tasksByLayer, day);
 
   useEffect(() => {
     if (!playing) return;
@@ -101,31 +106,34 @@ function Playback({
             </Text>
           </Group>
         ))}
-        {linked.elementsWithoutTask.length > 0 && (
+        {withoutTaskCount > 0 && (
           <Text size="xs" c="dimmed">
-            Without a task, always shown: {linked.elementsWithoutTask.length.toLocaleString('en')}
+            Without a task, always shown: {withoutTaskCount.toLocaleString('en')}
           </Text>
         )}
       </Stack>
       <ScrollArea.Autosize mah={280}>
         <Stack gap={2} data-testid="schedule-tasks">
           {tasks.slice(0, shownCount).map((task) => {
-            const elementIds = linked.elementsByTask[task.id] ?? [];
+            const idsByLayer = new Map(
+              linked.models.map(({ layerId, elementsByTask }) => [layerId, elementsByTask[task.id] ?? []]),
+            );
+            const elementCount = [...idsByLayer.values()].reduce((sum, ids) => sum + ids.length, 0);
             const days = taskDays(task);
             return (
               <UnstyledButton
                 key={task.id}
                 data-testid={`schedule-task-${task.id}`}
-                disabled={!canShowInScene || elementIds.length === 0}
+                disabled={!canShowInScene || elementCount === 0}
                 title={[...task.outline, task.name].join(' / ')}
-                onClick={() => useElementStore.getState().selectElements(elementIds)}
+                onClick={() => useElementStore.getState().selectInModels(idsByLayer)}
               >
                 <Text size="xs" lineClamp={1}>
                   {task.code} {task.name}
                 </Text>
                 <Text size="xs" c="dimmed">
                   {dayText(days.start)} to {dayText(days.finish)}, {STATE_TEXT[buildStateOf([days], day)].toLowerCase()},{' '}
-                  {elementIds.length === 0 ? 'no elements' : `${elementIds.length.toLocaleString('en')} elements`}
+                  {elementCount === 0 ? 'no elements' : `${elementCount.toLocaleString('en')} elements`}
                 </Text>
               </UnstyledButton>
             );
@@ -146,31 +154,34 @@ function Playback({
   );
 }
 
-export function ModelSchedule({
-  assetId,
-  canShowInScene,
-  canEdit,
-  onError,
-  clearError,
-}: {
-  assetId: string;
+export interface ScheduleViewProps {
   canShowInScene: boolean;
   canEdit: boolean;
   onError: (failure: unknown) => void;
   clearError: () => void;
-}) {
+}
+
+export function ScheduleView({
+  routes,
+  assetIds,
+  emptyText,
+  canShowInScene,
+  canEdit,
+  onError,
+  clearError,
+}: { routes: ScheduleRoutes; assetIds: string[]; emptyText: string } & ScheduleViewProps) {
   const [answer, setAnswer] = useState<ModelScheduleAnswer | null>(null);
-  const [linked, setLinked] = useState<LinkedElements | null>(null);
+  const [linked, setLinked] = useState<LinkedSchedule | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const resetFileInput = useRef<() => void>(null);
 
   const read = useCallback(async () => {
-    const stored = await readSchedule(assetId);
-    const elements = stored.schedule ? await readLinkedElements(assetId) : null;
+    const stored = await routes.read();
+    const elements = stored.schedule ? await routes.readLinked() : null;
     setAnswer(stored);
     setLinked(elements);
-  }, [assetId]);
+  }, [routes]);
 
   useEffect(() => {
     read().catch(onError);
@@ -190,7 +201,7 @@ export function ModelSchedule({
 
   const saveLinks = async (links: ScheduleLinks) => {
     clearError();
-    await saveScheduleLinks(assetId, links);
+    await routes.saveLinks(links);
     await read();
     setEditing(false);
   };
@@ -201,7 +212,7 @@ export function ModelSchedule({
   if (editing && schedule) {
     return (
       <ScheduleLinksEditor
-        assetId={assetId}
+        assetIds={assetIds}
         tasks={schedule.tasks}
         links={links}
         onSave={saveLinks}
@@ -218,11 +229,16 @@ export function ModelSchedule({
           ? `${schedule.fileName}, ${schedule.tasks.length.toLocaleString('en')} tasks`
           : canEdit
             ? 'Upload a schedule as a Microsoft Project XML or a Primavera XER to play the build by date.'
-            : 'No schedule is saved for this model.'}
+            : emptyText}
       </Text>
       {schedule && linked && (
         <Playback key={schedule.fileName} tasks={schedule.tasks} linked={linked} canShowInScene={canShowInScene} />
       )}
+      {linked?.leftOut.map(({ name, reason }) => (
+        <Text key={name} size="xs" c="yellow" data-testid="schedule-model-left-out">
+          {name} is left out: {reason}.
+        </Text>
+      ))}
       {linked && linked.missingTaskIds.length > 0 && canEdit && (
         <Text size="xs" c="yellow" data-testid="schedule-missing-tasks">
           Links to tasks that are not in this schedule: {linked.missingTaskIds.join(', ')}.
@@ -233,7 +249,7 @@ export function ModelSchedule({
           <FileButton
             accept={SCHEDULE_FILES}
             resetRef={resetFileInput}
-            onChange={(file) => file && change(uploadSchedule(assetId, file))}
+            onChange={(file) => file && change(routes.upload(file))}
           >
             {(props) => (
               <Button {...props} size="compact-xs" variant="light" color="violet" loading={saving}>
@@ -247,7 +263,7 @@ export function ModelSchedule({
             </Button>
           )}
           {schedule && (
-            <Button size="compact-xs" variant="subtle" color="red" onClick={() => change(deleteSchedule(assetId))}>
+            <Button size="compact-xs" variant="subtle" color="red" onClick={() => change(routes.remove())}>
               Delete
             </Button>
           )}
@@ -255,4 +271,22 @@ export function ModelSchedule({
       )}
     </Stack>
   );
+}
+
+export function ModelSchedule({ assetId, ...rest }: { assetId: string } & ScheduleViewProps) {
+  const layerId = useElementStore((state) => state.model?.layerId ?? assetId);
+  const routes = useMemo<ScheduleRoutes>(
+    () => ({
+      read: () => readSchedule(assetId),
+      readLinked: async () => {
+        const { missingTaskIds, ...linked } = await readLinkedElements(assetId);
+        return { models: [{ layerId, ...linked }], missingTaskIds, leftOut: [] };
+      },
+      upload: (file) => uploadSchedule(assetId, file),
+      remove: () => deleteSchedule(assetId),
+      saveLinks: (links) => saveScheduleLinks(assetId, links),
+    }),
+    [assetId, layerId],
+  );
+  return <ScheduleView {...rest} routes={routes} assetIds={[assetId]} emptyText="No schedule is saved for this model." />;
 }

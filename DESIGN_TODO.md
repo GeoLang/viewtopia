@@ -748,21 +748,23 @@ real input. In this order:
   - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`. NwcIO (MIT) reads
     Navisworks files and has not been tried.
 
-- [~] Several models as one building (combined models). The list, one tree and search, the share link, and quantities with one CSV are built.
-  - [ ] Show guests of a share link the quantities of all models. They see those of one model at a time.
-  - [ ] One schedule for all its models, and clash tests chosen between them.
+- [~] Several models as one building (combined models). The list, one tree and search, the share link, quantities with
+  one CSV, clash tests between its models and one schedule are built.
+  - [ ] Show guests of a share link the quantities, clashes and schedule of all models. They see those of one model at a time.
   - [ ] Grade job 1 of the scorecard again, then try NwcIO (MIT) on a Navisworks file.
 
 Left out: finding cracks in site photos, which needs a trained detector. For schedules: editing them, critical path, costs and `.mpp`.
 
-### Unreal Engine
+### Bevy plugin
 
-Owner call 2026-12-29: a trial after the three combined model steps, for consultants who need visuals or VR. No plugin and no
-second viewer.
+Owner call 2026-12-29: a Bevy plugin that opens tiletopia's tiles, in place of a trial with Unreal. It is
+built on the crate `bevy_3d_tiles` (MIT or Apache-2.0), which has streaming, meshopt, KTX2, clicking and hiding of elements,
+and sends the asset's key with every request.
 
-- [ ] Open an IFC model, a drone mesh and the terrain in Cesium for Unreal by their tile URLs with the key, then sign in
-  through its self-hosted ion server setting. If the URLs work, a docs page is the integration. It needs a machine with
-  Unreal and a GPU. Check the plugin's licence and Epic's seat price first.
+- [ ] Trial: open an IFC model and a drone mesh from tiletopia by their tile URLs with the key.
+- [ ] Decide who it is for first: our own desktop or VR viewer, or Bevy developers.
+- [ ] Read what our tiles have and the crate lacks: repeated geometry in `EXT_mesh_gpu_instancing`, CAD edges in
+  `EXT_mesh_primitive_edge_visibility`, compressed splats, and Draco outside a browser. Terrain and imagery are left out of it.
 
 ### Roads and bridges
 

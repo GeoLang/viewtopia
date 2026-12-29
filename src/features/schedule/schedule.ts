@@ -29,16 +29,32 @@ export interface ModelScheduleAnswer {
 
 export interface LinkedElements {
   elementsByTask: Record<string, string[]>;
-  tasksWithoutElements: string[];
   elementsWithoutTask: string[];
+}
+
+export interface LinkedModel extends LinkedElements {
+  layerId: string;
+}
+
+export interface LinkedSchedule {
+  models: LinkedModel[];
   missingTaskIds: string[];
+  leftOut: { name: string; reason: string }[];
+}
+
+export interface ScheduleRoutes {
+  read: () => Promise<ModelScheduleAnswer>;
+  readLinked: () => Promise<LinkedSchedule>;
+  upload: (file: File) => Promise<void>;
+  remove: () => Promise<void>;
+  saveLinks: (links: ScheduleLinks) => Promise<void>;
 }
 
 export function readSchedule(assetId: string): Promise<ModelScheduleAnswer> {
   return readElementJson(assetId, 'schedule');
 }
 
-export function readLinkedElements(assetId: string): Promise<LinkedElements> {
+export function readLinkedElements(assetId: string): Promise<LinkedElements & { missingTaskIds: string[] }> {
   return readElementJson(assetId, 'schedule/elements');
 }
 

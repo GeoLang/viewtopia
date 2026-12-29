@@ -7,7 +7,7 @@ import { ElementSetPicker } from '../elements/ElementSetPicker';
 import { CLASS_KEY } from '../elements/propertyChoices';
 import { groupValuesOf, valuesFilter, type GroupValues } from '../elements/quantities';
 import { isIfcFileName, tiletopiaAssetId } from '../elements/store';
-import type { ClashTest, ListedClashTest } from './clashTests';
+import type { ClashModel, ClashTest, ListedClashTest } from './clashTests';
 
 const DEFAULT_OVERLAP_MILLIMETRES = 10;
 const MOST_OVERLAP_MILLIMETRES = 1_000;
@@ -27,15 +27,15 @@ export function canBeEdited({ first, second }: ClashTest): boolean {
 }
 
 export function ClashTestEditor({
-  assetId,
+  models,
   test,
   onSave,
   onCancel,
   onError,
 }: {
-  assetId: string;
+  models: ClashModel[];
   test: ListedClashTest | null;
-  onSave: (test: ClashTest) => Promise<void>;
+  onSave: (firstAssetId: string, test: ClashTest) => Promise<void>;
   onCancel: () => void;
   onError: (failure: unknown) => void;
 }) {
@@ -43,7 +43,13 @@ export function ClashTestEditor({
   const [name, setName] = useState(test?.name ?? '');
   const [first, setFirst] = useState(() => chosenValues(test?.first.filter));
   const [second, setSecond] = useState(() => chosenValues(test?.second.filter));
-  const [secondModelId, setSecondModelId] = useState(test?.second.baseAssetId ?? assetId);
+  const [firstModelId, setFirstModelId] = useState(test?.firstAssetId ?? models[0].assetId);
+  const [secondModelId, setSecondModelId] = useState(() => {
+    if (!test) return (models[1] ?? models[0]).assetId;
+    const savedId = test.second.baseAssetId;
+    if (savedId === null) return test.firstAssetId;
+    return models.find(({ baseAssetId }) => baseAssetId === savedId)?.assetId ?? savedId;
+  });
   const [overlap, setOverlap] = useState<number | string>(
     test ? test.overlapToleranceMetres * 1000 : DEFAULT_OVERLAP_MILLIMETRES,
   );
@@ -53,8 +59,10 @@ export function ClashTestEditor({
   const [includeTouching, setIncludeTouching] = useState(test?.includeTouching ?? false);
   const [saving, setSaving] = useState(false);
 
-  const modelNames = new Map([[assetId, 'This model']]);
-  if (test?.second.baseAssetId) modelNames.set(test.second.baseAssetId, test.secondModelName ?? 'A deleted model');
+  const modelNames = new Map(
+    models.length === 1 ? [[models[0].assetId, 'This model']] : models.map(({ assetId, name }) => [assetId, name]),
+  );
+  if (!modelNames.has(secondModelId)) modelNames.set(secondModelId, test?.secondModelName ?? 'A deleted model');
   for (const layer of layers) {
     const layerAssetId = tiletopiaAssetId(layer.url);
     if (layerAssetId !== null && isIfcFileName(layer.name) && !modelNames.has(layerAssetId)) {
@@ -64,11 +72,11 @@ export function ClashTestEditor({
 
   const save = () => {
     setSaving(true);
-    onSave({
+    onSave(firstModelId, {
       id: test?.id ?? randomUuid(),
       name: name.trim(),
       first: { filter: filterOf(first) },
-      second: { baseAssetId: secondModelId === assetId ? null : secondModelId, filter: filterOf(second) },
+      second: { baseAssetId: secondModelId === firstModelId ? null : secondModelId, filter: filterOf(second) },
       overlapToleranceMetres: Number(overlap) / 1000,
       clearanceMetres: Number(clearance) > 0 ? Number(clearance) / 1000 : null,
       includeTouching,
@@ -81,7 +89,23 @@ export function ClashTestEditor({
     <Stack gap="xs" data-testid="clash-test-editor">
       <TextInput size="xs" label="Name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
       <Fieldset legend="First set" p="xs">
-        <ElementSetPicker noValuesText="Every element" assetId={assetId} chosen={first} onChange={setFirst} onError={onError} />
+        {models.length > 1 && (
+          <Select
+            size="xs"
+            label="Model"
+            description={test ? 'The test is saved on this model.' : undefined}
+            disabled={test !== null}
+            allowDeselect={false}
+            data={models.map(({ assetId, name }) => ({ value: assetId, label: name }))}
+            value={firstModelId}
+            onChange={(id) => {
+              if (id === null || id === firstModelId) return;
+              setFirstModelId(id);
+              setFirst(EVERY_ELEMENT);
+            }}
+          />
+        )}
+        <ElementSetPicker noValuesText="Every element" assetIds={[firstModelId]} chosen={first} onChange={setFirst} onError={onError} />
       </Fieldset>
       <Fieldset legend="Second set" p="xs">
         <Select
@@ -97,7 +121,7 @@ export function ClashTestEditor({
             setSecond(EVERY_ELEMENT);
           }}
         />
-        <ElementSetPicker noValuesText="Every element" assetId={secondModelId} chosen={second} onChange={setSecond} onError={onError} />
+        <ElementSetPicker noValuesText="Every element" assetIds={[secondModelId]} chosen={second} onChange={setSecond} onError={onError} />
       </Fieldset>
       <Group gap={4} grow align="flex-end">
         <NumberInput

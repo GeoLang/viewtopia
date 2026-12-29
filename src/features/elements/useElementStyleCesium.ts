@@ -3,7 +3,17 @@ import type { Cesium3DTileset } from 'cesium';
 import { repaintPickedTileFeature } from '../../hooks/useFeaturePickerCesium';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { setTilesetStyleInputs } from '../../viewer/tilesetStyle';
-import { useElementStore, type ModelElementSets } from './store';
+import { NO_ELEMENT_SETS, useElementStore, type ModelAppearance, type ModelElementSets } from './store';
+
+interface OtherModelStyle {
+  sets: ModelElementSets;
+  appearance: ModelAppearance | undefined;
+}
+
+function isPlain({ sets, appearance }: OtherModelStyle): boolean {
+  const isUntouched = sets.selected.size === 0 && sets.hidden.size === 0 && sets.isolated === null;
+  return isUntouched && (!appearance || (appearance.colorById === null && appearance.notBuilt.size === 0));
+}
 
 export function useElementStyleCesium() {
   const layerId = useElementStore((state) => state.model?.layerId);
@@ -16,8 +26,9 @@ export function useElementStyleCesium() {
   const notBuilt = useElementStore((state) => state.notBuilt);
   const loaded = useTiles3dLayerStore((state) => state.loaded);
   const setsOfOtherModels = useElementStore((state) => state.setsOfOtherModels);
+  const appearanceOfOtherModels = useElementStore((state) => state.appearanceOfOtherModels);
   const styledRef = useRef<Cesium3DTileset | null>(null);
-  const otherStyledRef = useRef(new Map<Cesium3DTileset, ModelElementSets>());
+  const otherStyledRef = useRef(new Map<Cesium3DTileset, OtherModelStyle>());
 
   useEffect(() => {
     const tileset = layerId === undefined ? undefined : loaded[layerId];
@@ -43,22 +54,29 @@ export function useElementStyleCesium() {
   }, [layerId, selected, hidden, isolated, failed, colorById, suppressed, notBuilt, loaded]);
 
   useEffect(() => {
-    const styled = new Map<Cesium3DTileset, ModelElementSets>();
-    for (const [otherLayerId, sets] of setsOfOtherModels) {
+    const styled = new Map<Cesium3DTileset, OtherModelStyle>();
+    for (const otherLayerId of new Set([...setsOfOtherModels.keys(), ...appearanceOfOtherModels.keys()])) {
       const tileset = loaded[otherLayerId];
       if (!tileset || tileset.isDestroyed()) continue;
-      if (sets.selected.size > 0 || sets.hidden.size > 0 || sets.isolated !== null) styled.set(tileset, sets);
+      const style = {
+        sets: setsOfOtherModels.get(otherLayerId) ?? NO_ELEMENT_SETS,
+        appearance: appearanceOfOtherModels.get(otherLayerId),
+      };
+      if (!isPlain(style)) styled.set(tileset, style);
     }
     for (const tileset of otherStyledRef.current.keys()) {
       if (styled.has(tileset) || tileset.isDestroyed() || tileset === styledRef.current) continue;
       setTilesetStyleInputs(tileset, { elements: undefined });
     }
-    for (const [tileset, sets] of styled) {
+    for (const [tileset, { sets, appearance }] of styled) {
       const drawn = otherStyledRef.current.get(tileset);
       const isDrawn =
-        drawn?.selected === sets.selected && drawn.hidden === sets.hidden && drawn.isolated === sets.isolated;
-      if (!isDrawn) setTilesetStyleInputs(tileset, { elements: sets });
+        drawn?.sets.selected === sets.selected &&
+        drawn.sets.hidden === sets.hidden &&
+        drawn.sets.isolated === sets.isolated &&
+        drawn.appearance === appearance;
+      if (!isDrawn) setTilesetStyleInputs(tileset, { elements: { ...sets, ...appearance } });
     }
     otherStyledRef.current = styled;
-  }, [setsOfOtherModels, loaded]);
+  }, [setsOfOtherModels, appearanceOfOtherModels, loaded]);
 }

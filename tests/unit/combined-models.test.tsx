@@ -282,3 +282,70 @@ describe('quantities of a combined model', () => {
     expect(JSON.parse(init.body as string).groups.map(({ name }: { name: string }) => name)).toEqual(['IfcWall', 'IfcPipe']);
   });
 });
+
+describe('the schedule of a combined model', () => {
+  it('counts and selects the elements of a task in every model, by the layer of each', async () => {
+    const task = {
+      id: 'W', code: 'W', name: 'Walls', outline: [], plannedStart: '2027-03-01T08:00:00',
+      plannedFinish: '2027-03-05T17:00:00', actualStart: null, actualFinish: null,
+    };
+    const linked = (ids: string[]) => ({ elementsByTask: { W: ids }, elementsWithoutTask: ['other'] });
+    const answers: Record<string, unknown> = {
+      '/tiles/v1/combined-models/office/schedule': {
+        schedule: { fileName: 'office.xer', tasks: [task] },
+        links: { taskCodeProperty: null, filters: [] },
+      },
+      '/tiles/v1/combined-models/office/schedule/elements': {
+        models: [
+          { baseAssetId: 'walls', assetId: 'walls', name: 'walls.ifc', linked: linked(['shared']), notLinkedBecause: null },
+          { baseAssetId: 'old-pipes', assetId: 'pipes', name: 'pipes.ifc', linked: linked(['shared', 'pipe']), notLinkedBecause: null },
+          { baseAssetId: 'beams', assetId: null, name: null, linked: null, notLinkedBecause: 'no tiled version' },
+        ],
+        tasksWithoutElements: [],
+        missingTaskIds: [],
+      },
+    };
+    writes.mockImplementation(async (path: string) => ({ ok: true, status: 200, json: async () => answers[path] }));
+    await renderPanel();
+    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Schedule' }));
+
+    const row = await screen.findByTestId('schedule-task-W');
+    expect(row).toHaveTextContent('3 elements');
+    expect(screen.getByTestId('schedule-counts')).toHaveTextContent('Finished: 3');
+    expect(screen.getByTestId('schedule-counts')).toHaveTextContent('always shown: 2');
+    expect(screen.getByTestId('schedule-model-left-out')).toHaveTextContent('beams is left out: no tiled version.');
+    fireEvent.click(row);
+    expect(selectedIn('walls')).toEqual(['shared']);
+    expect(selectedIn('pipes')).toEqual(['shared', 'pipe']);
+  });
+});
+
+describe('clash tests between the models of a combined model', () => {
+  it('lists the tests of every model and saves a new one on its first model', async () => {
+    const saved = { id: 't1', name: 'Pipes alone', first: { filter: null }, second: { baseAssetId: null, filter: null },
+      overlapToleranceMetres: 0.01, clearanceMetres: null, includeTouching: false, secondModelName: null, run: null };
+    const server = new FakeElementServer();
+    server.answer = (request) => {
+      if (request.path.endsWith('/clash-tests')) return { body: { items: request.path.includes('/pipes/') ? [saved] : [] } };
+      if (request.path.endsWith('/elements/properties')) return { body: { items: [], total: 0 } };
+      return answerModel(request);
+    };
+    server.install();
+    writes.mockImplementation(async () => new Response(null, { status: 204 }));
+    await renderPanel();
+    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Clashes' }));
+    expect(await screen.findByRole('textbox', { name: 'Clash test' })).toHaveValue('Pipes alone');
+
+    fireEvent.click(screen.getByRole('button', { name: 'New clash test' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Walls and pipes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(writes).toHaveBeenCalled());
+    const [path, init] = writes.mock.calls[0];
+    expect(path).toMatch(/^\/v1\/assets\/walls\/clash-tests\/[0-9a-f-]{36}$/);
+    expect(JSON.parse(init.body)).toMatchObject({ first: { filter: null }, second: { baseAssetId: 'pipes', filter: null } });
+  });
+});

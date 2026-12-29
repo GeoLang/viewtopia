@@ -54,7 +54,9 @@ const listedIds = () => screen.queryAllByTestId(/^clash-wall /).map((row) => row
 async function renderClashes(canEdit: boolean) {
   render(
     <MantineProvider env="test">
-      <ModelClashes assetId="a1b2" tileset={undefined} canEdit={canEdit} onError={onError} clearError={() => {}} />
+      <ModelClashes
+        models={[{ assetId: 'a1b2', baseAssetId: null, name: 'house.ifc', tileset: undefined }]}
+        canEdit={canEdit} onError={onError} clearError={() => {}} />
     </MantineProvider>,
   );
   await act(async () => {});

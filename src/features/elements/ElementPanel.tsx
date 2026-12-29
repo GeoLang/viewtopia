@@ -15,7 +15,9 @@ import { ModelIdsCheck } from '../coordination/ModelIdsCheck';
 import { ModelVersions } from '../coordination/ModelVersions';
 import { AllModels } from '../combinedModels/AllModels';
 import { CombinedModels, useCombinedModels } from '../combinedModels/CombinedModels';
+import { CombinedClashes } from '../combinedModels/CombinedClashes';
 import { CombinedQuantities } from '../combinedModels/CombinedQuantities';
+import { CombinedSchedule } from '../combinedModels/CombinedSchedule';
 import { ModelSchedule } from '../schedule/ModelSchedule';
 import { readTilingWarning } from './assetJobs';
 import {
@@ -546,6 +548,8 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <Tabs.List mb="xs">
                 <Tabs.Tab value="elements">Elements</Tabs.Tab>
                 <Tabs.Tab value="quantities">Quantities</Tabs.Tab>
+                <Tabs.Tab value="clashes">Clashes</Tabs.Tab>
+                <Tabs.Tab value="schedule">Schedule</Tabs.Tab>
               </Tabs.List>
             )}
             <Tabs.Panel value="elements">
@@ -555,6 +559,28 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <Tabs.Panel value="quantities">
                 <CombinedQuantities
                   combined={combined}
+                  canEdit={canEditProperties(token)}
+                  onError={onError}
+                  clearError={clearError}
+                />
+              </Tabs.Panel>
+            )}
+            {signedIn && combined && (
+              <Tabs.Panel value="clashes">
+                <CombinedClashes
+                  combined={combined}
+                  modelLayers={assetLayers}
+                  canEdit={canEditProperties(token)}
+                  onError={onError}
+                  clearError={clearError}
+                />
+              </Tabs.Panel>
+            )}
+            {signedIn && combined && (
+              <Tabs.Panel value="schedule">
+                <CombinedSchedule
+                  combined={combined}
+                  canShowInScene={onCesium}
                   canEdit={canEditProperties(token)}
                   onError={onError}
                   clearError={clearError}
@@ -609,8 +635,9 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             </Tabs.Panel>
             <Tabs.Panel value="clashes">
               <ModelClashes
-                assetId={assetId}
-                tileset={canShowInScene ? tileset : undefined}
+                models={[
+                  { assetId, baseAssetId: null, name: model.name, tileset: canShowInScene ? tileset : undefined },
+                ]}
                 canEdit={canEditProperties(token)}
                 onError={onError}
                 clearError={clearError}

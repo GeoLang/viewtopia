@@ -249,7 +249,7 @@ export function EarthworksControls({ alignedModel }: { alignedModel: AlignedMode
         {modelOfElements && (
           <>
             <ElementSetPicker
-              assetId={modelOfElements.assetId}
+              assetIds={[modelOfElements.assetId]}
               chosen={elements}
               noValuesText="Elements of the design"
               onChange={changed(setElements)}

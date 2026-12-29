@@ -1,3 +1,4 @@
+import type { Cesium3DTileset } from 'cesium';
 import { readElementJson, sendElementChange, type ElementFilter } from '../elements/elementService';
 
 export interface ClashTest {
@@ -10,6 +11,13 @@ export interface ClashTest {
   includeTouching: boolean;
 }
 
+export interface ClashModel {
+  assetId: string;
+  baseAssetId: string | null;
+  name: string;
+  tileset: Cesium3DTileset | undefined;
+}
+
 export interface ClashRun {
   status: 'IN_PROGRESS' | 'COMPLETE' | 'ERROR';
   createdAt: string;
@@ -18,6 +26,7 @@ export interface ClashRun {
 }
 
 export interface ListedClashTest extends ClashTest {
+  firstAssetId: string;
   secondModelName: string | null;
   run: ClashRun | null;
 }
@@ -43,8 +52,8 @@ function testPath(testId: string): string {
 }
 
 export async function listClashTests(assetId: string): Promise<ListedClashTest[]> {
-  const { items } = await readElementJson<{ items: ListedClashTest[] }>(assetId, 'clash-tests');
-  return items;
+  const { items } = await readElementJson<{ items: Omit<ListedClashTest, 'firstAssetId'>[] }>(assetId, 'clash-tests');
+  return items.map((test) => ({ ...test, firstAssetId: assetId }));
 }
 
 export async function saveClashTest(assetId: string, { id, ...test }: ClashTest): Promise<void> {

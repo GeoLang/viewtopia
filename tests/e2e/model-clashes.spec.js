@@ -1,41 +1,15 @@
 import { test, expect, allowConsoleError } from './console-guard';
-import { ASSETS, editorHeaders, openModelPanel, openViewer, uploadModel, waitForTileset } from './model-helpers';
+import { ASSETS, boxesIfc, editorHeaders, openModelPanel, openViewer, uploadModel, waitForTileset } from './model-helpers';
 
 const EDITOR = 'model-clashes-e2e';
 const FIRST_CLASS = 'IfcWall';
 
-function box(reference, ifcClass, id, [x, y, bottom], [length, width, height]) {
-  return `#${reference}=IFCCARTESIANPOINT((${x.toFixed(2)},${y.toFixed(2)},${bottom.toFixed(2)}));
-#${reference + 1}=IFCAXIS2PLACEMENT3D(#${reference},$,$);
-#${reference + 2}=IFCLOCALPLACEMENT($,#${reference + 1});
-#${reference + 3}=IFCRECTANGLEPROFILEDEF(.AREA.,$,#11,${length.toFixed(2)},${width.toFixed(2)});
-#${reference + 4}=IFCEXTRUDEDAREASOLID(#${reference + 3},#11,#12,${height.toFixed(2)});
-#${reference + 5}=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#${reference + 4}));
-#${reference + 6}=IFCPRODUCTDEFINITIONSHAPE($,$,(#${reference + 5}));
-#${reference + 7}=${ifcClass.toUpperCase()}('${id}',$,'${ifcClass} ${reference}',$,$,#${reference + 2},#${reference + 6},$);`;
-}
-
-const CLASHING_IFC = `ISO-10303-21;
-HEADER;
-FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
-FILE_NAME('clashes.ifc','2026-12-26',(''),(''),'','','');
-FILE_SCHEMA(('IFC2X3'));
-ENDSEC;
-DATA;
-#1=IFCPROJECT('0clashproject000000000',$,'Clashes',$,$,$,$,$,$);
-#2=IFCBUILDINGSTOREY('0clashstorey0000000000',$,'Ground',$,$,$,$,$,.ELEMENT.,0.);
-#3=IFCRELAGGREGATES('0clashrel1000000000000',$,$,$,#1,(#2));
-#10=IFCCARTESIANPOINT((0.,0.,0.));
-#11=IFCAXIS2PLACEMENT3D(#10,$,$);
-#12=IFCDIRECTION((0.,0.,1.));
-${box(100, 'IfcWall', '0clashwall000000000000', [0, 0, 0], [5, 0.2, 3])}
-${box(110, 'IfcSlab', '0clashslab000000000000', [0, 0, -0.3], [8, 8, 0.3])}
-${box(120, 'IfcBeam', '0clashbeam000000000000', [1, 0, 2], [0.3, 4, 0.3])}
-${box(130, 'IfcColumn', '0clashcolumn0000000000', [0, 0.33, 0.5], [0.4, 0.4, 2])}
-#4=IFCRELCONTAINEDINSPATIALSTRUCTURE('0clashrel2000000000000',$,$,$,(#107,#117,#127,#137),#2);
-ENDSEC;
-END-ISO-10303-21;
-`;
+const CLASHING_IFC = boxesIfc([
+  { ifcClass: 'IfcWall', id: '0clashwall000000000000', at: [0, 0, 0], size: [5, 0.2, 3] },
+  { ifcClass: 'IfcSlab', id: '0clashslab000000000000', at: [0, 0, -0.3], size: [8, 8, 0.3] },
+  { ifcClass: 'IfcBeam', id: '0clashbeam000000000000', at: [1, 0, 2], size: [0.3, 4, 0.3] },
+  { ifcClass: 'IfcColumn', id: '0clashcolumn0000000000', at: [0, 0.33, 0.5], size: [0.4, 0.4, 2] },
+]);
 
 test('a clash test finds a pair, which becomes an issue and is closed', async ({ page }, testInfo) => {
   test.setTimeout(300_000);

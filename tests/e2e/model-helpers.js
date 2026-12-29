@@ -18,6 +18,40 @@ export const editorHeaders = (editor) => ({ Authorization: `Bearer ${editorToken
 
 export const ifcFixture = () => readFile(IFC_FIXTURE, 'utf8');
 
+function boxLines({ ifcClass, id, at: [x, y, bottom], size: [length, width, height] }, index) {
+  const reference = 100 + 10 * index;
+  return `#${reference}=IFCCARTESIANPOINT((${x.toFixed(2)},${y.toFixed(2)},${bottom.toFixed(2)}));
+#${reference + 1}=IFCAXIS2PLACEMENT3D(#${reference},$,$);
+#${reference + 2}=IFCLOCALPLACEMENT($,#${reference + 1});
+#${reference + 3}=IFCRECTANGLEPROFILEDEF(.AREA.,$,#11,${length.toFixed(2)},${width.toFixed(2)});
+#${reference + 4}=IFCEXTRUDEDAREASOLID(#${reference + 3},#11,#12,${height.toFixed(2)});
+#${reference + 5}=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#${reference + 4}));
+#${reference + 6}=IFCPRODUCTDEFINITIONSHAPE($,$,(#${reference + 5}));
+#${reference + 7}=${ifcClass.toUpperCase()}('${id}',$,'${ifcClass} ${reference}',$,$,#${reference + 2},#${reference + 6},$);`;
+}
+
+export function boxesIfc(boxes) {
+  const products = boxes.map((_, index) => `#${107 + 10 * index}`).join(',');
+  return `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
+FILE_NAME('boxes.ifc','2026-12-26',(''),(''),'','','');
+FILE_SCHEMA(('IFC2X3'));
+ENDSEC;
+DATA;
+#1=IFCPROJECT('0clashproject000000000',$,'Boxes',$,$,$,$,$,$);
+#2=IFCBUILDINGSTOREY('0clashstorey0000000000',$,'Ground',$,$,$,$,$,.ELEMENT.,0.);
+#3=IFCRELAGGREGATES('0clashrel1000000000000',$,$,$,#1,(#2));
+#10=IFCCARTESIANPOINT((0.,0.,0.));
+#11=IFCAXIS2PLACEMENT3D(#10,$,$);
+#12=IFCDIRECTION((0.,0.,1.));
+${boxes.map(boxLines).join('\n')}
+#4=IFCRELCONTAINEDINSPATIALSTRUCTURE('0clashrel2000000000000',$,$,$,(${products}),#2);
+ENDSEC;
+END-ISO-10303-21;
+`;
+}
+
 export async function openViewer(page, editor) {
   await page.addInitScript(
     (session) => {

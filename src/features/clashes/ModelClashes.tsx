@@ -17,6 +17,7 @@ import {
   saveClashTest,
   setClashAccepted,
   type Clash,
+  type ClashModel,
   type ClashTest,
   type ListedClashTest,
 } from './clashTests';
@@ -80,16 +81,14 @@ function topicOfClash(clash: Clash, test: ClashTest, tileset: Cesium3DTileset | 
 }
 
 function ClashList({
-  assetId,
+  models,
   test,
-  tileset,
   canEdit,
   onError,
   clearError,
 }: {
-  assetId: string;
+  models: ClashModel[];
   test: ListedClashTest;
-  tileset: Cesium3DTileset | undefined;
   canEdit: boolean;
   onError: (failure: unknown) => void;
   clearError: () => void;
@@ -100,17 +99,20 @@ function ClashList({
   const [shownCount, setShownCount] = useState(CLASHES_PER_PAGE);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { firstAssetId } = test;
+  const firstModel = models.find(({ assetId }) => assetId === firstAssetId);
   const { secondModelMissing } = useClashInScene({
     clash: chosen,
-    assetId,
+    firstAssetId,
     secondAssetId: test.run?.secondAssetId,
-    tileset,
+    otherAssetIds: models.map(({ assetId }) => assetId),
+    canShowInScene: firstModel?.tileset !== undefined,
     onError,
   });
 
   const readClashes = useCallback(async () => {
-    setClashes(await listClashes(assetId, test.id));
-  }, [assetId, test.id]);
+    setClashes(await listClashes(firstAssetId, test.id));
+  }, [firstAssetId, test.id]);
 
   useEffect(() => {
     readClashes().catch(onError);
@@ -131,15 +133,15 @@ function ClashList({
 
   const toggleAccepted = (clash: Clash) =>
     change(async () => {
-      await setClashAccepted(assetId, test.id, clash, !clash.accepted);
+      await setClashAccepted(firstAssetId, test.id, clash, !clash.accepted);
       setChosen(null);
       await readClashes();
     });
 
   const createIssue = (clash: Clash) =>
     change(async () => {
-      const saved = await saveBcfTopic(assetId, topicOfClash(clash, test, tileset));
-      setNotice(`Saved ${saved.title} in the Issues tab.`);
+      const saved = await saveBcfTopic(firstAssetId, topicOfClash(clash, test, firstModel?.tileset));
+      setNotice(`Saved ${saved.title} in the Issues tab${models.length > 1 && firstModel ? ` of ${firstModel.name}` : ''}.`);
     });
 
   return (
@@ -206,14 +208,12 @@ function ClashList({
 }
 
 export function ModelClashes({
-  assetId,
-  tileset,
+  models,
   canEdit,
   onError,
   clearError,
 }: {
-  assetId: string;
-  tileset: Cesium3DTileset | undefined;
+  models: ClashModel[];
   canEdit: boolean;
   onError: (failure: unknown) => void;
   clearError: () => void;
@@ -225,9 +225,10 @@ export function ModelClashes({
   const chosen = tests?.find(({ id }) => id === chosenId) ?? tests?.[0] ?? null;
   const running = chosen?.run?.status === 'IN_PROGRESS';
 
+  const joinedIds = models.map(({ assetId }) => assetId).join(' ');
   const readTests = useCallback(async () => {
-    setTests(await listClashTests(assetId));
-  }, [assetId]);
+    setTests((await Promise.all(joinedIds.split(' ').map(listClashTests))).flat());
+  }, [joinedIds]);
 
   useEffect(() => {
     readTests().catch(onError);
@@ -239,9 +240,9 @@ export function ModelClashes({
     return () => clearInterval(timer);
   }, [running, readTests, onError]);
 
-  const save = async (test: ClashTest) => {
+  const save = async (firstAssetId: string, test: ClashTest) => {
     clearError();
-    await saveClashTest(assetId, test);
+    await saveClashTest(firstAssetId, test);
     setChosenId(test.id);
     setEdited(null);
     await readTests();
@@ -255,7 +256,7 @@ export function ModelClashes({
   if (edited) {
     return (
       <ClashTestEditor
-        assetId={assetId}
+        models={models}
         test={edited.test}
         onSave={save}
         onCancel={() => setEdited(null)}
@@ -270,7 +271,7 @@ export function ModelClashes({
         <Text size="xs" c="dimmed">
           {canEdit
             ? 'Save a clash test to find elements that overlap or lie too close together.'
-            : 'No clash tests are saved for this model.'}
+            : 'No clash tests are saved.'}
         </Text>
       )}
       {tests && chosen && (
@@ -290,7 +291,7 @@ export function ModelClashes({
               size="compact-xs"
               color="violet"
               disabled={running}
-              onClick={() => change(runClashTest(assetId, chosen.id))}
+              onClick={() => change(runClashTest(chosen.firstAssetId, chosen.id))}
             >
               Run
             </Button>
@@ -308,7 +309,7 @@ export function ModelClashes({
               size="compact-xs"
               variant="subtle"
               color="red"
-              onClick={() => change(deleteClashTest(assetId, chosen.id))}
+              onClick={() => change(deleteClashTest(chosen.firstAssetId, chosen.id))}
             >
               Delete
             </Button>
@@ -327,9 +328,8 @@ export function ModelClashes({
       {chosen?.run?.status === 'COMPLETE' && (
         <ClashList
           key={`${chosen.id} ${chosen.run.createdAt}`}
-          assetId={assetId}
+          models={models}
           test={chosen}
-          tileset={tileset}
           canEdit={canEdit}
           onError={onError}
           clearError={clearError}

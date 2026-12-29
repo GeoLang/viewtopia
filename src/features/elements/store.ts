@@ -60,10 +60,16 @@ export interface ModelElementSets {
   isolated: ReadonlySet<string> | null;
 }
 
+export interface ModelAppearance {
+  colorById: ReadonlyMap<string, string> | null;
+  notBuilt: ReadonlySet<string>;
+}
+
 interface ElementState {
   model: ElementModel | null;
   showsAllModels: boolean;
   setsOfOtherModels: ReadonlyMap<string, ModelElementSets>;
+  appearanceOfOtherModels: ReadonlyMap<string, ModelAppearance>;
   olderVersion: OlderVersion | null;
   selected: ReadonlySet<string>;
   hidden: ReadonlySet<string>;
@@ -76,6 +82,8 @@ interface ElementState {
   openModel: (layer: Tiles3dLayer, browserModel?: BrowserModel) => ElementModel;
   setShowsAllModels: (showsAllModels: boolean) => void;
   setElementSets: (layerId: string, sets: ModelElementSets) => void;
+  setAppearances: (appearanceByLayer: ReadonlyMap<string, ModelAppearance>) => void;
+  selectInModels: (idsByLayer: ReadonlyMap<string, Iterable<string>>) => void;
   hideSelected: () => void;
   isolateSelected: (layerIds: Iterable<string>) => void;
   selectElement: (
@@ -92,7 +100,6 @@ interface ElementState {
   setFailed: (ids: Iterable<string>) => void;
   setColorById: (colorById: ReadonlyMap<string, string> | null) => void;
   setSuppressed: (ids: Iterable<string>) => void;
-  setNotBuilt: (ids: ReadonlySet<string>) => void;
   setOlderVersion: (olderVersion: OlderVersion | null) => void;
 }
 
@@ -111,6 +118,16 @@ function idSetWithinLimit(ids: Iterable<string>): ReadonlySet<string> {
 }
 
 export const NO_ELEMENT_SETS: ModelElementSets = { selected: new Set(), hidden: new Set(), isolated: null };
+
+const PLAIN_APPEARANCE: ModelAppearance = { colorById: null, notBuilt: new Set() };
+
+export function appearanceOf(
+  { model, colorById, notBuilt, appearanceOfOtherModels }: ElementState,
+  layerId: string,
+): ModelAppearance {
+  if (model?.layerId === layerId) return { colorById, notBuilt };
+  return appearanceOfOtherModels.get(layerId) ?? PLAIN_APPEARANCE;
+}
 
 export function elementSetsOf(
   { model, selected, hidden, isolated, setsOfOtherModels }: ElementState,
@@ -131,6 +148,7 @@ export const useElementStore = create<ElementState>((set, get) => ({
   model: null,
   showsAllModels: false,
   setsOfOtherModels: new Map(),
+  appearanceOfOtherModels: new Map(),
   olderVersion: null,
   selected: new Set(),
   hidden: new Set(),
@@ -148,18 +166,37 @@ export const useElementStore = create<ElementState>((set, get) => ({
     const { selected, hidden, isolated } = state.showsAllModels ? elementSetsOf(state, layer.id) : NO_ELEMENT_SETS;
     const setsOfOtherModels = new Map(state.setsOfOtherModels);
     setsOfOtherModels.delete(layer.id);
-    if (state.showsAllModels && open) setsOfOtherModels.set(open.layerId, elementSetsOf(state, open.layerId));
+    const { colorById, notBuilt } = state.showsAllModels ? appearanceOf(state, layer.id) : PLAIN_APPEARANCE;
+    const appearanceOfOtherModels = new Map(state.showsAllModels ? state.appearanceOfOtherModels : []);
+    appearanceOfOtherModels.delete(layer.id);
+    if (state.showsAllModels && open) {
+      setsOfOtherModels.set(open.layerId, elementSetsOf(state, open.layerId));
+      appearanceOfOtherModels.set(open.layerId, appearanceOf(state, open.layerId));
+    }
     const model = {
       layerId: layer.id,
       name: layer.name,
       assetId: tiletopiaAssetId(layer.url),
       browserModel: browserModel ?? null,
     };
-    set({ model, setsOfOtherModels, selected, hidden, isolated, failed: new Set(), colorById: null, suppressed: new Set(), notBuilt: new Set(), focused: null });
+    set({
+      model,
+      setsOfOtherModels,
+      appearanceOfOtherModels,
+      selected,
+      hidden,
+      isolated,
+      colorById,
+      notBuilt,
+      failed: new Set(),
+      suppressed: new Set(),
+      focused: null,
+    });
     return model;
   },
 
-  setShowsAllModels: (showsAllModels) => set({ showsAllModels, setsOfOtherModels: new Map() }),
+  setShowsAllModels: (showsAllModels) =>
+    set({ showsAllModels, setsOfOtherModels: new Map(), appearanceOfOtherModels: new Map() }),
 
   setElementSets: (layerId, { selected, hidden, isolated }) => {
     const sets = {
@@ -169,6 +206,25 @@ export const useElementStore = create<ElementState>((set, get) => ({
     };
     if (get().model?.layerId === layerId) set({ ...sets, focused: null });
     else set({ setsOfOtherModels: new Map(get().setsOfOtherModels).set(layerId, sets) });
+  },
+
+  setAppearances: (appearanceByLayer) => {
+    const openLayerId = get().model?.layerId;
+    const appearanceOfOtherModels = new Map(appearanceByLayer);
+    if (openLayerId !== undefined) appearanceOfOtherModels.delete(openLayerId);
+    const open = openLayerId === undefined ? undefined : appearanceByLayer.get(openLayerId);
+    set({ ...PLAIN_APPEARANCE, ...open, appearanceOfOtherModels });
+  },
+
+  selectInModels: (idsByLayer) => {
+    const state = get();
+    const setsOfOtherModels = new Map(withSetsChanged(state.setsOfOtherModels, () => ({ selected: new Set() })));
+    for (const [layerId, ids] of idsByLayer) {
+      if (layerId === state.model?.layerId) continue;
+      setsOfOtherModels.set(layerId, { ...elementSetsOf(state, layerId), selected: idSetWithinLimit(ids) });
+    }
+    const openIds = state.model ? idsByLayer.get(state.model.layerId) : undefined;
+    set({ selected: idSetWithinLimit(openIds ?? []), focused: null, setsOfOtherModels });
   },
 
   hideSelected: () => {
@@ -246,8 +302,6 @@ export const useElementStore = create<ElementState>((set, get) => ({
   setColorById: (colorById) => set({ colorById }),
 
   setSuppressed: (ids) => set({ suppressed: idSetWithinLimit(ids) }),
-
-  setNotBuilt: (ids) => set({ notBuilt: ids }),
 
   setOlderVersion: (olderVersion) => set({ olderVersion }),
 }));

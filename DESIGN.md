@@ -239,6 +239,9 @@ the element store has the selected, hidden and isolated sets of each model apart
 model's sets are the ones the other tabs read, and `setsOfOtherModels` has the rest by layer id.
 A grouping of a combined model is saved on it in tiletopia, which measures each model on its own with it. `quantitiesOfAll`
 adds the answers up in the browser. Carbon factors stay with each model.
+The schedule is saved on it too, and tiletopia answers the linked elements per model. A clash test is saved on its first
+model. Colours and elements that are not built yet are set per layer with `setAppearances`: `colorById` and `notBuilt` are
+those of the open model, and `appearanceOfOtherModels` has the rest.
 
 **Issues, versions and IDS checks.** The Model Elements panel has Elements, Issues, Versions and IDS
 tabs, and the last three call tiletopia's coordination routes through `src/features/coordination/api.ts` with `fetch` and the
