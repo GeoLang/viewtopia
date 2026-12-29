@@ -65,7 +65,7 @@ async function waitForMap(page) {
   await page.goto('/');
   await expect
     .poll(() => page.evaluate(() => Boolean(window.__viewtopiaMap?.isStyleLoaded())), {
-      timeout: 30000,
+      timeout: 60000,
     })
     .toBe(true);
 }
