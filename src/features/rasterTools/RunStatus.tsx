@@ -76,10 +76,11 @@ function RunningStep({ run }: { run: UnfinishedRun }) {
   const step = () => {
     if (run.phase === 'starting') return { text: 'Checking the request', percent: null };
     if (run.status === 'queued') return { text: 'Waiting for its turn', percent: null };
-    const isDownloading = run.started.download_bytes !== undefined && run.progress < 1;
-    if (!isDownloading) return { text: 'Computing', percent: null };
     const percent = Math.round(run.progress * 100);
-    return { text: `Downloading images, ${percent} %`, percent };
+    const isDownloading = run.started.download_bytes !== undefined && run.progress < 1;
+    if (isDownloading) return { text: `Downloading images, ${percent} %`, percent };
+    const countsParts = run.progress > 0 && run.progress < 1;
+    return countsParts ? { text: `Computing, ${percent} %`, percent } : { text: 'Computing', percent: null };
   };
   const { text, percent } = step();
   return (

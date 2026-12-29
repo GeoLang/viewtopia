@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Buildings of an aerial photo.** Raster tools draws the outlines of buildings from an uploaded photo, as a draft to correct by hand. It needs the tiletopia release after 0.9.0.
 - 2026-12-28: The chat computes what is visible from a point on an uploaded DEM. It used the platform's terrain and said that it was the DEM.
 - 2026-12-28: The chat can repair lines and areas, cut areas with lines, and draw the skeleton of areas.
 - 2026-12-28: **Raw satellite scenes.** A new panel uploads a raw Pleiades, SPOT or WorldView delivery, a GeoTIFF with RPC numbers or a Sentinel-1 radar product, and sets its images onto the terrain as a layer and a GeoTIFF. It needs the tiletopia release after 0.9.0.

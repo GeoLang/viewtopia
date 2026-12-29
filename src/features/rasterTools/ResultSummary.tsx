@@ -59,6 +59,18 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
       </>
     );
   }
+  if (summary.kind === 'buildings') {
+    const { count, square_metres: squareMetres, notes } = summary;
+    return (
+      <>
+        <Text size="xs" data-testid="raster-tools-summary">
+          {count.toLocaleString('en')} {count === 1 ? 'building' : 'buildings'}
+          {count > 0 && `, ${formatArea(squareMetres)}`}
+        </Text>
+        <Notes notes={notes} />
+      </>
+    );
+  }
   if (summary.kind === 'report') return <ReportSummary {...summary} />;
   if (summary.kind === 'class_statistics') {
     const rows = summary.classes.map((statistics) => [

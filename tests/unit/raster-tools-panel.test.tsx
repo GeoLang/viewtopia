@@ -37,17 +37,18 @@ const LINES = {
 
 let role: string;
 let refusal: { status: number; body: unknown } | null;
-let jobs: { status: string; error: string | null }[];
+let jobs: { status: string; error: string | null; progress?: number }[];
 let sent: Record<string, unknown>[];
 let cancelledJobs: string[];
 let summary: unknown;
+let featureSummary: unknown;
 
 function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/raster-ops' && init?.method === 'POST') {
     if (refusal) return Response.json(refusal.body, { status: refusal.status });
     const body = JSON.parse(String(init.body));
     sent.push(body);
-    const givesFeatures = body.op.kind === 'contours';
+    const givesFeatures = ['contours', 'find_buildings'].includes(body.op.kind);
     const started = { id: 'result', name: body.name, asset_type: givesFeatures ? 'geojson' : 'imagery', tile_key: 'key', job_id: 'job' };
     return Response.json(started, { status: 202 });
   }
@@ -73,7 +74,7 @@ function answer(path: string, init?: RequestInit): Response {
     });
   }
   if (path === '/tiles/v1/assets/result/documents/summary.json') {
-    return Response.json({ kind: 'features', count: 1, length_metres: 2031, cost: null, walking_seconds: null });
+    return Response.json(featureSummary);
   }
   if (path === '/tiles/v1/assets/result/documents/doc.geojson?tile_key=key') return Response.json(LINES);
   return new Response(null, { status: 404 });
@@ -107,6 +108,7 @@ beforeEach(() => {
   sent = [];
   cancelledJobs = [];
   summary = { kind: 'values', bands: [{ lowest: 0, highest: 61.25, mean: 14.5 }] };
+  featureSummary = { kind: 'features', count: 1, length_metres: 2031, cost: null, walking_seconds: null };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
   useOgcLayerStore.setState({ layers: [] });
@@ -198,6 +200,36 @@ it('runs on the terrain inside the view, and draws features', async () => {
   expect(sent[0]).toMatchObject({ input: 'terrain', op: { kind: 'contours', interval: 50, base: 0 } });
   expect(sent[0].region).toHaveLength(4);
   expect(useAgentLayerStore.getState().layers.map(({ geojson }) => geojson.features.length)).toEqual([1]);
+});
+
+it('finds buildings, with the share that is done and the notes of the result', async () => {
+  jobs = [
+    { status: 'running', error: null, progress: 0.25 },
+    { status: 'done', error: null, progress: 1 },
+  ];
+  featureSummary = { kind: 'buildings', count: 890, square_metres: 504524.4, notes: ['A draft to correct by hand.'] };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Buildings of an aerial photo');
+  expect(screen.queryByRole('textbox', { name: 'Cell size, m' })).toBeNull();
+  await act(async () => fireEvent.click(runButton()));
+
+  expect(await screen.findByText('Computing, 25 %')).toBeInTheDocument();
+  expect(await screen.findByTestId('raster-tools-summary', {}, { timeout: 3000 })).toHaveTextContent(/^890 buildings, 50\.\d+ ha$/);
+  expect(screen.getByText('A draft to correct by hand.')).toBeInTheDocument();
+  expect(sent[0].op).toEqual({ kind: 'find_buildings', smallest_square_metres: 50 });
+  await waitFor(() => expect(useAgentLayerStore.getState().layers).toHaveLength(1));
+});
+
+it('draws no layer when no building was found', async () => {
+  featureSummary = { kind: 'buildings', count: 0, square_metres: 0, notes: [] };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Buildings of an aerial photo');
+  await act(async () => fireEvent.click(runButton()));
+
+  expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent(/^0 buildings$/);
+  expect(useAgentLayerStore.getState().layers).toEqual([]);
 });
 
 it('compares two surveys and lists cut, fill and net', async () => {

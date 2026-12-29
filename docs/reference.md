@@ -282,7 +282,7 @@ projicio's, in the browser.
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |
 
 ### Raster tools
-The Raster tools panel runs 60 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
+The Raster tools panel runs over 60 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
 the basin above a point, runoff, cheapest path, band math and the change between two surveys. tiletopia runs them as jobs and
 stores each result in the account.
 
@@ -303,6 +303,9 @@ stores each result in the account.
 - "Basin above a point" and "Runoff from land cover" give a report: area, slope, longest flow path, time of concentration,
   height curve and runoff volume. It is a table in the panel and a CSV file. The notes above it say when the basin is cut by the
   edge of the heights.
+- "Buildings of an aerial photo" draws the outlines of buildings from a photo with cells of 0.3 m or less, up to 25 km². It is a
+  draft to correct by hand: about half of the buildings are found, houses that stand close together are joined, and sheds and
+  dark roofs are often missed. It is in the list when the server has the model.
 - When a run needs too much memory or time, the refusal has the finest cell size that fits, and a button that uses it.
 - It needs an account with the editor or admin role. A new account is a viewer.
 

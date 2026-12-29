@@ -193,6 +193,7 @@ export interface ObjectsSummary {
 
 export type RasterOpSummary =
   | RasterOpReport
+  | { kind: 'buildings'; count: number; square_metres: number; notes: string[] }
   | ClassesSummary
   | AccuracyReport
   | ObjectsSummary

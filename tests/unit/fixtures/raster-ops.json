@@ -2077,6 +2077,28 @@
         "sun_height",
         "sun_direction"
       ]
+    },
+    {
+      "kind": "find_buildings",
+      "title": "Buildings of an aerial photo",
+      "description": "Finds buildings in an aerial photo with cells of 0.3 m or less, as polygons with their area. The result is a draft to correct: about half of the buildings are found, houses that stand close together are joined, and sheds and dark roofs are often missed.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": true,
+      "properties": {
+        "smallest_square_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest building",
+          "minimum": 10.0,
+          "maximum": 10000.0,
+          "default": 50.0,
+          "x-unit": "m²"
+        }
+      },
+      "required": []
     }
   ]
 }
