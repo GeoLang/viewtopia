@@ -37,7 +37,7 @@
   },
   {
     "name": "analysis.flood",
-    "description": "Flood the ground under a water level and draw what it covers.",
+    "description": "Flood the platform's terrain under a water level and draw what it covers. It reads no uploaded DEM.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -228,6 +228,10 @@
         "radius_m": {
           "type": "number",
           "description": "How far out to look, in metres. 1000 by default."
+        },
+        "asset_id": {
+          "type": "string",
+          "description": "The uploaded DEM to compute on, an asset id. The platform's terrain by default."
         }
       },
       "required": [

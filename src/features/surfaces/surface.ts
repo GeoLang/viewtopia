@@ -1,6 +1,5 @@
 import { collectPoints, numericProperties, pointsWithNumber } from '../../lib/pointData';
-import { startSurface, type SurfaceMethod, type SurfaceRequest } from '../rasterTools/rasterOps';
-import { followRun, useRasterOpRunStore, type RasterOpRun } from '../rasterTools/runStore';
+import type { SurfaceMethod, SurfaceRequest } from '../rasterTools/rasterOps';
 
 // tiletopia refuses longer names
 export const LONGEST_NAME = 200;
@@ -52,9 +51,4 @@ export function withoutNumberText({ points, withoutNumberCount }: ColumnPoints):
 
 export function suggestedName(method: SurfaceMethod, column: string, layerName: string): string {
   return `${SURFACE_METHODS[method].title} of ${column}, ${layerName}`.slice(0, LONGEST_NAME);
-}
-
-export async function runSurface(request: SurfaceRequest): Promise<RasterOpRun | null> {
-  await followRun(() => startSurface(request));
-  return useRasterOpRunStore.getState().run;
 }

@@ -9,7 +9,9 @@ import '../../src/actions/terrain';
 import { useTerrainAnalysisStore } from '../../src/features/terrain/analysis';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAuthStore } from '../../src/features/auth/store';
+import { forgetRasterOpRun } from '../../src/features/rasterTools/runStore';
 import { useAppStore } from '../../src/store/app';
+import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { useChatStore } from '../../src/store/chat';
 
 /** The view every default-bbox request is expected to carry. */
@@ -120,6 +122,9 @@ function fakeBackend(input: RequestInfo | URL, init?: RequestInit) {
   if (url.endsWith('/layer.json')) return Promise.resolve(layerJsonResponse());
   if (url.includes('/analysis/viewshed')) return jsonResponse(VISIBLE_SQUARE);
   if (url.includes('/analysis/flood')) return jsonResponse(FLOODED_AREA);
+  if (url === '/tiles/v1/raster-ops') return jsonResponse(VIEWSHED_RUN);
+  if (url === '/tiles/v1/jobs/viewshed-job') return jsonResponse(viewshedJob);
+  if (url === '/tiles/v1/assets/viewshed-raster/imagery/tilejson.json') return jsonResponse(VIEWSHED_TILE_JSON);
   if (url.startsWith('/tiles/v1/elevation/profile?path=')) {
     const points = url.split(';').map((_, index) => ({ elevation_m: sampleElevation(index) }));
     return jsonResponse({ points });
@@ -131,6 +136,27 @@ function jsonResponse(payload: unknown): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }));
 }
 
+const DEM = '0b7e9d42-5c1a-4f3e-9d2b-8a6c4e1f7b30';
+const VIEWSHED_RUN = {
+  id: 'viewshed-raster',
+  name: 'Visible ground',
+  asset_type: 'imagery',
+  tile_key: 'key',
+  job_id: 'viewshed-job',
+};
+const VIEWSHED_TILE_JSON = {
+  bounds: [7.41, 43.72, 7.43, 43.74],
+  summary: {
+    kind: 'classes',
+    areas: [
+      { value: 0, name: 'hidden', square_metres: 9_000_000 },
+      { value: 1, name: 'visible', square_metres: 2_500_000 },
+    ],
+    other_square_metres: 0,
+  },
+};
+
+let viewshedJob: { status: string; progress: number; error: string | null };
 let requests: { url: string; body: unknown }[];
 let layerJsonResponse: () => Response;
 
@@ -143,11 +169,15 @@ const PROFILE_TEXT =
 beforeEach(() => {
   requests = [];
   layerJsonResponse = () => new Response('{}', { status: 200 });
+  viewshedJob = { status: 'done', progress: 1, error: null };
+  forgetRasterOpRun();
+  useAuthStore.setState({ token: null });
   registry.map = fakeMapLibre();
   registry.viewer = null;
   vi.stubGlobal('fetch', vi.fn(fakeBackend));
   useAppStore.setState({ renderer: 'maplibre', layers: [] });
   useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });
+  useOgcLayerStore.setState({ layers: [] });
   useTerrainAnalysisStore.setState({ viewshed: null, flood: null });
   useChatStore.setState({ sessions: [], activeSessionId: null, followUp: null, followUpCount: 0 });
 });
@@ -179,13 +209,43 @@ describe('analysis.viewshed', () => {
       radiusMeters: 2500,
       visibleSquareMeters: expect.closeTo(1_236_435, -1),
     });
-    expect(result.text).toBe('The observer at 7.4200, 43.7300 sees 1.24 km² within 2500 m.');
+    expect(result.text).toBe('The observer at 7.4200, 43.7300 sees 1.24 km² within 2500 m on the platform\'s terrain.');
   });
 
   it('stands the observer 2 m up and looks 1000 m out when nobody says', async () => {
     await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73 });
 
     expect(requests[0].body).toEqual({ observer: [7.42, 43.73], height_m: 2, radius_m: 1000 });
+  });
+
+  it('computes on an uploaded dem and answers with the visible area', async () => {
+    useAuthStore.setState({ token: 'token' });
+    const addXyzLayer = vi.spyOn(useOgcLayerStore.getState(), 'addXyzLayer');
+
+    const { text } = await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73, radius_m: 2500, asset_id: DEM });
+
+    const [{ body }] = requests as [{ body: { region: number[] } }];
+    expect(body).toMatchObject({
+      input: { asset: DEM },
+      op: { kind: 'viewshed', observer: [7.42, 43.73], height: 2, radius: 2500 },
+    });
+    const [west, south, east, north] = body.region;
+    expect(east - west).toBeCloseTo(0.0622, 3);
+    expect(north - south).toBeCloseTo(0.045, 3);
+    expect(requests.map(({ url }) => url)).not.toContain('/tiles/v1/analysis/viewshed');
+    expect(addXyzLayer).toHaveBeenCalledOnce();
+    expect(text).toBe('The observer at 7.4200, 43.7300 sees 2.50 km² within 2500 m on the uploaded DEM.');
+  });
+
+  it('tells the chat why a viewshed on an uploaded dem has no result', async () => {
+    const onDem = { lon: 7.42, lat: 43.73, asset_id: DEM };
+    await expect(runAction('analysis.viewshed', onDem)).rejects.toThrow('sign in');
+    await expect(runAction('analysis.viewshed', { ...onDem, asset_id: 'my dem' })).rejects.toThrow('uuid');
+    expect(requests).toEqual([]);
+
+    useAuthStore.setState({ token: 'token' });
+    viewshedJob = { status: 'failed', progress: 0, error: 'the observer is outside the raster' };
+    await expect(runAction('analysis.viewshed', onDem)).rejects.toThrow('the observer is outside the raster');
   });
 
   it('refuses an observer off the globe', async () => {

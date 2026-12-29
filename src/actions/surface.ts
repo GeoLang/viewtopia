@@ -1,16 +1,14 @@
-import { useAuthStore } from '../features/auth/store';
-import type { SurfaceMethod } from '../features/rasterTools/rasterOps';
-import { useRasterOpRunStore } from '../features/rasterTools/runStore';
+import { startSurface, type SurfaceMethod } from '../features/rasterTools/rasterOps';
 import {
   SURFACE_METHODS,
   columnPoints,
   numberColumns,
-  runSurface,
   suggestedName,
   withoutNumberText,
 } from '../features/surfaces/surface';
 import { numberText } from '../lib/numberText';
 import { useAgentLayerStore } from '../store/agentLayers';
+import { runRasterForChat } from './rasterRun';
 import { ActionError, registerAction } from './registry';
 import { resolveOne } from './resolve';
 
@@ -33,25 +31,20 @@ registerAction({
   },
   reads: true,
   run: async (args) => {
-    if (useAuthStore.getState().token === null) throw new ActionError('a surface needs an account, so sign in first');
-    const phase = useRasterOpRunStore.getState().run?.phase;
-    if (phase === 'starting' || phase === 'running') {
-      throw new ActionError('a raster tool is still running, so ask again when it is done');
-    }
     const layer = resolveOne('layer', args.layer as string, useAgentLayerStore.getState().layers);
     const columns = numberColumns(layer.geojson).map((name) => ({ id: name, name }));
     if (columns.length === 0) throw new ActionError(`${layer.name} has no points with a number`);
     const column = resolveOne('number column', args.column as string, columns).name;
     const method = (args.method as SurfaceMethod | undefined) ?? DEFAULT_METHOD;
     const values = columnPoints(layer.geojson, column);
-    const run = await runSurface({
+    const request = {
       points: values.points,
       method,
       ...(args.cell_size_m === undefined ? {} : { cell_size: args.cell_size_m as number }),
       name: suggestedName(method, column, layer.name),
-    });
-    if (run?.phase === 'failed') throw new ActionError(run.reason);
-    if (run?.phase !== 'done' || run.summary.kind !== 'values') throw new ActionError('the surface was cancelled');
+    };
+    const run = await runRasterForChat('a surface', () => startSurface(request));
+    if (run.summary.kind !== 'values') throw new Error(`${run.started.name} has no numbers`);
     const { bands, surface } = run.summary;
     const [band] = bands;
     if (!band || !surface) throw new Error(`${run.started.name} has no numbers`);

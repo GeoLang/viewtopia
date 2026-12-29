@@ -8,15 +8,14 @@ import { useColumnLabels } from '../../store/datasetSchemas';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
-import type { SurfaceMethod } from '../rasterTools/rasterOps';
+import { startSurface, type SurfaceMethod } from '../rasterTools/rasterOps';
 import { RunStatus } from '../rasterTools/RunStatus';
-import { useRasterOpRunStore } from '../rasterTools/runStore';
+import { followRun, useRasterOpRunStore } from '../rasterTools/runStore';
 import {
   LONGEST_NAME,
   SURFACE_METHODS,
   columnPoints,
   numberColumns,
-  runSurface,
   suggestedName,
   withoutNumberText,
 } from './surface';
@@ -61,12 +60,14 @@ function SurfaceForm() {
 
   const start = () => {
     if (!values) return;
-    void runSurface({
-      points: values.points,
-      method,
-      ...(cellSize === '' ? {} : { cell_size: Number(cellSize) }),
-      name: name.trim() || placeholder,
-    });
+    void followRun(() =>
+      startSurface({
+        points: values.points,
+        method,
+        ...(cellSize === '' ? {} : { cell_size: Number(cellSize) }),
+        name: name.trim() || placeholder,
+      }),
+    );
   };
 
   return (

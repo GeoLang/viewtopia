@@ -3,11 +3,13 @@
  * see, what a water level covers, and the ground along a line.
  */
 
+import * as turf from '@turf/turf';
 import {
   DEFAULT_OBSERVER_HEIGHT_METERS,
   DEFAULT_VIEWSHED_RADIUS_METERS,
   runFlood,
   runViewshed,
+  type ViewshedRequest,
 } from '../features/terrain/analysis';
 import {
   CROSS_SECTION_LINE_STYLE,
@@ -19,6 +21,7 @@ import {
   type TerrainProfile,
 } from '../features/terrain/profile';
 import { setTerrainBundle } from '../features/terrain/bundles';
+import { startRasterOp } from '../features/rasterTools/rasterOps';
 import { ASSET_ID_PATTERN } from '../lib/tiletopiaAssets';
 import { currentBbox } from '../lib/terrainAnalysis';
 import { useAgentLayerStore } from '../store/agentLayers';
@@ -26,6 +29,7 @@ import { readBbox } from './bbox';
 import { checkOnTheGlobe, place } from './coordinates';
 import { cesiumViewer } from './globe';
 import { listViewerLayers } from './layerIndex';
+import { runRasterForChat } from './rasterRun';
 import { ActionError, registerAction, type ActionArguments } from './registry';
 import { resolveOne } from './resolve';
 
@@ -115,6 +119,31 @@ function profileText({ stats }: TerrainProfile): string {
   );
 }
 
+function checkAssetId(assetId: string): string {
+  if (!ASSET_ID_PATTERN.test(assetId)) {
+    throw new ActionError(`${assetId} is not an asset id, which is a uuid`);
+  }
+  return assetId;
+}
+
+const VISIBLE_CLASS = 1;
+
+async function visibleSquareMetersOnDem(assetId: string, request: ViewshedRequest): Promise<number> {
+  const { longitude, latitude, heightMeters, radiusMeters } = request;
+  const around = turf.circle([longitude, latitude], radiusMeters, { units: 'meters' });
+  const [west, south, east, north] = turf.bbox(around);
+  const { started, summary } = await runRasterForChat('a viewshed on an uploaded DEM', () =>
+    startRasterOp({
+      input: { asset: assetId },
+      op: { kind: 'viewshed', observer: [longitude, latitude], height: heightMeters, radius: radiusMeters },
+      region: [west, south, east, north],
+      name: `Visible from ${place(longitude, latitude)}`,
+    }),
+  );
+  if (summary.kind !== 'classes') throw new Error(`${started.name} has no areas`);
+  return summary.areas.find(({ value }) => value === VISIBLE_CLASS)?.square_metres ?? 0;
+}
+
 registerAction({
   name: 'analysis.viewshed',
   description: 'Work out what an observer standing at a point can see, and draw the visible ground.',
@@ -129,6 +158,10 @@ registerAction({
       type: 'number',
       description: `How far out to look, in metres. ${DEFAULT_VIEWSHED_RADIUS_METERS} by default.`,
     },
+    asset_id: {
+      type: 'string',
+      description: "The uploaded DEM to compute on, an asset id. The platform's terrain by default.",
+    },
   },
   run: async (args) => {
     const [longitude, latitude] = checkOnTheGlobe(args.lon as number, args.lat as number);
@@ -136,21 +169,27 @@ registerAction({
     if (radiusMeters < MINIMUM_RADIUS_METERS) {
       throw new ActionError(`an observer looks at least ${MINIMUM_RADIUS_METERS} metre out`);
     }
-    const result = await runViewshed({
+    const request: ViewshedRequest = {
       longitude,
       latitude,
       heightMeters: (args.height_m as number) ?? DEFAULT_OBSERVER_HEIGHT_METERS,
       radiusMeters,
-    });
+    };
+    const assetId = args.asset_id as string | undefined;
+    const visibleSquareMeters =
+      assetId === undefined
+        ? (await runViewshed(request)).visibleSquareMeters
+        : await visibleSquareMetersOnDem(checkAssetId(assetId), request);
+    const ground = assetId === undefined ? "the platform's terrain" : 'the uploaded DEM';
     return {
-      text: `The observer at ${place(longitude, latitude)} sees ${formatSquareKilometers(result.visibleSquareMeters)} within ${formatMeters(radiusMeters)}.`,
+      text: `The observer at ${place(longitude, latitude)} sees ${formatSquareKilometers(visibleSquareMeters)} within ${formatMeters(radiusMeters)} on ${ground}.`,
     };
   },
 });
 
 registerAction({
   name: 'analysis.flood',
-  description: 'Flood the ground under a water level and draw what it covers.',
+  description: "Flood the platform's terrain under a water level and draw what it covers. It reads no uploaded DEM.",
   parameters: {
     level_m: { type: 'number', description: 'Water level in metres above sea level.', required: true },
     bbox: {
@@ -200,10 +239,7 @@ registerAction({
     },
   },
   run: async (args) => {
-    const assetId = args.asset_id as string;
-    if (!ASSET_ID_PATTERN.test(assetId)) {
-      throw new ActionError(`${assetId} is not an asset id, which is a uuid`);
-    }
+    const assetId = checkAssetId(args.asset_id as string);
     await setTerrainBundle(cesiumViewer(), assetId);
     return { text: `The globe's terrain is asset ${assetId}.` };
   },
