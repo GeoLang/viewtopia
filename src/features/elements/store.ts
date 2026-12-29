@@ -54,8 +54,16 @@ export interface FocusedElement {
   fromScene: boolean;
 }
 
+export interface ModelElementSets {
+  selected: ReadonlySet<string>;
+  hidden: ReadonlySet<string>;
+  isolated: ReadonlySet<string> | null;
+}
+
 interface ElementState {
   model: ElementModel | null;
+  showsAllModels: boolean;
+  setsOfOtherModels: ReadonlyMap<string, ModelElementSets>;
   olderVersion: OlderVersion | null;
   selected: ReadonlySet<string>;
   hidden: ReadonlySet<string>;
@@ -66,6 +74,10 @@ interface ElementState {
   notBuilt: ReadonlySet<string>;
   focused: FocusedElement | null;
   openModel: (layer: Tiles3dLayer, browserModel?: BrowserModel) => ElementModel;
+  setShowsAllModels: (showsAllModels: boolean) => void;
+  setElementSets: (layerId: string, sets: ModelElementSets) => void;
+  hideSelected: () => void;
+  isolateSelected: (layerIds: Iterable<string>) => void;
   selectElement: (
     id: string,
     options: { additive: boolean; fromScene: boolean; contents?: Iterable<string> },
@@ -98,8 +110,27 @@ function idSetWithinLimit(ids: Iterable<string>): ReadonlySet<string> {
   return set;
 }
 
+export const NO_ELEMENT_SETS: ModelElementSets = { selected: new Set(), hidden: new Set(), isolated: null };
+
+export function elementSetsOf(
+  { model, selected, hidden, isolated, setsOfOtherModels }: ElementState,
+  layerId: string,
+): ModelElementSets {
+  if (model?.layerId === layerId) return { selected, hidden, isolated };
+  return setsOfOtherModels.get(layerId) ?? NO_ELEMENT_SETS;
+}
+
+function withSetsChanged(
+  setsByLayer: ReadonlyMap<string, ModelElementSets>,
+  change: (sets: ModelElementSets) => Partial<ModelElementSets>,
+): ReadonlyMap<string, ModelElementSets> {
+  return new Map([...setsByLayer].map(([layerId, sets]) => [layerId, { ...sets, ...change(sets) }]));
+}
+
 export const useElementStore = create<ElementState>((set, get) => ({
   model: null,
+  showsAllModels: false,
+  setsOfOtherModels: new Map(),
   olderVersion: null,
   selected: new Set(),
   hidden: new Set(),
@@ -111,22 +142,67 @@ export const useElementStore = create<ElementState>((set, get) => ({
   focused: null,
 
   openModel: (layer, browserModel) => {
-    const open = get().model;
+    const state = get();
+    const open = state.model;
     if (open?.layerId === layer.id) return open;
+    const { selected, hidden, isolated } = state.showsAllModels ? elementSetsOf(state, layer.id) : NO_ELEMENT_SETS;
+    const setsOfOtherModels = new Map(state.setsOfOtherModels);
+    setsOfOtherModels.delete(layer.id);
+    if (state.showsAllModels && open) setsOfOtherModels.set(open.layerId, elementSetsOf(state, open.layerId));
     const model = {
       layerId: layer.id,
       name: layer.name,
       assetId: tiletopiaAssetId(layer.url),
       browserModel: browserModel ?? null,
     };
-    set({ model, selected: new Set(), hidden: new Set(), isolated: null, failed: new Set(), colorById: null, suppressed: new Set(), notBuilt: new Set(), focused: null });
+    set({ model, setsOfOtherModels, selected, hidden, isolated, failed: new Set(), colorById: null, suppressed: new Set(), notBuilt: new Set(), focused: null });
     return model;
+  },
+
+  setShowsAllModels: (showsAllModels) => set({ showsAllModels, setsOfOtherModels: new Map() }),
+
+  setElementSets: (layerId, { selected, hidden, isolated }) => {
+    const sets = {
+      selected: idSetWithinLimit(selected),
+      hidden: idSetWithinLimit(hidden),
+      isolated: isolated && idSetWithinLimit(isolated),
+    };
+    if (get().model?.layerId === layerId) set({ ...sets, focused: null });
+    else set({ setsOfOtherModels: new Map(get().setsOfOtherModels).set(layerId, sets) });
+  },
+
+  hideSelected: () => {
+    const { selected, hidden, setsOfOtherModels } = get();
+    set({
+      hidden: idSetWithinLimit([...hidden, ...selected]),
+      selected: new Set(),
+      focused: null,
+      setsOfOtherModels: withSetsChanged(setsOfOtherModels, (sets) => ({
+        hidden: idSetWithinLimit([...sets.hidden, ...sets.selected]),
+        selected: new Set(),
+      })),
+    });
+  },
+
+  isolateSelected: (layerIds) => {
+    const state = get();
+    const others = [...layerIds].filter((layerId) => layerId !== state.model?.layerId);
+    set({
+      isolated: state.selected,
+      setsOfOtherModels: new Map(
+        others.map((layerId) => {
+          const sets = elementSetsOf(state, layerId);
+          return [layerId, { ...sets, isolated: sets.selected }];
+        }),
+      ),
+    });
   },
 
   selectElement: (id, { additive, fromScene, contents = [id] }) => {
     const chosen = [...contents];
     if (!additive) {
-      set({ selected: idSetWithinLimit(chosen), focused: { id, fromScene } });
+      const setsOfOtherModels = withSetsChanged(get().setsOfOtherModels, () => ({ selected: new Set() }));
+      set({ selected: idSetWithinLimit(chosen), focused: { id, fromScene }, setsOfOtherModels });
       return;
     }
     const selected = new Set(get().selected);
@@ -142,15 +218,28 @@ export const useElementStore = create<ElementState>((set, get) => ({
 
   selectElements: (ids) => set({ selected: idSetWithinLimit(ids), focused: null }),
 
-  clearSelection: () => set({ selected: new Set(), focused: null }),
+  clearSelection: () =>
+    set(({ setsOfOtherModels }) => ({
+      selected: new Set(),
+      focused: null,
+      setsOfOtherModels: withSetsChanged(setsOfOtherModels, () => ({ selected: new Set() })),
+    })),
 
   hideElements: (ids) => set({ hidden: idSetWithinLimit([...get().hidden, ...ids]) }),
 
-  showHidden: () => set({ hidden: new Set() }),
+  showHidden: () =>
+    set(({ setsOfOtherModels }) => ({
+      hidden: new Set(),
+      setsOfOtherModels: withSetsChanged(setsOfOtherModels, () => ({ hidden: new Set() })),
+    })),
 
   isolateElements: (ids) => set({ isolated: idSetWithinLimit(ids) }),
 
-  endIsolation: () => set({ isolated: null }),
+  endIsolation: () =>
+    set(({ setsOfOtherModels }) => ({
+      isolated: null,
+      setsOfOtherModels: withSetsChanged(setsOfOtherModels, () => ({ isolated: null })),
+    })),
 
   setFailed: (ids) => set({ failed: idSetWithinLimit(ids) }),
 

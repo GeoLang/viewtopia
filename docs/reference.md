@@ -462,6 +462,15 @@ stops showing the asset, and only the map open in that browser gets the new one.
 A vector tileset travels with its key too. Deleting it is the only way to end
 that link.
 
+A building often comes as several files, such as architecture, structure and
+services. With two or more models on the map, the Model list of the Model Elements
+panel has **All models**: one tree and one search over all of them, with elements
+selected, hidden and isolated across them. **Combine the models on the map** saves
+them under a name, and the Combined model list then opens each at its newest
+version. Quantities, clashes, schedules, issues and versions are still per model.
+A guest of a live map sees the models that are on it, at the versions they were
+opened with. A new version reaches the map when the combined model is opened again.
+
 The Quantities tab of the Model Elements panel shows how many elements an IFC
 model has per group, and their volume in cubic metres. An editor groups them by
 class, storey, type, material or any other property, and each version of the

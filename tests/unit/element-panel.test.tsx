@@ -11,6 +11,7 @@ import { useAppStore } from '../../src/store/app';
 import { useFeaturePickerStore } from '../../src/store/featurePicker';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import { setActiveCesiumViewer } from '../../src/viewer/registry';
+import { fetchWithCombinedModels } from './stubs/combinedModelsFetch';
 import { FakeElementServer, type ElementServerRequest } from './stubs/fakeElementServer';
 
 window.matchMedia = vi.fn().mockReturnValue({
@@ -151,7 +152,7 @@ beforeEach(() => {
   server.install();
   jobsFetch.mockReset();
   jobsFetch.mockResolvedValue({ ok: true, status: 200, json: async () => [{ id: 'job-1', error: null }] });
-  vi.stubGlobal('fetch', jobsFetch);
+  vi.stubGlobal('fetch', fetchWithCombinedModels([], jobsFetch));
   flyToBoundingSphere.mockClear();
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
   useAppStore.setState({ renderer: 'cesium', activeTab: 'globe', activePanel: 'modelElements' });

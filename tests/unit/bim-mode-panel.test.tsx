@@ -24,6 +24,7 @@ import {
   viewerSettings,
   type FakeBimViewer,
 } from './stubs/fakeBimViewer';
+import { fetchWithCombinedModels } from './stubs/combinedModelsFetch';
 import { FakeElementServer, type ElementServerRequest } from './stubs/fakeElementServer';
 
 window.matchMedia = vi.fn().mockReturnValue({
@@ -109,7 +110,7 @@ beforeEach(() => {
   server.answer = answerModel;
   server.install();
   panelFetch.mockClear();
-  vi.stubGlobal('fetch', panelFetch);
+  vi.stubGlobal('fetch', fetchWithCombinedModels([], panelFetch));
   tileGltf = PLAIN_GLB;
   tileStatus = 200;
   storeyNodes = [STOREY];

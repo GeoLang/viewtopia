@@ -141,12 +141,10 @@ export function enterBimMode({
 
 export function endStoreyView(): void {
   const { storeyView } = useBimModeStore.getState();
-  const elements = useElementStore.getState();
-  const showing = storeyViewShowing(storeyView, elements.isolated);
+  const showing = storeyViewShowing(storeyView, useElementStore.getState().isolated);
   useBimModeStore.setState({ storeyView: null });
   if (!showing) return;
-  if (showing.isolatedBefore) elements.isolateElements(showing.isolatedBefore);
-  else elements.endIsolation();
+  useElementStore.setState({ isolated: showing.isolatedBefore });
 }
 
 export function leaveBimMode(): void {

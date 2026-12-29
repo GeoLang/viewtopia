@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Divider, Group, ScrollArea, Select, Stack, Tabs, Text, TextInput } from '@mantine/core';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Badge, Button, Group, ScrollArea, Select, Stack, Tabs, Text, TextInput } from '@mantine/core';
 import { IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { useAppStore } from '../../store/app';
 import { useFeaturePickerStore } from '../../store/featurePicker';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { elementIdColumn } from '../../viewer/tilesetStyle';
-import { jwtClaims } from '../../lib/jwt';
 import { useMapVisitor } from '../../live/visitor';
 import { useAuthStore } from '../auth/store';
 import { BimModeControls } from '../bim/BimModeControls';
@@ -14,6 +13,8 @@ import { ModelClashes } from '../clashes/ModelClashes';
 import { BcfIssues } from '../coordination/BcfIssues';
 import { ModelIdsCheck } from '../coordination/ModelIdsCheck';
 import { ModelVersions } from '../coordination/ModelVersions';
+import { AllModels } from '../combinedModels/AllModels';
+import { CombinedModels } from '../combinedModels/CombinedModels';
 import { ModelSchedule } from '../schedule/ModelSchedule';
 import { readTilingWarning } from './assetJobs';
 import {
@@ -30,81 +31,22 @@ import {
   withMesh,
   type ElementDetail,
   type ElementGroups,
-  type ElementProperty,
   type ElementRow,
   type ElementTreeNode,
 } from './elementService';
 import { ElementGeometry } from './ElementGeometry';
 import { ModelQuantities } from './ModelQuantities';
 import { ElementRowButton, ElementTree } from './ElementTree';
-import { PropertyValueEditor } from './PropertyValueEditor';
-import { flyToElements } from './flyToElements';
+import { ElementProperties, canEditProperties } from './ElementProperties';
+import { useChooseContents } from './useChooseContents';
 import { isIfcFileName, tiletopiaAssetId, useElementStore } from './store';
 
 const CLASS_GROUP_KEY = '@classFullName';
 const STOREY_GROUP_KEY = '@storey';
+const ALL_MODELS = 'all models';
 
 function groupNames({ groups }: ElementGroups): string[] {
   return groups.flatMap((group) => (typeof group.value === 'string' ? [group.value] : []));
-}
-
-function propertySets(
-  properties: Record<string, ElementProperty>,
-): [string, [string, string, ElementProperty][]][] {
-  const sets = new Map<string, [string, string, ElementProperty][]>();
-  for (const [key, property] of Object.entries(properties)) {
-    const dot = key.indexOf('.');
-    const setName = dot === -1 ? 'Other' : key.slice(0, dot);
-    const propertyName = dot === -1 ? key : key.slice(dot + 1);
-    sets.set(setName, [...(sets.get(setName) ?? []), [key, propertyName, property]]);
-  }
-  return [...sets.entries()];
-}
-
-function canEditProperties(token: string | null): boolean {
-  const role = token ? jwtClaims(token)?.role : null;
-  return role === 'editor' || role === 'admin';
-}
-
-function ElementProperties({
-  detail,
-  canEdit,
-  onSave,
-}: {
-  detail: ElementDetail;
-  canEdit: boolean;
-  onSave: (key: string, value: string | number | boolean) => Promise<void>;
-}) {
-  return (
-    <Stack gap={4} data-testid="element-properties">
-      <Text size="xs" c="white" fw={600}>
-        {detail.label ?? detail.id}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {detail.ifcClass}
-        {detail.storey ? ` on ${detail.storey}` : ''}
-      </Text>
-      {propertySets(detail.properties).map(([setName, entries]) => (
-        <Stack gap={2} key={setName} data-testid={`element-property-set-${setName}`}>
-          <Divider label={setName} labelPosition="left" />
-          <dl style={{ margin: 0, fontSize: 'var(--mantine-font-size-xs)' }}>
-            {entries.map(([key, name, property]) => (
-              <div key={key} style={{ marginBottom: 4 }}>
-                <dt style={{ color: 'var(--mantine-color-violet-4)' }}>{name}</dt>
-                <dd style={{ margin: 0, color: 'var(--mantine-color-dark-0)', overflowWrap: 'anywhere' }}>
-                  {canEdit ? (
-                    <PropertyValueEditor name={name} propertyKey={key} property={property} onSave={onSave} />
-                  ) : (
-                    property.displayValue
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Stack>
-      ))}
-    </Stack>
-  );
 }
 
 function ModelElements({
@@ -140,9 +82,7 @@ function ModelElements({
   const [nextPage, setNextPage] = useState<string | undefined>(undefined);
   const [detail, setDetail] = useState<ElementDetail | null>(null);
   const [tilingWarning, setTilingWarning] = useState<string | null>(null);
-  const [resolvingLabel, setResolvingLabel] = useState<string | null>(null);
-  const [nothingToChoose, setNothingToChoose] = useState<string | null>(null);
-  const latestChoice = useRef(0);
+  const { chooseContents, resolvingLabel, nothingToChoose, setNothingToChoose } = useChooseContents(onError);
 
   const filter = useMemo(
     () => elementFilter({ ifcClass: ifcClass ?? undefined, storey: storey ?? undefined }),
@@ -256,52 +196,23 @@ function ModelElements({
       .catch(onError);
   };
 
-  const chooseContents = async (
-    id: string,
-    label: string,
-    additive: boolean,
-    readContents: () => Promise<ElementRow[]>,
-  ) => {
-    latestChoice.current += 1;
-    const choice = latestChoice.current;
-    setNothingToChoose(null);
-    if (!sceneControlsEnabled) {
-      useElementStore.getState().focusElement(id);
-      return;
-    }
-    setResolvingLabel(label);
-    try {
-      const contents = await readContents();
-      if (choice !== latestChoice.current) return;
-      const store = useElementStore.getState();
-      if (contents.length === 0) {
-        store.focusElement(id);
-        setNothingToChoose(
-          `${label} has no mesh and nothing with a mesh inside it, so it cannot be selected, hidden or isolated.`,
-        );
-        return;
-      }
-      store.selectElement(id, {
-        additive,
-        fromScene: false,
-        contents: contents.map((row) => row.id),
-      });
-      flyToElements(contents);
-    } catch (failure) {
-      if (choice === latestChoice.current) onError(failure);
-    } finally {
-      if (choice === latestChoice.current) setResolvingLabel(null);
-    }
-  };
-
   const onSelectNode = (node: ElementTreeNode, additive: boolean) => {
-    void chooseContents(node.id, node.label, additive, () => meshedContentsOf(service, node));
+    void chooseContents({
+      id: node.id,
+      label: node.label,
+      additive,
+      sceneControlsEnabled,
+      readContents: () => meshedContentsOf(service, node),
+    });
   };
 
   const onSelectRow = (row: ElementRow, additive: boolean) => {
-    void chooseContents(row.id, row.label ?? row.ifcClass, additive, async () => {
-      const { located } = await resolveElementIds(service, [row.id]);
-      return located;
+    void chooseContents({
+      id: row.id,
+      label: row.label ?? row.ifcClass,
+      additive,
+      sceneControlsEnabled,
+      readContents: async () => (await resolveElementIds(service, [row.id])).located,
     });
   };
 
@@ -507,15 +418,15 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
   const layers = useTiles3dLayerStore((s) => s.layers);
-  const model = useElementStore((s) => s.model);
-  const loaded = useTiles3dLayerStore((s) => s.loaded);
-  const [error, setError] = useState<string | null>(null);
-  const [source, setSource] = useState<{ assetId: string; convertedFromRevit: boolean } | null>(null);
-
   const assetLayers = useMemo(
     () => layers.filter((layer) => tiletopiaAssetId(layer.url) !== null),
     [layers],
   );
+  const model = useElementStore((s) => s.model);
+  const showsAllModels = useElementStore((s) => s.showsAllModels) && assetLayers.length > 1;
+  const loaded = useTiles3dLayerStore((s) => s.loaded);
+  const [error, setError] = useState<string | null>(null);
+  const [source, setSource] = useState<{ assetId: string; convertedFromRevit: boolean } | null>(null);
 
   useEffect(() => {
     if (!model && assetLayers.length === 1) useElementStore.getState().openModel(assetLayers[0]);
@@ -537,10 +448,10 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const clearError = useCallback(() => setError(null), []);
 
   const chooseModel = (layerId: string | null) => {
-    const layer = layers.find((known) => known.id === layerId);
-    if (!layer) return;
     setError(null);
-    useElementStore.getState().openModel(layer);
+    useElementStore.getState().setShowsAllModels(layerId === ALL_MODELS);
+    const layer = layers.find((known) => known.id === layerId);
+    if (layer) useElementStore.getState().openModel(layer);
   };
 
   const onCesium = activeTab === 'globe' && renderer === 'cesium';
@@ -575,7 +486,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
         title="Model Elements"
         onClose={onClose}
         badge={
-          model && (
+          model && !showsAllModels && (
             <Badge size="xs" variant="light" color="violet">
               {model.name}
             </Badge>
@@ -583,6 +494,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
         }
       />
       <Stack gap="xs">
+        {signedIn && <CombinedModels modelLayers={assetLayers} canEdit={canEditProperties(token)} onError={onError} clearError={clearError} />}
         {assetLayers.length === 0 && (
           <Text size="xs" c="dimmed" data-testid="elements-empty">
             {signedIn
@@ -595,8 +507,11 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             size="xs"
             label="Model"
             allowDeselect={false}
-            data={assetLayers.map((layer) => ({ value: layer.id, label: layer.name }))}
-            value={model?.layerId ?? null}
+            data={[
+              ...(assetLayers.length > 1 ? [{ value: ALL_MODELS, label: 'All models' }] : []),
+              ...assetLayers.map((layer) => ({ value: layer.id, label: layer.name })),
+            ]}
+            value={showsAllModels ? ALL_MODELS : (model?.layerId ?? null)}
             onChange={chooseModel}
           />
         )}
@@ -605,29 +520,30 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             Cesium only: switch renderer to CesiumJS to see selections in the model.
           </Text>
         )}
-        {onCesium && model && <BimModeControls model={model} tileset={tileset} />}
+        {onCesium && model && !showsAllModels && <BimModeControls model={model} tileset={tileset} />}
         {error && (
           <Text size="xs" c="red" data-testid="elements-error">
             {error}
           </Text>
         )}
-        {model && assetId === null && (
+        {showsAllModels && <AllModels modelLayers={assetLayers} onError={onError} clearError={clearError} />}
+        {model && !showsAllModels && assetId === null && (
           <Text size="xs" c="dimmed" data-testid="elements-not-tiletopia">
             {model.name} is not a tiletopia asset, so it has no element tree or properties.
           </Text>
         )}
-        {hasNoElementIds && (
+        {hasNoElementIds && !showsAllModels && (
           <Text size="xs" c="yellow" data-testid="elements-no-id-column">
             The tiles of this model have no asset_id column, so selecting, hiding and isolating cannot reach them.
           </Text>
         )}
-        {isConverted && (
+        {isConverted && !showsAllModels && (
           <Text size="xs" c="yellow" data-testid="elements-converted-from-revit">
             Converted from Revit. Some walls and doors can be tens of centimetres off. Upload Revit's IFC export for
             quantities and clash tests.
           </Text>
         )}
-        {model && assetId !== null && (
+        {model && !showsAllModels && assetId !== null && (
           <Tabs key={`${assetId} ${signedIn}`} defaultValue="elements" keepMounted={false}>
             <Tabs.List mb="xs">
               <Tabs.Tab value="elements">Elements</Tabs.Tab>

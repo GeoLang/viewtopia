@@ -2,7 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Text } from '@mantine/core';
 import type { Cesium3DTileset } from 'cesium';
 import { create } from 'zustand';
-import { tiletopiaAssetId, useElementStore, type BrowserModel } from '../elements/store';
+import { elementSetsOf, tiletopiaAssetId, useElementStore, type BrowserModel } from '../elements/store';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { elementIsShown } from '../../viewer/tilesetStyle';
@@ -65,8 +65,6 @@ function removedSide(plane: CapPlane): CutHalfSpace {
   return { normal, offset: section.flip ? -section.position : section.position };
 }
 
-const NO_ELEMENTS: ReadonlySet<string> = new Set();
-
 function useBrowserModel(layerId: string): BrowserModel | null {
   return useElementStore(({ model, olderVersion }) => {
     if (model?.layerId === layerId) return model.browserModel;
@@ -95,12 +93,10 @@ function ModelSectionCaps({
     return (cut: CutPlane, signal: AbortSignal) => fetchSectionCut(assetId, cut, signal);
   }, [browserModel, assetId]);
   const request = useCapRequestStore((state) => state.requestsByKey[requestKey]);
-  const selected = useElementStore((state) =>
-    state.model?.layerId === layerId ? state.selected : NO_ELEMENTS,
-  );
+  const selected = useElementStore((state) => elementSetsOf(state, layerId).selected);
   const modelIsOpen = useElementStore((state) => state.model?.layerId === layerId);
-  const hidden = useElementStore((state) => state.hidden);
-  const isolated = useElementStore((state) => state.isolated);
+  const hidden = useElementStore((state) => elementSetsOf(state, layerId).hidden);
+  const isolated = useElementStore((state) => elementSetsOf(state, layerId).isolated);
   const suppressed = useElementStore((state) => state.suppressed);
   const notBuilt = useElementStore((state) => state.notBuilt);
   const colorById = useElementStore(({ model, colorById: openModelColors, olderVersion }) => {
@@ -151,7 +147,7 @@ function ModelSectionCaps({
     if (!answer || !viewer || !visible) return;
     const polygons = answer.cut.polygons.filter(({ elementId }) => {
       if (onlyColoredAreShown) return colorById?.has(elementId);
-      return !modelIsOpen || elementIsShown(elementId, { hidden, isolated, suppressed, notBuilt });
+      return elementIsShown(elementId, { hidden, isolated, ...(modelIsOpen ? { suppressed, notBuilt } : {}) });
     });
     const primitives = sectionCapPrimitives({
       tileset: answer.tileset,

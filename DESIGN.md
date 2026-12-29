@@ -231,6 +231,13 @@ does. Caps go when the cut turns off or the model leaves the globe. A cut from t
 `tileset.section`, a BCF viewpoint, a project file or a BIM storey cut gets caps the same way, with the
 panel open or closed.
 
+**Combined models.** tiletopia saves a combined model as a name and a list of base asset ids, and answers the newest
+tiled version of each. `openCombinedModel` in `src/features/combinedModels` puts one 3D layer per model on the globe and
+removes layers of their older versions, so a live map shares them like any layer. The files are not merged into one
+model, because each has its own versions and two exports of one project can use the same element id. For the same reason
+the element store has the selected, hidden and isolated sets of each model apart while `showsAllModels` is on: the open
+model's sets are the ones the other tabs read, and `setsOfOtherModels` has the rest by layer id.
+
 **Issues, versions and IDS checks.** The Model Elements panel has Elements, Issues, Versions and IDS
 tabs, and the last three call tiletopia's coordination routes through `src/features/coordination/api.ts` with `fetch` and the
 platform token as an `Authorization` header. BCF topics belong to the model, so every version reads the
@@ -612,11 +619,8 @@ ViewTopia sends the active project id when it creates a live document.
 - A tiletopia sign-in is a row in its `sessions` table, and every request to tiletopia looks it up,
   so a log out, demotion or removal works there at once. The other services check only the
   signature and accept the token until it expires, up to 24 hours.
-- tiletopia's premium compute routes are real, not demo payloads: STAC search proxies
-  `TILETOPIA_STAC_API`, COG windows read `TILETOPIA_COG_SOURCES` through range requests,
-  static maps render the server's DEM to PNG/JPEG/WebP/SVG/PDF, geoprocessing runs geo's boolean
-  overlays with buffers in a local metric frame. The STAC collection list proxies the
-  same upstream as search. Absent data answers 4xx/503, never an invented payload.
+- tiletopia's STAC search and collection list proxy `TILETOPIA_STAC_API`. Absent data answers
+  4xx/503, never an invented payload.
 - tiletopia webhooks deliver for real: subscriptions in SQLite with mint-once `whsec_`
   secrets, HMAC-SHA256 signed posts with bounded exponential backoff from a worker
   started with the server, and the advertised event set equals what the code emits

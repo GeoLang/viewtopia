@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-29: **Several models as one building.** Model Elements saves the models on the map as a combined model and opens it with the newest version of each. "All models" has one tree and one search over them, and hides or isolates elements across them. A guest on a share link has it too. It needs the tiletopia release after 0.9.0.
 - 2026-12-28: **Reports on shared maps.** A layer with a report has a button for it in Layers, with the table, its notes, the CSV and the GeoJSON. Guests have it too, and on a view link with one report it opens by itself. The report was gone after a reload.
 - 2026-12-28: **Turn off a share link.** The share dialog of a live map lists the links that work. It needs the agora release after 0.2.1.
 - 2026-12-28: **Buildings of an aerial photo.** Raster tools draws the outlines of buildings from an uploaded photo, as a draft to correct by hand. It needs the tiletopia release after 0.9.0.

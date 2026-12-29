@@ -11,7 +11,7 @@ import {
   type BimNavigation,
   type StoreyScope,
 } from '../bim/store';
-import { tiletopiaAssetId, useElementStore } from '../elements/store';
+import { NO_ELEMENT_SETS, elementSetsOf, tiletopiaAssetId, useElementStore } from '../elements/store';
 import { CLIP_AXES } from '../scene/clipping';
 import {
   applyTilesetSection,
@@ -64,17 +64,17 @@ function storeyGlobalId(storeyKey: string): string {
 function liveModelState(layer: Tiles3dLayer, tileset: Cesium3DTileset | undefined): SavedModelState {
   const elements = useElementStore.getState();
   const bim = useBimModeStore.getState();
-  const open = elements.model?.layerId === layer.id;
+  const sets = elementSetsOf(elements, layer.id);
   const inBimMode = bim.session?.model.layerId === layer.id;
   const showing = inBimMode ? storeyViewShowing(bim.storeyView, elements.isolated) : null;
   // showStorey replaces the isolated set, and restoring the storey view isolates it again
-  const isolated = showing ? showing.isolatedBefore : elements.isolated;
+  const isolated = showing ? showing.isolatedBefore : sets.isolated;
   const section = tileset ? readTilesetSection(tileset) : null;
   const facePlanes = tileset ? readFacePlanes(tileset) : [];
   return {
-    selected: open ? [...elements.selected] : [],
-    hidden: open ? [...elements.hidden] : [],
-    isolated: open && isolated ? [...isolated] : null,
+    selected: [...sets.selected],
+    hidden: [...sets.hidden],
+    isolated: isolated ? [...isolated] : null,
     section: tileset && section ? { ...section, outlined: tilesetSectionOutlined(tileset) } : null,
     ...(facePlanes.length > 0 ? { facePlanes: facePlanes.map((plane) => ({ ...plane })) } : {}),
     bimMode: inBimMode
@@ -234,12 +234,8 @@ async function restoreElementSets(
   isLatest: () => boolean,
 ): Promise<string[]> {
   const savedIds = new Set([...saved.selected, ...saved.hidden, ...(saved.isolated ?? [])]);
-  if (savedIds.size === 0) {
-    const elements = useElementStore.getState();
-    if (elements.model?.layerId !== layer.id) return [];
-    elements.clearSelection();
-    elements.showHidden();
-    elements.endIsolation();
+  if (savedIds.size === 0 && saved.isolated === null) {
+    useElementStore.getState().setElementSets(layer.id, NO_ELEMENT_SETS);
     return [];
   }
   // elementService extends a cesium class as it loads, and unit tests load this module with cesium partly mocked
@@ -257,12 +253,14 @@ async function restoreElementSets(
   const exists = (id: string) => !missing.has(id);
   const elements = useElementStore.getState();
   elements.openModel(layer);
-  elements.selectElements(saved.selected.filter(exists));
-  elements.showHidden();
-  elements.hideElements(saved.hidden.filter(exists));
   const isolated = (saved.isolated ?? []).filter(exists);
-  if (isolated.length > 0) elements.isolateElements(isolated);
-  else elements.endIsolation();
+  // an empty list was saved for a model that shows nothing while elements of another model are isolated
+  const isIsolated = isolated.length > 0 || saved.isolated?.length === 0;
+  elements.setElementSets(layer.id, {
+    selected: new Set(saved.selected.filter(exists)),
+    hidden: new Set(saved.hidden.filter(exists)),
+    isolated: isIsolated ? new Set(isolated) : null,
+  });
   if (missing.size === 0) return [];
   return [
     `${missing.size} of the ${savedIds.size} saved element ids of ${layer.name} no longer exist in the model, so they were left out.`,
@@ -326,6 +324,11 @@ async function restoreModelState(
   return notes;
 }
 
+function hasElementSets(value: unknown): boolean {
+  const { selected, hidden, isolated } = (value ?? {}) as Partial<SavedModelState>;
+  return Boolean(selected?.length || hidden?.length || isolated);
+}
+
 export async function restoreModelStates(statesByAsset: unknown): Promise<string[]> {
   const entries = Object.entries(readModelStates(statesByAsset));
   latestRestore += 1;
@@ -333,6 +336,9 @@ export async function restoreModelStates(statesByAsset: unknown): Promise<string
   const isLatest = () => restore === latestRestore;
   leaveBimMode();
   pendingRestores.clear();
+  if (entries.filter(([, value]) => hasElementSets(value)).length > 1) {
+    useElementStore.getState().setShowsAllModels(true);
+  }
   const notes = await Promise.all(
     entries.map(async ([assetId, value]) => {
       const modelName = layerDrawingAsset(assetId)?.name ?? `asset ${assetId}`;

@@ -44,6 +44,8 @@ beforeEach(() => {
     selected: new Set(),
     hidden: new Set(),
     isolated: null,
+    showsAllModels: false,
+    setsOfOtherModels: new Map(),
     failed: new Set(),
     suppressed: new Set(),
     focused: null,
@@ -53,6 +55,45 @@ beforeEach(() => {
 
 afterEach(() => {
   setActiveCesiumViewer(null);
+});
+
+describe('elements of several models', () => {
+  const PIPES = { id: 'pipes', name: 'pipes.ifc', url: '/tiles/v1/assets/pipes/tileset.json', visible: true };
+
+  it('hides and isolates in every model on its own ids, and clears the others when one model is chosen', () => {
+    const [walls, pipes] = [fakeTileset(), fakeTileset()];
+    useTiles3dLayerStore.setState({ layers: [MODEL_LAYER, PIPES], loaded: { model: walls, pipes } });
+    const { unmount } = renderHook(() => useElementStyleCesium());
+    const change = (apply: (store: ReturnType<typeof useElementStore.getState>) => void) =>
+      act(() => apply(useElementStore.getState()));
+
+    change((store) => {
+      store.setShowsAllModels(true);
+      store.openModel(MODEL_LAYER);
+      store.selectElement('same-id', { additive: false, fromScene: false });
+      store.openModel(PIPES);
+      store.selectElement('pipe', { additive: true, fromScene: false });
+    });
+    expect(Color.equals(colorOf(walls, 'same-id'), tileHighlightColor())).toBe(true);
+    expect(Color.equals(colorOf(pipes, 'same-id'), tileHighlightColor())).toBe(false);
+
+    change((store) => store.hideSelected());
+    expect([shown(walls, 'same-id'), shown(walls, 'pipe')]).toEqual([false, true]);
+    expect([shown(pipes, 'same-id'), shown(pipes, 'pipe')]).toEqual([true, false]);
+
+    change((store) => {
+      store.showHidden();
+      store.selectElement('pipe', { additive: false, fromScene: false });
+      store.isolateSelected([MODEL_LAYER.id, PIPES.id]);
+    });
+    expect([shown(walls, 'same-id'), shown(walls, 'pipe')]).toEqual([false, false]);
+    expect([shown(pipes, 'same-id'), shown(pipes, 'pipe')]).toEqual([false, true]);
+
+    change((store) => store.setShowsAllModels(false));
+    expect(walls.style).toBeUndefined();
+    expect(shown(pipes, 'same-id')).toBe(false);
+    unmount();
+  });
 });
 
 describe('the one owner of tileset.style', () => {

@@ -176,7 +176,7 @@ only when a user asks for it. Items already listed above are not repeated.
 - [ ] tiletopia: the viewer commands `set_view`, `add_marker`, `classify`,
   `add_geojson`, `set_time`, `clear_entities` and `screenshot`, which exist in
   neither geolang nor viewtopia. CityJSON tiling, which the upload route does not
-  accept. Cesium for Unreal and Unity compatibility, dropped as unverified.
+  accept. Cesium for Unity compatibility, dropped as unverified.
 - [ ] terravista: a configurable off-route threshold (50 m is hard-coded),
   continuous zoom interpolation, a pitch gesture and pitched drawing, a
   `_destroy` per opaque pointer (only `tv_map_destroy` and `tv_string_free`),
@@ -748,7 +748,21 @@ real input. In this order:
   - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`. NwcIO (MIT) reads
     Navisworks files and has not been tried.
 
+- [~] Several models as one building (combined models). The list, one tree and search, and the share link are built.
+  - [ ] Quantities of all its models in one table and one CSV.
+  - [ ] One schedule for all its models, and clash tests chosen between them.
+  - [ ] Grade job 1 of the scorecard again, then try NwcIO (MIT) on a Navisworks file.
+
 Left out: finding cracks in site photos, which needs a trained detector. For schedules: editing them, critical path, costs and `.mpp`.
+
+### Unreal Engine
+
+Owner call 2026-12-29: a trial after the three combined model steps, for consultants who need visuals or VR. No plugin and no
+second viewer.
+
+- [ ] Open an IFC model, a drone mesh and the terrain in Cesium for Unreal by their tile URLs with the key, then sign in
+  through its self-hosted ion server setting. If the URLs work, a docs page is the integration. It needs a machine with
+  Unreal and a GPU. Check the plugin's licence and Epic's seat price first.
 
 ### Roads and bridges
 
