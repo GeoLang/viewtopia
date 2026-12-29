@@ -232,6 +232,7 @@ async function serveParcel(page, ring) {
   const answers = {
     '/api/v1/datasets': () => [{ id: 'parcels', name: 'parcels' }],
     '/api/v1/datasets/parcels/branches': () => [{ id: 'parcel-branch', name: 'main' }],
+    '/api/v1/datasets/parcels/attribute-rules': () => [],
     [`${PARCEL_BRANCH}/features`]: () => ({
       features: [{ id: 'lot', geometry_wkb: [...geometry], properties }],
     }),
