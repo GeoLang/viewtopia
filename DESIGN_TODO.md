@@ -755,16 +755,32 @@ real input. In this order:
 
 Left out: finding cracks in site photos, which needs a trained detector. For schedules: editing them, critical path, costs and `.mpp`.
 
-### Bevy plugin
+### Bevy viewer
 
-Owner call 2026-12-29: a Bevy plugin that opens tiletopia's tiles, in place of a trial with Unreal. It is
-built on the crate `bevy_3d_tiles` (MIT or Apache-2.0), which has streaming, meshopt, KTX2, clicking and hiding of elements,
-and sends the asset's key with every request.
+Owner call 2026-12-29: a Bevy plugin that opens tiletopia's tiles, in place of a trial with Unreal, and a small desktop
+viewer as its first user. It is built on our fork of `bevy_3d_tiles` (MIT or Apache-2.0), `GeoLang/bevy_3d_tiles`, branch
+`geolang`. Our changes go upstream one topic at a time: quantized positions (#24), flat normals (#25) and element ids (#26)
+are open there.
 
-- [ ] Trial: open an IFC model and a drone mesh from tiletopia by their tile URLs with the key.
-- [ ] Decide who it is for first: our own desktop or VR viewer, or Bevy developers.
-- [ ] Read what our tiles have and the crate lacks: repeated geometry in `EXT_mesh_gpu_instancing`, CAD edges in
-  `EXT_mesh_primitive_edge_visibility`, compressed splats, and Draco outside a browser. Terrain and imagery are left out of it.
+The viewer is the repository `bevy-viewer`, one program for Linux, with Wayland, and Windows. It takes tile URLs with their
+keys, so it needs no account. Its panel is made with `bevy_egui` (MIT). In this order, each step with a script that proves it on real models:
+
+- [~] Open and fly: one or more tile URLs on the command line, all placed by their own position. Built, and proved with pictures of
+  DigitalHub's two models together and of the drone mesh. The offset between the two models matches their IFC files to a millimetre.
+  - [ ] Try the window and the mouse on a Wayland desktop and on Windows.
+- [ ] Click an element: it is highlighted, and a panel shows its class, name and properties from
+  `GET /v1/assets/{id}/elements/{elementId}` with the model's `tile_key`. Proof: the clicked GlobalId against the IFC file,
+  as in `~/tmp/geolang-fix/bevy-trial/compare_clicks.py`, and the panel against the route's answer.
+- [ ] Hide and isolate elements, and search by name or GlobalId with `/elements/search`.
+- [ ] Measure the frame rate, the memory and the time to the first picture with balconies-a2 (262 MB) beside CesiumJS on the same
+  machine, before anything is added.
+- [ ] Read what our tiles have and the crate lacks, when a real model shows the gap: repeated geometry in
+  `EXT_mesh_gpu_instancing`, CAD edges in `EXT_mesh_primitive_edge_visibility`, and Draco outside a browser.
+- [ ] Gaussian splats: the crate draws `KHR_gaussian_splatting` with its feature `splats`, but not the SPZ compression that all
+  splat tiles of tiletopia have.
+- [ ] VR through Monado, tried with a Valve Index, on the Bevy 0.20 branch of `bevy_mod_openxr` (awtterpip/bevy_oxr#212).
+
+Left out of the first version: signing in, combined models by their id, terrain, imagery, editing and the live map.
 
 ### Roads and bridges
 
