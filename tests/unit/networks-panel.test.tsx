@@ -9,11 +9,11 @@ import { wkbHexToGeojson } from '../../src/lib/wkb';
 import { useProjectsStore } from '../../src/projects/projectsStore';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 
-window.matchMedia = vi.fn().mockReturnValue({
-  matches: false,
+window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+  matches: query === '(prefers-reduced-motion: reduce)',
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
-});
+}));
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -147,7 +147,8 @@ const layerNamed = (name: string) =>
 
 async function openPanel() {
   render(
-    <MantineProvider>
+    // mantine transitions start no timers only with reduced motion on, env="test" still starts them
+    <MantineProvider env="test" theme={{ respectReducedMotion: true }}>
       <ModalsProvider>
         <NetworksPanel onClose={() => {}} />
       </ModalsProvider>
