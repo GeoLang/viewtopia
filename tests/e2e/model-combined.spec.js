@@ -12,6 +12,7 @@ import {
   uploadAsset,
   uploadModel,
   waitForTileset,
+  waitForViewer,
 } from './model-helpers';
 import { PANEL, openTool } from './panel-helpers';
 
@@ -131,7 +132,7 @@ test('two models open as one building at their newest versions, and a guest sear
     const guest = await guestContext.newPage();
     await serveBasemapsLocally(guest);
     await guest.goto(link);
-    await guest.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60_000 });
+    await waitForViewer(guest);
     await expect.poll(() => layerIds(guest), { timeout: 60_000 }).toEqual([wallsId, newestPipesId].sort());
     await waitForTileset(guest);
     await clickAnElement(guest);

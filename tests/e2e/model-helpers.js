@@ -52,6 +52,15 @@ END-ISO-10303-21;
 `;
 }
 
+export async function waitForViewer(page) {
+  await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60_000 });
+  // playwright clicks after several frames, and chromium without a GPU draws a full globe frame in 0.6 s on two cores
+  await page.evaluate(() => {
+    window.__viewtopiaViewer.resolutionScale = 0.5;
+    window.__viewtopiaViewer.scene.msaaSamples = 1;
+  });
+}
+
 export async function openViewer(page, editor) {
   await page.addInitScript(
     (session) => {
@@ -63,7 +72,7 @@ export async function openViewer(page, editor) {
     { user: { name: editor }, token: editorToken(editor) },
   );
   await page.goto('/');
-  await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60_000 });
+  await waitForViewer(page);
 }
 
 async function openPanel(page, tool, text) {

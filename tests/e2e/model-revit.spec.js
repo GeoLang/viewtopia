@@ -9,6 +9,7 @@ import {
   openViewer,
   uploadModel,
   waitForTileset,
+  waitForViewer,
 } from './model-helpers';
 import { PANEL } from './panel-helpers';
 
@@ -62,7 +63,7 @@ test('a Revit file is shared for viewing, and its issue is on the same element o
     const guest = await guestContext.newPage();
     await serveBasemapsLocally(guest);
     await guest.goto(link);
-    await guest.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60_000 });
+    await waitForViewer(guest);
     await waitForTileset(guest);
     const guestElementId = await clickAnElement(guest);
     await guest

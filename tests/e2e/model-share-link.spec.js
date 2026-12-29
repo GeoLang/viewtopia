@@ -11,6 +11,7 @@ import {
   pickPoint,
   uploadModel,
   waitForTileset,
+  waitForViewer,
 } from './model-helpers';
 import { PANEL } from './panel-helpers';
 
@@ -132,7 +133,7 @@ for (const shape of ['full page', 'embed']) {
         });
       });
       await guest.goto(link);
-      await guest.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60_000 });
+      await waitForViewer(guest);
       await waitForTileset(guest);
 
       const elementId = await clickAnElement(guest);
