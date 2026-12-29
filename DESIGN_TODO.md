@@ -767,7 +767,7 @@ keys, so it needs no account. Its panel is made with `bevy_egui` (MIT). In this 
 
 - [~] Open and fly: one or more tile URLs on the command line, all placed by their own position. Built, and proved with pictures of
   DigitalHub's two models together and of the drone mesh. The offset between the two models matches their IFC files to a millimetre.
-  - [ ] Try the window and the mouse on a Wayland desktop and on Windows.
+  - [ ] Try the window and the mouse on Windows. On a Wayland desktop they work.
 - [~] Click, hide, isolate and search. A click highlights the element and lists its class, name and properties, the panel hides or
   isolates it, and a search over all open models selects a result and moves the camera to it. Proved on DigitalHub's two models: the
   panel has the rows of the element route, and the clicked points are at most 1.2 mm from the element in the IFC file.
