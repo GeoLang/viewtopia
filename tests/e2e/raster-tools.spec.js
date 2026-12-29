@@ -202,7 +202,7 @@ test('contours of the terrain in view are drawn as lines', async ({ page }) => {
       return layers.length === 0 ? 0 : map.queryRenderedFeatures({ layers }).length;
     });
   await expect.poll(drawnFeatures).toBeGreaterThan(0);
-  await expect(page.getByRole('switch', { name: 'Show Contour lines of terrain.geojson' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Show Contour lines of terrain' })).toBeChecked();
 });
 
 test('two surveys are compared and cut and fill are listed', async ({ page }) => {

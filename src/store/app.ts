@@ -115,6 +115,7 @@ export type ToolPanel =
   | 'notebooks'
   | 'pluginManager'
   | 'siteRanking'
+  | 'layerReport'
   | 'real-estate';
 
 export type MapCardTab = 'layers' | 'legend';

@@ -1,20 +1,10 @@
 import { Button, Progress, Stack, Text } from '@mantine/core';
-import { IconDownload, IconPlayerStop } from '@tabler/icons-react';
+import { IconPlayerStop } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
-import { CSV_BYTE_ORDER_MARK, csvOf } from '../../lib/csv';
-import { saveDownloadedFile } from '../coordination/api';
-import { accuracyRows } from './ClassSummaries';
-import { downloadRasterOpResult, type AccuracyReport, type RasterOpReport, type StartedRasterOp } from './rasterOps';
+import { DownloadButton, FailureText, ReportDownloadButton } from './DownloadButtons';
+import { downloadRasterOpResult } from './rasterOps';
 import { ResultSummary } from './ResultSummary';
 import { cancelRasterOpRun, forgetRasterOpRun, useRasterOpRunStore, type RasterOpRun } from './runStore';
-
-function FailureText({ children }: { children: string }) {
-  return (
-    <Text size="xs" c="red" role="alert" style={{ overflowWrap: 'anywhere' }}>
-      {children}
-    </Text>
-  );
-}
 
 function CancelButton({ isCancelling }: { isCancelling: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
@@ -44,32 +34,6 @@ const DOWNLOAD_LABELS = {
   pointcloud: 'Download LAZ',
 };
 
-function DownloadButton({ started }: { started: StartedRasterOp }) {
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const download = () => {
-    setProblem(null);
-    setIsDownloading(true);
-    downloadRasterOpResult(started)
-      .catch((failure: Error) => setProblem(failure.message))
-      .finally(() => setIsDownloading(false));
-  };
-  return (
-    <>
-      <Button
-        size="xs"
-        variant="default"
-        leftSection={<IconDownload size={14} />}
-        loading={isDownloading}
-        onClick={download}
-      >
-        {DOWNLOAD_LABELS[started.asset_type]}
-      </Button>
-      {problem && <FailureText>{problem}</FailureText>}
-    </>
-  );
-}
-
 type UnfinishedRun = Extract<RasterOpRun, { phase: 'starting' | 'running' }>;
 
 function RunningStep({ run }: { run: UnfinishedRun }) {
@@ -88,23 +52,6 @@ function RunningStep({ run }: { run: UnfinishedRun }) {
       <Text size="xs">{text}</Text>
       <Progress size="sm" color="violet" value={percent ?? 100} animated aria-label="Raster tool is running" />
     </>
-  );
-}
-
-function reportCsv(report: RasterOpReport | AccuracyReport): string {
-  if (report.kind === 'accuracy') return CSV_BYTE_ORDER_MARK + csvOf(accuracyRows(report));
-  const rows = report.values.map(({ name, value, unit }) => [name, value, unit]);
-  const notes = report.notes.map((note) => [note, '', '']);
-  return CSV_BYTE_ORDER_MARK + csvOf([['Measure', 'Value', 'Unit'], ...rows, ...notes]);
-}
-
-function ReportDownloadButton({ name, report }: { name: string; report: RasterOpReport | AccuracyReport }) {
-  const download = () =>
-    saveDownloadedFile({ name: `${name}.csv`, blob: new Blob([reportCsv(report)], { type: 'text/csv' }) });
-  return (
-    <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={download}>
-      Download CSV
-    </Button>
   );
 }
 
@@ -149,7 +96,10 @@ function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres
           </Text>
           <ResultSummary summary={run.summary} />
           {run.drawingProblem && <FailureText>{run.drawingProblem}</FailureText>}
-          <DownloadButton started={run.started} />
+          <DownloadButton
+            label={DOWNLOAD_LABELS[run.started.asset_type]}
+            download={() => downloadRasterOpResult(run.started)}
+          />
           {(run.summary.kind === 'report' || run.summary.kind === 'accuracy') && (
             <ReportDownloadButton name={run.started.name} report={run.summary} />
           )}

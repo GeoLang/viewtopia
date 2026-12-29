@@ -1,4 +1,4 @@
-import { Badge, Tabs, Group, Button, Menu, ActionIcon, Tooltip } from '@mantine/core';
+import { Tabs, Group, Button, Menu, ActionIcon, Tooltip } from '@mantine/core';
 import {
   IconGlobe,
   IconMap,
@@ -119,12 +119,6 @@ export function PhoneToolbar() {
   const inspectIcon = (
     <Tooltip label="Inspect"><ActionIcon aria-label="Inspect" size="sm" variant="subtle" color="gray" onClick={toggleInspectPanel}><IconClick size={14} /></ActionIcon></Tooltip>
   );
-  const viewOnlyBadge = (
-    <Badge size="sm" variant="light" color="gray">
-      View only
-    </Badge>
-  );
-
   return (
     <Group gap={6} style={{ flex: 1, minWidth: 0, overflowX: 'auto' }} wrap="nowrap">
       <RendererTabs />
@@ -136,7 +130,6 @@ export function PhoneToolbar() {
           {layersIcon}
           {legendIcon}
           {inspectIcon}
-          {viewOnlyBadge}
         </>
       ) : (
         <>

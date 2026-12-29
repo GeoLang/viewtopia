@@ -12,7 +12,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { IconBroadcast, IconLogout, IconShare } from '@tabler/icons-react';
+import { IconBroadcast, IconEye, IconLogout, IconShare } from '@tabler/icons-react';
 import { useAuthStore } from '../features/auth/store';
 import { useEntryPointStore } from '../onboarding/entryPoints';
 import { agoraErrorText, listLiveDocuments } from './api';
@@ -98,13 +98,14 @@ export function LiveSessionControl() {
           variant="dot"
           color={connection === 'open' ? 'green' : 'yellow'}
           data-testid="live-document-name"
+          maw={120}
         >
           {documentName || 'Live map'}
         </Badge>
         {role === 'view' && (
-          <Badge size="xs" variant="light" color="gray">
-            view only
-          </Badge>
+          <Tooltip label="View only" events={{ hover: true, focus: true, touch: true }}>
+            <IconEye size={16} role="img" aria-label="View only" style={{ flexShrink: 0 }} />
+          </Tooltip>
         )}
         <LivePeers />
         <LiveComments />

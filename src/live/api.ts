@@ -160,6 +160,23 @@ export function createShareLink(documentId: string, role: LiveRole): Promise<{ t
   });
 }
 
+export interface ShareLink {
+  id: string;
+  role: LiveRole;
+  createdBy: string;
+  createdAt: string;
+}
+
+export function listShareLinks(documentId: string): Promise<ShareLink[]> {
+  return agoraRequest(`/documents/${encodeURIComponent(documentId)}/links`);
+}
+
+export async function revokeShareLink(documentId: string, linkId: string): Promise<void> {
+  await agoraFetch(`/documents/${encodeURIComponent(documentId)}/links/${encodeURIComponent(linkId)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function resolveShareLink(token: string): Promise<LiveLinkResolution> {
   return agoraRequest(`/links/${encodeURIComponent(token)}`);
 }

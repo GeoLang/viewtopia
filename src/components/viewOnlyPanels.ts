@@ -7,6 +7,7 @@ const VIEW_ONLY_PANELS: ToolPanel[] = [
   'featurePicker',
   'modelElements',
   'siteRanking',
+  'layerReport',
 ];
 
 export function opensInViewOnly(panel: ToolPanel): boolean {

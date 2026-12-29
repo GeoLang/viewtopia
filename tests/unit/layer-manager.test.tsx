@@ -271,7 +271,7 @@ describe('LayerManager agent layers', () => {
     useOgcLayerStore.getState().addLayer('lakes', 'https://maps.example/wfs', 'wfs');
     // a live map holds the layer in this list too
     useAppStore.setState({ layers: [{ id, name: 'slope', type: 'raster', visible: true, opacity: 1 }] });
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ bounds: [7, 46, 8, 47] }));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ bounds: [7, 46, 8, 47] }));
 
     renderPanel();
     expect(screen.getByText('Layers (1)')).toBeInTheDocument();

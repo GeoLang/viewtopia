@@ -57,6 +57,7 @@ import { ViewshedPanel } from './tools/ViewshedPanel';
 import { VolumePanel } from './tools/VolumePanel';
 import { TerrainAnalysisPanel } from './tools/TerrainAnalysisPanel';
 import { LidarPanel } from '../features/lidar/LidarPanel';
+import { LayerReportPanel } from '../features/rasterTools/LayerReportPanel';
 import { RasterToolsPanel } from '../features/rasterTools/RasterToolsPanel';
 import { RawScenePanel } from '../features/rawScenes/RawScenePanel';
 import { SurfacePanel } from '../features/surfaces/SurfacePanel';
@@ -181,6 +182,8 @@ export function ToolPanels() {
       );
     case 'siteRanking':
       return <SiteRankingPanel onClose={close} />;
+    case 'layerReport':
+      return <LayerReportPanel onClose={close} />;
     case 'legend':
       return (
         <PanelCard width={260} maxHeight="60vh">

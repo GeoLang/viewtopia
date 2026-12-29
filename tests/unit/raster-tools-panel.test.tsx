@@ -199,7 +199,12 @@ it('runs on the terrain inside the view, and draws features', async () => {
   expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('1 feature, length 2.0 km');
   expect(sent[0]).toMatchObject({ input: 'terrain', op: { kind: 'contours', interval: 50, base: 0 } });
   expect(sent[0].region).toHaveLength(4);
-  expect(useAgentLayerStore.getState().layers.map(({ geojson }) => geojson.features.length)).toEqual([1]);
+  const [layer] = useAgentLayerStore.getState().layers;
+  expect(layer).toMatchObject({
+    name: 'Contour lines of terrain',
+    resultUrl: '/tiles/v1/assets/result/documents/doc.geojson?tile_key=key',
+  });
+  expect(layer.geojson.features).toHaveLength(1);
 });
 
 it('finds buildings, with the share that is done and the notes of the result', async () => {

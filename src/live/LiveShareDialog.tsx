@@ -43,6 +43,7 @@ import {
 import { formatBreakpoints, parseBreakpoints } from './assetState';
 import { useLiveStore } from './liveStore';
 import { ReadingAlerts } from './ReadingAlerts';
+import { ShareLinks } from './ShareLinks';
 import { ASSET_RULE_ID, type LiveRole } from './types';
 
 const MEMBER_ROLE_CHOICES = [
@@ -323,6 +324,10 @@ export function LiveShareDialog({
           Anyone with the link joins this document and can read the elements and properties of its models. View
           links cannot edit.
         </Text>
+
+        {canManageDocument && opened && (
+          <ShareLinks documentId={documentId} newestLink={link} userName={memberName} onRevoked={() => setLink('')} />
+        )}
 
         {canManageDocument && (
           <Stack gap="xs" data-testid="live-members">

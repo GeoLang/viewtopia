@@ -15,6 +15,7 @@ export interface LiveLayerStyleOverrides extends FeatureDisplay {
   symbology?: Symbology | null;
   /** the zoom levels the publisher limited the layer to */
   zoomRange?: ZoomRange | null;
+  resultUrl?: string;
   /** the variable, range and palette of a voxel tileset */
   voxels?: VoxelStyle;
 }

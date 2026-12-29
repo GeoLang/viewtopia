@@ -242,6 +242,7 @@ function overridesFor(layer: AgentLayer): LiveLayerStyleOverrides | undefined {
   if (layer.filter) overrides.filter = layer.filter;
   if (layer.labelField) overrides.labelField = layer.labelField;
   if (layer.clickFields) overrides.clickFields = layer.clickFields;
+  if (layer.resultUrl) overrides.resultUrl = layer.resultUrl;
   return Object.keys(overrides).length > 0 ? overrides : undefined;
 }
 
@@ -663,7 +664,7 @@ function featureDisplayOf({ filter, labelField, clickFields }: FeatureDisplay): 
 
 function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
   const overrides = entry.styleOverrides ?? {};
-  const { layers, setFeatureDisplay, setLayerColor, setLayerOpacity, setSymbology, setZoomRange } =
+  const { layers, setFeatureDisplay, setLayerColor, setLayerOpacity, setResultUrl, setSymbology, setZoomRange } =
     useAgentLayerStore.getState();
   const layer = layers.find((candidate) => candidate.id === entry.layerId);
   if (!layer) return;
@@ -688,6 +689,9 @@ function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
   const display = featureDisplayOf(overrides);
   if (!sameJson(display, featureDisplayOf(layer))) {
     applyFromDocument(() => setFeatureDisplay(layer.id, display));
+  }
+  if (overrides.resultUrl !== layer.resultUrl) {
+    applyFromDocument(() => setResultUrl(layer.id, overrides.resultUrl));
   }
 }
 

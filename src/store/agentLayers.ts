@@ -81,6 +81,8 @@ export interface AgentLayer extends FeatureDisplay {
   staysInBrowser?: boolean;
   /** Unset means the layer draws at every zoom. */
   zoomRange?: ZoomRange;
+  /** The features file of the tool run in tiletopia that made the layer, with its tile key. */
+  resultUrl?: string;
 }
 
 /** What the renderers draw: everything the layer switch has not turned off. */
@@ -198,6 +200,7 @@ interface AgentLayerState {
   /** Limit one layer to a zoom range, or null to draw it at every zoom. */
   setZoomRange: (id: string, range: ZoomRange | null) => void;
   setFeatureDisplay: (id: string, changes: FeatureDisplay) => void;
+  setResultUrl: (id: string, resultUrl: string | undefined) => void;
   /** Drape an image over the map; a known id replaces that layer. */
   addRasterLayer: (layer: AgentRasterLayer) => void;
   removeRasterLayer: (id: string) => void;
@@ -375,6 +378,8 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
     set((s) => ({
       layers: s.layers.map((l) => (l.id === id ? withFeatureDisplay(l, changes) : l)),
     })),
+  setResultUrl: (id, resultUrl) =>
+    set((s) => ({ layers: s.layers.map((l) => (l.id === id ? { ...l, resultUrl } : l)) })),
   addRasterLayer: (layer) =>
     set((s) => ({
       rasterLayers: s.rasterLayers.some((l) => l.id === layer.id)

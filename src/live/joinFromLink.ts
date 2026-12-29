@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { notifications } from '@mantine/notifications';
 import { getAuthToken } from '../features/auth/store';
 import {
+  AgoraRequestError,
   agoraErrorText,
   COMMENT_LINK_PARAM,
   LIVE_DOCUMENT_PARAM,
@@ -10,6 +11,25 @@ import {
 } from './api';
 import { useLiveStore } from './liveStore';
 
+const LINK_NOT_FOUND = 404;
+
+async function renewedSessionToken(linkToken: string): Promise<string> {
+  try {
+    return (await resolveShareLink(linkToken)).sessionToken;
+  } catch (failure) {
+    if (failure instanceof AgoraRequestError && failure.status === LINK_NOT_FOUND) {
+      useLiveStore.getState().disconnect();
+      notifications.show({
+        title: 'This link was turned off',
+        message: 'Ask whoever sent it for a new one.',
+        color: 'orange',
+        autoClose: false,
+      });
+    }
+    throw failure;
+  }
+}
+
 export async function joinLiveFromToken(token: string): Promise<void> {
   useLiveStore.setState({ openingShareLink: true });
   try {
@@ -17,7 +37,7 @@ export async function joinLiveFromToken(token: string): Promise<void> {
     useLiveStore.getState().connect({
       documentId: doc,
       token: sessionToken,
-      renewToken: async () => (await resolveShareLink(token)).sessionToken,
+      renewToken: () => renewedSessionToken(token),
       role,
       guest: true,
     });

@@ -302,7 +302,8 @@ stores each result in the account.
   A result of lines or polygons is a layer and a GeoJSON.
 - "Basin above a point" and "Runoff from land cover" give a report: area, slope, longest flow path, time of concentration,
   height curve and runoff volume. It is a table in the panel and a CSV file. The notes above it say when the basin is cut by the
-  edge of the heights.
+  edge of the heights. The report button on the layer's row opens it again, also for a guest of a shared map. On a view link
+  with one report it opens by itself.
 - "Buildings of an aerial photo" draws the outlines of buildings from a photo with cells of 0.3 m or less, up to 25 km². It is a
   draft to correct by hand: about half of the buildings are found, houses that stand close together are joined, and sheds and
   dark roofs are often missed. It is in the list when the server has the model.
@@ -447,7 +448,7 @@ and drawn gray, and so is one that is not significant.
 | Feature | Description |
 |---------|-------------|
 | **Rooms** | Join a named room, see who else is in it, and chat. Runs over tiletopia's `/api/v1/realtime/{room}` relay, which stores nothing |
-| **Live maps** | The share button starts a live map on agora. Every member loads the same layers and tilesets, sees peer cursors, and can follow a peer's camera by clicking their avatar in the header. A share link carries view or edit access |
+| **Live maps** | The share button starts a live map on agora. Every member loads the same layers and tilesets, sees peer cursors, and can follow a peer's camera by clicking their avatar in the header. A share link carries view or edit access. It has no end date. The share dialog lists the links that work, and the bin turns one off and disconnects whoever came through it |
 | **Undo** | In a live map an editor's `Ctrl+Z` and `Ctrl+Shift+Z` take back or restore their own last edit |
 | **Comments** | Comment threads pinned to a point on a live map, with `@` mentions, resolving, and CSV or GeoJSON export. A bell in the header lists mentions of you |
 | **Region watch** | Watch a drawn region over a geoplumb raster layer on a schedule, with an optional threshold that notifies the map's members and posts a webhook |

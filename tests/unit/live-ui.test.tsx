@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { useAuthStore } from '../../src/features/auth/store';
 import { AssetTimeBar } from '../../src/live/AssetTimeBar';
 import { useAssetStateStore } from '../../src/live/assetState';
-import type { LiveMember } from '../../src/live/api';
+import type { LiveMember, ShareLink } from '../../src/live/api';
 import { joinLiveFromToken } from '../../src/live/joinFromLink';
 import { LivePeers } from '../../src/live/LivePeers';
 import { LiveSessionControl } from '../../src/live/LiveSessionControl';
@@ -46,15 +47,20 @@ function requestTo(url: string): RequestInit {
 let server: FakeAgoraServer;
 let fetchMock: ReturnType<typeof vi.fn>;
 
-async function answerWithNoReadingAlerts(url: string, init?: RequestInit): Promise<Response> {
-  return url.endsWith('/reading-alerts') ? jsonResponse([]) : fetchMock(url, init);
+let shareLinks: ShareLink[];
+
+async function answerAlertsAndLinks(url: string, init?: RequestInit): Promise<Response> {
+  if (url.endsWith('/reading-alerts')) return jsonResponse([]);
+  if (url.endsWith('/links') && !init?.method) return jsonResponse(shareLinks);
+  return fetchMock(url, init);
 }
 
 describe('live session ui', () => {
   beforeEach(() => {
     stubMantineBrowserGlobals();
     fetchMock = vi.fn(async () => jsonResponse({}));
-    stubFetchWithUserNames({}, answerWithNoReadingAlerts);
+    shareLinks = [];
+    stubFetchWithUserNames({}, answerAlertsAndLinks);
     useAuthStore.setState({ token: 'jwt-token' });
     useLiveStore.setState({ peers: [] });
     useAppStore.setState({ layers: [], bookmarks: [], renderer: 'cesium', activeTab: 'globe' });
@@ -231,6 +237,38 @@ describe('live session ui', () => {
     expect(shown).not.toHaveTextContent('403');
   });
 
+  it('lists the links that work and turns one off', async () => {
+    shareLinks = [
+      { id: 'hash-1', role: 'view', createdBy: 'ada', createdAt: '2026-12-24T10:00:00Z' },
+      { id: 'hash-2', role: 'edit', createdBy: 'ada', createdAt: '2026-12-20T10:00:00Z' },
+    ];
+    drawShareDialogAsEditor([{ userId: 'ada', role: 'edit' }]);
+    const list = await screen.findByTestId('share-links');
+    expect(list).toHaveTextContent('Can view, made Dec 24, 2026');
+    expect(list).toHaveTextContent('Can edit, made Dec 20, 2026');
+
+    fetchMock.mockImplementationOnce(async () => {
+      shareLinks = shareLinks.slice(0, 1);
+      return noContentResponse();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Turn off: Can edit/ }));
+
+    await waitFor(() => expect(list).not.toHaveTextContent('Can edit'));
+    expect(list).toHaveTextContent('Can view');
+    expect(requestTo('/agora/documents/doc-1/links/hash-2').method).toBe('DELETE');
+  });
+
+  it('keeps a link in the list when it could not be turned off', async () => {
+    shareLinks = [{ id: 'hash-1', role: 'view', createdBy: 'ada', createdAt: '2026-12-24T10:00:00Z' }];
+    drawShareDialogAsEditor([{ userId: 'ada', role: 'edit' }]);
+    await screen.findByTestId('live-member-ada');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'edit role required' }, 403));
+    fireEvent.click(await screen.findByRole('button', { name: /^Turn off: Can view/ }));
+
+    expect(await screen.findByTestId('share-links-error')).toHaveTextContent('edit role required');
+    expect(screen.getByTestId('share-links')).toHaveTextContent('Can view');
+  });
+
   it('lists the members the document reports, with their roles', async () => {
     drawShareDialogAsEditor([
       { userId: 'ada', role: 'edit' },
@@ -270,7 +308,7 @@ describe('live session ui', () => {
   it('names offline members with one request, over the user id agora sends as a peer name', async () => {
     const nameRequests = stubFetchWithUserNames(
       { 'user-2': 'Grace Hopper', 'user-3': 'Alan Turing' },
-      answerWithNoReadingAlerts,
+      answerAlertsAndLinks,
     );
     useLiveStore.setState({ peers: [{ actor: 'user-2', name: 'user-2', role: 'view' }] });
     drawShareDialogAsEditor([
@@ -289,6 +327,7 @@ describe('live session ui', () => {
     useLiveStore.setState({ documentId: 'doc-1', role: 'view', guest: true });
     draw(<LiveSessionControl />);
 
+    expect(screen.getByRole('img', { name: 'View only' })).toBeInTheDocument();
     expect(screen.getByLabelText('Leave the live map')).toBeInTheDocument();
     expect(screen.queryByLabelText('Share this live map')).not.toBeInTheDocument();
   });
@@ -366,6 +405,21 @@ describe('live session ui', () => {
     await waitFor(() => expect(screen.getByTestId('create-share-link')).toBeInTheDocument());
     expect(screen.queryByTestId('live-members')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the map and says so when the link behind it was turned off', async () => {
+    const shown = vi.spyOn(notifications, 'show').mockReturnValue('id');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ doc: 'doc-7', role: 'view', sessionToken: 'session-jwt' }));
+    await joinLiveFromToken('link-token');
+    server.accept({ role: 'view' });
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'no such link' }, 404));
+    server.connection.close();
+
+    await waitFor(() => expect(useLiveStore.getState().documentId).toBeNull(), { timeout: 3000 });
+    expect(shown).toHaveBeenCalledTimes(1);
+    expect(shown.mock.calls[0][0].title).toBe('This link was turned off');
+    expect(server.connections).toHaveLength(1);
+    shown.mockRestore();
   });
 
   it('joins with the session token a share link resolves to', async () => {

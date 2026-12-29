@@ -60,6 +60,7 @@ import {
 } from '../../features/elements/assetJobs';
 import { isIfcFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { useAgentLayerStore } from '../../store/agentLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useOpenDocumentAssetStore } from '../../store/openDocumentAssets';
 import {
@@ -194,8 +195,10 @@ function assetLayer(asset: Asset): Tiles3dLayer {
 }
 
 // the panel adds a layer under /tiles/v1, chat under an absolute url, and tiletopia's WMTS template names /api/v1
+const isUrlOfAsset = (url: string, assetId: string) => url.includes(`/v1/assets/${assetId}/`);
+
 function layersOfAsset<Layer extends { url: string }>(layers: Layer[], assetId: string): Layer[] {
-  return layers.filter((layer) => layer.url.includes(`/v1/assets/${assetId}/`));
+  return layers.filter(({ url }) => isUrlOfAsset(url, assetId));
 }
 
 const tilingPercent = ({ tilingProgress = 0 }: Asset) => Math.round(tilingProgress * 100);
@@ -964,6 +967,10 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     const services = useOgcLayerStore.getState();
     for (const layer of layersOfAsset(services.layers, asset.id)) {
       services.putLayer({ ...layer, url: withTileKey(layer.url, changed.tileKey) });
+    }
+    const results = useAgentLayerStore.getState();
+    for (const { id, resultUrl: url } of results.layers) {
+      if (url && isUrlOfAsset(url, asset.id)) results.setResultUrl(id, withTileKey(url, changed.tileKey));
     }
     const models = useTiles3dLayerStore.getState();
     for (const layer of layersOfAsset(models.layers, asset.id)) {

@@ -8,7 +8,7 @@ import { getViewBounds } from '../../lib/viewBounds';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { importUrlIntoViewer } from '../dataSources/importIntoViewer';
 import { applySymbology, buildCategorized, type CategorizedSymbology } from '../symbology/symbology';
-import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
+import type { AgentLayer } from '../../store/agentLayers';
 import { featuresUrl, rasterTilesUrl, type RasterOpSummary, type StartedRasterOp } from './rasterOps';
 
 const SMALLEST_VISIBLE_SHARE_OF_VIEW = 0.1;
@@ -56,12 +56,10 @@ function styledResult(layer: AgentLayer, summary: RasterOpSummary): AgentLayer {
 }
 
 export async function drawFeatureResult(started: StartedRasterOp, summary: RasterOpSummary): Promise<void> {
-  const layersBefore = new Set(useAgentLayerStore.getState().layers.map(({ id }) => id));
-  const { text, failed } = await importUrlIntoViewer(featuresUrl(started), `${started.name}.geojson`);
+  const resultUrl = featuresUrl(started);
+  const finished = (layer: AgentLayer) => styledResult({ ...layer, name: started.name, resultUrl }, summary);
+  const { text, failed } = await importUrlIntoViewer(resultUrl, `${started.name}.geojson`, finished);
   if (failed) throw new Error(text);
-  const { layers, addLayer } = useAgentLayerStore.getState();
-  const added = layers.filter(({ id }) => !layersBefore.has(id));
-  for (const layer of added) addLayer(styledResult(layer, summary), false);
 }
 
 export async function drawPointCloudResult({ id, name, tile_key: tileKey }: StartedRasterOp): Promise<string | null> {

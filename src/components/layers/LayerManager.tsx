@@ -21,6 +21,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { LayerLoadError } from './LayerLoadError';
 import { ShareLayerButton } from './ShareLayerButton';
+import { LayerReportButton } from '../../features/rasterTools/LayerReportPanel';
 import { downloadOutput } from '../../features/workflow/plan';
 import {
   layerStyle,
@@ -135,6 +136,7 @@ function ListedLayerRow({
         </Group>
         <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
+          <LayerReportButton layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
             {layer.type}
@@ -244,6 +246,7 @@ function AgentLayerRow({
         </Group>
         <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
+          <LayerReportButton layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray">
             agent

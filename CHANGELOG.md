@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-28: The header of a shared map takes one row less on a phone. The theme and full screen are under Preferences.
 - 2026-12-28: Height profiles read tiletopia's terrain and need an account. They sent the line to api.open-elevation.com. The `elevationApi` setting of the terrain-profile plugin is gone.
 - 2026-12-28: The Networks panel saves a network or roads in one request, up to 50,000 lines, and a save that fails leaves nothing behind. It needs the ptolemy release after 0.5.0.
 - 2026-12-28: Delivery orders stops by road time and draws the roads. It used straight lines.
@@ -14,6 +15,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-28: **Reports on shared maps.** A layer with a report has a button for it in Layers, with the table, its notes, the CSV and the GeoJSON. Guests have it too, and on a view link with one report it opens by itself. The report was gone after a reload.
+- 2026-12-28: **Turn off a share link.** The share dialog of a live map lists the links that work. It needs the agora release after 0.2.1.
 - 2026-12-28: **Buildings of an aerial photo.** Raster tools draws the outlines of buildings from an uploaded photo, as a draft to correct by hand. It needs the tiletopia release after 0.9.0.
 - 2026-12-28: The chat computes what is visible from a point on an uploaded DEM. It used the platform's terrain and said that it was the DEM.
 - 2026-12-28: The chat can repair lines and areas, cut areas with lines, and draw the skeleton of areas.

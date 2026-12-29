@@ -48,6 +48,7 @@ import { AssetsPanel } from '../../src/components/tools/AssetsPanel';
 import { getActiveCesiumViewer } from '../../src/viewer/registry';
 import { useAppStore } from '../../src/store/app';
 import { useAuthStore } from '../../src/features/auth/store';
+import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { useOpenDocumentAssetStore } from '../../src/store/openDocumentAssets';
@@ -1546,6 +1547,15 @@ describe('AssetsPanel', () => {
       visible: true,
     });
     useTiles3dLayerStore.setState({ layers: [keyed('a1b2', 'old-key'), keyed('ffff', 'theirs')] });
+    const point: GeoJSON.Feature = { type: 'Feature', geometry: { type: 'Point', coordinates: [7, 46] }, properties: {} };
+    useAgentLayerStore.setState({
+      layers: ['a1b2', 'ffff'].map((id) => ({
+        id,
+        name: id,
+        geojson: { type: 'FeatureCollection', features: [point] },
+        resultUrl: `/tiles/v1/assets/${id}/documents/doc.geojson?tile_key=old-key`,
+      })),
+    });
     respond(() => jsonOk([READY]));
     await renderPanel();
 
@@ -1566,6 +1576,10 @@ describe('AssetsPanel', () => {
     expect(useTiles3dLayerStore.getState().layers).toEqual([
       keyed('a1b2', 'new-key'),
       keyed('ffff', 'theirs'),
+    ]);
+    expect(useAgentLayerStore.getState().layers.map(({ resultUrl }) => resultUrl)).toEqual([
+      '/tiles/v1/assets/a1b2/documents/doc.geojson?tile_key=new-key',
+      '/tiles/v1/assets/ffff/documents/doc.geojson?tile_key=old-key',
     ]);
   });
 

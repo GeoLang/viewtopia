@@ -397,6 +397,19 @@ describe('live document bridge', () => {
     expect(useAgentLayerStore.getState().layers[0].zoomRange).toBeUndefined();
   });
 
+  it('shares where the report of a layer is and takes a replaced key from a peer', () => {
+    const resultUrl = '/tiles/v1/assets/basin/documents/doc.geojson?tile_key=';
+    goLive();
+    useAgentLayerStore.getState().addLayer({ ...agentLayer('basin'), resultUrl: `${resultUrl}old` }, false);
+    expect(documentLayers().basin.styleOverrides?.resultUrl).toBe(`${resultUrl}old`);
+
+    server.applyFromPeer('ada', 'layers/basin', {
+      ...documentLayers().basin,
+      styleOverrides: { resultUrl: `${resultUrl}new` },
+    });
+    expect(useAgentLayerStore.getState().layers[0].resultUrl).toBe(`${resultUrl}new`);
+  });
+
   it('shares every feature with the filter, label and click columns beside them', () => {
     goLive();
     useAgentLayerStore

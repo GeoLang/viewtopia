@@ -42,6 +42,7 @@ import { startDocumentBridge } from './live/documentBridge';
 import { useJoinLiveFromLink } from './live/joinFromLink';
 import { watchAccount } from './projects/accountChange';
 import { useJoinProjectFromLink } from './projects/joinFromLink';
+import { OpenOnlyReportForVisitors } from './features/rasterTools/LayerReportPanel';
 import { MapPresence } from './live/MapPresence';
 import { OverlayCornerHandles } from './overlay/OverlayCornerHandles';
 import { EmbedBadge } from './components/EmbedBadge';
@@ -315,6 +316,7 @@ export function App() {
               </Tooltip>
             )}
             <MapPresence />
+            <OpenOnlyReportForVisitors />
             {!embed && <WindowDropZone />}
             {!embed && !viewOnly && <TilesetOffer />}
             {!chromeHidden && <FirstRunOverlay />}

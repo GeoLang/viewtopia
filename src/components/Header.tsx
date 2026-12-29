@@ -171,6 +171,7 @@ function PreferencesMenu() {
   const toggleUiHidden = useAppStore((s) => s.toggleUiHidden);
   const setChatMode = useAppStore((s) => s.setChatMode);
   const viewOnly = useViewOnlyLive();
+  const { toggle: toggleFullscreen, fullscreen } = useFullscreen();
   const dark = colorScheme === 'dark';
   return (
     <Menu shadow="md" width={200} position="bottom-end">
@@ -184,6 +185,9 @@ function PreferencesMenu() {
       <Menu.Dropdown>
         <Menu.Item leftSection={dark ? <IconSun size={14} /> : <IconMoon size={14} />} onClick={toggleColorScheme}>
           {dark ? 'Light theme' : 'Dark theme'}
+        </Menu.Item>
+        <Menu.Item leftSection={fullscreen ? <IconMinimize size={14} /> : <IconMaximize size={14} />} onClick={toggleFullscreen}>
+          {fullscreen ? 'Exit full screen' : 'Full screen'}
         </Menu.Item>
         <Menu.Item leftSection={<IconLayoutNavbarCollapse size={14} />} rightSection={<Text size="xs" c="dimmed">Ctrl+.</Text>} onClick={toggleUiHidden}>
           Map only
@@ -365,9 +369,6 @@ function RibbonHeader() {
 }
 
 function PhoneHeader() {
-  const { colorScheme, toggleColorScheme } = useMantineColorScheme();
-  const { toggle: toggleFullscreen, fullscreen } = useFullscreen();
-  const fullscreenLabel = fullscreen ? 'Exit full screen' : 'Full screen';
   return (
     <Group px="xs" style={{ columnGap: HEADER_GAP, rowGap: 0 }}>
       <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
@@ -377,16 +378,7 @@ function PhoneHeader() {
         <NotificationsBell />
       </Group>
       <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" ml="auto" style={{ flexShrink: 0 }}>
-        <Tooltip label={fullscreenLabel}>
-          <ActionIcon aria-label={fullscreenLabel} variant="subtle" color="gray" onClick={toggleFullscreen}>
-            {fullscreen ? <IconMinimize size={16} /> : <IconMaximize size={16} />}
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label="Toggle theme">
-          <ActionIcon aria-label="Toggle theme" variant="subtle" color="gray" onClick={toggleColorScheme}>
-            {colorScheme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
-          </ActionIcon>
-        </Tooltip>
+        <PreferencesMenu />
         <AuthControl />
       </Group>
     </Group>

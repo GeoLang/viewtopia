@@ -107,7 +107,6 @@ describe('compact toolbar (phone row)', () => {
   it('keeps the view-safe icon row in a view-role session', () => {
     useLiveStore.setState({ documentId: 'doc-1', role: 'view' });
     renderCompact();
-    expect(screen.getByText('View only')).toBeInTheDocument();
     expect(screen.getByLabelText('Measure')).toBeInTheDocument();
     expect(screen.getByLabelText('Legend')).toBeInTheDocument();
     expect(screen.queryByLabelText('All tools')).not.toBeInTheDocument();

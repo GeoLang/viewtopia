@@ -92,6 +92,12 @@
   color: var(--mantine-color-dark-2);
 }
 
+@media (max-width: 48em) {
+  .maplibregl-ctrl-bottom-right {
+    max-width: calc(100% - 50px);
+  }
+}
+
 /* Leaflet controls, same treatment */
 .leaflet-bar a {
   background: var(--mantine-color-dark-7);
