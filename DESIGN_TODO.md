@@ -796,8 +796,7 @@ Owner calls 2026-12-28, further work of batch A:
 - [ ] Buildings from aerial photos as polygons, with our published weights only. The licence of the weights and of their
   training data is checked first. ONNX Runtime and the model add about 80 MB to the image.
 - [ ] Last: delete code that repeats something reachable or has no caller, in tiletopia, ptolemy, panoptes, terrano, nubis, topoi
-  and jung. ptolemy's `/trace` and pgRouting routes go too, and the point-sampling plugin once the table tools are pushed. The
-  callers are checked again right before. List: `~/tmp/geolang-fix/batch-a/reach-audit.md`, "What I would delete".
+  and jung. The callers are checked again right before. List: `~/tmp/geolang-fix/batch-a/reach-audit.md`, "What I would delete".
 
 Landsat images come from Planetary Computer.
 

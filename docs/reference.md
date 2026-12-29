@@ -15,7 +15,7 @@ This reference describes the current source checkout. The Compose files in a
 [release archive](https://github.com/GeoLang/viewtopia/releases) specify the
 versions provided by that release.
 
-The viewer, local raster and geometry tools, DuckDB SQL, notebooks, 21 built-in
+The viewer, local raster and geometry tools, DuckDB SQL, notebooks, 20 built-in
 plugins, IndexedDB stores, and live maps on agora are implemented.
 Project and workspace metadata is server-backed through authenticated `/api/v1`
 calls. Several surfaces are local-only or depend on configured services:
@@ -96,7 +96,7 @@ classification/RBAC.
 | **Auto-discovery** | Build-time discovery of folders in `src/plugins/`, followed by runtime loading |
 | **Plugin SDK** | Map control, store access, API proxy and per-plugin settings, see [Plugin Context API](#plugin-context-api) |
 | **Settings UI** | Each plugin declares settings schema, rendered in Settings panel |
-| **21 built-in plugins** | Seven industry verticals, eleven QGIS-equivalent tools, Panoramax street-level imagery, Survey, and one example plugin (see below) |
+| **20 built-in plugins** | Seven industry verticals, ten QGIS-equivalent tools, Panoramax street-level imagery, Survey, and one example plugin (see below) |
 | **Runtime install** | More, Plugin Manager installs a plugin from a registry document, checked against a mandatory sha-256. A runtime plugin can never claim a built-in id |
 | **Hot reload** | Vite HMR during development |
 
@@ -123,7 +123,7 @@ None of these draw anything until the dataset they look for exists.
 one discovers, the properties its panel reads, and every settings key.
 
 ### QGIS Plugin Equivalents (Plugins)
-Eleven widely used QGIS plugins have an equivalent here:
+Ten widely used QGIS plugins have an equivalent here:
 
 | Plugin | QGIS Equivalent | What it does |
 |--------|-----------------|--------------|
@@ -131,12 +131,11 @@ Eleven widely used QGIS plugins have an equivalent here:
 | **OSM Downloader** | QuickOSM | Overpass API, 12 presets, custom Overpass QL |
 | **Raster Classification** | Semi-Auto Classification | K-means in the browser. The ISODATA option runs the same k-means with twice the iterations, it has no split or merge step |
 | **Coordinate Tools** | Lat Lon Tools | DD, DMS, DDM, UTM and Geohash, WKT and GeoJSON output |
-| **Terrain Profile** | Profile tool | Open-Elevation API, SVG chart |
+| **Terrain Profile** | Profile tool | Heights from tiletopia's terrain, SVG chart |
 | **Export Map** | qgis2web | PNG, JPEG or standalone HTML, plus embed code |
 | **Street View** | Street View | Google Street View and Mapillary |
 | **KML Tools** | KML Tools | Import KML, KMZ and GPX, export KML |
 | **Shape Tools** | Shape Tools | Geodesic circles, ellipses, sectors, arcs, lines of bearing, stars, regular polygons |
-| **Point Sampling** | Point Sampling Tool | Sample several layers at points, export CSV |
 | **Advanced Sketching** | Sketching Tools | Split, merge, offset, smooth, densify, simplify. Reshape, orthogonalize and extend/trim replace the drawn feature, with undo. Snapping to endpoints, vertices, intersections and edges while drawing or dragging a vertex |
 
 Terrain and extruded buildings, which Qgis2threejs covers in QGIS, are the

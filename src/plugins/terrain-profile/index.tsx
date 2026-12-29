@@ -122,9 +122,6 @@ const plugin: PluginDefinition = {
   author: 'TileTopia-HQ',
   icon: <IconChartLine size={14} />,
   Panel: TerrainProfilePanel,
-  settings: [
-    { key: 'defaultSamples', label: 'Default Sample Count', type: 'number', defaultValue: 50, min: 10, max: 500 },
-  ],
 };
 
 export default plugin;
