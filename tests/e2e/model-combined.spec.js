@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, allowConsoleError } from './console-guard';
 import { serveBasemapsLocally } from './local-basemap';
 import {
@@ -99,6 +100,29 @@ test('two models open as one building at their newest versions, and a guest sear
     await expect.poll(() => shownElements(page, newestPipesId, SHARED_ID), { timeout: 60_000 }).toEqual([false]);
     await expect.poll(() => shownElements(page, wallsId, SHARED_ID), { timeout: 60_000 }).toEqual([true]);
     await page.screenshot({ path: testInfo.outputPath('combined.png') });
+
+    await panel.getByRole('tab', { name: 'Quantities' }).click();
+    await panel.getByRole('button', { name: 'New grouping' }).click();
+    await panel.getByLabel('Name', { exact: true }).fill('By class');
+    await panel.getByRole('button', { name: 'One group per value' }).click();
+    await panel.getByRole('button', { name: 'Save' }).click();
+    const byModel = panel.getByTestId('quantities-by-model').locator('tbody tr');
+    await expect(byModel).toHaveCount(2);
+    await expect(byModel.filter({ hasText: wallsName })).toHaveCount(1);
+    await expect(byModel.filter({ hasText: pipesName })).toHaveCount(1);
+    const elementCount = async (row) => Number((await row.locator('td').nth(1).innerText()).replaceAll(',', ''));
+    const total = await elementCount(panel.getByTestId('quantity-table').locator('tbody tr').last());
+    expect(total).toBeGreaterThan(0);
+    expect((await elementCount(byModel.first())) + (await elementCount(byModel.last()))).toBe(total);
+    const downloading = page.waitForEvent('download');
+    await panel.getByRole('button', { name: 'Download CSV' }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe(`${combinedName} By class.csv`);
+    const [header, ...rows] = (await readFile(await download.path(), 'utf8')).trimEnd().split('\r\n');
+    expect(header).toMatch(/^model,model_id,element_id,/);
+    expect(rows.filter((row) => row.startsWith(`${wallsName},${wallsId},`)).length).toBeGreaterThan(0);
+    expect(rows.filter((row) => row.startsWith(`${pipesName},${firstPipesId},`)).some((row) => row.includes('Valve 01'))).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('quantities.png') });
 
     await page.getByRole('button', { name: 'Share this live map' }).click();
     await page.getByTestId('create-share-link').click();

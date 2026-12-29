@@ -467,9 +467,13 @@ services. With two or more models on the map, the Model list of the Model Elemen
 panel has **All models**: one tree and one search over all of them, with elements
 selected, hidden and isolated across them. **Combine the models on the map** saves
 them under a name, and the Combined model list then opens each at its newest
-version. Quantities, clashes, schedules, issues and versions are still per model.
+version. An open combined model has a Quantities tab: one grouping for all its
+models, a table with their sum, the total of each model, and one CSV with a
+column for the model. The CSV link for Power BI follows the newest version of
+every model. A model that cannot be measured, such as one from Revit, is named
+and left out of the sum. Clashes, schedules, issues and versions are still per model.
 A guest of a live map sees the models that are on it, at the versions they were
-opened with. A new version reaches the map when the combined model is opened again.
+opened with, and the quantities of one model at a time. A new version reaches the map when the combined model is opened again.
 
 The Quantities tab of the Model Elements panel shows how many elements an IFC
 model has per group, and their volume in cubic metres. An editor groups them by

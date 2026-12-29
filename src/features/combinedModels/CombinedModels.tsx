@@ -15,34 +15,44 @@ function withoutTiles({ models }: CombinedModel): number {
   return models.filter(({ newest }) => newest === null).length;
 }
 
+export function useCombinedModels(signedIn: boolean, onError: (failure: unknown) => void) {
+  const [items, setItems] = useState<CombinedModel[]>([]);
+  const refresh = useCallback(async () => setItems(await listCombinedModels()), []);
+
+  useEffect(() => {
+    if (signedIn) refresh().catch(onError);
+  }, [signedIn, refresh, onError]);
+
+  return { items, refresh };
+}
+
 export function CombinedModels({
+  items,
+  refresh,
+  chosen,
+  onChoose,
   modelLayers,
   canEdit,
   onError,
   clearError,
 }: {
+  items: CombinedModel[];
+  refresh: () => Promise<void>;
+  chosen: CombinedModel | undefined;
+  onChoose: (id: string | null) => void;
   modelLayers: Tiles3dLayer[];
   canEdit: boolean;
   onError: (failure: unknown) => void;
   clearError: () => void;
 }) {
-  const [items, setItems] = useState<CombinedModel[]>([]);
-  const [chosenId, setChosenId] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [confirmsDelete, setConfirmsDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [detachedNames, setDetachedNames] = useState<string[]>([]);
-  const chosen = items.find(({ id }) => id === chosenId);
-
-  const refresh = useCallback(async () => setItems(await listCombinedModels()), []);
-
-  useEffect(() => {
-    refresh().catch(onError);
-  }, [refresh, onError]);
 
   const open = (id: string | null) => {
     clearError();
-    setChosenId(id);
+    onChoose(id);
     setConfirmsDelete(false);
     setDetachedNames([]);
     const combined = items.find((item) => item.id === id);
@@ -69,14 +79,14 @@ export function CombinedModels({
     change(async () => {
       const modelIds = modelLayers.flatMap(({ url }) => tiletopiaAssetId(url) ?? []);
       await saveCombinedModel(id, { name: savedName, modelIds });
-      setChosenId(id);
+      onChoose(id);
       setName(null);
     });
 
   const remove = (id: string) =>
     change(async () => {
       await deleteCombinedModel(id);
-      setChosenId(null);
+      onChoose(null);
       setConfirmsDelete(false);
     });
 
@@ -91,7 +101,7 @@ export function CombinedModels({
           placeholder="Open several models as one"
           clearable
           data={items.map((item) => ({ value: item.id, label: item.name }))}
-          value={chosenId}
+          value={chosen?.id ?? null}
           onChange={open}
         />
       )}

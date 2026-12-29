@@ -322,7 +322,7 @@ export function AllModels({
       </Box>
       <FocusedElementProperties onError={onError} />
       <Text size="xs" c="dimmed">
-        Choose one model above for its properties to edit, quantities, clashes, schedule, issues and versions.
+        Choose one model above for its properties to edit, clashes, schedule, issues and versions. Quantities of all models are in a combined model.
       </Text>
     </Stack>
   );

@@ -237,6 +237,8 @@ removes layers of their older versions, so a live map shares them like any layer
 model, because each has its own versions and two exports of one project can use the same element id. For the same reason
 the element store has the selected, hidden and isolated sets of each model apart while `showsAllModels` is on: the open
 model's sets are the ones the other tabs read, and `setsOfOtherModels` has the rest by layer id.
+A grouping of a combined model is saved on it in tiletopia, which measures each model on its own with it. `quantitiesOfAll`
+adds the answers up in the browser. Carbon factors stay with each model.
 
 **Issues, versions and IDS checks.** The Model Elements panel has Elements, Issues, Versions and IDS
 tabs, and the last three call tiletopia's coordination routes through `src/features/coordination/api.ts` with `fetch` and the

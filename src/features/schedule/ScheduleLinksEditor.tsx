@@ -42,10 +42,10 @@ export function ScheduleLinksEditor({
   const [newTaskId, setNewTaskId] = useState<string | null>(null);
   const [newElements, setNewElements] = useState(NO_VALUES);
   const [newStorey, setNewStorey] = useState<string | null>(null);
-  const storeys = usePropertyValues(assetId, STOREY_KEY, onError);
+  const storeys = usePropertyValues([assetId], STOREY_KEY, onError);
   const [saving, setSaving] = useState(false);
   // the rule compares property values, and class and storey are fields of the element
-  const properties = usePropertyKeyOptions(assetId, onError).filter(
+  const properties = usePropertyKeyOptions([assetId], onError).filter(
     (option) => !(typeof option === 'string' ? option : option.value).startsWith('@'),
   );
   const labelByTask = new Map(tasks.map((task) => [task.id, taskLabel(task)]));

@@ -9,43 +9,49 @@ const COMMON_KEYS = [
   { value: 'Material[0].Name', label: 'Material (first layer)' },
 ];
 
-export function usePropertyKeyOptions(assetId: string, onError: (failure: unknown) => void) {
+function distinct<T>(lists: T[][]): T[] {
+  return [...new Set(lists.flat())];
+}
+
+export function usePropertyKeyOptions(assetIds: string[], onError: (failure: unknown) => void) {
   const [otherKeys, setOtherKeys] = useState<string[]>([]);
+  const joinedIds = assetIds.join(' ');
 
   useEffect(() => {
     let cancelled = false;
-    listPropertyKeys(assetId)
-      .then((keys) => {
-        if (!cancelled) setOtherKeys(keys.filter((key) => !COMMON_KEYS.some(({ value }) => value === key)));
+    Promise.all(joinedIds.split(' ').map(listPropertyKeys))
+      .then((keysByModel) => {
+        if (!cancelled) setOtherKeys(distinct(keysByModel).filter((key) => !COMMON_KEYS.some(({ value }) => value === key)));
       })
       .catch(onError);
     return () => {
       cancelled = true;
     };
-  }, [assetId, onError]);
+  }, [joinedIds, onError]);
 
   return [...COMMON_KEYS, ...otherKeys];
 }
 
 export function usePropertyValues(
-  assetId: string,
+  assetIds: string[],
   propertyKey: string,
   onError: (failure: unknown) => void,
 ): PropertyValue[] {
   const [knownValues, setKnownValues] = useState<PropertyValue[]>([]);
+  const joinedIds = assetIds.join(' ');
 
   useEffect(() => {
     let cancelled = false;
     setKnownValues([]);
-    listPropertyValues(assetId, propertyKey)
-      .then((values) => {
-        if (!cancelled) setKnownValues(values);
+    Promise.all(joinedIds.split(' ').map((assetId) => listPropertyValues(assetId, propertyKey)))
+      .then((valuesByModel) => {
+        if (!cancelled) setKnownValues(distinct(valuesByModel));
       })
       .catch(onError);
     return () => {
       cancelled = true;
     };
-  }, [assetId, propertyKey, onError]);
+  }, [joinedIds, propertyKey, onError]);
 
   return knownValues;
 }

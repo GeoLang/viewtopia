@@ -280,7 +280,7 @@ export function jsonBody(method: 'POST' | 'PUT', body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-async function downloaded(response: Response, fallbackName: string): Promise<DownloadedFile> {
+export async function downloaded(response: Response, fallbackName: string): Promise<DownloadedFile> {
   const name = response.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName;
   return { name, blob: await response.blob() };
 }

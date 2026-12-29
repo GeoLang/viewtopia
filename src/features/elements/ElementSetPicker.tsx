@@ -15,8 +15,8 @@ export function ElementSetPicker({
   onChange: (chosen: GroupValues) => void;
   onError: (failure: unknown) => void;
 }) {
-  const keyOptions = usePropertyKeyOptions(assetId, onError);
-  const knownValues = usePropertyValues(assetId, chosen.key, onError);
+  const keyOptions = usePropertyKeyOptions([assetId], onError);
+  const knownValues = usePropertyValues([assetId], chosen.key, onError);
   return (
     <>
       <Select

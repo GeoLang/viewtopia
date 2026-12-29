@@ -107,8 +107,8 @@ export function groupingKeyOf({ groups }: Grouping): string | null {
   return keys.size === 1 ? [...keys][0] : null;
 }
 
-export function totalOf({ groups, notGrouped }: GroupingQuantities): Quantities {
-  return [...groups, notGrouped].reduce(
+export function sumOf(parts: Quantities[]): Quantities {
+  return parts.reduce<Quantities>(
     (total, part) => ({
       elements: total.elements + part.elements,
       elementsWithoutVolume: total.elementsWithoutVolume + part.elementsWithoutVolume,
@@ -118,4 +118,8 @@ export function totalOf({ groups, notGrouped }: GroupingQuantities): Quantities 
     }),
     { elements: 0, elementsWithoutVolume: 0, cubicMetres: 0, cubicMetresWithFactor: 0, kgCo2e: 0 },
   );
+}
+
+export function totalOf({ groups, notGrouped }: GroupingQuantities): Quantities {
+  return sumOf([...groups, notGrouped]);
 }

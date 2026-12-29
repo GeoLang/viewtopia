@@ -748,8 +748,8 @@ real input. In this order:
   - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`. NwcIO (MIT) reads
     Navisworks files and has not been tried.
 
-- [~] Several models as one building (combined models). The list, one tree and search, and the share link are built.
-  - [ ] Quantities of all its models in one table and one CSV.
+- [~] Several models as one building (combined models). The list, one tree and search, the share link, and quantities with one CSV are built.
+  - [ ] Show guests of a share link the quantities of all models. They see those of one model at a time.
   - [ ] One schedule for all its models, and clash tests chosen between them.
   - [ ] Grade job 1 of the scorecard again, then try NwcIO (MIT) on a Navisworks file.
 

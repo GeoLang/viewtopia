@@ -27,13 +27,13 @@ function editedGroups(grouping: Grouping | null): EditedGroup[] {
 }
 
 export function GroupingEditor({
-  assetId,
+  assetIds,
   grouping,
   onSave,
   onCancel,
   onError,
 }: {
-  assetId: string;
+  assetIds: string[];
   grouping: Grouping | null;
   onSave: (grouping: Grouping) => Promise<void>;
   onCancel: () => void;
@@ -42,8 +42,8 @@ export function GroupingEditor({
   const [name, setName] = useState(grouping?.name ?? '');
   const [propertyKey, setPropertyKey] = useState((grouping && groupingKeyOf(grouping)) ?? CLASS_KEY);
   const [groups, setGroups] = useState(() => editedGroups(grouping));
-  const keyOptions = usePropertyKeyOptions(assetId, onError);
-  const knownValues = usePropertyValues(assetId, propertyKey, onError);
+  const keyOptions = usePropertyKeyOptions(assetIds, onError);
+  const knownValues = usePropertyValues(assetIds, propertyKey, onError);
   const [saving, setSaving] = useState(false);
 
   const choosePropertyKey = (key: string | null) => {

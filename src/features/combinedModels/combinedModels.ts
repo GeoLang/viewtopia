@@ -9,6 +9,10 @@ import { tiletopiaAssetId, useElementStore } from '../elements/store';
 const COMBINED_MODELS = '/tiles/v1/combined-models';
 const FLY_SECONDS = 1;
 
+export function combinedModelPath(id: string): string {
+  return `${COMBINED_MODELS}/${encodeURIComponent(id)}`;
+}
+
 export interface CombinedModel {
   id: string;
   name: string;
@@ -24,11 +28,11 @@ export async function listCombinedModels(): Promise<CombinedModel[]> {
 }
 
 export async function saveCombinedModel(id: string, saved: { name: string; modelIds: string[] }): Promise<void> {
-  await tiletopiaFetch(`${COMBINED_MODELS}/${id}`, jsonBody('PUT', saved));
+  await tiletopiaFetch(combinedModelPath(id), jsonBody('PUT', saved));
 }
 
 export async function deleteCombinedModel(id: string): Promise<void> {
-  await tiletopiaFetch(`${COMBINED_MODELS}/${id}`, { method: 'DELETE' });
+  await tiletopiaFetch(combinedModelPath(id), { method: 'DELETE' });
 }
 
 function putNewestVersions({ models }: CombinedModel): Tiles3dLayer[] {

@@ -183,3 +183,102 @@ describe('all models in one panel', () => {
     );
   });
 });
+
+describe('quantities of a combined model', () => {
+  const GROUPING = {
+    id: 'g1',
+    name: 'By class',
+    groups: [
+      { name: 'Walls', filter: { '@classFullName': { $in: ['IfcWall'] } } },
+      { name: 'Pipes', filter: { '@classFullName': { $in: ['IfcPipe'] } } },
+    ],
+  };
+  const parts = (elements: number, cubicMetres: number, kgCo2e = 0) => ({
+    elements,
+    elementsWithoutVolume: 0,
+    cubicMetres,
+    cubicMetresWithFactor: kgCo2e === 0 ? 0 : cubicMetres,
+    kgCo2e,
+  });
+  const MODELS = [
+    {
+      baseAssetId: 'walls',
+      name: 'walls.ifc',
+      quantities: {
+        name: 'By class',
+        groups: [{ name: 'Walls', ...parts(4, 10, 2500) }, { name: 'Pipes', ...parts(0, 0) }],
+        notGrouped: parts(1, 2),
+        hasCarbonFactors: true,
+      },
+      notMeasuredBecause: null,
+    },
+    {
+      baseAssetId: 'old-pipes',
+      name: 'pipes.ifc',
+      quantities: {
+        name: 'By class',
+        groups: [{ name: 'Walls', ...parts(1, 0.5) }, { name: 'Pipes', ...parts(7, 3) }],
+        notGrouped: parts(0, 0),
+        hasCarbonFactors: false,
+      },
+      notMeasuredBecause: null,
+    },
+    { baseAssetId: 'beams', name: null, quantities: null, notMeasuredBecause: 'no tiled version of model beams' },
+  ];
+  const cellsOf = (testId: string) =>
+    within(screen.getByTestId(testId))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent));
+
+  async function openQuantities(items: unknown[]) {
+    writes.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return { ok: true, status: 204 };
+      const body = path.endsWith('/quantities') ? { models: MODELS } : { items };
+      return { ok: true, status: 200, json: async () => body };
+    });
+    await renderPanel();
+    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Quantities' }));
+  }
+
+  it('adds the groups of all models, lists each model and names the one left out', async () => {
+    await openQuantities([GROUPING]);
+    await screen.findByTestId('quantity-table');
+    expect(cellsOf('quantity-table')).toEqual([
+      ['Walls', '5', '10.50', '2,500'],
+      ['Pipes', '7', '3.00', '–'],
+      ['Not grouped', '1', '2.00', '–'],
+      ['Total', '13', '15.50', '2,500'],
+    ]);
+    expect(cellsOf('quantities-by-model')).toEqual([
+      ['walls.ifc', '5', '12.00', '2,500'],
+      ['pipes.ifc', '8', '3.50', '–'],
+    ]);
+    expect(screen.getByTestId('model-not-measured')).toHaveTextContent('no tiled version of model beams');
+    expect(screen.getByLabelText('CSV link')).toHaveValue(
+      `${window.location.origin}/tiles/v1/combined-models/office/groupings/g1/quantities.csv`,
+    );
+  });
+
+  it('saves one grouping with the values of every model on the combined model', async () => {
+    const server = new FakeElementServer();
+    server.answer = (request) =>
+      request.url.searchParams.has('groupBy')
+        ? { body: { total: 1, aggregations: [], groups: [{ value: request.path.includes('/walls/') ? 'IfcWall' : 'IfcPipe', total: 1, aggregations: [] }] } }
+        : answerModel(request);
+    server.install();
+    await openQuantities([]);
+    fireEvent.click(await screen.findByRole('button', { name: 'New grouping' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'By class' } });
+    const perValue = screen.getByRole('button', { name: 'One group per value' });
+    await waitFor(() => expect(perValue).toBeEnabled());
+    fireEvent.click(perValue);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(writes.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true));
+    const [path, init] = writes.mock.calls.find(([, sent]) => sent?.method === 'PUT') as [string, RequestInit];
+    expect(path).toMatch(/^\/tiles\/v1\/combined-models\/office\/groupings\/[0-9a-f-]{36}$/);
+    expect(JSON.parse(init.body as string).groups.map(({ name }: { name: string }) => name)).toEqual(['IfcWall', 'IfcPipe']);
+  });
+});
