@@ -58,6 +58,7 @@ import {
   readTilingWarning,
   type AssetJob,
 } from '../../features/elements/assetJobs';
+import type { ConvertedFrom } from '../../features/elements/elementService';
 import { isIfcFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useAgentLayerStore } from '../../store/agentLayers';
@@ -79,7 +80,7 @@ const FORMAT_GROUPS = [
   { kind: 'Point clouds and splats', extensions: ['las', 'laz', 'e57', 'ply', 'spz'] },
   {
     kind: 'Models',
-    extensions: ['ifc', 'ifczip', 'rvt', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml', 'landxml', 'xml'],
+    extensions: ['ifc', 'ifczip', 'rvt', 'nwc', 'nwd', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml', 'landxml', 'xml'],
   },
   {
     kind: 'Vector files',
@@ -105,7 +106,7 @@ interface Asset {
   assetType: string;
   status: AssetStatus;
   sizeBytes: number;
-  convertedFromRevit: boolean;
+  convertedFrom: ConvertedFrom | null;
   public: boolean;
   tileKey: string;
   jobId?: string;
@@ -136,7 +137,7 @@ function parseAsset(raw: unknown): Asset | null {
         ? status
         : 'error',
     sizeBytes: typeof a.size_bytes === 'number' ? a.size_bytes : 0,
-    convertedFromRevit: a.converted_from_revit === true,
+    convertedFrom: a.converted_from === 'revit' || a.converted_from === 'navisworks' ? a.converted_from : null,
     public: a.public === true,
     tileKey: a.tile_key,
   };
@@ -207,7 +208,7 @@ const isTiling = ({ status }: Asset) => status === 'uploading' || status === 'ti
 
 const TILED_TYPES_WITH_NOTES = ['model', 'pointcloud'];
 
-const isBuildingModel = ({ name, convertedFromRevit }: Asset) => convertedFromRevit || isIfcFileName(name);
+const isBuildingModel = ({ name, convertedFrom }: Asset) => convertedFrom !== null || isIfcFileName(name);
 
 const wasCancelled = ({ status, isCancelled }: Asset) => status === 'error' && isCancelled === true;
 
@@ -276,7 +277,7 @@ function ImageryServiceUrls({ asset }: { asset: Asset }) {
   );
 }
 
-type StepKind = 'model' | 'image' | 'drawing' | 'raster' | 'grid' | 'document';
+type StepKind = 'model' | 'navisworks' | 'image' | 'drawing' | 'raster' | 'grid' | 'document';
 
 interface PlacementStep {
   kind: StepKind;
@@ -286,6 +287,7 @@ interface PlacementStep {
 const MODEL_NEEDS_PLACEMENT: PlacementStep = { kind: 'model', required: true };
 // tiletopia falls back to an IFC file's IFCSITE coordinates
 const MODEL_MAY_NAME_ITS_SITE: PlacementStep = { kind: 'model', required: false };
+const NAVISWORKS_MAY_NAME_ITS_SITE: PlacementStep = { kind: 'navisworks', required: false };
 // tiletopia refuses a JPEG or PNG with no world_file or bounds
 const IMAGE_NEEDS_PLACEMENT: PlacementStep = { kind: 'image', required: true };
 // tiletopia falls back to a JPEG 2000 file's GeoJP2 and GMLJP2 boxes
@@ -299,6 +301,8 @@ const DOCUMENT_MAY_BE_HOSTED: PlacementStep = { kind: 'document', required: fals
 
 const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
   ['rvt', MODEL_NEEDS_PLACEMENT],
+  ['nwc', NAVISWORKS_MAY_NAME_ITS_SITE],
+  ['nwd', NAVISWORKS_MAY_NAME_ITS_SITE],
   ['gltf', MODEL_NEEDS_PLACEMENT],
   ['glb', MODEL_NEEDS_PLACEMENT],
   ['obj', MODEL_NEEDS_PLACEMENT],
@@ -331,6 +335,10 @@ const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
 const PLACEMENT_HINT = new Map<PlacementStep, string>([
   [MODEL_NEEDS_PLACEMENT, 'This file has no placement. Give the longitude and latitude to put it at.'],
   [MODEL_MAY_NAME_ITS_SITE, 'Leave these blank if the IFC file names its site coordinates.'],
+  [
+    NAVISWORKS_MAY_NAME_ITS_SITE,
+    'Leave these blank if the file names its site and unit. A .nwc made from an IFC has no unit.',
+  ],
   [IMAGE_NEEDS_PLACEMENT, 'This image has no placement. Give bounds or a world file, with a CRS.'],
   [
     IMAGE_MAY_HOLD_PLACEMENT,
@@ -359,6 +367,13 @@ const PLACEMENT_HINT = new Map<PlacementStep, string>([
 const DRAWING_UNITS = [
   'millimetres', 'centimetres', 'metres', 'kilometres', 'inches', 'feet', 'us-survey-feet', 'yards', 'miles',
 ];
+const NAVISWORKS_UNITS = ['millimetres', 'centimetres', 'metres', 'inches', 'feet', 'yards'];
+const UNITS_BY_EXTENSION = new Map([
+  ['dxf', DRAWING_UNITS],
+  ['dwg', DRAWING_UNITS],
+  ['nwc', NAVISWORKS_UNITS],
+  ['nwd', NAVISWORKS_UNITS],
+]);
 const RASTER_USES = [
   { value: 'terrain', label: 'Elevation' },
   { value: 'imagery', label: 'Image' },
@@ -450,13 +465,15 @@ function optionalCrsField(text: PlacementText): Record<string, string> {
   return { crs };
 }
 
+const unitsField = ({ units }: PlacementText): Record<string, string> => (units ? { units } : {});
+
 function drawingFields(text: PlacementText, required: boolean): Record<string, string> {
   const crsField = optionalCrsField(text);
   const pointFields = modelPlacementFields(text, required && !crsField.crs);
   if (crsField.crs && pointFields.longitude) {
     throw new PlacementError('A CRS and a longitude and latitude both place the file, give one of them.');
   }
-  return { ...crsField, ...pointFields, ...(text.units ? { units: text.units } : {}) };
+  return { ...crsField, ...pointFields, ...unitsField(text) };
 }
 
 function gridFields(text: PlacementText): Record<string, string> {
@@ -515,6 +532,8 @@ function readUploadFields(
   switch (kind) {
     case 'model':
       return modelPlacementFields(text, required);
+    case 'navisworks':
+      return { ...modelPlacementFields(text, required), ...unitsField(text) };
     case 'image':
       return imagePlacementFields(text, required);
     case 'drawing':
@@ -528,7 +547,7 @@ function readUploadFields(
   }
 }
 
-const TAKES_POINT: StepKind[] = ['model', 'drawing', 'grid'];
+const TAKES_POINT: StepKind[] = ['model', 'navisworks', 'drawing', 'grid'];
 const TAKES_CRS: StepKind[] = ['image', 'drawing', 'raster', 'grid'];
 
 function PlacementForm({
@@ -546,6 +565,7 @@ function PlacementForm({
   const [idsFile, setIdsFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const extension = fileExtension(file.name);
+  const unitChoices = UNITS_BY_EXTENSION.get(extension);
   const inputProps = (name: 'longitude' | 'latitude' | 'bounds' | 'worldFile' | 'crs' | 'variables' | 'timeStep') => ({
     size: 'xs',
     value: text[name],
@@ -613,13 +633,13 @@ function PlacementForm({
       {TAKES_CRS.includes(step.kind) && (
         <TextInput label="CRS" placeholder="EPSG:32632" {...inputProps('crs')} />
       )}
-      {(extension === 'dxf' || extension === 'dwg') && (
+      {unitChoices && (
         <Select
           size="xs"
           label="Units"
-          placeholder="As the drawing says"
+          placeholder="As the file says"
           clearable
-          data={DRAWING_UNITS}
+          data={unitChoices}
           value={text.units}
           onChange={(units) => setText({ ...text, units })}
         />

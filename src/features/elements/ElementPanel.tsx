@@ -24,7 +24,7 @@ import {
   TiletopiaElementService,
   elementFilter,
   groupElements,
-  isConvertedFromRevit,
+  readElementSource,
   listMatchingElements,
   meshedContentsOf,
   resolveElementIds,
@@ -32,6 +32,7 @@ import {
   searchMatchingElements,
   updateElementProperty,
   withMesh,
+  type ConvertedFrom,
   type ElementDetail,
   type ElementGroups,
   type ElementRow,
@@ -47,6 +48,12 @@ import { isIfcFileName, tiletopiaAssetId, useElementStore } from './store';
 const CLASS_GROUP_KEY = '@classFullName';
 const STOREY_GROUP_KEY = '@storey';
 const ALL_MODELS = 'all models';
+const CONVERSION_NOTES: Record<ConvertedFrom, string> = {
+  revit:
+    "Converted from Revit. Some walls and doors can be tens of centimetres off. Upload Revit's IFC export for quantities and clash tests.",
+  navisworks:
+    'Converted from Navisworks. It has surfaces and no solids. Upload an IFC of the model for quantities and clash tests.',
+};
 
 function groupNames({ groups }: ElementGroups): string[] {
   return groups.flatMap((group) => (typeof group.value === 'string' ? [group.value] : []));
@@ -429,7 +436,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const showsAllModels = useElementStore((s) => s.showsAllModels) && assetLayers.length > 1;
   const loaded = useTiles3dLayerStore((s) => s.loaded);
   const [error, setError] = useState<string | null>(null);
-  const [source, setSource] = useState<{ assetId: string; convertedFromRevit: boolean } | null>(null);
+  const [source, setSource] = useState<{ assetId: string; convertedFrom: ConvertedFrom | null } | null>(null);
 
   useEffect(() => {
     if (!model && assetLayers.length === 1) useElementStore.getState().openModel(assetLayers[0]);
@@ -466,16 +473,16 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const hasNoElementIds = tileset !== undefined && elementIdColumn(tileset) === 'absent';
   const canShowInScene = onCesium && tileset !== undefined && !hasNoElementIds;
   const sourceOfModel = source?.assetId === assetId ? source : null;
-  const isConverted = sourceOfModel?.convertedFromRevit === true;
-  const hasExactShapes = sourceOfModel?.convertedFromRevit === false;
+  const convertedFrom = sourceOfModel?.convertedFrom ?? null;
+  const hasExactShapes = sourceOfModel?.convertedFrom === null;
   const isExactIfc = hasExactShapes && model !== null && isIfcFileName(model.name);
 
   useEffect(() => {
     if (assetId === null) return;
     let cancelled = false;
-    isConvertedFromRevit(assetId)
-      .then((convertedFromRevit) => {
-        if (!cancelled) setSource({ assetId, convertedFromRevit });
+    readElementSource(assetId)
+      .then(({ convertedFrom }) => {
+        if (!cancelled) setSource({ assetId, convertedFrom });
       })
       .catch((failure: unknown) => {
         if (!cancelled) onError(failure);
@@ -599,10 +606,9 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             The tiles of this model have no asset_id column, so selecting, hiding and isolating cannot reach them.
           </Text>
         )}
-        {isConverted && !showsAllModels && (
-          <Text size="xs" c="yellow" data-testid="elements-converted-from-revit">
-            Converted from Revit. Some walls and doors can be tens of centimetres off. Upload Revit's IFC export for
-            quantities and clash tests.
+        {convertedFrom && !showsAllModels && (
+          <Text size="xs" c="yellow" data-testid="elements-converted">
+            {CONVERSION_NOTES[convertedFrom]}
           </Text>
         )}
         {model && !showsAllModels && assetId !== null && (
@@ -659,7 +665,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               <ModelVersions
                 assetId={assetId}
                 tileset={canShowInScene ? tileset : undefined}
-                canExportDxf={!isConverted}
+                canExportDxf={convertedFrom === null}
               />
             </Tabs.Panel>
             {isExactIfc && (

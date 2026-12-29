@@ -264,9 +264,10 @@ export class TiletopiaElementService extends ElementService implements ElementQu
   }
 }
 
-export async function isConvertedFromRevit(assetId: string): Promise<boolean> {
-  const source = await readElementJson<{ convertedFromRevit: boolean }>(assetId, 'elements/source');
-  return source.convertedFromRevit;
+export type ConvertedFrom = 'revit' | 'navisworks';
+
+export function readElementSource(assetId: string): Promise<{ convertedFrom: ConvertedFrom | null }> {
+  return readElementJson(assetId, 'elements/source');
 }
 
 export async function sendElementChange(

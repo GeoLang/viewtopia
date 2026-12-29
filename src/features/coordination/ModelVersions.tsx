@@ -35,7 +35,7 @@ import {
 import { failureText, useShowElementInScene } from './showElementInScene';
 import { changeGroupOf, comparedVersions, useChangesInScene } from './useChangesInScene';
 
-const MODEL_FILES = '.ifc,.ifczip,.rvt';
+const MODEL_FILES = '.ifc,.ifczip,.rvt,.nwc,.nwd';
 const ALL_KINDS = 'all';
 
 function isOpenVersion(version: ModelVersion, assetId: string): boolean {
@@ -324,8 +324,8 @@ export function ModelVersions({
         if (cancelled) return;
         setVersions(read);
         const [newest, ...older] = read.filter((version) => version.hasElementStore);
-        // tiletopia refuses to compare a version converted from Revit with one from an IFC
-        const earlier = older.find((version) => version.convertedFromRevit === newest.convertedFromRevit);
+        // tiletopia refuses to compare a converted version with one from an IFC
+        const earlier = older.find((version) => version.convertedFrom === newest.convertedFrom);
         setToId((chosen) => chosen ?? newest?.id ?? null);
         setFromId((chosen) => chosen ?? earlier?.id ?? null);
       })

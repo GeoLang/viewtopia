@@ -534,6 +534,8 @@ describe('AssetsPanel', () => {
       ['plan.dwg', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
       ['plan.dxf', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
       ['city.gml', { CRS: '25832' }, { crs: '25832' }],
+      ['tower.nwd', {}, {}],
+      ['tower.nwc', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
       ['road.xml', {}, {}],
       ['road.landxml', { CRS: 'EPSG:25832+7837' }, { crs: 'EPSG:25832+7837' }],
       ['splats.spz', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
@@ -556,6 +558,17 @@ describe('AssetsPanel', () => {
 
       expect(FakeXHR.last?.body?.get('file')).toHaveProperty('name', file);
       expect(sentFields()).toEqual(fields);
+    });
+
+    it('sends the unit chosen for a Navisworks file', async () => {
+      await renderPanel();
+      selectFile('tower.nwc');
+
+      fireEvent.click(screen.getByRole('textbox', { name: 'Units' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'millimetres' }));
+      uploadFile();
+
+      expect(sentFields()).toEqual({ units: 'millimetres' });
     });
 
     it.each([

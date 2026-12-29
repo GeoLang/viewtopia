@@ -745,13 +745,24 @@ real input. In this order:
 - [~] Import `.rvt` for viewing only (owner call 2026-12-26), the legal check is left.
   - [ ] Before a release has it: a lawyer reads rvt-rs's `CLEANROOM.md`, which says that code until 0.29.0 cited an analysis of
     the Open Design Alliance's loader and was written again on 2026-12-21, and Autodesk's terms.
-  - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`. NwcIO (MIT) reads
-    Navisworks files and has not been tried.
+  - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`.
+- [~] Import `.nwc` and `.nwd` for viewing, owner call 2026-12-29, through NwcIO (MIT, .NET). Built. With BIMcollab's example, six
+  models whose IFC is the same export keep their ids, storeys and shapes, 2,990 elements in all.
+  - [ ] Before a release has it: the lawyer who reads about the `.rvt` import also reads NwcIO's clean room statement.
+  - [ ] Update NwcIO when IOExtend/NwcIO#404 is released: BIMcollab's MEP file and its combined `.nwd` are refused until then. In
+    IOExtend/NwcIO#310 a user lists 13 customer files that did not open with 0.19.0, some are fixed since.
+  - [ ] Try a `.nwc` that Navisworks made from a Revit file. The classes from Revit categories have not been tried on one.
+  - [ ] Clash tests: the shapes were exact in the example. Quantities need closed shapes, which has not been checked.
+  - [ ] Large files, first after the import ships: the upload limit is 50 MB (`MOST_NAVISWORKS_BYTES` in tiletopia). Measure time and
+    memory of the conversion and the tiling on larger files, then raise the limit to what passes.
+  - [ ] Saved viewpoints with their redlines, after the large files: list them in the viewer and open one with its camera, section and
+    redlines. NwcIO 0.23.0 reads the name and the camera's position and direction from Navisworks' files. The field of view and the
+    projection are approximated, and sections, redlines and comments are not read, so those need work in NwcIO first.
+  - Left out: clash results and TimeLiner tasks in the file, `.nwf`, writing Navisworks files.
 
 - [~] Several models as one building (combined models). The list, one tree and search, the share link, quantities with
   one CSV, clash tests between its models and one schedule are built.
   - [ ] Show guests of a share link the quantities, clashes and schedule of all models. They see those of one model at a time.
-  - [ ] Grade job 1 of the scorecard again, then try NwcIO (MIT) on a Navisworks file.
 
 Left out: finding cracks in site photos, which needs a trained detector. For schedules: editing them, critical path, costs and `.mpp`.
 

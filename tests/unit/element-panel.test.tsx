@@ -119,7 +119,7 @@ function answerModel({ url, path }: ElementServerRequest) {
   }
   if (path === `${ASSET_PATH}/elements`) return answerList(url);
   if (path === `${ASSET_PATH}/elements/wall`) return { body: WALL };
-  if (path === `${ASSET_PATH}/elements/source`) return { body: { convertedFromRevit: false } };
+  if (path === `${ASSET_PATH}/elements/source`) return { body: { convertedFrom: null } };
   const id = path.split('/').pop() ?? '';
   return { body: { ...listRow(id), parentId: 'project', properties: {} } };
 }
@@ -577,10 +577,13 @@ describe('ElementPanel', () => {
     expect(jobsFetch).not.toHaveBeenCalled();
   });
 
-  it('says that a model came from Revit, and offers nothing that needs exact shapes, whatever its name', async () => {
+  it.each([
+    ['revit', 'Converted from Revit.'],
+    ['navisworks', 'Converted from Navisworks.'],
+  ])('says that a model came from %s, and offers nothing that needs exact shapes', async (convertedFrom, note) => {
     server.answer = (request) =>
       request.path === `${ASSET_PATH}/elements/source`
-        ? { body: { convertedFromRevit: true } }
+        ? { body: { convertedFrom } }
         : answerModel(request);
     useAuthStore.setState({ token: sessionToken('editor'), loggedIn: true });
     await openTreeToStoreyContents();
@@ -588,7 +591,7 @@ describe('ElementPanel', () => {
     fireEvent.click(screen.getByTestId('element-row-wall'));
 
     expect(await screen.findByText('REI60')).toBeInTheDocument();
-    expect(screen.getByTestId('elements-converted-from-revit')).toHaveTextContent('Converted from Revit.');
+    expect(screen.getByTestId('elements-converted')).toHaveTextContent(note);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Schedule', 'Issues', 'Versions']);
     expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'FireRating' })).not.toBeInTheDocument();

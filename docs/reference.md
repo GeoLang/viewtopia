@@ -504,6 +504,14 @@ from Revit, and quantities, clash tests, IDS checks, DXF, drawings and edits are
 not available. For those, upload Revit's IFC export as a new version in the
 Versions tab. Issues stay on their elements, because both have Revit's ids.
 
+A Navisworks file (`.nwc` or `.nwd`) of up to 50 MB can be uploaded for viewing too,
+with its elements, storeys, properties and colours. A `.nwc` made from an IFC does not
+name its length unit, so the upload form has a Units field. Give the longitude and
+latitude when the file has no site position. Quantities, clash tests, IDS checks, DXF,
+drawings and edits need an IFC of the model as a new version. Viewpoints, clash results
+and TimeLiner tasks in the file are not read, and some files cannot be read at all. The
+upload then says why.
+
 The Clashes tab lists the elements of an IFC model that overlap or lie too close
 together. An editor saves a test: a first and a second set of elements, each
 picked by class, storey, type, material or any other property, how deep an overlap may be, 10 mm to

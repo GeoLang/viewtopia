@@ -1,7 +1,7 @@
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
 import { getAuthToken } from '../auth/store';
-import { ElementApiError, errorBodyOf } from '../elements/elementService';
+import { ElementApiError, errorBodyOf, type ConvertedFrom } from '../elements/elementService';
 
 const UNAUTHORIZED = 401;
 // tiletopia's require_editor answers a viewer-role token with an empty 403
@@ -142,7 +142,7 @@ export interface ModelVersion {
   versionNumber: number;
   name: string;
   status: ModelVersionStatus;
-  convertedFromRevit: boolean;
+  convertedFrom: ConvertedFrom | null;
   hasElementStore: boolean;
 }
 

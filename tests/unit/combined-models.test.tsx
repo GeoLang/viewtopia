@@ -65,7 +65,7 @@ function answerModel({ url, path }: ElementServerRequest) {
     return { body: { items: found ? [item] : [] } };
   }
   if (route === 'elements') return { body: { items: [row], total: 1 } };
-  if (route === 'elements/source') return { body: { convertedFromRevit: false } };
+  if (route === 'elements/source') return { body: { convertedFrom: null } };
   if (route === 'elements/shared') return { body: { ...row, parentId: null, properties: {} } };
   return { body: { total: 0, aggregations: [], groups: [] } };
 }

@@ -39,7 +39,7 @@ test('a Revit file is shared for viewing, and its issue is on the same element o
     await page.getByTestId('start-live-session').click();
     await expect(page.getByTestId('live-document-name')).toHaveText(name);
     const revitModel = await openModelPanel(page, { id: revitId, name: revitName });
-    await expect(revitModel.getByTestId('elements-converted-from-revit')).toBeVisible();
+    await expect(revitModel.getByTestId('elements-converted')).toBeVisible();
     await expect(revitModel.getByRole('tab')).toHaveText(['Elements', 'Schedule', 'Issues', 'Versions']);
     await waitForTileset(page);
     const elementId = await clickAnElement(page);
@@ -74,7 +74,7 @@ test('a Revit file is shared for viewing, and its issue is on the same element o
     const guestModel = guest.getByTestId('element-panel');
     await expect(guestModel.getByTestId(`element-row-${guestElementId}`)).toBeVisible();
     await expect(guestModel.locator('[data-testid^="element-property-set-"]').first()).toBeVisible();
-    await expect(guestModel.getByTestId('elements-converted-from-revit')).toBeVisible();
+    await expect(guestModel.getByTestId('elements-converted')).toBeVisible();
     await expect(guestModel.getByRole('tab')).toHaveText(['Elements', 'Schedule']);
     await expect(guestModel.getByTestId('elements-error')).toHaveCount(0);
     await guest.screenshot({ path: testInfo.outputPath('guest.png') });
@@ -97,7 +97,7 @@ test('a Revit file is shared for viewing, and its issue is on the same element o
       'Versions',
       'IDS',
     ]);
-    await expect(exported.getByTestId('elements-converted-from-revit')).toHaveCount(0);
+    await expect(exported.getByTestId('elements-converted')).toHaveCount(0);
     await waitForTileset(page);
     await exported.getByRole('tab', { name: 'Issues' }).click();
     await exported.getByText(ISSUE).click();
