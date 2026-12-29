@@ -16,7 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- 2026-12-29: **Navisworks files for viewing.** Assets and the Versions tab take `.nwc` and `.nwd` files of up to 50 MB, with their elements, storeys, properties and colours. It needs the tiletopia release after 0.9.0.
+- 2026-12-29: **Navisworks files for viewing.** Assets and the Versions tab take `.nwc` and `.nwd` files, up to 17 MB by default and 50 MB on a server with more memory, with their elements, storeys, properties and colours. It needs the tiletopia release after 0.9.0.
 - 2026-12-29: **Several models as one building.** Model Elements saves the models on the map as a combined model and opens it with the newest version of each. "All models" has one tree and one search over them, and hides or isolates elements across them. A guest on a share link has it too. It needs the tiletopia release after 0.9.0.
 - 2026-12-29: **Quantities of several models.** An open combined model has a Quantities tab with one grouping for all its models, their sum, the total of each model and one CSV, also as a link for Power BI.
 - 2026-12-29: **Clash tests and one schedule for several models.** An open combined model has a Clashes tab, where a test is made between any two of its models, and a Schedule tab, where one schedule builds all of them by date.

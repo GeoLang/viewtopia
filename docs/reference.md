@@ -510,7 +510,8 @@ name its length unit, so the upload form has a Units field. Give the longitude a
 latitude when the file has no site position. Quantities, clash tests, IDS checks, DXF,
 drawings and edits need an IFC of the model as a new version. Viewpoints, clash results
 and TimeLiner tasks in the file are not read, and some files cannot be read at all. The
-upload then says why.
+upload then says why. By default the server takes files of up to 17 MB, and a larger
+`TILETOPIA_MEMORY_LIMIT_MIB` in tiletopia raises that to 50 MB.
 
 The Clashes tab lists the elements of an IFC model that overlap or lie too close
 together. An editor saves a test: a first and a second set of elements, each
