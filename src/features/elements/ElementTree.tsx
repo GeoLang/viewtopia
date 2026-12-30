@@ -38,6 +38,7 @@ export function ElementRowButton({
       style={{
         flex: 1,
         minWidth: 0,
+        width: '100%',
         borderRadius: 4,
         background: selected ? 'var(--mantine-color-violet-9)' : undefined,
         opacity: hidden ? 0.5 : 1,

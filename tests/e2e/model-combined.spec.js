@@ -18,6 +18,7 @@ import { PANEL, openTool } from './panel-helpers';
 
 const EDITOR = 'model-combined-e2e';
 const SHARED_ID = '0TwinBox01000000000000';
+const LONG_NAME = 'Valve 01 with a name wider than the list it is shown in';
 
 const layerIds = (page) => page.evaluate(() => {
   const { primitives } = window.__viewtopiaViewer.scene;
@@ -108,7 +109,7 @@ test('two models open as one building at their newest versions, and a guest sear
     await panel.getByRole('button', { name: 'Save' }).click();
     await expect(panel.getByRole('textbox', { name: 'Combined model' })).toHaveValue(combinedName);
 
-    const newestPipesId = await uploadPipes(pipes.replaceAll("'Pipe 01'", "'Valve 01'"), { base_asset_id: firstPipesId });
+    const newestPipesId = await uploadPipes(pipes.replaceAll("'Pipe 01'", `'${LONG_NAME}'`), { base_asset_id: firstPipesId });
     uploaded.push(newestPipesId);
     await panel.getByRole('button', { name: 'Close panel' }).click();
     await openTool(page, 'Data', 'Model Elements');
@@ -122,6 +123,7 @@ test('two models open as one building at their newest versions, and a guest sear
     const newestPipes = panel.getByTestId(`model-branch-${newestPipesId}`);
     await expect(walls.getByTestId(`element-row-${SHARED_ID}`)).toContainText('Box 01');
     await expect(newestPipes.getByTestId(`element-row-${SHARED_ID}`)).toContainText('Valve 01');
+    expect(await newestPipes.evaluate((branch) => branch.scrollWidth - branch.clientWidth)).toBe(0);
 
     await newestPipes.getByTestId(`element-row-${SHARED_ID}`).click();
     await expect(panel.getByTestId('element-counts')).toHaveText('1 selected, 0 hidden');
