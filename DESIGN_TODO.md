@@ -871,6 +871,21 @@ An item is deleted when its track is pushed.
   - [ ] F, wildfire and groundwater, owner call 2026-12-27, no longer waiting for a customer: rate of spread, spread and its
     path (`r.ros`, `r.spread`, `r.spreadpath`), groundwater level and flow and the spread of a pollutant (`r.gwflow`,
     `r.solute.transport`). `r3.gwflow` needs voxels, which are left out.
+- After these tracks are pushed, owner call 2026-12-30:
+  - [ ] Suitability: a form with one row for each criterion, holding its raster, kind of score and weight. Today a raster is named by
+    its band number. It needs changes in geoplumb, the viewer and the chat.
+  - [ ] Plant water use for one place: a small form in the viewer and the chat that takes weather values. Today it needs rasters.
+  - [ ] `horizon_report` reads the terrain past the chosen area by itself, as far as a mountain could block the sun.
+  - Wildfire has no default table from land cover to fuel models. There is no published one, and a wrong guess can make a fire too slow.
+- Faults in raster tools that are on master, found on 2026-12-30:
+  - [ ] Class rasters with GDAL's default COG overviews lose classes when they are read zoomed out. A refusal for large files
+    recommends the command that makes such overviews.
+  - [ ] The shadow search lets some sun through a wall one cell thick that is oblique to the grid. `solar_energy` uses it too.
+  - [ ] The memory estimates of `focal` and `most_common_class` are too low.
+  - [ ] Errors for a user start with "graph is not a valid pull dag".
+  - [ ] `outflow_weights` in terrano sends the water of a missing neighbour to the others, so flow is too high in the first rows
+    inside the edge. `ls_factor`, `flow_accumulation`, the wetness map and the landslide map use it.
+  - [ ] `flow_direction` keeps the DEM's nodata value, so 0 or 4 gives wrong streams. GeoTIFFs are not affected.
 
 ### One MCP server for the platform
 
