@@ -331,7 +331,7 @@ test.describe('Live multiplayer — live platform stack', () => {
     );
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await loginForm.getByLabel('Email or username').fill(BROWSER_USER);
-    await loginForm.getByLabel('Password').fill('not checked here');
+    await loginForm.getByRole('textbox', { name: 'Password' }).fill('not checked here');
     await loginForm.getByRole('button', { name: 'Login', exact: true }).click();
     await waitForOperation(
       peer,
