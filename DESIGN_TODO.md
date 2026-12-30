@@ -780,8 +780,11 @@ keys, so it needs no account. Its panel is made with `bevy_egui` (MIT). In this 
   isolates it, and a search over all open models selects a result and moves the camera to it. Proved on DigitalHub's two models: the
   panel has the rows of the element route, and the clicked points are at most 1.2 mm from the element in the IFC file.
   - [ ] Select several elements, to hide or isolate them together.
-- [ ] Measure the frame rate, the memory and the time to the first picture with balconies-a2 (262 MB) beside CesiumJS on the same
-  machine, before anything is added.
+- [ ] Find what limits the frame rate. With balconies-a2 (262 MB) at 1280 by 800 on an RTX 2080 Ti, Bevy draws 289 frames a second and
+  CesiumJS 1010 without its globe, at the same detail of 24. The graphics card is 35 to 40% busy with Bevy and 99% with
+  CesiumJS, so the CPU side is the first place to look. Bevy also uses 997 MiB of graphics memory, CesiumJS 500 MiB.
+  Bevy is ahead in time to the first picture, 0.54 s after the start of the program or browser against 0.68 s. Main memory is
+  about equal, 903 and 937 MiB.
 - [ ] Read what our tiles have and the crate lacks, when a real model shows the gap: repeated geometry in
   `EXT_mesh_gpu_instancing`, CAD edges in `EXT_mesh_primitive_edge_visibility`, and Draco outside a browser.
 - [ ] Gaussian splats: the crate draws `KHR_gaussian_splatting` with its feature `splats`, but not the SPZ compression that all
