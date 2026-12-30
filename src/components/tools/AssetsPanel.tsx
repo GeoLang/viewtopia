@@ -58,7 +58,7 @@ import {
   readTilingWarning,
   type AssetJob,
 } from '../../features/elements/assetJobs';
-import type { ConvertedFrom } from '../../features/elements/elementService';
+import { isConvertedFrom, type ConvertedFrom } from '../../features/elements/elementService';
 import { isIfcFileName, useElementStore } from '../../features/elements/store';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useAgentLayerStore } from '../../store/agentLayers';
@@ -80,7 +80,7 @@ const FORMAT_GROUPS = [
   { kind: 'Point clouds and splats', extensions: ['las', 'laz', 'e57', 'ply', 'spz'] },
   {
     kind: 'Models',
-    extensions: ['ifc', 'ifczip', 'rvt', 'nwc', 'nwd', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml', 'landxml', 'xml'],
+    extensions: ['ifc', 'ifczip', 'rvt', 'nwc', 'nwd', 'dgn', 'gltf', 'glb', 'obj', 'fbx', 'dae', 'dxf', 'dwg', 'gml', 'landxml', 'xml'],
   },
   {
     kind: 'Vector files',
@@ -137,7 +137,7 @@ function parseAsset(raw: unknown): Asset | null {
         ? status
         : 'error',
     sizeBytes: typeof a.size_bytes === 'number' ? a.size_bytes : 0,
-    convertedFrom: a.converted_from === 'revit' || a.converted_from === 'navisworks' ? a.converted_from : null,
+    convertedFrom: isConvertedFrom(a.converted_from) ? a.converted_from : null,
     public: a.public === true,
     tileKey: a.tile_key,
   };
@@ -311,6 +311,7 @@ const PLACEMENT_STEP_BY_EXTENSION = new Map<string, PlacementStep>([
   ['spz', MODEL_NEEDS_PLACEMENT],
   ['dxf', DRAWING_NEEDS_PLACEMENT],
   ['dwg', DRAWING_NEEDS_PLACEMENT],
+  ['dgn', DRAWING_NEEDS_PLACEMENT],
   ['gml', DRAWING_NEEDS_PLACEMENT],
   ['landxml', LAND_XML_MAY_NAME_ITS_CRS],
   ['xml', LAND_XML_MAY_NAME_ITS_CRS],

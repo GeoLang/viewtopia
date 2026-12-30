@@ -55,6 +55,7 @@ const CONVERSION_NOTES: Record<ConvertedFrom, string> = {
     "Converted from Revit. Some walls and doors can be tens of centimetres off. Upload Revit's IFC export for quantities and clash tests.",
   navisworks:
     'Converted from Navisworks. It has surfaces and no solids. Upload an IFC of the model for quantities and clash tests.',
+  dgn: 'Converted from a DGN file. Parts can be missing. Upload an IFC of the model for quantities and clash tests.',
 };
 
 function groupNames({ groups }: ElementGroups): string[] {

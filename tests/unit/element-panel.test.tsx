@@ -580,6 +580,7 @@ describe('ElementPanel', () => {
   it.each([
     ['revit', 'Converted from Revit.'],
     ['navisworks', 'Converted from Navisworks.'],
+    ['dgn', 'Converted from a DGN file.'],
   ])('says that a model came from %s, and offers nothing that needs exact shapes', async (convertedFrom, note) => {
     server.answer = (request) =>
       request.path === `${ASSET_PATH}/elements/source`

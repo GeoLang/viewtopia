@@ -645,7 +645,7 @@ from the full-extent pull with its source geometry, cut by the clips it went thr
 ### BIM, IFC first
 
 Not promised: Revit, DGN or iModel parity. ODA SDKs and the iModel native addon are
-proprietary. Customers export IFC. Revit files are imported for viewing only and DGN is on trial, see "Bentley iTwin,
+proprietary. Customers export IFC. Revit, Navisworks and DGN files are imported for viewing only, see "Bentley iTwin,
 eight of ten jobs" and "Roads and bridges" below.
 
 - [ ] After That Open Platform launches on 2026-11-23: read its docs and platform and
@@ -809,17 +809,22 @@ alignments.
 - [ ] Geoid grids, owner call 2026-12-27. With a compound crs whose grid the server lacks, heights stay above the ellipsoid, 45.6 m off
   on the Civil 3D file, and a note on the upload names the grid. Left: the common grids in the image or downloaded when needed, after a
   check of sizes and licences.
-- [ ] DGN trial, half done on 2026-12-26. No public DGN with an IFC export of the same model was found, so the comparison that
-  decides on an import has not been made. It needs a pair from someone with MicroStation or OpenRoads.
+- [~] Import `.dgn` for viewing, owner call 2026-12-29. Built. The house, the campus building and the road below open in the
+  viewer. Our copy of OpenAEC's `microstation-dll` is GeoLang/microstation-dll, branch `geolang`, `main` is upstream's. Its
+  clean-room rules apply: whoever writes reader code there has not read the source of another DGN reader. No public DGN with an IFC
+  export of the same model was found, so shapes are not checked against a reference.
+  - [ ] Surfaces of revolution, 312 in the house, are drawn as outlines by the reader, so the tiles do not have them.
+  - [ ] Element properties, then the terrain of OpenRoads (extended elements, type 106) and the road data. Both wait for more sample files
+    than the two we have.
+  - [ ] Before a release has it: a lawyer reads the clean-room rules, and its README also calls for a patent check.
   - Two OpenRoads 2025 files (`ORD-Test.zip` on community.safe.com, no licence stated) were read by record type. The corridor
     model has 8 meshes, type 105. The terrain and the utilities are extended elements, type 106. The road data is in auxiliary records
     as `Bentley_Civil` schemas, with names such as `MeshSurfaceEntity_StartStation`.
   - Three readers were built and run on 2026-12-26 on both OpenRoads files, Bentley's sample house (28 MB, 331 solids, 310
-    surfaces, 23 meshes in the main model) and its Exton campus building. None failed on a file.
-  - OpenAEC's `microstation-dll` (LGPL-3.0, allowed by the owner on 2026-12-26) is the only one with solids. By eye the house, the
-    campus building and the road body are right, with their levels. Sizes are plausible, not checked against a reference. It left out 37 dimensions, and in
-    the house 15,174 elements nested over 64 deep, cause not known. It lists no extended elements, so the OpenRoads terrain is missing without a
-    warning. It calls itself pre-alpha.
+    surfaces, 23 meshes in the main model) and its Exton campus building. No reader failed on a file.
+  - `microstation-dll` (LGPL-3.0, allowed by the owner on 2026-12-26) is the only one with solids. By eye the house, the campus building
+    and the road body are right, with their levels. Sizes are plausible, not checked against a reference. It leaves out 37 dimensions of
+    the house and counts what it leaves out. It calls itself pre-alpha.
   - `ezdgn-core` 0.4.0 (MIT) reads the 8 road meshes and no solids. `cadkit-dgn` 0.5.8 reads neither.
   - Not looked at: element properties, and the road data in the auxiliary records.
   - Scripts are in `~/tmp/geolang-fix/dgn-trial/scripts`, outputs in `out`, pictures in `look`.
@@ -896,7 +901,7 @@ one is built: geolang at `/agent/mcp` with the chat's tools, and tiletopia at `/
 
 ### Cesium Ion, what is left
 
-Owner call 2026-11-13: RVT and DGN stay out except for the trials above, and so do bSDD and the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
+Owner call 2026-11-13: RVT and DGN stay out except for viewing, and so do bSDD and the IFC ingest-budget rewrite. Owner call 2026-12-23: build as many of ion's features as we can.
 Each item is one track in tiletopia, worktree `.worktrees/tiletopia-ion-<track>`, rules in
 `~/tmp/geolang-fix/ion-wave-rules.md`, reports in `~/tmp/geolang-fix/build-day-reports/ion-<track>.md`.
 An item is deleted when its track is pushed.

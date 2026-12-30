@@ -30,6 +30,7 @@ export default defineConfig({
     'model-changes.spec.js',
     'model-combined.spec.js',
     'model-share-link.spec.js',
+    'model-dgn.spec.js',
     'model-navisworks.spec.js',
     'model-revit.spec.js',
     'construction-cut-and-fill.spec.js',

@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-29: **DGN files for viewing.** Assets and the Versions tab take `.dgn` files of MicroStation of up to 50 MB, with their solids, surfaces and meshes, their levels and colours. A CRS places a file with map coordinates. It needs the tiletopia release after 0.9.0.
 - 2026-12-29: **Navisworks files for viewing.** Assets and the Versions tab take `.nwc` and `.nwd` files, up to 17 MB by default and 50 MB on a server with more memory, with their elements, storeys, properties and colours. The Viewpoints tab opens the views saved in the file. It needs the tiletopia release after 0.9.0.
 - 2026-12-29: **Several models as one building.** Model Elements saves the models on the map as a combined model and opens it with the newest version of each. "All models" has one tree and one search over them, and hides or isolates elements across them. A guest on a share link has it too. It needs the tiletopia release after 0.9.0.
 - 2026-12-29: **Quantities of several models.** An open combined model has a Quantities tab with one grouping for all its models, their sum, the total of each model and one CSV, also as a link for Power BI.
@@ -148,6 +149,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-29: In the Versions tab, Refresh after an upload chooses the new version to compare with. Both sides stayed on the first version, and Compare was disabled.
 - 2026-12-28: A GPX import joined places of interest in the file to the recorded track.
 - 2026-12-27: Metres in Geoprocessing are metres on the WGS84 ellipsoid. Distances, buffers included, came out up to 0.54% too long at 47 degrees north.
 - 2026-12-27: The net in the Volume panel is fill minus cut, as in earthworks. It was cut minus fill.

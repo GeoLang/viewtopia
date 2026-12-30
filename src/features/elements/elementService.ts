@@ -265,7 +265,12 @@ export class TiletopiaElementService extends ElementService implements ElementQu
   }
 }
 
-export type ConvertedFrom = 'revit' | 'navisworks';
+const CONVERTED_FROM = ['revit', 'navisworks', 'dgn'] as const;
+export type ConvertedFrom = (typeof CONVERTED_FROM)[number];
+
+export function isConvertedFrom(value: unknown): value is ConvertedFrom {
+  return CONVERTED_FROM.some((program) => program === value);
+}
 
 export type SavedViewpoint = BcfCameraPose & { name: string; kind: BcfCamera['kind'] };
 

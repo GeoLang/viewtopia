@@ -533,6 +533,8 @@ describe('AssetsPanel', () => {
       ['plan.dxf', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
       ['plan.dwg', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
       ['plan.dxf', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
+      ['bridge.dgn', { CRS: 'EPSG:32632' }, { crs: 'EPSG:32632' }],
+      ['bridge.dgn', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
       ['city.gml', { CRS: '25832' }, { crs: '25832' }],
       ['tower.nwd', {}, {}],
       ['tower.nwc', { Longitude: '7.42', Latitude: '43.73' }, { longitude: '7.42', latitude: '43.73' }],
@@ -573,6 +575,7 @@ describe('AssetsPanel', () => {
 
     it.each([
       ['plan.dxf', {}, 'Longitude must be'],
+      ['bridge.dgn', {}, 'Longitude must be'],
       ['plan.dxf', { CRS: 'EPSG:32632', Longitude: '7', Latitude: '43' }, 'give one of them'],
       ['ocean.nc', { 'Time step': 'first' }, 'whole number'],
     ])('holds back %s with %o', async (file, texts, problem) => {

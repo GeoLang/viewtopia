@@ -35,7 +35,7 @@ import {
 import { failureText, useShowElementInScene } from './showElementInScene';
 import { changeGroupOf, comparedVersions, useChangesInScene } from './useChangesInScene';
 
-const MODEL_FILES = '.ifc,.ifczip,.rvt,.nwc,.nwd';
+const MODEL_FILES = '.ifc,.ifczip,.rvt,.nwc,.nwd,.dgn';
 const ALL_KINDS = 'all';
 
 function isOpenVersion(version: ModelVersion, assetId: string): boolean {
@@ -301,8 +301,8 @@ export function ModelVersions({
 }) {
   const [versions, setVersions] = useState<ModelVersion[]>([]);
   const [listReads, setListReads] = useState(0);
-  const [fromId, setFromId] = useState<string | null>(null);
-  const [toId, setToId] = useState<string | null>(null);
+  const [chosenFromId, setChosenFromId] = useState<string | null>(null);
+  const [chosenToId, setChosenToId] = useState<string | null>(null);
   const [report, setReport] = useState<ChangeReport | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [idsFile, setIdsFile] = useState<File | null>(null);
@@ -323,11 +323,6 @@ export function ModelVersions({
       .then((read) => {
         if (cancelled) return;
         setVersions(read);
-        const [newest, ...older] = read.filter((version) => version.hasElementStore);
-        // tiletopia refuses to compare a converted version with one from an IFC
-        const earlier = older.find((version) => version.convertedFrom === newest.convertedFrom);
-        setToId((chosen) => chosen ?? newest?.id ?? null);
-        setFromId((chosen) => chosen ?? earlier?.id ?? null);
       })
       .catch((failure: unknown) => {
         if (!cancelled) setError(failureText(failure));
@@ -336,6 +331,13 @@ export function ModelVersions({
       cancelled = true;
     };
   }, [assetId, listReads]);
+
+  const tiled = versions.filter((version) => version.hasElementStore);
+  const [newest, ...older] = tiled;
+  // tiletopia refuses to compare a converted version with one from an IFC
+  const earlier = older.find((version) => version.convertedFrom === newest.convertedFrom);
+  const toId = chosenToId ?? newest?.id ?? null;
+  const fromId = chosenFromId ?? earlier?.id ?? null;
 
   const uploadFile = async (file: File | null) => {
     // browsers fire no change event when the file already in the input is picked again
@@ -374,9 +376,7 @@ export function ModelVersions({
     }
   };
 
-  const comparable = versions
-    .filter((version) => version.hasElementStore)
-    .map((version) => ({ value: version.id, label: versionLabel(version) }));
+  const comparable = tiled.map((version) => ({ value: version.id, label: versionLabel(version) }));
   const reportRunning = report !== null && (report.status === 'NOT_STARTED' || report.status === 'IN_PROGRESS');
 
   return (
@@ -440,8 +440,8 @@ export function ModelVersions({
       ) : (
         <Stack gap={4}>
           <Group gap={4} wrap="nowrap" grow>
-            <Select size="xs" label="From" allowDeselect={false} data={comparable} value={fromId} onChange={setFromId} />
-            <Select size="xs" label="To" allowDeselect={false} data={comparable} value={toId} onChange={setToId} />
+            <Select size="xs" label="From" allowDeselect={false} data={comparable} value={fromId} onChange={setChosenFromId} />
+            <Select size="xs" label="To" allowDeselect={false} data={comparable} value={toId} onChange={setChosenToId} />
           </Group>
           <Button
             size="xs"

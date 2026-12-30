@@ -508,6 +508,15 @@ from Revit, and quantities, clash tests, IDS checks, DXF, drawings and edits are
 not available. For those, upload Revit's IFC export as a new version in the
 Versions tab. Issues stay on their elements, because both have Revit's ids.
 
+A MicroStation file (`.dgn`) of up to 50 MB can be uploaded for viewing, with its solids,
+surfaces and meshes, their levels and colours. Give the longitude and latitude when the
+file has coordinates of its own, or the CRS when it has those of a map. Lines, texts and
+dimensions, files attached to the DGN, and the terrain of OpenRoads are left out, and the
+job says how much. Quantities, clash tests, IDS checks, DXF, drawings and edits need an IFC
+of the model as a new version.
+
+A new version of a Revit or DGN model is placed where the earlier one is.
+
 A Navisworks file (`.nwc` or `.nwd`) of up to 50 MB can be uploaded for viewing too,
 with its elements, storeys, properties and colours. A `.nwc` made from an IFC does not
 name its length unit, so the upload form has a Units field. Give the longitude and
