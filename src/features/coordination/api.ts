@@ -21,16 +21,15 @@ export interface BcfComponent {
   authoringToolId: string | null;
 }
 
-interface BcfCameraPose {
+export interface BcfCameraPose {
   cameraViewPoint: BcfVector;
   cameraDirection: BcfVector;
   cameraUpVector: BcfVector;
-  aspectRatio: number;
 }
 
 export type BcfCamera =
-  | (BcfCameraPose & { kind: 'perspective'; fieldOfView: number })
-  | (BcfCameraPose & { kind: 'orthogonal'; viewToWorldScale: number });
+  | (BcfCameraPose & { kind: 'perspective'; aspectRatio: number; fieldOfView: number })
+  | (BcfCameraPose & { kind: 'orthogonal'; aspectRatio: number; viewToWorldScale: number });
 
 export interface BcfVisibility {
   defaultVisibility: boolean;

@@ -508,9 +508,11 @@ A Navisworks file (`.nwc` or `.nwd`) of up to 50 MB can be uploaded for viewing 
 with its elements, storeys, properties and colours. A `.nwc` made from an IFC does not
 name its length unit, so the upload form has a Units field. Give the longitude and
 latitude when the file has no site position. Quantities, clash tests, IDS checks, DXF,
-drawings and edits need an IFC of the model as a new version. Viewpoints, clash results
-and TimeLiner tasks in the file are not read, and some files cannot be read at all. The
-upload then says why. By default the server takes files of up to 17 MB, and a larger
+drawings and edits need an IFC of the model as a new version. The Viewpoints tab lists the
+views saved in the file. A perspective view opens at its camera, and an orthographic one
+shows the whole model from its direction. Sections, redlines and comments of a view, clash
+results and TimeLiner tasks are not read, and some files cannot be read at all. The upload
+then says why. By default the server takes files of up to 17 MB, and a larger
 `TILETOPIA_MEMORY_LIMIT_MIB` in tiletopia raises that to 50 MB.
 
 The Clashes tab lists the elements of an IFC model that overlap or lie too close

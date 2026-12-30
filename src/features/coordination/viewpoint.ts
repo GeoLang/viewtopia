@@ -15,6 +15,7 @@ import {
 } from '../scene/tilesetSection';
 import type {
   BcfCamera,
+  BcfCameraPose,
   BcfClippingPlane,
   BcfComponent,
   BcfVector,
@@ -83,7 +84,7 @@ function faceFromPlane(tileset: Cesium3DTileset, plane: BcfClippingPlane, id: st
   };
 }
 
-function setCamera(viewer: Viewer, tileset: Cesium3DTileset, camera: BcfCamera): void {
+export function setCamera(viewer: Viewer, tileset: Cesium3DTileset, camera: BcfCameraPose): void {
   const frame = tileset.root.computedTransform;
   const destination = Matrix4.multiplyByPoint(frame, vectorOf(camera.cameraViewPoint), new Cartesian3());
   const direction = Cartesian3.normalize(

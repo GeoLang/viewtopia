@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import type { Cesium3DTileset, Viewer } from 'cesium';
+import { BoundingSphere, Cartesian3, Matrix4, PerspectiveFrustum, type Cesium3DTileset, type Viewer } from 'cesium';
 import { useAuthStore } from '../../src/features/auth/store';
 import { ElementPanel } from '../../src/features/elements/ElementPanel';
 import { ELEMENT_ID_LIMIT, useElementStore } from '../../src/features/elements/store';
@@ -119,7 +119,7 @@ function answerModel({ url, path }: ElementServerRequest) {
   }
   if (path === `${ASSET_PATH}/elements`) return answerList(url);
   if (path === `${ASSET_PATH}/elements/wall`) return { body: WALL };
-  if (path === `${ASSET_PATH}/elements/source`) return { body: { convertedFrom: null } };
+  if (path === `${ASSET_PATH}/elements/source`) return { body: { convertedFrom: null, viewpoints: [] } };
   const id = path.split('/').pop() ?? '';
   return { body: { ...listRow(id), parentId: 'project', properties: {} } };
 }
@@ -583,7 +583,7 @@ describe('ElementPanel', () => {
   ])('says that a model came from %s, and offers nothing that needs exact shapes', async (convertedFrom, note) => {
     server.answer = (request) =>
       request.path === `${ASSET_PATH}/elements/source`
-        ? { body: { convertedFrom } }
+        ? { body: { convertedFrom, viewpoints: [] } }
         : answerModel(request);
     useAuthStore.setState({ token: sessionToken('editor'), loggedIn: true });
     await openTreeToStoreyContents();
@@ -595,6 +595,38 @@ describe('ElementPanel', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Elements', 'Schedule', 'Issues', 'Versions']);
     expect(screen.queryByTestId('element-geometry')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'FireRating' })).not.toBeInTheDocument();
+  });
+
+  it('opens a saved viewpoint from its direction, with the whole model in view when it is orthographic', async () => {
+    const pose = { cameraViewPoint: [1, 2, 3], cameraDirection: [0, 1, 0], cameraUpVector: [0, 0, 1] };
+    const viewpoints = [
+      { ...pose, name: 'North side', kind: 'orthogonal' },
+      { ...pose, name: 'Front door', kind: 'perspective' },
+    ];
+    const sphere = new BoundingSphere(new Cartesian3(5, 6, 7), 20);
+    const setView = vi.fn();
+    // wider than high, so the height decides the distance
+    const frustum = new PerspectiveFrustum({ fov: 1, aspectRatio: 2, near: 1, far: 1000 });
+    setActiveCesiumViewer({ isDestroyed: () => false, camera: { setView, frustum } } as unknown as Viewer);
+    const tileset = { root: { computedTransform: Matrix4.IDENTITY, children: [] }, boundingSphere: sphere };
+    useTiles3dLayerStore.setState({ loaded: { [MODEL_LAYER.id]: tileset as unknown as Cesium3DTileset } });
+    server.answer = (request) =>
+      request.path === `${ASSET_PATH}/elements/source`
+        ? { body: { convertedFrom: 'navisworks', viewpoints } }
+        : answerModel(request);
+    await renderPanel();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Viewpoints' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Front door' }));
+    const door = setView.mock.lastCall?.[0];
+    expect(Cartesian3.distance(door.destination, new Cartesian3(1, 2, 3))).toBeLessThan(1e-6);
+
+    fireEvent.click(screen.getByRole('button', { name: 'North side' }));
+    const north = setView.mock.lastCall?.[0];
+    const toCenter = Cartesian3.subtract(sphere.center, north.destination, new Cartesian3());
+    const distance = Cartesian3.magnitude(toCenter);
+    expect(Cartesian3.dot(toCenter, north.orientation.direction)).toBeCloseTo(distance, 6);
+    expect(Math.asin(sphere.radius / distance)).toBeCloseTo((frustum.fovy ?? 0) / 2, 6);
   });
 
   it('asks someone signed out to sign in when the server refuses the model', async () => {

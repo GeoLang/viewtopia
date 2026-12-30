@@ -4,6 +4,7 @@ import { apiHeaders, authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { tileKeyIn } from '../../lib/tiletopiaAssets';
 import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
+import type { BcfCamera, BcfCameraPose } from '../coordination/api';
 import { ELEMENT_ID_LIMIT, requireWithinElementLimit, tiletopiaAssetId } from './store';
 
 const UNAUTHORIZED = 401;
@@ -266,7 +267,14 @@ export class TiletopiaElementService extends ElementService implements ElementQu
 
 export type ConvertedFrom = 'revit' | 'navisworks';
 
-export function readElementSource(assetId: string): Promise<{ convertedFrom: ConvertedFrom | null }> {
+export type SavedViewpoint = BcfCameraPose & { name: string; kind: BcfCamera['kind'] };
+
+export interface ElementSource {
+  convertedFrom: ConvertedFrom | null;
+  viewpoints: SavedViewpoint[];
+}
+
+export function readElementSource(assetId: string): Promise<ElementSource> {
   return readElementJson(assetId, 'elements/source');
 }
 

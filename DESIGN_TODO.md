@@ -751,9 +751,6 @@ real input. In this order:
   - [ ] Before a release has it: the lawyer who reads about the `.rvt` import also reads NwcIO's clean room statement.
   - [ ] Update NwcIO when IOExtend/NwcIO#404 is released: BIMcollab's MEP file and its combined `.nwd` are refused until then. In
     IOExtend/NwcIO#310 a user lists 13 customer files that did not open with 0.19.0, some are fixed since.
-  - [ ] Storeys of a `.nwc` exported from Revit. Autodesk's two sample projects, rme_basic and rst_advanced (ENGworks-DEV/ENGyn, MIT),
-    convert with their classes, but all elements are directly in the building. The level is a property of each element there, and
-    NwcIO only finds levels that are the first layer of the tree.
   - [ ] Clash tests: the shapes were exact in the example. Quantities need closed shapes, which has not been checked.
   - [ ] Files over 50 MB wait for a real one, no public one was found. The limit is `MOST_NAVISWORKS_BYTES` in tiletopia, and below it the
     server's memory: 60 bytes a source byte, 17 MB on a default server. Generated files of up to 219 MB were converted at 0.22 s,
@@ -761,10 +758,9 @@ real input. In this order:
   - [ ] Less memory for the conversion, owner call 2026-12-29: also waits for a real file. Reading the shapes through NwcIO's
     `OnBorrowedMeshPlacement` and `PlacementScratchDirectory` took 1.35 GB in place of 2.2 GB for 41 MB, without writing the IFC. The
     converter then has to place the shapes itself, because `NwcSceneReader` takes them from the document.
-  - [ ] Saved viewpoints, next: list them in the viewer and open one. The two Revit exports above have 11 and 2, all orthographic, and
-    NwcIO reads their names, positions and directions. Their stored view height is 1.0 in each of the 11, so the zoom has to come from
-    the model's size. No file with a perspective view, a section, a redline or a comment was found in 21 public files, and NwcIO does
-    not read the last three, so those wait for a real file.
+  - [ ] Sections, redlines and comments of saved viewpoints wait for a real file. None of 21 sample files has one, and NwcIO reads
+    only the name and the camera. The zoom of an orthographic view is 1.0 in Autodesk's sample exports, so the viewer fits the model.
+  - [ ] Try a `.nwd` with a Revit model inside. Its levels and classes are tested with a generated file only.
   - Left out: clash results and TimeLiner tasks in the file, `.nwf`, writing Navisworks files.
 
 - [~] Several models as one building (combined models). The list, one tree and search, the share link, quantities with

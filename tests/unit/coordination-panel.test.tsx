@@ -307,7 +307,7 @@ async function answerTiletopia(path: string, init: RequestInit = {}): Promise<Re
 
 function answerElements({ url, path }: ElementServerRequest) {
   if (path === `/v1/assets/${ASSET}/tree/children`) return { body: { nodes: [] } };
-  if (path === `/v1/assets/${ASSET}/elements/source`) return { body: { convertedFrom: null } };
+  if (path === `/v1/assets/${ASSET}/elements/source`) return { body: { convertedFrom: null, viewpoints: [] } };
   if (path === `/v1/assets/${ASSET}/elements/aggregate`) return { body: { total: 0, aggregations: [], groups: [] } };
   if (path === `/v1/assets/${ASSET}/elements`) {
     const wanted: string[] = JSON.parse(url.searchParams.get('filter') ?? '{}')['@id']?.$in ?? ['wall', 'untouched-slab'];

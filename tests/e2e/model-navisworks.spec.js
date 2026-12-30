@@ -35,3 +35,27 @@ test('a Navisworks file opens with its elements, their ids and properties', asyn
     await page.request.delete(`${ASSETS}/${id}`, { headers: editorHeaders(EDITOR) });
   }
 });
+
+test('a saved viewpoint of a Navisworks file turns the camera to its direction', async ({ page }, testInfo) => {
+  test.setTimeout(300_000);
+  await openViewer(page, EDITOR);
+  allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
+  const name = `${EDITOR}-views-${Date.now()}.nwc`;
+  const content = await readFile(new URL('./fixtures/navisworks-saved-views.nwc', import.meta.url));
+  const id = await uploadModel(page, EDITOR, { name, ifc: content });
+
+  try {
+    const model = await openModelPanel(page, { id, name });
+    await waitForTileset(page);
+    await model.getByRole('tab', { name: 'Viewpoints' }).click();
+    for (const [view, pitch] of [['From above', -90], ['Front door', 0]]) {
+      await model.getByRole('button', { name: view }).click();
+      await expect
+        .poll(() => page.evaluate(() => (window.__viewtopiaViewer.camera.pitch * 180) / Math.PI))
+        .toBeCloseTo(pitch, 0);
+      await page.screenshot({ path: testInfo.outputPath(`${view}.png`) });
+    }
+  } finally {
+    await page.request.delete(`${ASSETS}/${id}`, { headers: editorHeaders(EDITOR) });
+  }
+});

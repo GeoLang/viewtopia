@@ -36,11 +36,13 @@ import {
   type ElementDetail,
   type ElementGroups,
   type ElementRow,
+  type ElementSource,
   type ElementTreeNode,
 } from './elementService';
 import { ElementGeometry } from './ElementGeometry';
 import { ModelQuantities } from './ModelQuantities';
 import { ElementRowButton, ElementTree } from './ElementTree';
+import { SavedViewpoints } from './SavedViewpoints';
 import { ElementProperties, canEditProperties } from './ElementProperties';
 import { useChooseContents } from './useChooseContents';
 import { isIfcFileName, tiletopiaAssetId, useElementStore } from './store';
@@ -436,7 +438,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const showsAllModels = useElementStore((s) => s.showsAllModels) && assetLayers.length > 1;
   const loaded = useTiles3dLayerStore((s) => s.loaded);
   const [error, setError] = useState<string | null>(null);
-  const [source, setSource] = useState<{ assetId: string; convertedFrom: ConvertedFrom | null } | null>(null);
+  const [source, setSource] = useState<(ElementSource & { assetId: string }) | null>(null);
 
   useEffect(() => {
     if (!model && assetLayers.length === 1) useElementStore.getState().openModel(assetLayers[0]);
@@ -475,14 +477,15 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
   const sourceOfModel = source?.assetId === assetId ? source : null;
   const convertedFrom = sourceOfModel?.convertedFrom ?? null;
   const hasExactShapes = sourceOfModel?.convertedFrom === null;
+  const viewpoints = sourceOfModel?.viewpoints ?? [];
   const isExactIfc = hasExactShapes && model !== null && isIfcFileName(model.name);
 
   useEffect(() => {
     if (assetId === null) return;
     let cancelled = false;
     readElementSource(assetId)
-      .then(({ convertedFrom }) => {
-        if (!cancelled) setSource({ assetId, convertedFrom });
+      .then((answer) => {
+        if (!cancelled) setSource({ ...answer, assetId });
       })
       .catch((failure: unknown) => {
         if (!cancelled) onError(failure);
@@ -618,6 +621,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
               {isExactIfc && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}
               {isExactIfc && <Tabs.Tab value="clashes">Clashes</Tabs.Tab>}
               {sourceOfModel && <Tabs.Tab value="schedule">Schedule</Tabs.Tab>}
+              {viewpoints.length > 0 && <Tabs.Tab value="viewpoints">Viewpoints</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="issues">Issues</Tabs.Tab>}
               {signedIn && <Tabs.Tab value="versions">Versions</Tabs.Tab>}
               {signedIn && isExactIfc && <Tabs.Tab value="ids">IDS</Tabs.Tab>}
@@ -657,6 +661,9 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
                 onError={onError}
                 clearError={clearError}
               />
+            </Tabs.Panel>
+            <Tabs.Panel value="viewpoints">
+              <SavedViewpoints viewpoints={viewpoints} tileset={onCesium ? tileset : undefined} />
             </Tabs.Panel>
             <Tabs.Panel value="issues">
               <BcfIssues assetId={assetId} modelName={model.name} tileset={onCesium ? tileset : undefined} />
