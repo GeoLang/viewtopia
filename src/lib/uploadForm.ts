@@ -1,5 +1,6 @@
 import { isUnreachableStatus, unreachableMessage } from '../offline/backends';
 import { authHeaders, noticeRefusal } from './apiAuth';
+import { storageRefusal } from './userStorage';
 
 const NO_RESPONSE = 0;
 
@@ -21,14 +22,21 @@ export function uploadForm(
   return new Promise((resolve, reject) => {
     // fetch reports nothing about how much of a request body is sent
     const request = new XMLHttpRequest();
+    let sentBytes = 0;
     request.open('POST', url);
     for (const [header, value] of Object.entries(authHeaders())) {
       request.setRequestHeader(header, value);
     }
     request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
+      if (!event.lengthComputable) return;
+      sentBytes = event.total;
+      onProgress(event.loaded / event.total);
     };
-    request.onerror = () => reject(new Error(unreachableMessage('tiletopia', NO_RESPONSE)));
+    request.onerror = () => {
+      void storageRefusal(sentBytes).then((refusal) =>
+        reject(new Error(refusal ?? unreachableMessage('tiletopia', NO_RESPONSE))),
+      );
+    };
     request.onload = () => {
       noticeRefusal(request.status);
       if (isUnreachableStatus(request.status)) {

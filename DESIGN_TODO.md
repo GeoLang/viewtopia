@@ -857,12 +857,7 @@ An item is deleted when its track is pushed.
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON. Today they read LAS and COPC.
 - Owner call 2026-12-26: each track is pushed once its audits and the full gate pass. A part an auditor holds back stays out.
 - Batch A, approved on 2026-12-27, runs beside these. Users can run what is there on their own data. The first item goes alone, the others need its list of ops.
-  - Raster tools, the chat tool `raster_op`, building outlines, lidar, satellite and water tools are pushed. Left, three tracks since
-    2026-12-30, worktrees `.worktrees/<repo>-<track>`, briefs and reports in `~/tmp/geolang-fix/batch-a/finish/`:
-    - [~] `storage-limit`: a storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and
-      never compared.
-    - [~] `drop-unused`: "What I would delete" of the reach audit in panoptes, terrano, nubis, topoi and jung.
-    - [~] `drop-qgis`: QGIS out of the geolang image, pushed last.
+  - Everything of it is pushed.
     - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
       One request never holds up other users.
 - Next batch, approved on 2026-12-27, starts once all ops can be run from the panel and chat. Same rules, one agent per track:

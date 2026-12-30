@@ -855,6 +855,10 @@ TileTopia plans its tiling jobs for 2048 MiB of memory, which leaves room for a 
 user's job while one runs. `TILETOPIA_MEMORY_LIMIT_MIB` in `.env.platform` changes it, 1024 at
 least. Compose sets no limit on the container, so the host needs that much free for it.
 
+Each account stores 10 GiB of files and results at most, admins included.
+`TILETOPIA_STORAGE_LIMIT_GIB` in `.env.platform` sets another number of GiB for all of them. The
+Assets panel shows how much is used, and an upload or a run that does not fit is refused.
+
 Single sign-on and mailed password links are off until `.env.platform` configures them:
 
 - `TILETOPIA_ACCOUNT_PAGES`: the viewer's address, such as `https://maps.example.com/`.

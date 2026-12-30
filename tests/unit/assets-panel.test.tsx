@@ -230,6 +230,47 @@ describe('AssetsPanel', () => {
     expect(row).toHaveTextContent('5.4 MB');
   });
 
+  it('shows the used storage and reads it again after a delete', async () => {
+    const answers = (usedGibibytes: number) => (url: string) =>
+      url === '/tiles/v1/storage'
+        ? jsonOk({ used_bytes: usedGibibytes * 1024 ** 3, limit_bytes: 10 * 1024 ** 3 })
+        : jsonOk([READY]);
+    respond(answers(2.5));
+    await renderPanel();
+    expect(screen.getByTestId('assets-storage')).toHaveTextContent('2.50 GiB of 10.00 GiB used');
+
+    respond(answers(1));
+    fireEvent.click(screen.getByLabelText('Delete quarry.las'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Delete'));
+    });
+    expect(screen.getByTestId('assets-storage')).toHaveTextContent('1.00 GiB of 10.00 GiB used');
+  });
+
+  it('shows why an upload past the storage limit is refused', async () => {
+    await renderPanel();
+    selectFile('cloud.las');
+    const refusal = '9.90 GiB of your 10.00 GiB of storage are used, so this does not fit.';
+    act(() => {
+      const xhr = FakeXHR.last;
+      if (!xhr) throw new Error('no upload started');
+      xhr.status = 507;
+      xhr.responseText = refusal;
+      xhr.onload?.();
+    });
+    expect(screen.getByTestId('assets-error')).toHaveTextContent(refusal);
+  });
+
+  it('names the full storage when the connection closed before the refusal arrived', async () => {
+    respond((url) =>
+      url === '/tiles/v1/storage' ? jsonOk({ used_bytes: 1024 ** 3, limit_bytes: 1024 ** 3 }) : jsonOk([]),
+    );
+    await renderPanel();
+    selectFile('cloud.las');
+    await act(async () => FakeXHR.last?.onerror?.());
+    expect(screen.getByTestId('assets-error')).toHaveTextContent('1.00 GiB of your 1.00 GiB of storage are used');
+  });
+
   it('posts the upload as multipart and polls the new asset until it is ready', async () => {
     await renderPanel();
     selectFile('cloud.las');
@@ -780,7 +821,7 @@ describe('AssetsPanel', () => {
       await renderPanel();
       await act(async () => {});
 
-      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/tiles/v1/assets']);
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/tiles/v1/assets', '/tiles/v1/storage']);
       expect(screen.queryByTestId('assets-tiling-warning-f1a2')).not.toBeInTheDocument();
     });
 
@@ -1575,8 +1616,9 @@ describe('AssetsPanel', () => {
     respond(() => jsonOk([READY]));
     await renderPanel();
 
+    const requestsBefore = fetchMock.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Replace the key of quarry.las' }));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(requestsBefore);
     expect(screen.getByTestId('assets-replace-key-a1b2')).toHaveTextContent(
       'Maps already shared or saved with it no longer show it',
     );
@@ -1617,15 +1659,16 @@ describe('AssetsPanel', () => {
     respond(() => jsonOk([READY]));
     await renderPanel();
 
+    const requestsBefore = fetchMock.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Delete quarry.las' }));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(requestsBefore);
 
     respond(() => jsonOk(null, 204));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     });
 
-    expect(fetchMock).toHaveBeenLastCalledWith('/tiles/v1/assets/a1b2', {
+    expect(fetchMock).toHaveBeenCalledWith('/tiles/v1/assets/a1b2', {
       method: 'DELETE',
       headers: { Authorization: 'Bearer jwt-token' },
     });

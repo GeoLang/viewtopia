@@ -180,6 +180,21 @@ describe('Export3DPanel', () => {
     expect(link).toHaveAttribute('href', `/tiles/v1/exports/download/${JOB_ID}`);
   });
 
+  it('deletes a finished export', async () => {
+    respondDefault((url, init) => {
+      if (url === '/tiles/v1/exports' && init?.method === 'POST') return jsonOk({ id: JOB_ID, status: 'Ready' }, 202);
+      if (url === `/tiles/v1/exports/${JOB_ID}` && init?.method === 'DELETE') return jsonOk(null, 204);
+      return null;
+    });
+    await renderPanel();
+    await startExport();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete export' }));
+    });
+    expect(screen.queryByTestId(`export3d-job-${JOB_ID}`)).toBeNull();
+  });
+
   it('surfaces a failed job with the server reason', async () => {
     respondDefault((url, init) =>
       url === '/tiles/v1/exports' && init?.method === 'POST'

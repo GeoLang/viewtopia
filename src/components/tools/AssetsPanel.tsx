@@ -71,6 +71,7 @@ import {
 } from '../../features/terrain/bundles';
 import { addOutlineLayer, startOutline } from '../../features/modelCuts/outline';
 import { withTileKey } from '../../lib/tiletopiaAssets';
+import { STORAGE_FULL, readUserStorage, storageRefusal, storageSize, type UserStorage } from '../../lib/userStorage';
 
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
 const API = '/tiles/v1';
@@ -673,6 +674,7 @@ function PlacementForm({
 
 export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [storage, setStorage] = useState<UserStorage | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -713,6 +715,8 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     return () => clearInterval(timer);
   }, [renderer]);
 
+  const rereadStorage = useCallback(async () => setStorage(await readUserStorage()), []);
+
   const poll = useCallback(({ id, name }: Asset, uploadJobId: string | null = null) => {
     if (timers.current.has(id)) return;
     let jobId = uploadJobId;
@@ -721,6 +725,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       const t = timers.current.get(id);
       if (t) clearInterval(t);
       timers.current.delete(id);
+      void rereadStorage();
     };
     // tiletopia answers another owner's asset or job with the 404 of a missing one
     const stopOnRefusal = (status: number) => {
@@ -795,7 +800,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       id,
       setInterval(() => void tick(), POLL_MS),
     );
-  }, []);
+  }, [rereadStorage]);
 
   const refresh = useCallback(async () => {
     // without a token every call can only answer 401, so we never send one
@@ -828,10 +833,11 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       return a ? [a] : [];
     });
     setAssets(list);
+    void rereadStorage();
     for (const a of list) {
       if (a.status !== 'ready') poll(a);
     }
-  }, [poll]);
+  }, [poll, rereadStorage]);
 
   useEffect(() => {
     void refresh();
@@ -868,7 +874,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
         setNeedsSignIn(true);
         return;
       }
-      if (xhr.status === 400 && xhr.responseText) {
+      if ((xhr.status === 400 || xhr.status === STORAGE_FULL) && xhr.responseText) {
         setError(xhr.responseText);
         return;
       }
@@ -891,11 +897,14 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       }
       const created = { ...asset, ...(jobId ? { jobId } : {}) };
       setAssets((prev) => [...prev.filter((a) => a.id !== created.id), created]);
+      void rereadStorage();
       if (created.status !== 'ready' && created.status !== 'error') poll(created, jobId);
     };
     xhr.onerror = () => {
       setUploadPct(null);
-      setError('Upload failed. The asset service is unreachable.');
+      void storageRefusal(file.size).then((refusal) =>
+        setError(refusal ?? 'Upload failed. The asset service is unreachable.'),
+      );
     };
     xhr.send(form);
   };
@@ -1016,6 +1025,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
     if (t) clearInterval(t);
     timers.current.delete(id);
     setAssets((prev) => prev.filter((a) => a.id !== id));
+    void rereadStorage();
     useOpenDocumentAssetStore.getState().closeAsset(id);
     const services = useOgcLayerStore.getState();
     for (const layer of layersOfAsset(services.layers, id)) services.removeLayer(layer.id);
@@ -1227,6 +1237,20 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
               </Accordion.Panel>
             </Accordion.Item>
           </Accordion>
+
+          {storage && (
+            <Stack gap={2} mb="xs" data-testid="assets-storage">
+              <Text size="xs" c="dimmed">
+                {storageSize(storage.usedBytes)} of {storageSize(storage.limitBytes)} used
+              </Text>
+              <Progress
+                size="xs"
+                color={storage.usedBytes >= storage.limitBytes ? 'red' : 'violet'}
+                value={Math.min(100, (storage.usedBytes / storage.limitBytes) * 100)}
+                aria-label="Used storage"
+              />
+            </Stack>
+          )}
 
           {pendingZip && (
             <Stack gap={4} mb="xs" data-testid="assets-zip">

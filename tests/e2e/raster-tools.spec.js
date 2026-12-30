@@ -262,17 +262,17 @@ test('a raster of a web address gets an index, drawn in chosen colours', async (
   const { seen, panel } = await openRasterTools(page);
   await panel.getByRole('textbox', { name: 'Or from a web address' }).fill('https://example.com/scene.tif');
   await panel.getByRole('button', { name: 'Load', exact: true }).click();
-  await expect(panel.getByRole('textbox', { name: 'Raster' })).toHaveValue('dem.tif');
+  await expect(panel.getByRole('combobox', { name: 'Raster' })).toHaveValue('dem.tif');
   expect(seen.uploads[0]).toContain('scene.tif');
 
   await chooseTool(page, panel, 'band math', 'Band math');
-  await panel.getByRole('textbox', { name: 'Formula of an index' }).click();
+  await panel.getByRole('combobox', { name: 'Formula of an index' }).click();
   await page.getByRole('option', { name: 'Vegetation (NDVI)' }).click();
   await panel.getByRole('button', { name: 'Run' }).click();
   await expect(panel.getByTestId('raster-tools-summary')).toContainText('0.42');
   expect(seen.runs[0].op).toEqual({ kind: 'bandmath', expr: '(b3 - b2) / (b3 + b2)' });
 
-  await panel.getByRole('textbox', { name: 'Colours' }).click();
+  await panel.getByRole('combobox', { name: 'Colours' }).click();
   await page.getByRole('option', { name: 'rdylgn' }).click();
   await expect.poll(() => seen.colors).toContain('d73027,fdae61,ffffbf,a6d96a,1a9850');
 });

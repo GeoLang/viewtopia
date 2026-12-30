@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActionIcon,
   Text,
   Stack,
   Group,
@@ -10,7 +11,7 @@ import {
   SegmentedControl,
   Select,
 } from '@mantine/core';
-import { IconDownload, IconPrinter } from '@tabler/icons-react';
+import { IconDownload, IconPrinter, IconTrash } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getAuthToken } from '../../features/auth/store';
 import { CutOutPiece } from '../../features/modelCuts/CutOutPiece';
@@ -242,6 +243,20 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
     URL.revokeObjectURL(url);
   };
 
+  const remove = async (jobId: string) => {
+    setError(null);
+    const res = await fetch(`${API}/exports/${jobId}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    }).catch(() => null);
+    if (res) noticeRefusal(res.status);
+    if (!res?.ok) {
+      setError(res ? `Delete failed with HTTP ${res.status}` : 'The export service is unreachable.');
+      return;
+    }
+    setJobs((prev) => prev.filter((job) => job.id !== jobId));
+  };
+
   return (
     <PanelCard width={300} maxHeight="70vh">
       <PanelHeader
@@ -344,6 +359,17 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
                         Download
                       </Group>
                     </Anchor>
+                  )}
+                  {(job.state === 'ready' || job.state === 'failed') && (
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
+                      color="red"
+                      title="Delete export" aria-label="Delete export"
+                      onClick={() => void remove(job.id)}
+                    >
+                      <IconTrash size={14} />
+                    </ActionIcon>
                   )}
                 </Group>
               ))}
