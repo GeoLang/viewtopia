@@ -742,13 +742,11 @@ real input. In this order:
   read with the asset's key. In a second run the server's memory without cached files was at most 188 MB, sampled five times a
   second. The scripts are in `~/tmp/geolang-fix/odm-run`.
   - [ ] Compare the holes under trees and roof edges with the mesh NodeODM wrote.
-- [~] Import `.rvt` for viewing only (owner call 2026-12-26), the legal check is left.
-  - [ ] Before a release has it: a lawyer reads rvt-rs's `CLEANROOM.md`, which says that code until 0.29.0 cited an analysis of
-    the Open Design Alliance's loader and was written again on 2026-12-21, and Autodesk's terms.
-  - Left out: linked Revit files, the site position stored in the file, families, writing `.rvt`.
+- Owner call 2026-12-30: the `.rvt`, `.nwc`, `.nwd` and `.dgn` imports are released without a lawyer's review. rvt-rs's
+  `CLEANROOM.md` says that code until 0.29.0 cited an analysis of the Open Design Alliance's loader and was written again on 2026-12-21.
+- Left out of the `.rvt` import: linked Revit files, the site position stored in the file, families, writing `.rvt`.
 - [~] Import `.nwc` and `.nwd` for viewing, owner call 2026-12-29, through NwcIO (MIT, .NET). Built. With BIMcollab's example, six
   models whose IFC is the same export keep their ids, storeys and shapes, 2,990 elements in all.
-  - [ ] Before a release has it: the lawyer who reads about the `.rvt` import also reads NwcIO's clean room statement.
   - [ ] Update NwcIO when IOExtend/NwcIO#404 is released: BIMcollab's MEP file and its combined `.nwd` are refused until then. In
     IOExtend/NwcIO#310 a user lists 13 customer files that did not open with 0.19.0, some are fixed since.
   - [ ] Clash tests: the shapes were exact in the example. Quantities need closed shapes, which has not been checked.
@@ -816,7 +814,6 @@ alignments.
   - [ ] Surfaces of revolution, 312 in the house, are drawn as outlines by the reader, so the tiles do not have them.
   - [ ] Element properties, then the terrain of OpenRoads (extended elements, type 106) and the road data. Both wait for more sample files
     than the two we have.
-  - [ ] Before a release has it: a lawyer reads the clean-room rules, and its README also calls for a patent check.
   - Two OpenRoads 2025 files (`ORD-Test.zip` on community.safe.com, no licence stated) were read by record type. The corridor
     model has 8 meshes, type 105. The terrain and the utilities are extended elements, type 106. The road data is in auxiliary records
     as `Bentley_Civil` schemas, with names such as `MeshSurfaceEntity_StartStation`.
