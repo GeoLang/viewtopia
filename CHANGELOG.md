@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-29: Tools that do not fit in the ribbon's row are in a More menu at its end. They were cut off, and the row scrolled sideways. The tabs of Model Elements are smaller, so they take one line for most models.
 - 2026-12-29: The Point Sampling plugin is gone. The data table adds raster values to a point layer, the terrain of the server included. Slope and aspect are in Raster tools. The `defaultSamples` setting of the terrain-profile plugin is gone too, nothing read it.
 - 2026-12-28: The header of a shared map takes one row less on a phone. The theme and full screen are under Preferences.
 - 2026-12-28: Height profiles read tiletopia's terrain and need an account. They sent the line to api.open-elevation.com. The `elevationApi` setting of the terrain-profile plugin is gone.

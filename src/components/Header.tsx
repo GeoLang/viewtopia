@@ -19,6 +19,7 @@ import {
   IconChevronUp,
   IconClick,
   IconClockHour4,
+  IconDots,
   IconDownload,
   IconGlobe,
   IconLayoutNavbarCollapse,
@@ -36,7 +37,7 @@ import {
   IconSun,
 } from '@tabler/icons-react';
 import { useElementSize, useLocalStorage, useMediaQuery } from '@mantine/hooks';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useAppStore, type ToolPanel } from '../store/app';
 import { toggleInspectPanel } from '../store/featurePicker';
@@ -61,6 +62,8 @@ import { RendererTabs, SiteRankingButton } from './PhoneToolbar';
 export const HEADER_ROW_HEIGHT = 48;
 const TOOL_ROW_HEIGHT = 54;
 const HEADER_GAP = 12;
+const RIBBON_BUTTON_MIN_WIDTH = 64;
+const RIBBON_BUTTON_GAP = 2;
 
 interface HeaderTool {
   id: string;
@@ -269,12 +272,74 @@ function PeopleAndAccount() {
   );
 }
 
-function RibbonButton({ label, icon, active = false, onClick }: { label: string; icon: ReactNode; active?: boolean; onClick: () => void }) {
+function RibbonButton({ label, icon, active = false, ...button }: { label: string; icon: ReactNode; active?: boolean } & ComponentPropsWithRef<'button'>) {
   return (
-    <UnstyledButton onClick={onClick} miw={64} px={6} py={4} bg={active ? 'violet.7' : undefined} style={{ borderRadius: 6, textAlign: 'center', whiteSpace: 'nowrap', flexShrink: 0 }}>
+    <UnstyledButton {...button} miw={RIBBON_BUTTON_MIN_WIDTH} px={6} py={4} bg={active ? 'violet.7' : undefined} style={{ borderRadius: 6, textAlign: 'center', whiteSpace: 'nowrap', flexShrink: 0 }}>
       <Box c={active ? 'white' : 'gray.3'} h={20}>{icon}</Box>
       <Text size="11px" lh="13px" c={active ? 'white' : 'gray.4'}>{label}</Text>
     </UnstyledButton>
+  );
+}
+
+function RibbonTools({ tools, activePanel, width }: { tools: HeaderTool[]; activePanel: ToolPanel; width: number }) {
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const [rightEdges, setRightEdges] = useState<number[] | null>(null);
+
+  useLayoutEffect(() => {
+    const buttons = Array.from(buttonsRef.current?.children ?? []) as HTMLElement[];
+    setRightEdges(buttons.map((button) => button.offsetLeft + button.offsetWidth));
+  }, []);
+
+  const widthBesideMore = width - RIBBON_BUTTON_MIN_WIDTH - RIBBON_BUTTON_GAP;
+  // useElementSize answers 0 until the browser has measured the row
+  const allFit = rightEdges === null || width === 0 || (rightEdges.at(-1) ?? 0) <= width;
+  const shownCount = allFit ? tools.length : rightEdges.filter((edge) => edge <= widthBesideMore).length;
+  const folded = tools.slice(shownCount);
+
+  return (
+    <Group ref={buttonsRef} h={TOOL_ROW_HEIGHT} gap={RIBBON_BUTTON_GAP} wrap="nowrap" pos="relative">
+      {tools.slice(0, shownCount).map((tool) => (
+        <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
+      ))}
+      {folded.length > 0 && (
+        <Menu shadow="md" position="bottom-end">
+          <Menu.Target>
+            <RibbonButton label="More" icon={<IconDots size={18} />} active={folded.some((tool) => tool.id === activePanel)} />
+          </Menu.Target>
+          <Menu.Dropdown>
+            {folded.map((tool) => (
+              <Menu.Item key={tool.id} leftSection={tool.icon} onClick={tool.run}>
+                {tool.label}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+      )}
+    </Group>
+  );
+}
+
+function ToolRow({ group, isMap, activePanel }: { group: HeaderToolGroup; isMap: boolean; activePanel: ToolPanel }) {
+  const row = useElementSize();
+  return (
+    <Box ref={row.ref} flex={1} miw={0} style={{ overflow: 'hidden' }} data-testid="ribbon-tools">
+      {isMap ? (
+        <ScrollArea type="auto" scrollbars="x" scrollbarSize={10}>
+          <Group h={TOOL_ROW_HEIGHT} gap={RIBBON_BUTTON_GAP} wrap="nowrap">
+            {group.tools.map((tool) => (
+              <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
+            ))}
+            <Group gap="sm" mx="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
+              <RendererTabs />
+              <FlyToSearch />
+              <SiteRankingButton />
+            </Group>
+          </Group>
+        </ScrollArea>
+      ) : (
+        <RibbonTools key={group.tools.map((tool) => tool.id).join()} tools={group.tools} activePanel={activePanel} width={row.width} />
+      )}
+    </Box>
   );
 }
 
@@ -330,20 +395,7 @@ function RibbonHeader() {
       </Box>
       {open && (
         <Group h={TOOL_ROW_HEIGHT} px="md" gap="sm" wrap="nowrap" bg="dark.7">
-          <ScrollArea key={open.name} type="auto" scrollbars="x" scrollbarSize={10} flex={1} miw={0} data-testid="ribbon-tools">
-            <Group h={TOOL_ROW_HEIGHT} gap={2} wrap="nowrap">
-              {open.tools.map((tool) => (
-                <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
-              ))}
-              {open === map && (
-                <Group gap="sm" mx="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
-                  <RendererTabs />
-                  <FlyToSearch />
-                  <SiteRankingButton />
-                </Group>
-              )}
-            </Group>
-          </ScrollArea>
+          <ToolRow group={open} isMap={open === map} activePanel={activePanel} />
           <Group
             gap={2}
             px={2}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Group, ScrollArea, Select, Stack, Tabs, Text, TextInput } from '@mantine/core';
+import { Badge, Button, Group, ScrollArea, Select, Stack, Tabs, Text, TextInput, type TabsProps } from '@mantine/core';
 import { IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { useAppStore } from '../../store/app';
@@ -50,6 +50,11 @@ import { isIfcFileName, tiletopiaAssetId, useElementStore } from './store';
 const CLASS_GROUP_KEY = '@classFullName';
 const STOREY_GROUP_KEY = '@storey';
 const ALL_MODELS = 'all models';
+const MODEL_TABS: Partial<TabsProps> = {
+  variant: 'pills',
+  color: 'violet',
+  styles: { list: { gap: 4 }, tab: { padding: '6px 8px', fontSize: 'var(--mantine-font-size-xs)' } },
+};
 const CONVERSION_NOTES: Record<ConvertedFrom, string> = {
   revit:
     "Converted from Revit. Some walls and doors can be tens of centimetres off. Upload Revit's IFC export for quantities and clash tests.",
@@ -553,7 +558,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
           </Text>
         )}
         {showsAllModels && (
-          <Tabs key={combined?.id} defaultValue="elements" keepMounted={false}>
+          <Tabs {...MODEL_TABS} key={combined?.id} defaultValue="elements" keepMounted={false}>
             {combined && (
               <Tabs.List mb="xs">
                 <Tabs.Tab value="elements">Elements</Tabs.Tab>
@@ -615,7 +620,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
           </Text>
         )}
         {model && !showsAllModels && assetId !== null && (
-          <Tabs key={`${assetId} ${signedIn}`} defaultValue="elements" keepMounted={false}>
+          <Tabs {...MODEL_TABS} key={`${assetId} ${signedIn}`} defaultValue="elements" keepMounted={false}>
             <Tabs.List mb="xs">
               <Tabs.Tab value="elements">Elements</Tabs.Tab>
               {isExactIfc && <Tabs.Tab value="quantities">Quantities</Tabs.Tab>}

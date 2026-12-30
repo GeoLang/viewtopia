@@ -1,5 +1,5 @@
 import { test, expect } from './console-guard';
-import { openTool, openPreference } from './panel-helpers';
+import { PANEL, openTool, openPreference } from './panel-helpers';
 
 /**
  * React front-end smoke test (Track 2 verification harness).
@@ -72,7 +72,7 @@ test.describe('React shell smoke', () => {
     }
   });
 
-  test('changing the ribbon tab leaves the map in place, and buttons that do not fit scroll sideways', async ({ page }) => {
+  test('changing the ribbon tab leaves the map in place, and buttons that do not fit are in the More menu', async ({ page }) => {
     const header = page.locator('header').first();
     const map = page.locator('#maplibre-container canvas').first();
     const settledBoxes = async () => {
@@ -99,22 +99,21 @@ test.describe('React shell smoke', () => {
     }
 
     await header.getByRole('tab', { name: 'Data', exact: true }).click();
-    const lastTool = page.getByTestId('ribbon-tools').getByRole('button').last();
-    await expect(lastTool).not.toBeInViewport({ ratio: 1 });
-    await page.getByTestId('ribbon-tools').hover();
-    await page.mouse.wheel(3000, 0);
-    await expect(lastTool).toBeInViewport({ ratio: 1 });
+    const tools = page.getByTestId('ribbon-tools');
+    const buttons = tools.getByRole('button');
+    const more = tools.getByRole('button', { name: 'More', exact: true });
+    await expect(more).toBeInViewport({ ratio: 1 });
+    const shownAt800 = await buttons.allInnerTexts();
+    for (const button of await buttons.all()) await expect(button).toBeInViewport({ ratio: 1 });
+    await more.click();
+    const folded = page.getByRole('menuitem');
+    const names = [...shownAt800.filter((name) => name !== 'More'), ...(await folded.allInnerTexts())];
+    await folded.last().click();
+    await expect(page.locator(PANEL)).toBeVisible();
 
-    await page.mouse.wheel(-3000, 0);
-    await expect(lastTool).not.toBeInViewport({ ratio: 1 });
-    const scrollbar = page.getByTestId('ribbon-tools').locator('.mantine-ScrollArea-scrollbar');
-    await scrollbar.hover({ position: { x: 20, y: 5 } });
-    await expect(scrollbar).toHaveCSS('cursor', 'grab');
-    await page.mouse.down();
-    await expect(scrollbar).toHaveCSS('cursor', 'grabbing');
-    await page.mouse.move(800, 400);
-    await expect(lastTool).toBeInViewport({ ratio: 1 });
-    await page.mouse.up();
+    await page.setViewportSize({ width: 2600, height: 800 });
+    await expect(more).toHaveCount(0);
+    expect(await buttons.allInnerTexts()).toEqual(names);
   });
 
   test('Map only hides the toolbars and has a button that brings them back', async ({ page }) => {

@@ -33,7 +33,15 @@ export async function openTool(page, group, label) {
   const tab = page.locator('header').getByRole('tab', { name: group, exact: true });
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
-  await page.locator('header').getByRole('button', { name: label, exact: true }).click();
+  const tool = page.locator('header').getByRole('button', { name: label, exact: true });
+  const more = page.locator('header').getByRole('button', { name: 'More', exact: true });
+  await expect(tool.or(more).first()).toBeVisible();
+  if (await tool.isVisible()) {
+    await tool.click();
+    return;
+  }
+  await more.click();
+  await page.getByRole('menuitem', { name: label, exact: true }).click();
 }
 
 export async function openPreference(page, label) {
