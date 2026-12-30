@@ -515,7 +515,8 @@ dimensions, files attached to the DGN, and the terrain of OpenRoads are left out
 job says how much. Quantities, clash tests, IDS checks, DXF, drawings and edits need an IFC
 of the model as a new version.
 
-A new version of a Revit or DGN model is placed where the earlier one is.
+A new version of a model, IFC and Navisworks included, is placed at the longitude and latitude
+given for the earlier one. When none were given, it is placed by the position in its file.
 
 A Navisworks file (`.nwc` or `.nwd`) of up to 50 MB can be uploaded for viewing too,
 with its elements, storeys, properties and colours. A `.nwc` made from an IFC does not
