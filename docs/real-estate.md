@@ -215,7 +215,7 @@ To read a branch other than `main`, put its id in Settings, Real Estate, under
 ### Additional Tools
 - **Geocoding**: address search powered by geokode (self-hosted, no API keys)
 - **Travel Time**: drive-time bands from itinera, 5, 10 and 15 minutes by default
-- **Flood**: the Flood panel models a water level over terrain. There is no FEMA flood zone overlay, only the parcel's own `flood_zone` badge
+- **Flood**: Flood under Simulate computes the depth of water at a level over the terrain. There is no FEMA flood zone overlay, only the parcel's own `flood_zone` badge
 - **Measurement**: measure lot frontage, depth, area
 - **Print Layout**: a PDF page with title, scale bar, north arrow and legend
 

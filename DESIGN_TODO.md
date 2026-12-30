@@ -468,9 +468,8 @@ feature-parity fights with ArcGIS, Felt, GEE, Palantir.
       `cop-dem-glo-30` and `sentinel-2-l2a` only. No request behind it.
 
 - [ ] **client packages.** No repo publishes a Python package or an npm
-      package for the platform APIs. `topoi-wasm`, terrano's WASM build and
-      `projicio-wasm` build, and viewtopia vendors them, but none is on a
-      registry.
+      package for the platform APIs. `topoi-wasm` and `projicio-wasm`
+      build, and viewtopia vendors them, but none is on a registry.
 
 - [ ] **a collecta field app.** ODK Collect is the only client, through
       collecta's OpenRosa routes. collecta has a server, a form library and an
@@ -842,8 +841,6 @@ Owner calls 2026-12-28, further work of batch A:
 
 - [ ] Buildings from aerial photos as polygons, with our published weights only. The licence of the weights and of their
   training data is checked first. ONNX Runtime and the model add about 80 MB to the image.
-- [ ] Last: delete code that repeats something reachable or has no caller, in tiletopia, ptolemy, panoptes, terrano, nubis, topoi
-  and jung. The callers are checked again right before. List: `~/tmp/geolang-fix/batch-a/reach-audit.md`, "What I would delete".
 
 Landsat images come from Planetary Computer.
 
@@ -860,18 +857,14 @@ An item is deleted when its track is pushed.
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON. Today they read LAS and COPC.
 - Owner call 2026-12-26: each track is pushed once its audits and the full gate pass. A part an auditor holds back stays out.
 - Batch A, approved on 2026-12-27, runs beside these. Users can run what is there on their own data. The first item goes alone, the others need its list of ops.
-  - [~] Any op on an uploaded raster or on the platform's terrain, from one panel and one chat tool. The result is a layer and a GeoTIFF.
-    Design: `~/tmp/geolang-fix/reach/design.md`, approved on 2026-12-27. The op runs as a tiletopia job in a child process, and the
-    op list for panel, chat and checks is generated from geoplumb's `OpConfig`. Slices:
-    - [ ] The chat tool `raster_op`.
-    - [ ] Delete the panels Terrain Analysis, Flood, Solar and Viewshed, which Raster tools replaces, and tiletopia's `analysis.rs`
-      and `analysis_tiles.rs` and the grids of `DemStore`. This replaces moving tiletopia's solar and flood to the new ops.
-    - [ ] Delete the browser-only Raster Analysis panel. Raster tools first needs the index presets for uploaded
-      rasters, a `bandmath` formula from the list in `GET /tiles/v1/image-periods`.
+  - Raster tools, the chat tool `raster_op`, building outlines, lidar, satellite and water tools are pushed. Left, three tracks since
+    2026-12-30, worktrees `.worktrees/<repo>-<track>`, briefs and reports in `~/tmp/geolang-fix/batch-a/finish/`:
+    - [~] `storage-limit`: a storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and
+      never compared.
+    - [~] `drop-unused`: "What I would delete" of the reach audit in panoptes, terrano, nubis, topoi and jung.
+    - [~] `drop-qgis`: QGIS out of the geolang image, pushed last.
     - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
       One request never holds up other users.
-  - [ ] A storage limit per user, for uploads and results. `max_storage_bytes` is stored for organizations and never compared.
-  - QGIS stays in the geolang image until this batch is pushed.
 - Next batch, approved on 2026-12-27, starts once all ops can be run from the panel and chat. Same rules, one agent per track:
   - [ ] Wetness map: where the ground stays wet, from slope and upstream area, compared with `r.topidx`. It uses the flow
     accumulation of the `drainage` track.

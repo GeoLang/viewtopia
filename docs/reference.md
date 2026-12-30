@@ -62,12 +62,11 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Measurement** | Distance, area, and elevation measurement |
 | **Terrain Profile** | Cross-section elevation profiles |
 | **Shadow Analysis** | Cesium shadow display with time controls. This is not a sun-position analysis engine |
-| **Viewshed** | Line-of-sight visibility analysis |
 | **Routing** | itinera point-to-point directions by car (public OSRM demo fallback), and trips by bus, tram, train and ferry when itinera has a GTFS feed, leaving at or arriving by a chosen time. With Leave at, a trip that arrives over an hour after the earliest one is left out. Later departures adds an hour of departures at a time, and in those hours a trip is left out when one that leaves with it or after it arrives over an hour earlier. With Arrive by, a trip that leaves over an hour before the latest one is left out. The panel says how many were left out. Wheelchair plans step-free trips and lists how many trips, stops and station entrances have no accessibility information. When itinera reads live feeds, a ride with a live time is marked Live, and the agency's alerts for its route and stops are shown under it. Alerts for a whole agency, like a strike, are shown once above the trips, also when no trip is found. All are as of the search |
 | **Travel Time** | itinera service-area bands from a point by road or by public transit at a given time, and OD matrices between two point layers |
 | **Networks** | Trace, shortest path, reach within a distance and separate parts of a network made from a line layer, km positions on roads, and the nearest facility by road from itinera. Public roads has the roads of the loaded extract that the most fastest trips use, and the groups of roads that no other road joins to the rest. Networks and roads are saved as private ptolemy datasets, up to 50,000 lines between junctions, 500 roads or 60 MB, in one request that saves everything or nothing. Whoever made a network or owns its project can delete it in the panel, with its scenarios. The answers are computed in the browser, because ptolemy's own network routes need pgRouting or the editor role. Reach gives lines, not an area |
 | **Charts** | Bar or histogram, line, and pie over a layer's attributes |
-| **Simulate** | Weather and wind from open-meteo, flood level over terrain, lighting, solar irradiance, and traffic tiles from your own provider key or a labelled demo mode |
+| **Simulate** | Weather and wind from open-meteo, lighting, and traffic tiles from your own provider key or a labelled demo mode |
 
 ### Space-Time Intelligence
 The panel tracks entities and their positions over time.
@@ -285,7 +284,12 @@ The Raster tools panel runs over 60 tools on a raster at full size, such as slop
 the basin above a point, runoff, cheapest path, band math and the change between two surveys. tiletopia runs them as jobs and
 stores each result in the account.
 
-- The raster is the server's terrain, a raster under Assets, or a file you upload. The terrain is computed for the current view only.
+- The raster is the server's terrain, a raster under Assets, a file you upload, or one from a web address. The terrain is computed
+  for the current view only. A GeoTIFF of the STAC Browser opens here with its address filled in, and the whole file is loaded.
+- Viewshed, Flood and Solar in the menus open this panel on the terrain with that tool picked.
+- Band math writes the formula of a vegetation, water, burn, moisture or built-up index for you, from the numbers of the bands.
+- Reclassify makes classes of equal width between a lowest and a highest value.
+- A result with one band can be drawn in one of 12 colour scales.
 - A place, such as an observer, is picked with a click on the map.
 - Some tools read a second raster, picked from the same list. The result has the cells of the raster at the top.
 - An outline, or shapes with a number, are a layer on the map or what you drew.
@@ -345,20 +349,6 @@ The Lidar panel makes rasters and cleaned scans from a LAS or LAZ file, stored i
   It is drawn on the CesiumJS globe and downloads as LAZ.
 - If the file has no coordinate system, type its EPSG code before the upload.
 - It needs an account with the editor or admin role.
-
-### Raster Analysis
-| Feature | Description |
-|---------|-------------|
-| **COG Loader** | Load Cloud Optimized GeoTIFFs from URL or file (with overviews) |
-| **Spectral indices** | Vegetation, water, burn, moisture and built-up index of a loaded raster. The list with its formulas comes from TileTopia, the same one Satellite images uses |
-| **Hillshade** | Sun-angle illumination model (Horn's method) |
-| **Slope** | Terrain slope in degrees or percent |
-| **Aspect** | Terrain aspect (compass direction of steepest descent) |
-| **Band Math** | Raster calculator over expressions with band references |
-| **Contours** | Marching squares contour line generation |
-| **Reclassification** | Map value ranges to discrete classes |
-| **Color Ramps** | 11 built-in ramps (viridis, magma, terrain, spectral, etc.) |
-| **Legend** | Auto-generated color legends for any ramp |
 
 ### Surface from points
 The Surface from points panel turns one number column of a point layer into a raster of the values in between, as a layer and
@@ -816,7 +806,7 @@ The app only talks to nginx on 5174, same-origin. Routes:
 |------|---------|
 | `/api/` | Ptolemy |
 | `/api/v1/auth/`, `/api/v1/realtime/` | TileTopia |
-| `/tiles/` (including `/tiles/v1/analysis`), `/martin/` | TileTopia |
+| `/tiles/`, `/martin/` | TileTopia |
 | `/api/v1/assets`, `/api/v1/terrain/`, `/v1/assets`, `/v2/tokens`, `/tiletopia_ion_uploads/` | TileTopia, path unchanged |
 | `/api/route`, `/api/transit/`, `/api/isochrone`, `/api/network/`, `/api/match`, `/api/delivery/` | Itinera |
 | `/api/geocode/` | Geokode |
@@ -1255,7 +1245,7 @@ keys and `Ctrl+B`. A view-only link also has no chat and imports no dropped file
 - **Frontend:** Vite, React + Mantine UI, CesiumJS, deck.gl, MapLibre GL, Leaflet, DuckDB-WASM, Apache Arrow
 - **Backend:** [tiletopia](https://github.com/GeoLang/tiletopia), [ptolemy](https://github.com/GeoLang/ptolemy), [agora](https://github.com/GeoLang/agora), [itinera](https://github.com/GeoLang/itinera), [geokode](https://github.com/GeoLang/geokode), [fenestra](https://github.com/GeoLang/fenestra), [geoplumb](https://github.com/GeoLang/geoplumb), [interiora](https://github.com/GeoLang/interiora), [collecta](https://github.com/GeoLang/collecta), [geodukt](https://github.com/GeoLang/geodukt) (Rust) + [geolang](https://github.com/GeoLang/geolang) (Python)
 - **AI:** [sibyl](https://github.com/GeoLang/sibyl) agent loop (Rust), geolang's tools, and the viewer's 67 actions
-- **In the browser:** topoi, projicio and terrano compiled to WASM (vendored under `src/toolbox/wasm`, `src/overlay/wasm` and `src/raster/wasm`)
+- **In the browser:** topoi and projicio compiled to WASM (vendored under `src/toolbox/wasm` and `src/overlay/wasm`)
 - **Deploy:** Docker Compose here. The Terraform for AWS is in [infrastructure](https://github.com/GeoLang/infrastructure)
 
 ---

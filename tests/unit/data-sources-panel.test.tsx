@@ -141,3 +141,21 @@ describe('tool menu registry', () => {
     cleanup();
   });
 });
+
+it('adds a live layer of the server', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json([
+      { name: 'cop-dem-slope', source: 'stac', kind: 'raster' },
+      { name: 'contours', source: 'stac', kind: 'vector' },
+    ]),
+  );
+  openTab('services');
+  fireEvent.click(screen.getByRole('textbox', { name: 'Live layer of this server' }));
+  const option = await screen.findByRole('option', { name: 'cop-dem-slope', hidden: true });
+  expect(screen.queryByRole('option', { name: 'contours', hidden: true })).toBeNull();
+  fireEvent.click(option);
+  expect(useOgcLayerStore.getState().layers).toMatchObject([
+    { name: 'cop-dem-slope', type: 'xyz', url: '/plumb/tiles/cop-dem-slope/{z}/{x}/{y}.png' },
+  ]);
+  vi.unstubAllGlobals();
+});

@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { PluginPanel } from '../../src/plugins/PluginHost';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
+import { useAuthStore } from '../../src/features/auth/store';
 import { listTowers, optimizeDelivery } from '../../src/lib/verticals';
 import { searchComps, searchParcels, splitParcel } from '../../src/lib/realEstate';
 
@@ -84,6 +85,28 @@ describe('vertical plugin map callbacks', () => {
       'viewtopia-plugin-settings:real-estate',
       JSON.stringify({ parcelBranchId: 'parcels-branch', salesBranchId: 'sales-branch' }),
     );
+  });
+
+  it('telecom runs a viewshed on the terrain, 50 km out at most', async () => {
+    vi.mocked(listTowers).mockResolvedValue([]);
+    const sent: { op: unknown; cell_size: number }[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return Response.json({ error: 'the queue is full' }, { status: 429 });
+    });
+    useAuthStore.setState({ token: 'jwt' });
+    renderPlugin('telecom');
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Lat' }), { target: { value: '50' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Lng' }), { target: { value: '10' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Antenna height (m)' }), { target: { value: '200' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run Viewshed' }));
+
+    expect(await screen.findByText('the queue is full')).toBeInTheDocument();
+    expect(sent).toMatchObject([
+      { input: 'terrain', op: { kind: 'viewshed', observer: [10, 50], height: 200, radius: 50_000 }, cell_size: 50 },
+    ]);
+    vi.unstubAllGlobals();
+    useAuthStore.setState({ token: null });
   });
 
   it('telecom draws a coverage footprint from the clicked tower attributes', async () => {

@@ -1,5 +1,5 @@
 import { test, expect } from '../console-guard';
-import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
+import { PANEL, openApp, openTool } from '../panel-helpers';
 import { mintToken } from '../../../scripts/platform-token.mjs';
 import { serveHeights } from '../terrain-heights.js';
 
@@ -9,16 +9,13 @@ import { serveHeights } from '../terrain-heights.js';
  * asserts the effect it produces: a Cesium data source / imagery layer, a deck.gl
  * layer, or a scene property.
  *
- * tiletopia's /tiles/v1/analysis/* POSTs need a platform session, so the token is
- * seeded into the auth store's localStorage key before boot (see lib/apiAuth.ts).
+ * tiletopia's elevation profile needs a platform session, so the token is seeded
+ * into the auth store's localStorage key before boot (see lib/apiAuth.ts).
  *
  * Run: npx playwright test -c playwright.panels.config.js tests/e2e/panels/analysis.spec.js
  */
 
 const TOKEN = mintToken({ role: 'editor', sub: 'panels-analysis-e2e' });
-
-/** Small area near Monaco, so the panels' view-derived bboxes are city sized. */
-const VIEW = { lon: 7.425, lat: 43.735, height: 8000 };
 
 /** Source/layer id prefix of a native maplibre heatmap (src/lib/mapHeatmap.ts). */
 const HEATMAP_PREFIX = 'native-heatmap-';
@@ -67,21 +64,6 @@ async function closePanel(page, panel) {
   await expect(panel).toHaveCount(0);
 }
 
-/** Aim the camera at VIEW; the panels read the current view for their bbox. */
-async function zoomToView(page, view) {
-  await page.evaluate((v) => {
-    const viewer = window.__viewtopiaViewer;
-    const rad = (d) => (d * Math.PI) / 180;
-    viewer.camera.setView({
-      destination: viewer.scene.globe.ellipsoid.cartographicToCartesian({
-        longitude: rad(v.lon),
-        latitude: rad(v.lat),
-        height: v.height,
-      }),
-    });
-  }, view);
-}
-
 /** Names of the data sources on the live Cesium viewer. */
 const dataSourceNames = (page) =>
   page.evaluate(() => {
@@ -90,32 +72,6 @@ const dataSourceNames = (page) =>
     return Array.from({ length: v.dataSources.length }, (_, i) => v.dataSources.get(i).name ?? '');
   });
 
-/** Results the panels draw like any other layer, so `layers.*` can reach them. */
-const VIEWSHED_SOURCE = 'agent-layer-viewshed-result';
-const CONTOURS_SOURCE = 'agent-layer-contours-result';
-
-/** Entity count of a named data source, or -1 when it is not loaded. */
-const namedEntityCount = (page, name) =>
-  page.evaluate((n) => {
-    const ds = window.__viewtopiaViewer?.dataSources.getByName(n)[0];
-    return ds ? ds.entities.values.length : -1;
-  }, name);
-
-/**
- * Show MapLibre instead of Cesium and frame the view on the map itself, so the
- * bbox a panel reads can only have come from the renderer on screen.
- */
-async function useMapLibreAt(page, view) {
-  await openBasemapRendererControl(page);
-  await page.getByRole('combobox', { name: 'Renderer' }).click();
-  await page.getByRole('option', { name: 'MapLibre' }).click();
-  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
-  await page.evaluate(
-    (v) => window.__viewtopiaMap.jumpTo({ center: [v.lon, v.lat], zoom: 12 }),
-    view,
-  );
-}
-
 /** ids of the layers the live MapLibre map draws for a result source. */
 const mapLayerIds = (page, prefix) =>
   page.evaluate((p) => {
@@ -123,17 +79,6 @@ const mapLayerIds = (page, prefix) =>
     if (!m) return null;
     return (m.getStyle()?.layers ?? []).map((l) => l.id).filter((id) => id.startsWith(p));
   }, prefix);
-
-/** Alphas of the Cesium imagery layers, base layer first. */
-const imageryAlphas = (page) =>
-  page.evaluate(() => {
-    const v = window.__viewtopiaViewer;
-    return Array.from({ length: v.imageryLayers.length }, (_, i) => v.imageryLayers.get(i).alpha);
-  });
-
-/** ids of the layers the map's deck.gl overlay currently draws. */
-const deckLayerIds = (page) =>
-  page.evaluate(() => window.__viewtopiaDeckLayers?.map((l) => l.id) ?? []);
 
 /** Move a Mantine slider by keyboard, one step per press. */
 async function nudgeSlider(page, slider, key, steps) {
@@ -302,156 +247,5 @@ test.describe('Analysis panels', () => {
     expect(moved.shadows).toBe(true);
 
     await closePanel(page, panel);
-  });
-
-  test('viewshed: Compute renders the visible-area polygon for the placed observer', async ({
-    page,
-  }) => {
-    await openViewer(page);
-    await zoomToView(page, VIEW);
-    const panel = await openPanel(page, 'Viewshed');
-
-    await panel.getByRole('button', { name: 'Place Observer' }).click();
-    const canvas = await page.locator('canvas').first().boundingBox();
-    await page.mouse.click(canvas.x + canvas.width * 0.7, canvas.y + canvas.height * 0.5);
-    await expect(panel.getByText(/^Observer: /)).toBeVisible();
-
-    expect(await namedEntityCount(page, VIEWSHED_SOURCE)).toBe(-1);
-    await panel.getByRole('button', { name: 'Compute' }).click();
-
-    // tiletopia answers with one MultiPolygon member per visible cell, so the
-    // entity count is the drawn cell count and matches the feature's readout
-    await expect
-      .poll(() => namedEntityCount(page, VIEWSHED_SOURCE), { timeout: 30000 })
-      .toBeGreaterThan(0);
-    const drawn = await page.evaluate((source) => {
-      const entities =
-        window.__viewtopiaViewer.dataSources.getByName(source)[0].entities.values;
-      return {
-        count: entities.length,
-        polygons: entities.filter((e) => e.polygon).length,
-        visibleCells: entities[0].properties.visible_cells.getValue(),
-      };
-    }, VIEWSHED_SOURCE);
-    expect(drawn.polygons).toBe(drawn.count);
-    expect(drawn.visibleCells).toBe(drawn.count);
-
-    // the result is framed by a camera flight, and the panel only takes ownership
-    // of the layer once that flight resolves
-    await expect
-      .poll(
-        () =>
-          page.evaluate((from) => {
-            const v = window.__viewtopiaViewer;
-            const carto = v.scene.globe.ellipsoid.cartesianToCartographic(v.camera.position);
-            return v.scene.tweens.length === 0 && carto.height < from / 2;
-          }, VIEW.height),
-        { timeout: 30000 },
-      )
-      .toBe(true);
-
-    // the panel owns the layer: closing it takes the result off the scene
-    await closePanel(page, panel);
-    // taking the result off is a store edit the renderer picks up when it next
-    // settles, so it gets the same budget as drawing it
-    await expect.poll(() => namedEntityCount(page, VIEWSHED_SOURCE), { timeout: 30000 }).toBe(-1);
-  });
-
-  test('terrainAnalysis: Run drapes a raster the opacity slider controls, then contours', async ({
-    page,
-  }) => {
-    await openViewer(page);
-    await zoomToView(page, VIEW);
-    const panel = await openPanel(page, 'Terrain');
-
-    expect(await imageryAlphas(page)).toEqual([1]);
-    await panel.getByRole('button', { name: 'Run', exact: true }).click();
-
-    // slope PNG draped over the current view at the panel's 70% opacity
-    await expect.poll(() => imageryAlphas(page), { timeout: 30000 }).toEqual([1, 0.7]);
-
-    // the slider drives the live layer, no re-run needed
-    await nudgeSlider(page, panel.locator('[role="slider"]').first(), 'ArrowLeft', 10);
-    await expect(panel).toContainText('Opacity: 60%');
-    await expect.poll(() => imageryAlphas(page)).toEqual([1, 0.6]);
-
-    // contours replace the raster with line features
-    await panel.getByRole('combobox', { name: 'Analysis Type' }).click();
-    await page.getByRole('option', { name: 'Contour Lines' }).click();
-    await panel.getByRole('button', { name: 'Run', exact: true }).click();
-    await expect
-      .poll(() => namedEntityCount(page, CONTOURS_SOURCE), { timeout: 30000 })
-      .toBeGreaterThan(10);
-    await expect.poll(() => imageryAlphas(page)).toEqual([1]);
-
-    await closePanel(page, panel);
-    // the scene picks the removal up when it next settles
-    await expect.poll(() => dataSourceNames(page), { timeout: 30000 }).toEqual([]);
-  });
-
-  test('terrainAnalysis on MapLibre: the result draws on the renderer being shown', async ({
-    page,
-  }) => {
-    await openViewer(page);
-    await useMapLibreAt(page, VIEW);
-    const panel = await openPanel(page, 'Terrain');
-
-    expect(await mapLayerIds(page, 'terrain-result')).toEqual([]);
-    await panel.getByRole('button', { name: 'Run', exact: true }).click();
-
-    // the slope PNG is draped on the MapLibre map, at the panel's 70% opacity
-    await expect
-      .poll(() => mapLayerIds(page, 'terrain-result'), { timeout: 60000 })
-      .toEqual(['terrain-result-raster']);
-    // the defect: with Cesium hidden the panel could read no view at all
-    await expect(panel.getByText('Cannot read the current map view')).toHaveCount(0);
-    await expect(panel.getByText('Terrain request failed')).toHaveCount(0);
-
-    // and it is draped over the box this map is showing, not a stale Cesium view
-    const { corners, bounds } = await page.evaluate(() => {
-      const m = window.__viewtopiaMap;
-      const b = m.getBounds();
-      return {
-        corners: m.getStyle().sources['terrain-result'].coordinates,
-        bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
-      };
-    });
-    const round = (v) => Math.round(v * 1000) / 1000;
-    const [[west, north], , [east, south]] = corners;
-    expect([west, south, east, north].map(round)).toEqual(bounds.map(round));
-
-    // the slider drives the live raster layer, no re-run needed
-    const rasterOpacity = () =>
-      page.evaluate(() =>
-        window.__viewtopiaMap.getPaintProperty('terrain-result-raster', 'raster-opacity'),
-      );
-    expect(await rasterOpacity()).toBeCloseTo(0.7, 2);
-    await nudgeSlider(page, panel.locator('[role="slider"]').first(), 'ArrowLeft', 10);
-    await expect(panel).toContainText('Opacity: 60%');
-    await expect.poll(rasterOpacity).toBe(0.6);
-
-    // contours take the raster's place, as line features on the same map
-    await panel.getByRole('combobox', { name: 'Analysis Type' }).click();
-    await page.getByRole('option', { name: 'Contour Lines' }).click();
-    await panel.getByRole('button', { name: 'Run', exact: true }).click();
-    await expect
-      .poll(() => mapLayerIds(page, CONTOURS_SOURCE), { timeout: 60000 })
-      .toEqual([
-        `${CONTOURS_SOURCE}-fill`,
-        `${CONTOURS_SOURCE}-line`,
-        `${CONTOURS_SOURCE}-circle`,
-      ]);
-    await expect.poll(() => mapLayerIds(page, 'terrain-result')).toEqual([]);
-    expect(
-      await page.evaluate(
-        (source) => window.__viewtopiaMap.getSource(source).serialize().data.features.length,
-        CONTOURS_SOURCE,
-      ),
-    ).toBeGreaterThan(10);
-
-    // the panel owns the layers: closing it takes them off the map, which the
-    // map picks up when it next settles
-    await closePanel(page, panel);
-    await expect.poll(() => mapLayerIds(page, CONTOURS_SOURCE), { timeout: 60000 }).toEqual([]);
   });
 });

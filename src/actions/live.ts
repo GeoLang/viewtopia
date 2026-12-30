@@ -1,4 +1,4 @@
-import { currentBbox } from '../lib/terrainAnalysis';
+import { currentBbox } from '../lib/bbox';
 import { createFeed, createWatch, deleteFeed, listFeeds, listLiveDocuments } from '../live/api';
 import {
   FALLBACK_ASSET_COLOR,
@@ -69,11 +69,7 @@ function watchRegion(bbox: unknown): WatchRegion {
   if (bbox !== undefined) return bboxPolygon(readBbox(bbox));
   const drawn = drawnPolygonRegion();
   if (drawn) return drawn;
-  const view = currentBbox();
-  if (!view) {
-    throw new ActionError('a watch needs a bbox, or a polygon drawn on the map');
-  }
-  return bboxPolygon(view);
+  return bboxPolygon(currentBbox());
 }
 
 /** The threshold half of a new watch, which is both fields or neither. */

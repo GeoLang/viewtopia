@@ -1,7 +1,4 @@
-/**
- * Raster renderer — converts analysis results to visual images.
- */
-import type { ColorRamp, RasterResult } from './types';
+import type { ColorRamp } from './types';
 
 /** Color as [r, g, b, a] 0-255 */
 type RGBA = [number, number, number, number];
@@ -43,72 +40,10 @@ export function sampleRamp(ramp: ColorRamp, t: number): RGBA {
   return lerpColor(stops[lower], stops[upper], frac);
 }
 
-/**
- * Render a RasterResult to an ImageData (for canvas display).
- */
-export function renderToImageData(
-  result: RasterResult,
-  options?: {
-    ramp?: ColorRamp;
-    min?: number;
-    max?: number;
-    opacity?: number;
-    noDataColor?: RGBA;
-  }
-): ImageData {
-  const ramp = options?.ramp ?? (result.colorMap as ColorRamp) ?? 'viridis';
-  const min = options?.min ?? result.range[0];
-  const max = options?.max ?? result.range[1];
-  const opacity = options?.opacity ?? 1;
-  const noDataColor: RGBA = options?.noDataColor ?? [0, 0, 0, 0];
-
-  const { data, width, height } = result;
-  const imageData = new ImageData(width, height);
-  const pixels = imageData.data;
-  const range = max - min || 1;
-
-  for (let i = 0; i < data.length; i++) {
-    const v = data[i];
-    const pixIdx = i * 4;
-
-    if (isNaN(v)) {
-      pixels[pixIdx] = noDataColor[0];
-      pixels[pixIdx + 1] = noDataColor[1];
-      pixels[pixIdx + 2] = noDataColor[2];
-      pixels[pixIdx + 3] = noDataColor[3];
-      continue;
-    }
-
-    const t = (v - min) / range;
-    const color = sampleRamp(ramp, t);
-    pixels[pixIdx] = color[0];
-    pixels[pixIdx + 1] = color[1];
-    pixels[pixIdx + 2] = color[2];
-    pixels[pixIdx + 3] = Math.round(color[3] * opacity);
-  }
-
-  return imageData;
-}
-
-/**
- * Render to a data URL (PNG) for use as map overlay.
- */
-export function renderToDataUrl(
-  result: RasterResult,
-  options?: {
-    ramp?: ColorRamp;
-    min?: number;
-    max?: number;
-    opacity?: number;
-  }
-): string {
-  const imageData = renderToImageData(result, options);
-  const canvas = document.createElement('canvas');
-  canvas.width = imageData.width;
-  canvas.height = imageData.height;
-  const ctx = canvas.getContext('2d')!;
-  ctx.putImageData(imageData, 0, 0);
-  return canvas.toDataURL('image/png');
+export function rampHexColors(ramp: ColorRamp): string[] {
+  return RAMPS[ramp].map(([red, green, blue]) =>
+    [red, green, blue].map((channel) => channel.toString(16).padStart(2, '0')).join(''),
+  );
 }
 
 /**

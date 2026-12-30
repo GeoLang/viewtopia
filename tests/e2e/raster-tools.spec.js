@@ -9,6 +9,7 @@ const REASON =
   'The area is too large for cells of 0.1 m. The finest cell size that fits is 0.49 m. A smaller area can fit too.';
 const TILE = readFileSync(new URL('fixtures/assets_orthophoto.png', import.meta.url));
 const SERVED_OPS = readFileSync(new URL('../unit/fixtures/raster-ops.json', import.meta.url), 'utf8');
+const SERVED_IMAGE_CHOICES = readFileSync(new URL('../unit/fixtures/image-periods.json', import.meta.url), 'utf8');
 const LINES = {
   type: 'FeatureCollection',
   features: [
@@ -55,7 +56,7 @@ const json = (route, body, status = 200) =>
 const ready = (id, name) => ({ id, name, asset_type: 'imagery', status: 'ready', tile_key: TILE_KEY });
 
 async function routeServices(page) {
-  const seen = { runs: [], uploads: [], tiles: [], pollsOfJob: 0 };
+  const seen = { runs: [], uploads: [], tiles: [], colors: [], pollsOfJob: 0 };
   const assets = [ready('survey', 'survey-2020.tif')];
   await page.route(
     (url) => /^\/(agora|agent|tiles|api)\//.test(url.pathname),
@@ -86,6 +87,7 @@ async function routeServices(page) {
           202,
         );
       }
+      if (path === '/image-periods') return route.fulfill({ contentType: 'application/json', body: SERVED_IMAGE_CHOICES });
       if (path === '/raster-ops') return route.fulfill({ contentType: 'application/json', body: SERVED_OPS });
       if (path === '/jobs/job') {
         seen.pollsOfJob += 1;
@@ -94,6 +96,9 @@ async function routeServices(page) {
       if (path.endsWith('/imagery/tilejson.json')) {
         if (seen.runs.at(-1)?.op.kind === 'height_change') return json(route, { bounds: BOUNDS, summary: CHANGE });
         if (seen.runs.at(-1)?.op.kind === 'land_cover') return json(route, { bounds: BOUNDS, summary: LAND_COVER });
+        if (seen.runs.at(-1)?.op.kind === 'bandmath') {
+          return json(route, { bounds: BOUNDS, summary: { kind: 'values', bands: [{ lowest: -1, mean: 0.42, highest: 1 }] } });
+        }
         const areas = [{ value: 0, name: 'hidden', square_metres: 50_000 }, { value: 1, name: 'visible', square_metres: 9_000 }];
         return json(route, { bounds: BOUNDS, summary: { kind: 'classes', areas, other_square_metres: 0 } });
       }
@@ -106,6 +111,7 @@ async function routeServices(page) {
       }
       if (path.startsWith('/assets/result/imagery/')) {
         seen.tiles.push(searchParams.get('tile_key'));
+        seen.colors.push(searchParams.get('colors'));
         return route.fulfill({ contentType: 'image/png', body: TILE });
       }
       return json(route, []);
@@ -247,4 +253,35 @@ test('land cover is mapped from drawn points with a class', async ({ page }) => 
   expect(examples.map((of) => [of.class, of.geometry.type])).toEqual([['forest', 'Point'], ['water', 'Point']]);
   await page.getByRole('tab', { name: 'Legend' }).click();
   await expect(page.getByTestId('legend-panel')).toContainText('water');
+});
+
+test('a raster of a web address gets an index, drawn in chosen colours', async ({ page }) => {
+  await page.route('https://example.com/scene.tif', (route) =>
+    route.fulfill({ contentType: 'image/tiff', headers: { 'access-control-allow-origin': '*' }, body: 'II*' }),
+  );
+  const { seen, panel } = await openRasterTools(page);
+  await panel.getByRole('textbox', { name: 'Or from a web address' }).fill('https://example.com/scene.tif');
+  await panel.getByRole('button', { name: 'Load', exact: true }).click();
+  await expect(panel.getByRole('textbox', { name: 'Raster' })).toHaveValue('dem.tif');
+  expect(seen.uploads[0]).toContain('scene.tif');
+
+  await chooseTool(page, panel, 'band math', 'Band math');
+  await panel.getByRole('textbox', { name: 'Formula of an index' }).click();
+  await page.getByRole('option', { name: 'Vegetation (NDVI)' }).click();
+  await panel.getByRole('button', { name: 'Run' }).click();
+  await expect(panel.getByTestId('raster-tools-summary')).toContainText('0.42');
+  expect(seen.runs[0].op).toEqual({ kind: 'bandmath', expr: '(b3 - b2) / (b3 + b2)' });
+
+  await panel.getByRole('textbox', { name: 'Colours' }).click();
+  await page.getByRole('option', { name: 'rdylgn' }).click();
+  await expect.poll(() => seen.colors).toContain('d73027,fdae61,ffffbf,a6d96a,1a9850');
+});
+
+test('Solar in the menu opens the tool on the terrain', async ({ page }) => {
+  const { seen, panel } = await openRasterTools(page);
+  await openTool(page, 'Simulate', 'Solar');
+  await expect(panel.getByRole('textbox', { name: 'Tool' })).toHaveValue('Sun on the ground');
+  await panel.getByRole('button', { name: 'Run' }).click();
+  await expect(panel.getByTestId('raster-tools-summary')).toBeVisible();
+  expect(seen.runs[0]).toMatchObject({ input: 'terrain', op: { kind: 'solar_energy' } });
 });

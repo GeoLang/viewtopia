@@ -484,9 +484,8 @@ take effect with `nginx -s reload` instead of a force-recreate.
 - fenestra pins `terrano-core` at tag `v0.2.0` and calls only the single-band
   `read_geotiff` and `write_geotiff`. terrano master is 0.3.0 with no tag. Its code
   since `v0.2.0` changes COG range reads, which fenestra does not call.
-  tiletopia tracks terrano's master branch: its terrain analysis (slope, aspect,
-  hillshade, hydrology, viewshed) and elevation reads come from there, so terrano
-  pushes before tiletopia builds.
+  tiletopia tracks terrano's master branch: its raster ops and elevation reads come from
+  there, so terrano pushes before tiletopia builds.
 - tiletopia picks a tiler by file extension. Meshes (glTF, glb, obj, FBX, IFC, GML) go through
   this repository's own readers and mesh tiler, and only GeoJSON, GeoPackage and KML reach
   mago-3d-tiler, a jar named by `TILETOPIA_MAGO_JAR`, because the native readers take no vector
@@ -936,13 +935,11 @@ flag, registered by its domain module and run through `runAction`, which coerces
 checks the enums and the required ones, drops unknown keys and throws naming every problem.
 The panel offering a capability calls the same function the action does, which is why the
 Scenario panel's compare logic sits in `src/features/scenario/compare.ts`, the asset rule write
-in `src/live/assetRule.ts`, the scrubber's fetch in `src/live/assetHistory.ts`, viewshed,
-flood and the profile sampling in `src/features/terrain/`, shadows, clipping and model sections in
+in `src/live/assetRule.ts`, the scrubber's fetch in `src/live/assetHistory.ts`, viewshed and
+flood in `src/features/rasterTools/`, the profile sampling in `src/features/terrain/`, shadows, clipping and model sections in
 `src/features/scene/`, the element selection in `src/features/elements/`, travel time and the spatial stats grid in `src/features/analysis/`,
 and the import, OGC service, SQL workspace and STAC asset paths in
-`src/features/dataSources/` and `src/features/stac/`. The analysis results draw straight on
-the renderer as the `viewshed-result` and `flood-result` sources rather than as layers the
-`layers.*` actions can reach. A layer,
+`src/features/dataSources/` and `src/features/stac/`. A layer,
 project, document, feed, dataset or branch argument is an id or a name
 (`src/actions/resolve.ts`): exact id, then exact name, then a unique case-insensitive
 substring, and an ambiguous or missing name throws naming the candidates. `layerIndex.ts` is
@@ -983,15 +980,15 @@ lands after whatever was typed before the mic went on. Stopping sends a binary
 `../../Aavaaz/aavaaz`), no host port, no API key, and the button is offered only when
 `/speech/health` answers, so a stack without it shows nothing.
 
-**Tool panels.** 64 registry panels in `src/components/toolMenus.ts`, spread over the Actions,
+**Tool panels.** 73 registry panels in `src/components/toolMenus.ts`, spread over the Actions,
 Analysis, Simulate, Tools, Data and More menus, plus 20 plugin panels (measure,
 feature-picker, geojson/style editors, geocoding, routing via itinera, terrain profile,
 cross-section, heatmap, spatial stats, weather/wind, shadows/lighting, raster/COG,
 space-time, notebooks, the industry verticals wired via plugins to ptolemy `/api/v1/*`).
 Every registry panel is always shown, and there are no dead buttons in the default UI.
 
-- Signed-out and keyless states replace failed requests. Terrain/Flood/Solar and Viewshed
-  read the session before POSTing, disabling Run behind a sign-in hint. The basemap-catalog panel
+- Signed-out and keyless states replace failed requests. Raster tools offers to
+  sign in. The basemap-catalog panel
   previews and selects Jawg tiles only once its access-token setting is filled in, and
   street-view needs a Google Maps API key for the embed. Neither keyed host is contacted
   before its key is set.
@@ -1091,15 +1088,6 @@ Every registry panel is always shown, and there are no dead buttons in the defau
 - SQL exports go through `COPY (...) TO '<temp>'` and `copyFileToBuffer`, then drop the temp file.
   In the browser that file lives in the wasm filesystem, under the node bundle used by the tests it
   lands in the process working directory instead.
-- A loaded raster is written back out as a Cloud Optimized GeoTIFF by the same terrano wasm
-  module the analysis ops run in, one band or one analysis result per file, tiled with
-  overviews and deflated. The band goes out in the sample type it was read as, which
-  `RasterMetadata.sampleFormats` carries from the typed array geotiff decoded it into, so an
-  8-bit image stays 8-bit rather than costing eight times its size as f64. An analysis result
-  is f32. Pixel size comes from the bbox and the size actually read, because a large raster is
-  read downsampled and the resolution tag describes the file. An integer COG has no NaN, so
-  nodata is the source's own value when the format can hold it and otherwise a sample the band
-  never uses, counted in from the bottom of a signed range or the top of an unsigned one.
 - Binary vector imports read registered buffers through DuckDB spatial. Zips are unpacked with
   fflate because `/vsizip/` cannot see a registered buffer, the geometry column and its CRS both
   come from `DESCRIBE` (`GEOMETRY('EPSG:3857')`, or PROJJSON when no code matches), and `ST_Transform` needs `always_xy` or EPSG:4326
@@ -1170,7 +1158,7 @@ shell and nothing else, so API responses and tiles stay with `offlineFetch` and 
 
 **Test surface.** A vitest unit suite of 2,516 tests, a 35-test platform E2E suite against the
 live stack with a strict console-error tripwire and zero 5xx tolerance, a registry-derived panel
-sweep over the 54 panels of the Analysis, Simulate, Tools, Data and More menus, each opened
+sweep over the 57 panels of the Analysis, Simulate, Tools, Data and More menus, each opened
 through its real menu path with an empty fixme list, and a plugin sweep that enumerates the
 plugins the loaded app reports rather than a fixed list. The panels and sweep
 stacks run without an agent, so `openApp` in `tests/e2e/panel-helpers.js` stubs the

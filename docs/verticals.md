@@ -13,7 +13,7 @@ backend. Panoptes publishes weights for building segmentation only.
 ### Components
 - **SensorPanel**: sensor inventory and the last reading from the `sensors` dataset. The plugin declares a `wsUrl` setting but nothing reads it, so there is no live stream
 - **WeatherPanel** (existing): current conditions and hourly forecast from open-meteo, optional temperature/precipitation grid overlay
-- **FloodPanel** (existing): flood level modelled over terrain
+- **RasterToolsPanel** (existing): flood depth over the terrain or an uploaded raster
 - **HeatmapPanel** (existing): sensor density/intensity visualization
 - **TimelinePanel** (existing): Cesium clock playback over time-tagged data
 
@@ -60,7 +60,7 @@ backend. Panoptes publishes weights for building segmentation only.
 
 ### Components
 - **FieldPanel**: crop zones, NDVI health index, soil moisture, growth status
-- **RasterPanel** (existing): NDVI and other band math over a loaded GeoTIFF
+- **RasterToolsPanel** (existing): NDVI and other band math over an uploaded GeoTIFF
 - **DronePanel** (existing): drone flight planning
 - **TimelapsePanel** (existing): crop growth over time
 - **SpatialStatsPanel** (existing): yield statistics by zone
@@ -84,8 +84,8 @@ backend. Panoptes publishes weights for building segmentation only.
 
 ### Components
 - **CoveragePanel**: tower inventory, a coverage footprint from each tower's radius or radio horizon, terrain viewshed from a candidate site, the signal at a distance by the Hata and COST 231 formulas
-- **ViewshedPanel** (existing): line-of-sight analysis
-- **TerrainAnalysisPanel** (existing): elevation profiles
+- **RasterToolsPanel** (existing): visible ground
+- **TerrainProfilePanel** (existing): elevation profiles
 - **BuildingsPanel** (existing): 3D building obstruction
 
 ### Backend: terrano + topoi
@@ -106,7 +106,7 @@ backend. Panoptes publishes weights for building segmentation only.
 ### Components
 - **IncidentPanel**: incident reporting, dispatch, evacuation routes, affected area display
 - **GeofencePanel** (existing): exclusion zones, perimeters
-- **FloodPanel** (existing): flood level modelled over terrain
+- **RasterToolsPanel** (existing): flood depth over the terrain or an uploaded raster
 - **RoutingPanel** (existing): fastest route to incident
 - **TrafficPanel** (existing): user-provided traffic tiles or a demo mode over OSM roads (no live global feed without a key)
 

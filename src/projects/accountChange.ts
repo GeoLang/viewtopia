@@ -8,7 +8,6 @@ import { useElementStore } from '../features/elements/store';
 import { stopCompare } from '../features/scenario/compare';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useStacStore, type StacFavorite } from '../features/stac/store';
-import { useTerrainAnalysisStore } from '../features/terrain/analysis';
 import { useTilesetStore } from '../features/tilesets/store';
 import { useHeatmapStore } from '../lib/mapHeatmap';
 import { isLiveDocumentActive, useLiveStore } from '../live/liveStore';
@@ -66,7 +65,7 @@ function swapBrowserOnlyContent(leavingUserId: string, arrivingUserId: string): 
     followUpCount: 0,
     queuedPrompt: null,
   });
-  useStacStore.setState({ favorites: arriving.favoriteCatalogs, rasterAnalysisUrl: '' });
+  useStacStore.setState({ favorites: arriving.favoriteCatalogs, rasterToolsAddress: '' });
   localStorage.removeItem(browserOnlyContentKey(arrivingUserId));
   // localStorage has room for this copy only after the stores above dropped theirs
   localStorage.setItem(browserOnlyContentKey(leavingUserId), JSON.stringify(leaving));
@@ -89,7 +88,6 @@ function clearSessionContent(): void {
   resetStore(useMeasureStore);
   resetStore(useSpaceTimeStore);
   resetStore(useHeatmapStore);
-  resetStore(useTerrainAnalysisStore);
   resetStore(useVirtualFieldStore);
   resetStore(useFlythroughStore);
   resetStore(useElementStore);

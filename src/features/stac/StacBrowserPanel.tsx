@@ -49,7 +49,7 @@ const ACTION_LABEL: Record<NonNullable<AssetAction>, string> = {
   geojson: 'Add layer',
   pmtiles: 'Add layer',
   tiles: 'Add layer',
-  raster: 'Raster analysis',
+  raster: 'Raster tools',
 };
 
 function message(error: unknown): string {

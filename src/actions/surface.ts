@@ -8,7 +8,7 @@ import {
 } from '../features/surfaces/surface';
 import { numberText } from '../lib/numberText';
 import { useAgentLayerStore } from '../store/agentLayers';
-import { runRasterForChat } from './rasterRun';
+import { finishedRasterRun } from './rasterRun';
 import { ActionError, registerAction } from './registry';
 import { resolveOne } from './resolve';
 
@@ -43,7 +43,7 @@ registerAction({
       ...(args.cell_size_m === undefined ? {} : { cell_size: args.cell_size_m as number }),
       name: suggestedName(method, column, layer.name),
     };
-    const run = await runRasterForChat('a surface', () => startSurface(request));
+    const run = await finishedRasterRun('a surface', () => startSurface(request));
     if (run.summary.kind !== 'values') throw new Error(`${run.started.name} has no numbers`);
     const { bands, surface } = run.summary;
     const [band] = bands;

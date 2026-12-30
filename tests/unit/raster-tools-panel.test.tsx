@@ -7,12 +7,16 @@ vi.mock('../../src/duckdb', () => ({ query: vi.fn(), queryAsGeoJson: vi.fn() }))
 vi.mock('../../src/duckdb/importVector', () => ({ importVectorFiles: vi.fn() }));
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
 
+const uploadForm = vi.hoisted(() => vi.fn());
+vi.mock('../../src/lib/uploadForm', () => ({ uploadForm }));
+
 import { useAuthStore } from '../../src/features/auth/store';
 import { mapPointPickClicks, useMapPointPickStore } from '../../src/features/rasterTools/mapPointPick';
 import { RasterToolsPanel } from '../../src/features/rasterTools/RasterToolsPanel';
 import { forgetRasterOpRun } from '../../src/features/rasterTools/runStore';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import imageChoices from './fixtures/image-periods.json';
 import served from './fixtures/raster-ops.json';
 
 window.matchMedia = vi.fn().mockReturnValue({
@@ -41,6 +45,7 @@ let jobs: { status: string; error: string | null; progress?: number }[];
 let sent: Record<string, unknown>[];
 let cancelledJobs: string[];
 let summary: unknown;
+let tileJsonOfDem: { bounds: number[]; summary?: unknown };
 let featureSummary: unknown;
 
 function answer(path: string, init?: RequestInit): Response {
@@ -53,6 +58,8 @@ function answer(path: string, init?: RequestInit): Response {
     return Response.json(started, { status: 202 });
   }
   if (path === '/tiles/v1/raster-ops') return Response.json(served);
+  if (path === '/tiles/v1/image-periods') return Response.json(imageChoices);
+  if (path === 'https://example.com/scenes/visual?token=1') return new Response('raster');
   if (path === '/tiles/v1/users/me') return Response.json({ id: 'ada', role });
   if (path === '/tiles/v1/assets') {
     return Response.json([
@@ -66,7 +73,7 @@ function answer(path: string, init?: RequestInit): Response {
     return Response.json({});
   }
   if (path === '/tiles/v1/jobs/job') return Response.json(jobs.length > 1 ? jobs.shift() : jobs[0]);
-  if (path === '/tiles/v1/assets/dem/imagery/tilejson.json') return Response.json({ bounds: [7, 46, 8, 47] });
+  if (path === '/tiles/v1/assets/dem/imagery/tilejson.json') return Response.json(tileJsonOfDem);
   if (path === '/tiles/v1/assets/result/imagery/tilejson.json') {
     return Response.json({
       bounds: [7, 46, 8, 47],
@@ -80,10 +87,10 @@ function answer(path: string, init?: RequestInit): Response {
   return new Response(null, { status: 404 });
 }
 
-async function renderPanel() {
+async function renderPanel(firstChoices: { firstOp?: string; webAddress?: string } = {}) {
   render(
     <MantineProvider env="test">
-      <RasterToolsPanel onClose={() => {}} />
+      <RasterToolsPanel {...firstChoices} onClose={() => {}} />
     </MantineProvider>,
   );
   await screen.findByRole('combobox', { name: 'Tool' });
@@ -107,6 +114,7 @@ beforeEach(() => {
   jobs = [{ status: 'done', error: null }];
   sent = [];
   cancelledJobs = [];
+  tileJsonOfDem = { bounds: [7, 46, 8, 47] };
   summary = { kind: 'values', bands: [{ lowest: 0, highest: 61.25, mean: 14.5 }] };
   featureSummary = { kind: 'features', count: 1, length_metres: 2031, cost: null, walking_seconds: null };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
@@ -326,6 +334,75 @@ it('lists the statistics of each class and sends no cell size to a tool that set
 
   expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('10900 m²012.5403125');
   expect(sent[0]).not.toHaveProperty('cell_size');
+});
+
+it('opens with a tool picked on the terrain', async () => {
+  await renderPanel({ firstOp: 'solar_energy' });
+  expect(screen.getByRole('textbox', { name: 'Raster' })).toHaveValue('Terrain of this server');
+  await act(async () => fireEvent.click(runButton()));
+  await screen.findByTestId('raster-tools-summary');
+  expect(sent[0]).toMatchObject({ input: 'terrain', op: { kind: 'solar_energy', month: 6, day: 21, output: 'energy' } });
+});
+
+it('writes the formula of an index from its band numbers', async () => {
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Band math');
+  await choose('Formula of an index', 'Open water (NDWI)');
+  const formula = screen.getByRole('textbox', { name: /^Formula$/ });
+  expect(formula).toHaveValue('(b1 - b3) / (b1 + b3)');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Number of nir' }), { target: { value: '7' } });
+  expect(formula).toHaveValue('(b1 - b7) / (b1 + b7)');
+  await act(async () => fireEvent.click(runButton()));
+  await screen.findByTestId('raster-tools-summary');
+  expect(sent[0].op).toEqual({ kind: 'bandmath', expr: '(b1 - b7) / (b1 + b7)' });
+});
+
+it('makes equal classes between the lowest and the highest value of a result', async () => {
+  tileJsonOfDem.summary = { kind: 'values', bands: [{ lowest: 0, highest: 60, mean: 14.5 }] };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Reclassify');
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Highest' })).toHaveValue('60'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Number' }), { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Equal classes' }));
+  await act(async () => fireEvent.click(runButton()));
+  await screen.findByTestId('raster-tools-summary');
+  expect(sent[0].op).toEqual({
+    kind: 'reclassify',
+    classes: [{ min: 0, max: 30, value: 1 }, { min: 30, max: 60.03, value: 2 }],
+  });
+});
+
+it('uploads the raster of a web address', async () => {
+  const uploaded: string[] = [];
+  uploadForm.mockImplementation(async (_url: string, form: FormData) => {
+    uploaded.push((form.get('file') as File).name);
+    return { id: 'dem' };
+  });
+  await renderPanel({ webAddress: 'https://example.com/scenes/visual?token=1' });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Load' })));
+  await waitFor(() => expect(uploaded).toEqual(['visual.tif']));
+
+  fireEvent.change(screen.getByRole('textbox', { name: 'Or from a web address' }), {
+    target: { value: 'https://example.com/gone.tif' },
+  });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Load' })));
+  expect(await screen.findByRole('alert')).toHaveTextContent('answered HTTP 404');
+  expect(uploaded).toHaveLength(1);
+});
+
+it('draws a result with one band in the chosen colours', async () => {
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Slope');
+  await act(async () => fireEvent.click(runButton()));
+  await screen.findByTestId('raster-tools-summary');
+  await choose('Colours', 'grays');
+  expect(useOgcLayerStore.getState().layers.map(({ url }) => url)).toEqual([
+    '/tiles/v1/assets/result/imagery/{z}/{x}/{y}.png?tile_key=key&colors=000000,404040,808080,c0c0c0,ffffff',
+  ]);
+  expect(screen.getByRole('textbox', { name: 'Colours' })).toHaveValue('grays');
 });
 
 it('puts the finest cell size of a refusal in the form', async () => {

@@ -197,7 +197,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   globalThis.fetch = fetchMock as never;
-  useStacStore.setState({ favorites: [], rasterAnalysisUrl: '' });
+  useStacStore.setState({ favorites: [], rasterToolsAddress: '' });
   useAppStore.setState({ activePanel: 'stacBrowser', renderer: 'maplibre' });
   useAgentLayerStore.setState({ layers: [] });
   useOgcLayerStore.setState({ layers: [] });
@@ -302,18 +302,18 @@ describe('StacBrowserPanel', () => {
     expect(screen.getByTestId('stac-status')).toHaveTextContent('S2A_TILE_20240601 archive:');
   });
 
-  it('hands a COG asset to the raster analysis panel', async () => {
+  it('hands a COG asset to the Raster tools panel', async () => {
     await renderPanel();
     await openCatalog();
     await openCollection();
     await openAssets();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Raster analysis' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Raster tools' }));
     });
 
-    expect(useStacStore.getState().rasterAnalysisUrl).toBe(`${CATALOG}/data/visual.tif`);
-    expect(useAppStore.getState().activePanel).toBe('rasterViewer');
+    expect(useStacStore.getState().rasterToolsAddress).toBe(`${CATALOG}/data/visual.tif`);
+    expect(useAppStore.getState().activePanel).toBe('rasterTools');
   });
 
   it('adds the listed item footprints as one layer', async () => {

@@ -3,7 +3,7 @@
 # to start without one). Every layer ends reprojected to web mercator and
 # encoded as grayscale png, so only the source and the ops belong here.
 #
-# Both layers anchor on the same corner of the Bernese Alps: a stac source
+# The layers anchor on the same corner of the Bernese Alps: a stac source
 # searches its bbox once at startup to fix the grid, crs and band count, and
 # tiles past it search the api lazily, so the anchor wants to be a small
 # populated area rather than the whole world.
@@ -21,6 +21,15 @@ source = { kind = "stac", api = "https://earth-search.aws.element84.com/v1", col
 kind = "hillshade"
 azimuth = 315.0
 altitude = 45.0
+
+[[layer]]
+name = "cop-dem-slope"
+source = { kind = "stac", api = "https://earth-search.aws.element84.com/v1", collection = "cop-dem-glo-30", assets = [
+    "data",
+], bbox = [7.0, 46.3, 8.0, 46.9] }
+
+[[layer.op]]
+kind = "slope"
 
 # Vegetation index over time, the layer the timelapse panel compares. Sentinel
 # 2 spreads its bands across per-band cogs, so b0 is red and b1 is nir. The

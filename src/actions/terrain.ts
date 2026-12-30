@@ -3,14 +3,6 @@
  * see, what a water level covers, and the ground along a line.
  */
 
-import * as turf from '@turf/turf';
-import {
-  DEFAULT_OBSERVER_HEIGHT_METERS,
-  DEFAULT_VIEWSHED_RADIUS_METERS,
-  runFlood,
-  runViewshed,
-  type ViewshedRequest,
-} from '../features/terrain/analysis';
 import {
   CROSS_SECTION_LINE_STYLE,
   DEFAULT_PROFILE_SAMPLES,
@@ -21,18 +13,26 @@ import {
   type TerrainProfile,
 } from '../features/terrain/profile';
 import { setTerrainBundle } from '../features/terrain/bundles';
-import { startRasterOp } from '../features/rasterTools/rasterOps';
+import { startRasterOp, type RasterOpRequest } from '../features/rasterTools/rasterOps';
+import {
+  groundBelow,
+  viewshedOnInput,
+  viewshedOnTerrain,
+  type ViewshedRequest,
+} from '../features/rasterTools/terrainOps';
 import { ASSET_ID_PATTERN } from '../lib/tiletopiaAssets';
-import { currentBbox } from '../lib/terrainAnalysis';
+import { currentBbox } from '../lib/bbox';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { readBbox } from './bbox';
 import { checkOnTheGlobe, place } from './coordinates';
 import { cesiumViewer } from './globe';
 import { listViewerLayers } from './layerIndex';
-import { runRasterForChat } from './rasterRun';
+import { finishedRasterRun } from './rasterRun';
 import { ActionError, registerAction, type ActionArguments } from './registry';
 import { resolveOne } from './resolve';
 
+const DEFAULT_OBSERVER_HEIGHT_METERS = 2;
+const DEFAULT_VIEWSHED_RADIUS_METERS = 1000;
 const MINIMUM_RADIUS_METERS = 1;
 
 const SQUARE_METERS_PER_SQUARE_KILOMETER = 1_000_000;
@@ -126,22 +126,10 @@ function checkAssetId(assetId: string): string {
   return assetId;
 }
 
-const VISIBLE_CLASS = 1;
-
-async function visibleSquareMetersOnDem(assetId: string, request: ViewshedRequest): Promise<number> {
-  const { longitude, latitude, heightMeters, radiusMeters } = request;
-  const around = turf.circle([longitude, latitude], radiusMeters, { units: 'meters' });
-  const [west, south, east, north] = turf.bbox(around);
-  const { started, summary } = await runRasterForChat('a viewshed on an uploaded DEM', () =>
-    startRasterOp({
-      input: { asset: assetId },
-      op: { kind: 'viewshed', observer: [longitude, latitude], height: heightMeters, radius: radiusMeters },
-      region: [west, south, east, north],
-      name: `Visible from ${place(longitude, latitude)}`,
-    }),
-  );
+async function squareMetersOfClassOne(result: string, request: RasterOpRequest): Promise<number> {
+  const { started, summary } = await finishedRasterRun(result, () => startRasterOp(request));
   if (summary.kind !== 'classes') throw new Error(`${started.name} has no areas`);
-  return summary.areas.find(({ value }) => value === VISIBLE_CLASS)?.square_metres ?? 0;
+  return summary.areas.find(({ value }) => value === 1)?.square_metres ?? 0;
 }
 
 registerAction({
@@ -176,10 +164,13 @@ registerAction({
       radiusMeters,
     };
     const assetId = args.asset_id as string | undefined;
-    const visibleSquareMeters =
+    const name = `Visible from ${place(longitude, latitude)}`;
+    const visibleSquareMeters = await squareMetersOfClassOne(
+      'a viewshed',
       assetId === undefined
-        ? (await runViewshed(request)).visibleSquareMeters
-        : await visibleSquareMetersOnDem(checkAssetId(assetId), request);
+        ? viewshedOnTerrain(request, name)
+        : viewshedOnInput({ asset: checkAssetId(assetId) }, request, name),
+    );
     const ground = assetId === undefined ? "the platform's terrain" : 'the uploaded DEM';
     return {
       text: `The observer at ${place(longitude, latitude)} sees ${formatSquareKilometers(visibleSquareMeters)} within ${formatMeters(radiusMeters)} on ${ground}.`,
@@ -199,11 +190,11 @@ registerAction({
   },
   run: async (args) => {
     const bbox = args.bbox === undefined ? currentBbox() : readBbox(args.bbox);
-    if (!bbox) throw new ActionError('the current map view has no bounds to flood');
     const levelMeters = args.level_m as number;
-    const result = await runFlood(levelMeters, bbox);
+    const name = `Ground below ${levelMeters} m`;
+    const squareMeters = await squareMetersOfClassOne('a flood', groundBelow(levelMeters, bbox, name));
     return {
-      text: `A ${formatMeters(levelMeters)} water level floods ${result.floodedCells} cells.`,
+      text: `A ${formatMeters(levelMeters)} water level floods ${formatSquareKilometers(squareMeters)}.`,
     };
   },
 });

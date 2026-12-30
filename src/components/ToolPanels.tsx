@@ -40,10 +40,8 @@ import { CrossSectionPanel } from './tools/CrossSectionPanel';
 import { HeatmapPanel } from './tools/HeatmapPanel';
 import { TimelapsePanel } from './tools/TimelapsePanel';
 import { WeatherPanel } from './tools/WeatherPanel';
-import { FloodPanel } from './tools/FloodPanel';
 import { WindPanel } from './tools/WindPanel';
 import { LightingPanel } from './tools/LightingPanel';
-import { SolarPanel } from './tools/SolarPanel';
 import { TrafficPanel } from './tools/TrafficPanel';
 import { PhotoPanel } from './tools/PhotoPanel';
 import { OfflinePanel } from './tools/OfflinePanel';
@@ -53,9 +51,7 @@ import { AccessibilityPanel } from './tools/AccessibilityPanel';
 import { Export3DPanel } from './tools/Export3DPanel';
 import { FlythroughPanel } from './tools/FlythroughPanel';
 import { ShadowsPanel } from './tools/ShadowsPanel';
-import { ViewshedPanel } from './tools/ViewshedPanel';
 import { VolumePanel } from './tools/VolumePanel';
-import { TerrainAnalysisPanel } from './tools/TerrainAnalysisPanel';
 import { LidarPanel } from '../features/lidar/LidarPanel';
 import { LayerReportPanel } from '../features/rasterTools/LayerReportPanel';
 import { RasterToolsPanel } from '../features/rasterTools/RasterToolsPanel';
@@ -83,7 +79,6 @@ import { CollectaPanel } from './tools/CollectaPanel';
 import { Google3DPanel } from './tools/Google3DPanel';
 import { GlobalTerrainPanel } from './tools/GlobalTerrainPanel';
 import { VectorTilesPanel } from './tools/VectorTilesPanel';
-import { RasterPanel } from '../raster/RasterPanel';
 import { ToolboxPanel } from '../toolbox/ToolboxPanel';
 import { ImageOverlayPanel } from '../overlay/ImageOverlayPanel';
 import { ConvertPanel } from '../features/convert/ConvertPanel';
@@ -94,7 +89,7 @@ import { NotebookPanel } from '../notebooks/NotebookPanel';
 export function ToolPanels() {
   const { activePanel, setActivePanel } = useAppStore();
   const { count: layerCount } = useLayerRows();
-  const stacRasterUrl = useStacStore((s) => s.rasterAnalysisUrl);
+  const stacRasterAddress = useStacStore((s) => s.rasterToolsAddress);
   const flyTo = useSpaceTimeStore((s) => s.flyTo);
   // Space-Time lives in its own store but is one of the panels users open from
   // the toolbar, so Escape closes it here too rather than in a second listener.
@@ -220,13 +215,13 @@ export function ToolPanels() {
     case 'weather':
       return <WeatherPanel onClose={close} />;
     case 'flood':
-      return <FloodPanel onClose={close} />;
+      return <RasterToolsPanel key="flood" firstOp="flood_depth" onClose={close} />;
     case 'wind':
       return <WindPanel onClose={close} />;
     case 'lighting':
       return <LightingPanel onClose={close} />;
     case 'solar':
-      return <SolarPanel onClose={close} />;
+      return <RasterToolsPanel key="solar" firstOp="solar_energy" onClose={close} />;
     case 'traffic':
       return <TrafficPanel onClose={close} />;
     case 'photo':
@@ -246,13 +241,11 @@ export function ToolPanels() {
     case 'shadows':
       return <ShadowsPanel onClose={close} />;
     case 'viewshed':
-      return <ViewshedPanel onClose={close} />;
+      return <RasterToolsPanel key="viewshed" firstOp="viewshed" onClose={close} />;
     case 'volume':
       return <VolumePanel onClose={close} />;
-    case 'terrainAnalysis':
-      return <TerrainAnalysisPanel onClose={close} />;
     case 'rasterTools':
-      return <RasterToolsPanel onClose={close} />;
+      return <RasterToolsPanel key="rasterTools" webAddress={stacRasterAddress} onClose={close} />;
     case 'surfaces':
       return <SurfacePanel onClose={close} />;
     case 'satelliteImages':
@@ -303,8 +296,6 @@ export function ToolPanels() {
       return <GlobalTerrainPanel onClose={close} />;
     case 'vectorTiles':
       return <VectorTilesPanel onClose={close} />;
-    case 'rasterViewer':
-      return <RasterPanel onClose={close} initialUrl={stacRasterUrl} />;
     case 'toolbox':
       return <ToolboxPanel onClose={close} />;
     case 'runHistory':

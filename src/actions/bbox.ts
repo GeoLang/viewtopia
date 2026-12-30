@@ -1,4 +1,4 @@
-import type { Bbox } from '../lib/terrainAnalysis';
+import type { Bbox } from '../lib/bbox';
 import { ActionError } from './registry';
 
 const BBOX_CORNERS = 4;

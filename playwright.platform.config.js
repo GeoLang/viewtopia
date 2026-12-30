@@ -19,7 +19,6 @@ export default defineConfig({
     'dataset-editing.spec.js',
     'collecta-publish.spec.js',
     'map-comment-pins.spec.js',
-    'analysis-smoke.spec.js',
     'project-map-state.spec.js',
     'project-datasets.spec.js',
     'survey-parcels.spec.js',

@@ -20,7 +20,6 @@ import {
   CONSTRUCTION_DATASET,
   missingDatasetMessage,
 } from '../../lib/verticals';
-import { SIGN_IN_HINT } from '../../lib/terrainAnalysis';
 import { BRANCH_TRUNCATED_NOTE, fetchBranchGeometry, type BranchDataset } from '../../lib/branchFeatures';
 import { useAuthStore } from '../../features/auth/store';
 import { EarthworksControls } from '../../features/scene/EarthworksControls';
@@ -59,7 +58,7 @@ interface ConstructionPanelProps {
 function CutAndFillSection() {
   const signedIn = useAuthStore((state) => state.loggedIn);
   const renderer = useAppStore((state) => state.renderer);
-  if (!signedIn) return <Text size="xs" c="dimmed">{SIGN_IN_HINT}</Text>;
+  if (!signedIn) return <Text size="xs" c="dimmed">Sign in to run this analysis</Text>;
   if (renderer !== 'cesium') {
     return (
       <Text size="xs" c="dimmed">

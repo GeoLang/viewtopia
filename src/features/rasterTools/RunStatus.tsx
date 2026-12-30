@@ -3,6 +3,7 @@ import { IconPlayerStop } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { DownloadButton, FailureText, ReportDownloadButton } from './DownloadButtons';
 import { downloadRasterOpResult } from './rasterOps';
+import { hasOneColorRamp, ResultColors } from './ResultColors';
 import { ResultSummary } from './ResultSummary';
 import { cancelRasterOpRun, forgetRasterOpRun, useRasterOpRunStore, type RasterOpRun } from './runStore';
 
@@ -95,6 +96,7 @@ function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres
             {run.started.name}
           </Text>
           <ResultSummary summary={run.summary} />
+          {hasOneColorRamp(run.summary) && <ResultColors started={run.started} />}
           {run.drawingProblem && <FailureText>{run.drawingProblem}</FailureText>}
           <DownloadButton
             label={DOWNLOAD_LABELS[run.started.asset_type]}

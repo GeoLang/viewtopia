@@ -3,7 +3,7 @@ import type { StartedRasterOp } from '../features/rasterTools/rasterOps';
 import { followRun, useRasterOpRunStore, type RasterOpRun } from '../features/rasterTools/runStore';
 import { ActionError } from './registry';
 
-export async function runRasterForChat(
+export async function finishedRasterRun(
   result: string,
   start: () => Promise<StartedRasterOp>,
 ): Promise<Extract<RasterOpRun, { phase: 'done' }>> {

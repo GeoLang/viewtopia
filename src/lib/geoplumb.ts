@@ -168,13 +168,9 @@ export function stepLabel(stepStart: string, step: StepSize): string {
   return step === 'year' ? stepStart.slice(0, 4) : stepStart.slice(0, 7);
 }
 
-/**
- * The MapLibre raster template for a layer at one interval. The `{z}/{x}/{y}`
- * placeholders stay literal for MapLibre to fill; everything else is encoded,
- * so the interval's `:` and `/` reach the server as one query value.
- */
-export function tileUrl(layer: string, interval: string): string {
-  return `${API}/tiles/${encodeURIComponent(layer)}/{z}/{x}/{y}.png?t=${encodeURIComponent(interval)}`;
+export function tileUrl(layer: string, interval?: string): string {
+  const tiles = `${API}/tiles/${encodeURIComponent(layer)}/{z}/{x}/{y}.png`;
+  return interval === undefined ? tiles : `${tiles}?t=${encodeURIComponent(interval)}`;
 }
 
 const SERVICE_UNAVAILABLE = 503;

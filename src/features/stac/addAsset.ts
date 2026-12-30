@@ -21,8 +21,8 @@ export async function addStacAsset(itemId: string, asset: StacAsset): Promise<st
   const name = assetLayerName(itemId, asset);
   if (action === null) throw new Error('the viewer cannot draw this asset');
   if (action === 'raster') {
-    useStacStore.getState().openInRasterAnalysis(asset.href);
-    return `${name} is open in raster analysis.`;
+    useStacStore.getState().openInRasterTools(asset.href);
+    return `${name} is open in Raster tools.`;
   }
   if (action === 'tiles') {
     useOgcLayerStore.getState().addXyzLayer(name, asset.href);

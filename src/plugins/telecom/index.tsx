@@ -5,11 +5,12 @@
 import * as turf from '@turf/turf';
 import { IconAntenna } from '@tabler/icons-react';
 import { CoveragePanel, type TowerSite } from '../../components/tools/CoveragePanel';
-import { viewshed } from '../../lib/terrainAnalysis';
+import { finishedRasterRun } from '../../actions/rasterRun';
+import { startRasterOp } from '../../features/rasterTools/rasterOps';
+import { FARTHEST_VIEW_METERS, viewshedOnTerrain } from '../../features/rasterTools/terrainOps';
 import type { PluginDefinition, PluginContext } from '../sdk';
 
 const COVERAGE_LAYER = 'telecom-coverage-simulated';
-const VIEWSHED_LAYER = 'telecom-viewshed';
 
 // 4/3-earth radio horizon: d(km) = 4.12 * sqrt(antenna height in m). Line of
 // sight only, no terrain or clutter.
@@ -63,15 +64,11 @@ function TelecomPanel({ ctx }: { ctx: PluginContext }) {
     });
   };
 
-  // Real terrain viewshed from tiletopia, same endpoint as the Viewshed tool.
-  const showViewshed = async (lat: number, lng: number, height: number) => {
-    const fc = await viewshed({
-      observer: [lng, lat],
-      height_m: height,
-      radius_m: Math.round(horizonRadiusM(height)),
-    });
-    ctx.map.addGeoJsonLayer(VIEWSHED_LAYER, fc, { color, opacity: 0.35, lineWidth: 1 });
-    ctx.map.flyTo(lng, lat, 13);
+  const showViewshed = async (latitude: number, longitude: number, heightMeters: number) => {
+    const radiusMeters = Math.min(Math.round(horizonRadiusM(heightMeters)), FARTHEST_VIEW_METERS);
+    const name = `Visible from a mast of ${heightMeters} m, up to ${Math.round(radiusMeters / 1000)} km away`;
+    const request = viewshedOnTerrain({ longitude, latitude, heightMeters, radiusMeters }, name);
+    await finishedRasterRun('a viewshed', () => startRasterOp(request));
   };
 
   return (

@@ -1,6 +1,5 @@
 import { test, expect } from '../console-guard';
 import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
-import { mintToken } from '../../../scripts/platform-token.mjs';
 
 /**
  * Functional smoke for the Simulate menu: every panel runs its primary action
@@ -9,15 +8,9 @@ import { mintToken } from '../../../scripts/platform-token.mjs';
  *
  * Weather, Wind and Traffic call third-party APIs (open-meteo, overpass), which
  * are stubbed per-request; everything else runs against the platform stack.
- * Flood and Solar POST to tiletopia, so the session token is seeded first.
  *
  * Run: npx playwright test -c playwright.panels.config.js tests/e2e/panels/simulate.spec.js
  */
-
-/** Small land area with real relief, so flood and solar have terrain to work on. */
-const MONACO = { west: 7.4, south: 43.72, east: 7.45, north: 43.75 };
-
-const TOKEN = mintToken({ role: 'editor', sub: 'panels-simulate-e2e' });
 
 /**
  * Way ids and geometry for the Overpass stub. TrafficPanel hashes id and hour of
@@ -35,18 +28,6 @@ const WAY_GEOMETRY = [
 ];
 const WAY_COORDINATES = WAY_GEOMETRY.map((way) => way.map((p) => [p.lon, p.lat]));
 
-/** Seed the persisted session so the tiletopia analysis POSTs are authorised. */
-async function seedAuth(page) {
-  await page.addInitScript((token) => {
-    if (token) {
-      localStorage.setItem(
-        'viewtopia_auth',
-        JSON.stringify({ user: { email: 'simulate-e2e@viewtopia.test' }, token }),
-      );
-    }
-  }, TOKEN);
-}
-
 async function openPanel(page, label, title) {
   await openTool(page, 'Simulate', label);
   const panel = page.locator(PANEL).filter({ hasText: title });
@@ -57,21 +38,6 @@ async function openPanel(page, label, title) {
 async function closePanel(page, panel) {
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-}
-
-/** Point the Cesium camera at a lon/lat box, so the panels read a small bbox. */
-async function viewBox(page, box) {
-  await page.evaluate((b) => {
-    const rad = (d) => (d * Math.PI) / 180;
-    window.__viewtopiaViewer.camera.setView({
-      destination: { west: rad(b.west), south: rad(b.south), east: rad(b.east), north: rad(b.north) },
-    });
-  }, box);
-  const span = await page.evaluate(() => {
-    const rect = window.__viewtopiaViewer.camera.computeViewRectangle();
-    return ((rect.east - rect.west) * 180) / Math.PI;
-  });
-  expect(span).toBeLessThan(1);
 }
 
 /**
@@ -87,12 +53,6 @@ async function setSlider(panel, fraction) {
   await track.click({ position: { x, y: box.height / 2 } });
 }
 
-/** First integer in a live element's text, or -1 while the element is gone. */
-async function readInt(locator) {
-  const text = await locator.textContent().catch(() => null);
-  return text ? firstInt(text) : -1;
-}
-
 /** deck.gl layers currently pushed into the live Deck, by id prefix. */
 function deckLayers(page, prefix) {
   return page.evaluate((p) => {
@@ -103,31 +63,7 @@ function deckLayers(page, prefix) {
   }, prefix);
 }
 
-/**
- * The flood result layer in the live Cesium viewer, or null while it is absent.
- * tiletopia answers with one MultiPolygon member per flooded cell, so the entity
- * count is the drawn cell count and can be checked against the panel's readout.
- */
-function floodPolygons(page) {
-  return page.evaluate(() => {
-    const all = window.__viewtopiaViewer.dataSources;
-    for (let i = 0; i < all.length; i++) {
-      const ds = all.get(i);
-      if (ds.name !== 'agent-layer-flood-result') continue;
-      const entities = ds.entities.values;
-      const positions = entities.reduce(
-        (n, e) => n + (e.polygon?.hierarchy?.getValue()?.positions.length ?? 0),
-        0,
-      );
-      return { polygons: entities.length, positions };
-    }
-    return null;
-  });
-}
-
 const viewerProp = (page, read) => page.evaluate(read);
-
-const firstInt = (text) => Number(/\d+/.exec(text)[0]);
 
 /**
  * open-meteo stub: a single-coordinate request answers with an object, the
@@ -258,93 +194,6 @@ test.describe('Simulate panels', () => {
     expect((await clockAt()) - noon).toBeCloseTo(900, 0);
 
     await closePanel(page, panel);
-  });
-
-  test('flood: simulating adds a flooded-area layer and more cells at a higher level', async ({
-    page,
-  }) => {
-    await seedAuth(page);
-    await openApp(page);
-    await viewBox(page, MONACO);
-    const panel = await openPanel(page, 'Flood', 'Flood Simulation');
-
-    const dataSources = () => viewerProp(page, () => window.__viewtopiaViewer.dataSources.length);
-    const before = await dataSources();
-    const cells = panel.getByText(/flooded cell/);
-    expect(await floodPolygons(page)).toBeNull();
-
-    await panel.getByRole('button', { name: 'Simulate' }).click();
-    await expect(cells).toBeVisible({ timeout: 60000 });
-    const low = firstInt(await cells.textContent());
-    expect(low).toBeGreaterThan(0);
-    // the polygon is added right after the count renders
-    await expect.poll(dataSources).toBe(before + 1);
-    await expect.poll(() => floodPolygons(page).then((l) => l?.polygons ?? -1)).toBe(low);
-    expect((await floodPolygons(page)).positions).toBeGreaterThan(0);
-
-    // a deeper flood covers more of the same terrain
-    const levelLabel = panel.getByText(/Water Level:/);
-    await setSlider(panel, 0.95);
-    await expect(levelLabel).not.toHaveText('Water Level: 20m');
-    expect(await readInt(levelLabel)).toBeGreaterThan(40);
-
-    await panel.getByRole('button', { name: 'Simulate' }).click();
-    await expect.poll(() => readInt(cells), { timeout: 60000 }).toBeGreaterThan(low);
-    const high = await readInt(cells);
-    // the drawn polygon count follows the new count, so a stale layer left from
-    // the first run fails here; the data source count catches a leaked one
-    await expect
-      .poll(() => floodPolygons(page).then((l) => l?.polygons ?? -1), { timeout: 60000 })
-      .toBe(high);
-    await expect.poll(dataSources).toBe(before + 1);
-
-    await closePanel(page, panel);
-  });
-
-  test('solar: computing drapes an irradiance raster the opacity slider controls', async ({
-    page,
-  }) => {
-    await seedAuth(page);
-    await openApp(page);
-    await viewBox(page, MONACO);
-    const panel = await openPanel(page, 'Solar', 'Solar Planner');
-
-    const imagery = () => viewerProp(page, () => window.__viewtopiaViewer.imageryLayers.length);
-    const topAlpha = () =>
-      viewerProp(page, () => {
-        const layers = window.__viewtopiaViewer.imageryLayers;
-        return layers.get(layers.length - 1).alpha;
-      });
-    const before = await imagery();
-
-    await panel.getByRole('button', { name: 'Compute' }).click();
-
-    await expect.poll(imagery, { timeout: 60000 }).toBe(before + 1);
-    await expect(panel.getByText('Solar request failed')).toHaveCount(0);
-    expect(await topAlpha()).toBeCloseTo(0.7, 2);
-
-    const opacityLabel = panel.getByText(/Opacity:/);
-    await setSlider(panel, 0.05);
-    await expect(opacityLabel).not.toHaveText('Opacity: 70%');
-    const percent = await readInt(opacityLabel);
-    expect(percent).toBeLessThan(70);
-    expect(await topAlpha()).toBeCloseTo(percent / 100, 2);
-
-    await closePanel(page, panel);
-  });
-
-  test('flood and solar ask for sign-in when no session is seeded', async ({ page }) => {
-    await openApp(page);
-
-    for (const [label, title, action, testId] of [
-      ['Flood', 'Flood Simulation', 'Simulate', 'flood-signin'],
-      ['Solar', 'Solar Planner', 'Compute', 'solar-signin'],
-    ]) {
-      const panel = await openPanel(page, label, title);
-      await expect(panel.getByTestId(testId)).toBeVisible();
-      await expect(panel.getByRole('button', { name: action })).toBeDisabled();
-      await closePanel(page, panel);
-    }
   });
 
   test('traffic: demo mode colours OSM roads on the live MapLibre map', async ({ page }) => {

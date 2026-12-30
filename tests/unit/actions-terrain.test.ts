@@ -6,7 +6,6 @@ import { listViewerLayers } from '../../src/actions/layerIndex';
 import { runAction } from '../../src/actions/registry';
 import '../../src/actions/layers';
 import '../../src/actions/terrain';
-import { useTerrainAnalysisStore } from '../../src/features/terrain/analysis';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAuthStore } from '../../src/features/auth/store';
 import { forgetRasterOpRun } from '../../src/features/rasterTools/runStore';
@@ -16,53 +15,6 @@ import { useChatStore } from '../../src/store/chat';
 
 /** The view every default-bbox request is expected to carry. */
 const VIEW = { west: -0.2, south: 51.4, east: -0.05, north: 51.6 };
-
-/** A 0.01 degree square of visible ground, so the area comes out the same every run. */
-const VISIBLE_SQUARE: GeoJSON.FeatureCollection = {
-  type: 'FeatureCollection',
-  features: [
-    {
-      type: 'Feature',
-      properties: { visible_cells: 4 },
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [0, 0],
-            [0.01, 0],
-            [0.01, 0.01],
-            [0, 0.01],
-            [0, 0],
-          ],
-        ],
-      },
-    },
-  ],
-};
-
-const FLOODED_CELLS = 431;
-
-const FLOODED_AREA: GeoJSON.FeatureCollection = {
-  type: 'FeatureCollection',
-  features: [
-    {
-      type: 'Feature',
-      properties: { flooded_cells: FLOODED_CELLS },
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [-0.2, 51.4],
-            [-0.05, 51.4],
-            [-0.05, 51.6],
-            [-0.2, 51.6],
-            [-0.2, 51.4],
-          ],
-        ],
-      },
-    },
-  ],
-};
 
 /** A ramp with one deep notch, so a profile carrying it can only be this DEM. */
 const NOTCH_SAMPLE = 5;
@@ -120,8 +72,6 @@ function fakeBackend(input: RequestInfo | URL, init?: RequestInit) {
   const body = init?.body ? JSON.parse(String(init.body)) : null;
   requests.push({ url, body });
   if (url.endsWith('/layer.json')) return Promise.resolve(layerJsonResponse());
-  if (url.includes('/analysis/viewshed')) return jsonResponse(VISIBLE_SQUARE);
-  if (url.includes('/analysis/flood')) return jsonResponse(FLOODED_AREA);
   if (url === '/tiles/v1/raster-ops') return jsonResponse(VIEWSHED_RUN);
   if (url === '/tiles/v1/jobs/viewshed-job') return jsonResponse(viewshedJob);
   if (url === '/tiles/v1/assets/viewshed-raster/imagery/tilejson.json') return jsonResponse(VIEWSHED_TILE_JSON);
@@ -178,48 +128,47 @@ beforeEach(() => {
   useAppStore.setState({ renderer: 'maplibre', layers: [] });
   useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });
   useOgcLayerStore.setState({ layers: [] });
-  useTerrainAnalysisStore.setState({ viewshed: null, flood: null });
   useChatStore.setState({ sessions: [], activeSessionId: null, followUp: null, followUpCount: 0 });
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('analysis.viewshed', () => {
-  it('asks tiletopia what the observer sees and draws it', async () => {
-    const result = await runAction('analysis.viewshed', {
-      lon: 7.42,
-      lat: 43.73,
-      height_m: 10,
-      radius_m: 2500,
-    });
+function signedIn() {
+  beforeEach(() => useAuthStore.setState({ token: 'a-session' }));
+  afterEach(() => useAuthStore.setState({ token: null }));
+}
 
-    expect(requests).toEqual([
-      {
-        url: '/tiles/v1/analysis/viewshed',
-        body: { observer: [7.42, 43.73], height_m: 10, radius_m: 2500 },
+describe('analysis.viewshed', () => {
+  signedIn();
+
+  it('runs on the terrain and answers with the visible area', async () => {
+    const { text } = await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73, height_m: 10, radius_m: 2500 });
+
+    expect(requests[0]).toMatchObject({
+      url: '/tiles/v1/raster-ops',
+      body: {
+        input: 'terrain',
+        op: { kind: 'viewshed', observer: [7.42, 43.73], height: 10, radius: 2500 },
+        cell_size: 30,
+        name: 'Visible from 7.4200, 43.7300',
       },
-    ]);
-    expect(listViewerLayers()).toContainEqual(
-      expect.objectContaining({ id: 'viewshed-result', name: 'Viewshed' }),
-    );
-    expect(useTerrainAnalysisStore.getState().viewshed).toEqual({
-      longitude: 7.42,
-      latitude: 43.73,
-      heightMeters: 10,
-      radiusMeters: 2500,
-      visibleSquareMeters: expect.closeTo(1_236_435, -1),
     });
-    expect(result.text).toBe('The observer at 7.4200, 43.7300 sees 1.24 km² within 2500 m on the platform\'s terrain.');
+    expect(text).toBe("The observer at 7.4200, 43.7300 sees 2.50 km² within 2500 m on the platform's terrain.");
   });
 
   it('stands the observer 2 m up and looks 1000 m out when nobody says', async () => {
     await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73 });
 
-    expect(requests[0].body).toEqual({ observer: [7.42, 43.73], height_m: 2, radius_m: 1000 });
+    expect(requests[0].body).toMatchObject({ op: { height: 2, radius: 1000 } });
+  });
+
+  it('takes larger cells for a wide view', async () => {
+    await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73, radius_m: 50_000 });
+
+    expect(requests[0].body).toMatchObject({ cell_size: 50 });
   });
 
   it('computes on an uploaded dem and answers with the visible area', async () => {
-    useAuthStore.setState({ token: 'token' });
     const addXyzLayer = vi.spyOn(useOgcLayerStore.getState(), 'addXyzLayer');
 
     const { text } = await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73, radius_m: 2500, asset_id: DEM });
@@ -232,13 +181,13 @@ describe('analysis.viewshed', () => {
     const [west, south, east, north] = body.region;
     expect(east - west).toBeCloseTo(0.0622, 3);
     expect(north - south).toBeCloseTo(0.045, 3);
-    expect(requests.map(({ url }) => url)).not.toContain('/tiles/v1/analysis/viewshed');
     expect(addXyzLayer).toHaveBeenCalledOnce();
     expect(text).toBe('The observer at 7.4200, 43.7300 sees 2.50 km² within 2500 m on the uploaded DEM.');
   });
 
   it('tells the chat why a viewshed on an uploaded dem has no result', async () => {
     const onDem = { lon: 7.42, lat: 43.73, asset_id: DEM };
+    useAuthStore.setState({ token: null });
     await expect(runAction('analysis.viewshed', onDem)).rejects.toThrow('sign in');
     await expect(runAction('analysis.viewshed', { ...onDem, asset_id: 'my dem' })).rejects.toThrow('uuid');
     expect(requests).toEqual([]);
@@ -258,42 +207,33 @@ describe('analysis.viewshed', () => {
   it('leaves a layer the layers actions can hide and take off', async () => {
     await runAction('analysis.viewshed', { lon: 7.42, lat: 43.73 });
 
-    const hidden = await runAction('layers.set_visible', { layer: 'Viewshed', visible: false });
-    expect(hidden.text).toBe('Viewshed is now hidden.');
-
-    const removed = await runAction('layers.remove', { layer: 'Viewshed' });
-    expect(removed.text).toBe('Viewshed is off the map.');
-    expect(listViewerLayers().map((layer) => layer.id)).not.toContain('viewshed-result');
-    // the panel reads this, and must not go on reporting a result nobody can see
-    expect(useTerrainAnalysisStore.getState().viewshed).toBeNull();
+    const hidden = await runAction('layers.set_visible', { layer: 'Visible ground', visible: false });
+    expect(hidden.text).toBe('Visible ground is now hidden.');
+    const removed = await runAction('layers.remove', { layer: 'Visible ground' });
+    expect(removed.text).toBe('Visible ground is off the map.');
+    expect(listViewerLayers()).toEqual([]);
   });
 });
 
 describe('analysis.flood', () => {
-  it('floods the current view and reports the cells', async () => {
-    const result = await runAction('analysis.flood', { level_m: 20 });
+  signedIn();
 
-    expect(requests).toEqual([
-      {
-        url: '/tiles/v1/analysis/flood',
-        body: { level_m: 20, bbox: [VIEW.west, VIEW.south, VIEW.east, VIEW.north] },
-      },
-    ]);
-    expect(listViewerLayers()).toContainEqual(
-      expect.objectContaining({ id: 'flood-result', name: 'Flood' }),
-    );
-    expect(useTerrainAnalysisStore.getState().flood).toEqual({
-      levelMeters: 20,
-      bbox: [VIEW.west, VIEW.south, VIEW.east, VIEW.north],
-      floodedCells: FLOODED_CELLS,
+  it('marks the ground of the current view below the level', async () => {
+    const { text } = await runAction('analysis.flood', { level_m: 20 });
+
+    expect(requests[0].body).toEqual({
+      input: 'terrain',
+      op: { kind: 'reclassify', classes: [{ min: -12_000, max: 20, value: 1 }] },
+      region: [VIEW.west, VIEW.south, VIEW.east, VIEW.north],
+      name: 'Ground below 20 m',
     });
-    expect(result.text).toBe('A 20 m water level floods 431 cells.');
+    expect(text).toBe('A 20 m water level floods 2.50 km².');
   });
 
   it('floods the bbox it was given instead', async () => {
     await runAction('analysis.flood', { level_m: 5, bbox: [1, 2, 3, 4] });
 
-    expect(requests[0].body).toEqual({ level_m: 5, bbox: [1, 2, 3, 4] });
+    expect(requests[0].body).toMatchObject({ region: [1, 2, 3, 4] });
   });
 
   it('refuses a bbox that is not a box', async () => {
@@ -303,11 +243,6 @@ describe('analysis.flood', () => {
     expect(requests).toEqual([]);
   });
 });
-
-function signedIn() {
-  beforeEach(() => useAuthStore.setState({ token: 'a-session' }));
-  afterEach(() => useAuthStore.setState({ token: null }));
-}
 
 describe('analysis.terrain_profile', () => {
   signedIn();

@@ -134,7 +134,7 @@ beforeEach(() => {
   useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });
   useOgcLayerStore.setState({ layers: [] });
   useTiles3dLayerStore.setState({ layers: [], loaded: {} });
-  useStacStore.setState({ favorites: [], rasterAnalysisUrl: '' });
+  useStacStore.setState({ favorites: [], rasterToolsAddress: '' });
   useChatStore.setState({ sessions: [], activeSessionId: null, followUp: null, followUpCount: 0 });
 });
 
@@ -406,15 +406,15 @@ describe('stac.add_asset', () => {
     expect(result.text).toBe('S2A_TILE_20240601 outline: 1 features');
   });
 
-  it('hands a raster asset to the raster analysis panel', async () => {
+  it('hands a raster asset to the Raster tools panel', async () => {
     const result = await runAction('stac.add_asset', {
       catalog: CATALOG,
       item: 'S2A_TILE_20240601',
       asset: 'visual',
     });
 
-    expect(useStacStore.getState().rasterAnalysisUrl).toBe(`${CATALOG}/data/visual.tif`);
-    expect(result.text).toContain('raster analysis');
+    expect(useStacStore.getState().rasterToolsAddress).toBe(`${CATALOG}/data/visual.tif`);
+    expect(result.text).toContain('Raster tools');
   });
 
   it('refuses an asset the viewer cannot draw', async () => {

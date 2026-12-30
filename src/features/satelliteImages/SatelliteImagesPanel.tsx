@@ -3,7 +3,7 @@ import { IconPlayerPlay, IconSatellite } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
-import { getViewBounds } from '../../lib/viewBounds';
+import { currentBbox } from '../../lib/bbox';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
@@ -81,11 +81,6 @@ function resultProblem(
   return null;
 }
 
-function currentView(): ImagePeriodRequest['region'] {
-  const { west, south, east, north } = getViewBounds();
-  return [west, south, east, north];
-}
-
 interface Loaded {
   choices: ImageChoices;
   isViewer: boolean;
@@ -154,7 +149,7 @@ function SatelliteImagesForm({ choices, isViewer }: Loaded) {
       measure: measure.kind,
       result: result.value === 'change' ? 'period' : result.value,
       period,
-      region: currentView(),
+      region: currentBbox(),
       most_cloud_percent: mostCloud === '' ? MOST_CLOUD_PERCENT : Number(mostCloud),
       ...(takesStatistic(result.value) ? { statistic } : {}),
       ...(isYearly(result.value) ? { first_year: Number(firstYear) } : {}),

@@ -206,8 +206,8 @@ skipped by the coverage overlay.
 | `status` | string | `active` |
 
 The coverage footprint is drawn from these attributes alone. The viewshed button
-is separate and calls tiletopia's real terrain viewshed for the entered
-observer height. Signal at a distance starts from the frequency, power and height
+is separate and runs tiletopia's raster op `viewshed` on the terrain for the
+entered observer height, up to 50 km out. It needs the editor role. Signal at a distance starts from the frequency, power and height
 of the clicked site. `power_dbm` is read as radiated power, antenna gain included.
 
 **Settings:**
@@ -215,7 +215,7 @@ of the clicked site. `power_dbm` is read as radiated power, antenna gain include
 | Key | Type | Default | Read by the plugin |
 |---|---|---|---|
 | `towerBranchId` | text | none | no |
-| `coverageColor` | color | `#4c6ef5` | yes, colours both the coverage and viewshed layers |
+| `coverageColor` | color | `#4c6ef5` | yes, colours the coverage layer |
 
 ## Logistics
 

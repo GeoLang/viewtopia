@@ -74,10 +74,10 @@ test('a replayed reply runs its action and opens the panel it names', async ({ p
 
   await expect.poll(async () => (await snapshot(page)).basemap, { timeout: 30_000 }).toBe('dark');
   // the toolbars stay hidden, the panel the chat opened is drawn
-  await expect(page.getByText('Viewshed Analysis')).toBeVisible();
+  await expect(page.getByTestId('raster-tools-panel')).toBeVisible();
   await expect(page.getByLabel('Exit chat mode')).toBeVisible();
 
   await page.getByLabel('Exit chat mode').click();
   await expect(page.getByLabel('Exit chat mode')).toHaveCount(0);
-  await expect(page.getByText('Viewshed Analysis')).toBeVisible();
+  await expect(page.getByTestId('raster-tools-panel')).toBeVisible();
 });

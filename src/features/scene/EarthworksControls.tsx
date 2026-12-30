@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Fieldset, Group, NumberInput, ScrollArea, Select, Stack, Switch, Table, Text } from '@mantine/core';
-import type { ImageryLayer } from 'cesium';
-import { addRasterOverlay, removeOverlay } from '../../lib/terrainAnalysis';
+import { type ImageryLayer, Rectangle, SingleTileImageryProvider } from 'cesium';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { exportEarthworksCsv, saveDownloadedFile } from '../coordination/api';
@@ -40,20 +39,33 @@ function surfaceKey({ assetId, elementId }: LandXmlSurface): string {
   return `${assetId} ${elementId}`;
 }
 
+async function drapeOnGlobe({ pngBase64, west, south, east, north }: CutAndFillImage): Promise<ImageryLayer | null> {
+  const viewer = getActiveCesiumViewer();
+  if (!viewer) return null;
+  const provider = await SingleTileImageryProvider.fromUrl(`data:image/png;base64,${pngBase64}`, {
+    rectangle: Rectangle.fromDegrees(west, south, east, north),
+  });
+  const layer = viewer.imageryLayers.addImageryProvider(provider);
+  layer.alpha = IMAGE_OPACITY;
+  return layer;
+}
+
+function removeFromGlobe(layer: ImageryLayer | null): void {
+  const viewer = getActiveCesiumViewer();
+  if (!layer || !viewer || viewer.isDestroyed()) return;
+  if (viewer.imageryLayers.contains(layer)) viewer.imageryLayers.remove(layer, true);
+}
+
 function useCutAndFillOnMap(image: CutAndFillImage | null, onError: (failure: unknown) => void): void {
   useEffect(() => {
     if (!image) return;
     let layer: ImageryLayer | null = null;
     let cancelled = false;
     const drop = () => {
-      removeOverlay(layer);
+      removeFromGlobe(layer);
       getActiveCesiumViewer()?.scene.requestRender();
     };
-    addRasterOverlay(
-      `data:image/png;base64,${image.pngBase64}`,
-      [image.west, image.south, image.east, image.north],
-      IMAGE_OPACITY,
-    )
+    drapeOnGlobe(image)
       .then((added) => {
         layer = added;
         if (cancelled) drop();

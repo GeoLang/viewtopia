@@ -1,5 +1,5 @@
 import { featuresBounds } from '../../hooks/agentLayerBounds';
-import type { Bbox } from '../../lib/terrainAnalysis';
+import type { Bbox } from '../../lib/bbox';
 
 /**
  * Past this a series is a batch job rather than a print: every page costs a

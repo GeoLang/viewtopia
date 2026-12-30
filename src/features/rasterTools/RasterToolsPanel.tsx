@@ -16,11 +16,14 @@ import { IconGrid4x4, IconPlayerPlay, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
+import { currentBbox } from '../../lib/bbox';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
-import { getViewBounds } from '../../lib/viewBounds';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
+import { EqualClassesFields } from './EqualClassesFields';
+import type { ValueRange } from './equalClasses';
+import { IndexFormula } from './IndexFormula';
 import { TERRAIN, rasterOptions } from './InputFields';
 import { useMapPointPickStore, type PickedPlace } from './mapPointPick';
 import {
@@ -35,8 +38,9 @@ import {
 import { RunStatus } from './RunStatus';
 import { followRun, useRasterOpRunStore } from './runStore';
 import { SettingField } from './SettingField';
-import { firstProblem, firstValues, sentSettings, settingShape, type NumberText, type SettingValues } from './settings';
+import { firstProblem, firstValues, sentSettings, settingShape, type NumberText, type SettingValue, type SettingValues } from './settings';
 import { flyToRaster } from './showOnMap';
+import { WebAddressField } from './WebAddressField';
 
 const RASTER_ASSET_TYPES = ['imagery', 'terrain'];
 const UPLOAD_EXTENSIONS = '.tif,.tiff,.img,.jp2';
@@ -60,6 +64,12 @@ type Area = 'whole' | 'view';
 interface Loaded {
   ops: RasterOp[];
   isViewer: boolean;
+}
+
+interface FirstChoices {
+  // kind of the tool that is picked when the panel opens, on the terrain
+  firstOp?: string;
+  webAddress?: string;
 }
 
 function opOptions(ops: RasterOp[]) {
@@ -91,18 +101,15 @@ function pickedPlaces(op: RasterOp, values: SettingValues): PickedPlace[] {
   });
 }
 
-function currentView(): RasterOpRequest['region'] {
-  const { west, south, east, north } = getViewBounds();
-  return [west, south, east, north];
-}
-
-function RasterToolsForm({ ops, isViewer }: Loaded) {
+function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & FirstChoices) {
   const [rasters, setRasters] = useState<ReadyAsset[]>([]);
-  const [input, setInput] = useState<ReadyAsset | null>(null);
+  const [input, setInput] = useState<ReadyAsset | null>(firstOp ? TERRAIN : null);
+  const [readRange, setReadRange] = useState<(ValueRange & { assetId: string }) | null>(null);
+  const range = readRange?.assetId === input?.id ? readRange : null;
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [op, setOp] = useState<RasterOp>();
-  const [values, setValues] = useState<SettingValues>({});
+  const [op, setOp] = useState(() => ops.find(({ kind }) => kind === firstOp));
+  const [values, setValues] = useState<SettingValues>(() => (op ? firstValues(op) : {}));
   const [heightUnit, setHeightUnit] = useState<string | null>(null);
   const [assetArea, setAssetArea] = useState<Area>('whole');
   const [cellSize, setCellSize] = useState<NumberText>('');
@@ -142,7 +149,11 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     setProblem(null);
     if (chosen.assetType !== 'imagery') return;
     readRasterTileJson(chosen.id)
-      .then(({ bounds }) => flyToRaster(bounds))
+      .then(({ bounds, summary }) => {
+        flyToRaster(bounds);
+        const values = summary?.kind === 'values' ? summary.bands[0] : null;
+        setReadRange(values && { ...values, assetId: chosen.id });
+      })
       .catch(showProblem);
   };
 
@@ -170,6 +181,9 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     setName('');
   };
 
+  const changeValue = (setting: string, value: SettingValue) =>
+    setValues((current) => ({ ...current, [setting]: value }));
+
   const missing = () => {
     if (isViewer) return null;
     if (!input) return 'Pick a raster.';
@@ -196,7 +210,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
     const request: RasterOpRequest = {
       input: isTerrain ? 'terrain' : { asset: input.id },
       op: { kind: op.kind, ...settings },
-      ...(area === 'view' ? { region: currentView() } : {}),
+      ...(area === 'view' ? { region: currentBbox() } : {}),
       ...(cellSize === '' || op['x-sets-cells'] ? {} : { cell_size: Number(cellSize) }),
       ...(takesHeightUnit && heightUnit ? { metres_per_height_unit: Number(heightUnit) } : {}),
       name: name.trim() || suggestedName,
@@ -238,6 +252,12 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
           </Button>
         )}
       </FileButton>
+      <WebAddressField
+        firstAddress={webAddress}
+        isDisabled={isViewer || uploadFraction !== null}
+        onFile={upload}
+        onProblem={showProblem}
+      />
       {uploadFraction !== null && (
         <Progress size="sm" color="violet" value={uploadFraction * 100} aria-label="Upload" />
       )}
@@ -264,6 +284,14 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
           <Text size="xs" c="dimmed">
             {op.description}
           </Text>
+          {op.kind === 'bandmath' && <IndexFormula onFormula={(expr) => changeValue('expr', expr)} />}
+          {op.kind === 'reclassify' && (
+            <EqualClassesFields
+              key={`${range?.lowest} ${range?.highest}`}
+              range={range}
+              onClasses={(classes) => changeValue('classes', classes)}
+            />
+          )}
           {Object.entries(op.properties).map(([setting, schema]) => (
             <SettingField
               key={`${op.kind} ${setting}`}
@@ -271,7 +299,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
               isRequired={op.required.includes(setting)}
               value={values[setting]}
               rasters={rasters}
-              onChange={(value) => setValues((current) => ({ ...current, [setting]: value }))}
+              onChange={(value) => changeValue(setting, value)}
             />
           ))}
           {takesHeightUnit && (
@@ -336,7 +364,7 @@ function RasterToolsForm({ ops, isViewer }: Loaded) {
   );
 }
 
-export function RasterToolsPanel({ onClose }: { onClose: () => void }) {
+export function RasterToolsPanel({ onClose, ...firstChoices }: FirstChoices & { onClose: () => void }) {
   const isSignedIn = useAuthStore((state) => state.token !== null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -365,7 +393,7 @@ export function RasterToolsPanel({ onClose }: { onClose: () => void }) {
     if (problem) return <PanelEmptyState message={problem} actionLabel="Try again" onAction={load} />;
     return loaded ? (
       <Box flex={1} style={{ overflowY: 'auto' }}>
-        <RasterToolsForm {...loaded} />
+        <RasterToolsForm {...loaded} {...firstChoices} />
       </Box>
     ) : (
       <PanelSkeleton />

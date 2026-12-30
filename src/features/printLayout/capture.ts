@@ -8,7 +8,7 @@ import {
 } from '../../hooks/cameraSync';
 import { getSharedCamera, type SharedCamera } from '../../hooks/sharedCamera';
 import { metersPerCssPixel } from '../../lib/scaleBar';
-import type { Bbox } from '../../lib/terrainAnalysis';
+import type { Bbox } from '../../lib/bbox';
 import { useAppStore } from '../../store/app';
 import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
 

@@ -44,7 +44,7 @@ describe('agent viewer commands', () => {
 
   it('panel commands open the matching tool panel', () => {
     executeViewerCommand({ action: 'slope_map' });
-    expect(useAppStore.getState().activePanel).toBe('terrainAnalysis');
+    expect(useAppStore.getState().activePanel).toBe('rasterTools');
 
     executeViewerCommand({ action: 'weather' });
     expect(useAppStore.getState().activePanel).toBe('weather');

@@ -14,6 +14,7 @@ import type { OGCLayer } from '../../store/ogcLayers';
 import { LayerLoadError } from '../../components/layers/LayerLoadError';
 import { ShareLayerButton } from '../../components/layers/ShareLayerButton';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../datasetAccess/unreadableLayers';
+import { LiveLayerSelect } from './LiveLayerSelect';
 import {
   addOgcService,
   SERVICE_TYPE_LABELS,
@@ -59,6 +60,7 @@ export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
   return (
     <>
       <Stack gap="xs" mb="xs" p="xs" style={{ background: 'var(--mantine-color-dark-6)', borderRadius: 4 }}>
+        <LiveLayerSelect />
         <TextInput
           size="xs"
           placeholder="Layer name"

@@ -16,18 +16,17 @@ export function favoriteKey(catalogUrl: string, collectionId: string | null): st
 
 interface StacState {
   favorites: StacFavorite[];
-  /** the asset href the browser handed to the raster analysis panel */
-  rasterAnalysisUrl: string;
+  rasterToolsAddress: string;
   toggleFavorite: (favorite: StacFavorite) => void;
   removeFavorite: (key: string) => void;
-  openInRasterAnalysis: (href: string) => void;
+  openInRasterTools: (href: string) => void;
 }
 
 export const useStacStore = create<StacState>()(
   persist(
     (set, get) => ({
       favorites: [],
-      rasterAnalysisUrl: '',
+      rasterToolsAddress: '',
 
       toggleFavorite: (favorite) => {
         const key = favoriteKey(favorite.catalogUrl, favorite.collectionId);
@@ -45,9 +44,9 @@ export const useStacStore = create<StacState>()(
           favorites: s.favorites.filter((f) => favoriteKey(f.catalogUrl, f.collectionId) !== key),
         })),
 
-      openInRasterAnalysis: (rasterAnalysisUrl) => {
-        set({ rasterAnalysisUrl });
-        useAppStore.getState().setActivePanel('rasterViewer');
+      openInRasterTools: (rasterToolsAddress) => {
+        set({ rasterToolsAddress });
+        useAppStore.getState().setActivePanel('rasterTools');
       },
     }),
     {

@@ -1,7 +1,7 @@
 import { bboxPolygon } from '../../actions/bbox';
 import { requestOk } from '../../lib/branchFeatures';
 import { addGeoJsonLayer, removeGeoJsonLayer } from '../../lib/mapLayers';
-import type { Bbox } from '../../lib/terrainAnalysis';
+import type { Bbox } from '../../lib/bbox';
 import { getViewBounds } from '../../lib/viewBounds';
 
 export interface DatasetListing {

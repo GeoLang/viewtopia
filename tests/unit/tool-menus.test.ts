@@ -3,7 +3,7 @@ import { ALL_TOOL_MENU_ITEMS } from '../../src/components/toolMenus';
 
 const SHIPPED_PANELS = [
   'crossSection',
-  'rasterViewer',
+  'rasterTools',
   'terrainProfile',
   'charts',
   'dataTable',

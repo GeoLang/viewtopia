@@ -38,29 +38,27 @@ Codes in the "Reach" column:
 
 ## What I would act on first
 
-1. **A user's own terrain does not reach the terrain tools.** Slope, contours, viewshed, flood and solar in the viewer read SRTM, or tiles the operator put in the data folder. The server has a store for other grids (`DemStore` in tiletopia `elevation.rs`), and only tests fill it. The one tool that reads a user's file is the Raster Analysis panel, which shrinks it to 1024 pixels a side. A consultant with a 50 cm lidar DEM has no drainage, no viewshed and no solar on it.
-2. **Every new GRASS op ends in a layer file.** The seven tracks, the three approved after them and the next three all add geoplumb ops. Without a way to run an op on an uploaded raster from the viewer or the chat, none of them replaces GRASS for a user. One general way fixes this for all ops at once.
-3. **QGIS leaves the product, and with it many tools people can reach today.** The chat can run 170 QGIS algorithms (`ALLOWED_ALGORITHM_IDS` in geolang `qgis_session.py`). The owner decided on 2026-12-26 to remove QGIS. The list of what then has no replacement is below. I counted these as missing or partly, not as have.
+1. **Every new GRASS op ends in a layer file.** The seven tracks, the three approved after them and the next three all add geoplumb ops. Without a way to run an op on an uploaded raster from the viewer or the chat, none of them replaces GRASS for a user. One general way fixes this for all ops at once.
+2. **QGIS leaves the product, and with it many tools people can reach today.** The chat can run 170 QGIS algorithms (`ALLOWED_ALGORITHM_IDS` in geolang `qgis_session.py`). The owner decided on 2026-12-26 to remove QGIS. The list of what then has no replacement is below. I counted these as missing or partly, not as have.
 
 ## There, but not reachable from the viewer or chat
 
 Ordered by worth to a consultant.
 
-1. Drainage: flow direction, flow accumulation, basins and stream order. tiletopia already answers `POST /api/v1/analysis/terrain` for all four. The Terrain panel offers slope, aspect, hillshade and contours. It needs four more entries in the panel and one chat action. The route returns at most 256 cells a side and reads SRTM, see point 1 above.
-2. Kriging and inverse distance from any points: tiletopia `POST /api/v1/geostatistics/interpolate`, with the kriging variance. No caller. Soil and pollution samples need it.
-3. Positions along a road in km: ptolemy `/routes/{id}/locate`, `/subline`, `/events`. No caller.
-4. Networks of a user's own lines: ptolemy `/networks/{id}/trace`, `/shortest-path`, `/isochrone`, `/tsp`, `/connectivity`. No caller. Water and power networks need `trace`.
-5. Nearest facility, cut off roads and busiest roads on public roads: itinera. In the Networks panel since 2026-12-28.
-6. Classes from training areas: geoplumb `classifier`, with `geoplumb accuracy` for the error table. Layer file only.
-7. Resampling, reprojection, mosaic and clip of rasters: geoplumb `run`, `build-vrt`, `clip_raster`. Command line only.
-8. Ground points of a lidar file: `nubis pmf`, and thinning and outliers. Command line only, and tiletopia does not use nubis.
-9. Statistic of an image stack over a chosen period, and the difference of two periods: geoplumb `stac` with `composite`, fan-in `combine`. Layer file only.
-10. Distance to features, fill holes, drop small areas, ruggedness, position index, roughness: geoplumb ops. Layer file only.
-11. Principal components, k-means at full size, image objects, texture, radar speckle, pansharpening: geoplumb ops. Layer file only.
-12. Trend per pixel, anomaly and season dates: terrano `linear_trend`, `anomaly_zscore`, `phenology`. No caller in any repo.
-13. Topology check of a dataset: ptolemy `/topologies/{name}/validate`. No caller.
-14. Triangulation: `wasm_delaunay` is in the viewer's topoi build, the toolbox has no entry.
-15. The seven tracks in progress land here too: solar energy, breached drainage, flood depth, height above drainage, runoff, travel cost, landforms, spline.
+1. Kriging and inverse distance from any points: tiletopia `POST /api/v1/geostatistics/interpolate`, with the kriging variance. No caller. Soil and pollution samples need it.
+2. Positions along a road in km: ptolemy `/routes/{id}/locate`, `/subline`, `/events`. No caller.
+3. Networks of a user's own lines: ptolemy `/networks/{id}/trace`, `/shortest-path`, `/isochrone`, `/tsp`, `/connectivity`. No caller. Water and power networks need `trace`.
+4. Nearest facility, cut off roads and busiest roads on public roads: itinera. In the Networks panel since 2026-12-28.
+5. Classes from training areas: geoplumb `classifier`, with `geoplumb accuracy` for the error table. Layer file only.
+6. Resampling, reprojection, mosaic and clip of rasters: geoplumb `run`, `build-vrt`, `clip_raster`. Command line only.
+7. Ground points of a lidar file: `nubis pmf`, and thinning and outliers. Command line only, and tiletopia does not use nubis.
+8. Statistic of an image stack over a chosen period, and the difference of two periods: geoplumb `stac` with `composite`, fan-in `combine`. Layer file only.
+9. Distance to features, fill holes, drop small areas, ruggedness, position index, roughness: geoplumb ops. Layer file only.
+10. Principal components, k-means at full size, image objects, texture, radar speckle, pansharpening: geoplumb ops. Layer file only.
+11. Trend per pixel, anomaly and season dates: terrano `linear_trend`, `anomaly_zscore`, `phenology`. No caller in any repo.
+12. Topology check of a dataset: ptolemy `/topologies/{name}/validate`. No caller.
+13. Triangulation: `wasm_delaunay` is in the viewer's topoi build, the toolbox has no entry.
+14. The seven tracks in progress land here too: solar energy, breached drainage, flood depth, height above drainage, runoff, travel cost, landforms, spline.
 
 ## What the chat loses when QGIS leaves
 
@@ -177,11 +175,11 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 | `r.sun` | solar energy per day | in progress | track `solar`, terrano solar.rs | L | The Solar panel today is noon only, no shadows (tiletopia analysis.rs `NoonIrradiance`). Cloud cover input missing. |
 | `r.sunhours` | sun angle and hours of daylight | planned | owner's batch 2 `horizon` |  |  |
 | `r.sunmask` | shadow of terrain at one moment | partly | viewer ShadowsPanel.tsx, action `scene.shadows` | P | A picture on the globe, no shadow raster or area. High for building sites, small once `solar` is in: its shadow search at one time. DEM or surface model. |
-| `r.viewshed` | what an observer sees | have | terrano viewshed.rs, geoplumb `viewshed`, tiletopia `/analysis/viewshed` | P L | No earth curvature, refraction or target height. High for wind and mast reports, small. |
+| `r.viewshed` | what an observer sees | have | terrano viewshed.rs, geoplumb `viewshed`, Raster tools | P L | No earth curvature, refraction or target height. High for wind and mast reports, small. |
 | `r.surf.area` | true area of sloped ground | missing |  |  | Medium: seeding and liner areas. Small. DEM. Jenness 2004, WhiteboxTools surface_area_ratio (MIT). |
 | `r.plane` | tilted plane raster | missing |  |  | Medium: design surface of a pad. Small. None. Plane equation. |
 | `r.volume` | volume of earth over a base | partly | viewer VolumePanel.tsx, ConstructionPanel.tsx through ptolemy `/surveys/compare` | P | 64 x 64 samples of the globe terrain, base is one level. Two uploaded surfaces and a sloped base are missing. |
-| `r.contour` | contour lines | have | terrano contour.rs, geoplumb `contours`, RasterPanel, tiletopia `/analysis/terrain` | P L |  |
+| `r.contour` | contour lines | have | terrano contour.rs, geoplumb `contours`, Raster tools | P L |  |
 | `r.profile`, `r.transect` | raster values along a line | partly | viewer TerrainProfilePanel.tsx, chat `terrain_profile` | P | Terrain only. Any other raster is missing. Medium, small. |
 | `r.flow` | flowlines and their length | missing |  |  | Low: flow accumulation covers most uses. Medium. DEM. Mitasova and Hofierka 1993. |
 | `r.latlong` | latitude or longitude of each cell | missing |  |  | Low. Small. Any raster. projicio. |
@@ -191,7 +189,7 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 
 | Module | What it does | Status | Ours | Reach | What is missing, or what it takes |
 |---|---|---|---|---|---|
-| `r.watershed` | drainage, basins, streams, slope length | partly | terrano hydrology.rs, watershed.rs, geoplumb `flow_direction` `flow_accumulation` `watershed` `stream_order`, tiletopia `/analysis/terrain` | L | tiletopia serves all four, the viewer calls none (src/lib/terrainAnalysis.ts sends slope, aspect, hillshade, contours). Track `drainage` adds breaching and flow split. Slope length is in `soil erosion`. Stream power index missing. Weighted rain input missing. |
+| `r.watershed` | drainage, basins, streams, slope length | partly | terrano hydrology.rs, watershed.rs, geoplumb `flow_direction` `flow_accumulation` `watershed` `stream_order`, Raster tools | P L | Track `drainage` adds breaching and flow split. Slope length is in `soil erosion`. Stream power index missing. Weighted rain input missing. |
 | `r.water.outlet` | basin above one point | missing |  |  | High: the first question for a culvert, bridge or pond. Small. DEM and a point. Reverse walk over flow direction, Jenson and Domingue 1988, with pour point snap. `watershed` only gives basins of the region border. |
 | `r.stream.extract` | stream network from a DEM | partly | geoplumb `stream_order` | L | Raster only. Stream lines with order, length and slope are missing. High, small. DEM. Thinning is not needed, lines follow flow direction. |
 | `r.terraflow` | flow accumulation of very large DEMs | partly | geoplumb `flow_accumulation` | L | The region is held in memory. Low, large. |
@@ -225,11 +223,11 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 
 | Module | What it does | Status | Ours | Reach | What is missing, or what it takes |
 |---|---|---|---|---|---|
-| `r.univar` | mean, range, deviation, percentiles of a raster | partly | viewer raster/operations.ts `computeStats`, geoplumb `/zonal` | P L | Median and percentiles missing. Medium, small. |
+| `r.univar` | mean, range, deviation, percentiles of a raster | partly | Raster tools, raster columns in the Data Table, geoplumb `/zonal` | P L | Lowest, mean and highest of a raster. Deviation and median only per polygon, percentiles missing. Medium, small. |
 | `r.stats`, `r.report`, `r.describe` | area and cell count per class | missing |  |  | High: "hectares per land cover class" is in every report. Small. Class raster. Counting by true cell area. |
 | `r.coin`, `r.cross` | area of each pair of classes in two maps | missing |  |  | High: land cover change table. Small. Two class rasters. Cross tabulation, Pontius and others 2004. |
 | `r.kappa` | accuracy of a classification | have | geoplumb accuracy.rs, `geoplumb accuracy` | L | The reference is points or polygons, not a raster. |
-| `r.statistics`, `r.stats.zonal` | statistic per zone | have | terrano zonal.rs, RasterPanel, geoplumb `/zonal` | P L | Count, sum, min, max, mean, deviation. The panel reads at most 1024 pixels a side. |
+| `r.statistics`, `r.stats.zonal` | statistic per zone | have | terrano zonal.rs, Raster tools, geoplumb `/zonal` | P L | Count, sum, min, max, mean, deviation. |
 | `r.stats.quantile`, `r.quantile` | percentiles, per zone or whole | missing |  |  | Medium. Small. Raster and zones. Sorting. |
 | `r.mode` | most common class per zone | missing |  |  | Medium: land cover of each parcel. Small. Same table as r.coin. |
 | `r.covar` | correlation between rasters | missing |  |  | Low. Small. geoplumb pca.rs already computes the covariance. |
@@ -241,20 +239,20 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 
 | Module | What it does | Status | Ours | Reach | What is missing, or what it takes |
 |---|---|---|---|---|---|
-| `r.mapcalc`, `r.mapcalc.simple` | raster calculator | partly | viewer raster/operations.ts, geoplumb `bandmath`, fan-in `combine` | P L | Viewer takes one file at 1024 pixels a side. geoplumb has no sine, cosine, modulo or neighbour cells. High, small. |
-| `r.neighbors` | moving window statistics | have | terrano focal.rs, RasterPanel, geoplumb `focal` | P L | The viewer has 8 statistics, geoplumb 4. No weights or percentiles. |
+| `r.mapcalc`, `r.mapcalc.simple` | raster calculator | partly | Raster tools, geoplumb `bandmath`, fan-in `combine` | P L | geoplumb has no sine, cosine, modulo or neighbour cells. High, small. |
+| `r.neighbors` | moving window statistics | have | terrano focal.rs, Raster tools, geoplumb `focal` | P L | No weights or percentiles. |
 | `r.mfilter` | custom window filter | have | geoplumb `convolve` | L |  |
 | `r.texture` | texture measures | have | geoplumb `texture` | L | 8 of about 14 measures. |
 | `r.smooth.edgepreserve` | smooth but keep edges | partly | geoplumb `mean_shift` | L | Diffusion is missing, and `mean_shift` is slow on DEMs. Medium for noisy lidar, small. Perona and Malik 1990, WhiteboxTools feature_preserving_smoothing (MIT). |
 | `r.clump` | number connected areas | partly | terrano polygonize.rs | P L | Gives polygons, no numbered raster. Part of `landscape measures`. |
-| `r.reclass`, `r.recode` | change classes or ranges | have | terrano algebra.rs, RasterPanel, geoplumb `reclassify` | P L |  |
+| `r.reclass`, `r.recode` | change classes or ranges | have | terrano algebra.rs, Raster tools, geoplumb `reclassify` | P L |  |
 | `r.reclass.area` | drop small areas | have | geoplumb `sieve` | L |  |
 | `r.rescale` | stretch values to a range | have | `geoplumb run --scale`, band math | P L |  |
 | `r.rescale.eq` | equalize a histogram | missing |  |  | Low. Small. Any raster. |
 | `r.null` | set or replace nodata | partly | geoplumb `cast`, `mask`, `fill_nodata` | L | Replace nodata by a chosen value is missing. Low, small. |
 | `r.mask` | limit work to an area | have | geoplumb `clip_raster`, `mask` | L | A user cannot clip a raster to a polygon in the viewer. High to expose. |
 | `r.thin` | thin wide lines to one cell | missing |  |  | Low: only needed for scanned maps. Small. Zhang and Suen 1984. |
-| `r.to.vect` | raster to polygons, lines or points | partly | terrano polygonize.rs, RasterPanel | P L | Areas only. Lines from cells missing, needed for streams. |
+| `r.to.vect` | raster to polygons, lines or points | partly | terrano polygonize.rs, Raster tools | P L | Areas only. Lines from cells missing, needed for streams. |
 | `r.object.geometry` | size and shape of areas | planned | owner's batch 2 `landscape measures` |  |  |
 | `r.li.cwed`, `r.li.dominance`, `r.li.edgedensity`, `r.li.mpa`, `r.li.mps`, `r.li.padcv`, `r.li.padrange`, `r.li.padsd`, `r.li.patchdensity`, `r.li.patchnum`, `r.li.pielou`, `r.li.renyi`, `r.li.richness`, `r.li.shannon`, `r.li.shape`, `r.li.simpson` | landscape measures: patches, edges, diversity | planned | owner's batch 2 `landscape measures` |  | McGarigal and Marks 1995. |
 | `r.li.daemon` | background worker of r.li | not needed |  |  | Internal program. |
@@ -283,10 +281,10 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 | `r.series.accumulate` | sum of degree days | missing |  |  | Medium: crops and pests. Small. Daily temperature stack. McMaster and Wilhelm 1997. |
 | `r.composite`, `r.rgb` | build or split a colour picture | have | geoplumb PNG `rgba`, `run --bands` | L |  |
 | `r.colors`, `r.colors.stddev`, `r3.colors`, `r.colors.out`, `r3.colors.out`, `r.what.color` | colour tables | have | viewer raster ramps, geoplumb `color_relief`, `ramp` | P L | Standard deviation breaks missing. |
-| `r.in.gdal`, `r.import`, `r.external`, `r.in.srtm`, `r.in.bin` | read raster files | have | geoplumb sources, tiletopia upload, RasterPanel | P L | The viewer takes GeoTIFF, tiletopia also HGT, DTED and JPEG 2000. The rest only in a layer file. |
+| `r.in.gdal`, `r.import`, `r.external`, `r.in.srtm`, `r.in.bin` | read raster files | have | geoplumb sources, tiletopia upload, Raster tools | P L | The viewer takes GeoTIFF, tiletopia also HGT, DTED and JPEG 2000. The rest only in a layer file. |
 | `r.in.wms` | read WMS and WMTS | have | viewer OgcServicesTab.tsx, geoplumb `wms` `wmts` | P L |  |
 | `r.in.aster` | read ASTER scenes | missing |  |  | Leave out: the Terra SWIR bands stopped in 2008. |
-| `r.out.gdal`, `r.out.png`, `r.external.out` | write raster files | have | `geoplumb run`, RasterPanel COG export | P L |  |
+| `r.out.gdal`, `r.out.png`, `r.external.out` | write raster files | have | `geoplumb run`, Raster tools GeoTIFF download | P L |  |
 | `r.out.ascii`, `r.out.xyz` | write text grids | missing |  |  | Low: hydraulic models still take .asc. Small. geoplumb reads both formats already. |
 | `r.buildvrt` | virtual mosaic | have | `geoplumb build-vrt` | L |  |
 | `r.tile`, `r.tileset` | cut a raster in tiles | have | `geoplumb pyramid`, `chips` | L |  |
@@ -338,7 +336,7 @@ One licence question for the owner: tiletopia sends drone photos to a NodeODM se
 | `v.class` | class breaks | have | viewer symbology.ts, jung classification.rs | P | Equal, quantile, zero centred, natural breaks, standard deviation. |
 | `v.vect.stats`, `v.neighbors`, `v.qcount` | count and sum points in areas or cells | have | chat `aggregate_by_region`, action `analysis.spatial_stats` | P |  |
 | `v.what.vect`, `v.distance` | attributes or distance of nearest feature | have | toolbox `spatial-join`, chat `find_nearest` | P |  |
-| `v.rast.stats` | raster statistics per polygon | partly | RasterPanel zonal, geoplumb `/zonal` | P L | The result is a table beside the map, not columns of the layer. 1024 pixels a side. High, small. |
+| `v.rast.stats` | raster statistics per polygon | partly | raster columns in the Data Table, geoplumb `/zonal` | P L | High, small. |
 | `v.what.rast`, `v.sample` | raster value at points | partly | viewer plugin point-sampling | P | Terrain only. High, small, with r.what. |
 | `v.what.strds`, `t.vect.what.strds`, `t.vect.observe.strds`, `t.rast.what` | values over time at points | partly | geoplumb `/zonal/{layer}/series`, viewer RegionWatchPanel.tsx | P L | Polygons only, and new readings only in the panel. A chart of the past for a point or parcel is missing. High, small. |
 | `v.cluster` | groups of points | have | chat `cluster_points` | P |  |
