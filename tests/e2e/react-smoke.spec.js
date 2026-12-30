@@ -107,6 +107,7 @@ test.describe('React shell smoke', () => {
     for (const button of await buttons.all()) await expect(button).toBeInViewport({ ratio: 1 });
     await more.click();
     const folded = page.getByRole('menuitem');
+    await expect(folded.last()).toBeVisible();
     const names = [...shownAt800.filter((name) => name !== 'More'), ...(await folded.allInnerTexts())];
     await folded.last().click();
     await expect(page.locator(PANEL)).toBeVisible();
@@ -144,8 +145,7 @@ test.describe('React shell smoke', () => {
     const toggle = page.getByLabel('Click the map to inspect');
     // Inspect is the picking mode itself, so opening it arms the picker.
     await expect(toggle).toBeChecked();
-    // Mantine hides the real <input>; toggle via its visible label.
-    await page.getByText('Click the map to inspect').click();
+    await page.getByRole('switch', { name: 'Click the map to inspect' }).click();
     await expect(toggle).not.toBeChecked();
   });
 

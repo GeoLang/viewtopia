@@ -30,9 +30,9 @@ test('an issue on a model is assigned, gets a photo, is closed and leaves as BCF
     await elements.getByRole('button', { name: 'New topic' }).click();
     const form = elements.getByTestId('bcf-topic-form');
     await form.getByLabel('Title').fill('Crack in the east wall');
-    await form.getByRole('textbox', { name: 'Type' }).fill('DEFECT');
-    await form.getByRole('textbox', { name: 'Status' }).fill('OPEN');
-    await form.getByRole('textbox', { name: 'Assigned to' }).fill(COLLEAGUE);
+    await form.getByRole('combobox', { name: 'Type' }).fill('DEFECT');
+    await form.getByRole('combobox', { name: 'Status' }).fill('OPEN');
+    await form.getByRole('combobox', { name: 'Assigned to' }).fill(COLLEAGUE);
     await form.getByLabel('Due').fill('2027-01-15');
     await form.getByRole('button', { name: 'Save topic' }).click();
     const detail = elements.getByTestId('bcf-topic-detail');
@@ -48,7 +48,7 @@ test('an issue on a model is assigned, gets a photo, is closed and leaves as BCF
     expect(opened.bytes.equals(photo)).toBe(true);
 
     await detail.getByRole('button', { name: 'Edit' }).click();
-    await form.getByRole('textbox', { name: 'Status' }).fill('CLOSED');
+    await form.getByRole('combobox', { name: 'Status' }).fill('CLOSED');
     await form.getByRole('button', { name: 'Save topic' }).click();
     await expect(detail).toContainText('DEFECT, CLOSED');
     await expect(attached).toBeVisible();

@@ -74,7 +74,7 @@ function loadedRaster(sampleFormats: SampleFormat[], noData: number | null): Loa
 async function renderWithRaster(raster: LoadedRaster) {
   vi.mocked(loadCogFromUrl).mockResolvedValue(raster);
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <RasterPanel onClose={() => {}} />
     </MantineProvider>,
   );
@@ -207,7 +207,7 @@ describe('converting the loaded raster to a COG', () => {
 
   it('offers nothing to convert until a raster is loaded', () => {
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <RasterPanel onClose={() => {}} />
       </MantineProvider>,
     );

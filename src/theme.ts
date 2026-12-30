@@ -1,6 +1,11 @@
 import {
+  Accordion,
+  Button,
+  Collapse,
   createTheme,
   Input,
+  SegmentedControl,
+  Tabs,
   type MantineColorsTuple,
 } from '@mantine/core';
 
@@ -23,6 +28,8 @@ export const MOBILE_QUERY = '(max-width: 48em)';
 
 export const theme = createTheme({
   primaryColor: 'violet',
+  defaultRadius: 'sm',
+  fontWeights: { medium: '500' },
   colors: {
     violet,
     dark: [
@@ -45,6 +52,12 @@ export const theme = createTheme({
       '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
   },
   components: {
+    // mantine's default mode, activity, stops the effects of hidden content, such as layers drawn from a tab
+    Accordion: Accordion.extend({ defaultProps: { keepMountedMode: 'display-none' } }),
+    Collapse: Collapse.extend({ defaultProps: { keepMountedMode: 'display-none' } }),
+    Tabs: Tabs.extend({ defaultProps: { keepMountedMode: 'display-none' } }),
+    Button: Button.extend({ styles: { root: { fontWeight: 600 } } }),
+    SegmentedControl: SegmentedControl.extend({ styles: { indicator: { borderRadius: 'var(--mantine-radius-default)' } } }),
     // applies to every Input-based component (TextInput, Select, NumberInput, …)
     Input: Input.extend({
       styles: {

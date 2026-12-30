@@ -511,7 +511,7 @@ test('Global Terrain shows the variables an unconfigured stack names in its 503'
   await openViewer(page);
   const panel = await openPanel(page, 'Terrain', 'Global Terrain');
 
-  await panel.getByRole('textbox', { name: 'Provider' }).click();
+  await panel.getByRole('combobox', { name: 'Provider' }).click();
   await page.getByRole('option', { name: 'Global terrain' }).click();
   await panel.getByRole('button', { name: 'Enable Terrain' }).click();
 

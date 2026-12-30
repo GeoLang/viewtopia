@@ -32,15 +32,15 @@ const PLACE: LonLat = [7.65, 46.64];
 
 const CONTROL_ROLE: Record<Exclude<SettingShape, 'rows'>, string> = {
   number: 'textbox',
-  choice: 'textbox',
+  choice: 'combobox',
   text: 'textbox',
   point: 'button',
   points: 'button',
-  raster: 'textbox',
-  outline: 'textbox',
-  rasters: 'textbox',
-  'layer-column': 'textbox',
-  'layer-class': 'textbox',
+  raster: 'combobox',
+  outline: 'combobox',
+  rasters: 'combobox',
+  'layer-column': 'combobox',
+  'layer-class': 'combobox',
 };
 
 function op(kind: string): RasterOp {

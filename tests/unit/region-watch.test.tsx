@@ -215,16 +215,16 @@ const LAYERS = [
 
 function renderPanel() {
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <RegionWatchPanel onClose={() => {}} />
     </MantineProvider>,
   );
 }
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
-function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
-  fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
+async function pick(select: string, option: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
+  fireEvent.click(within(await screen.findByRole('listbox', { name: select })).getByText(option));
 }
 
 function drawPolygon() {
@@ -318,8 +318,8 @@ describe('the region watch panel', () => {
       renderPanel();
     });
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Layer' }));
-    const options = within(screen.getByRole('listbox', { name: 'Layer' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Layer' }));
+    const options = within(await screen.findByRole('listbox', { name: 'Layer' }));
     expect(options.getByText('ndvi')).toBeInTheDocument();
     expect(options.getByText('hillshade')).toBeInTheDocument();
     expect(options.queryByText('parcels')).toBeNull();
@@ -335,7 +335,7 @@ describe('the region watch panel', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
       target: { value: 'reservoir' },
     });
-    pick('Layer', 'ndvi');
+    await pick('Layer', 'ndvi');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Watch this region' }));
     });

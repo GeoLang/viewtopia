@@ -92,7 +92,7 @@ async function openTableOf(page, name, features) {
 }
 
 async function pickRasters(page, names) {
-  await page.getByRole('textbox', { name: 'Rasters' }).click();
+  await page.getByRole('combobox', { name: 'Rasters' }).click();
   for (const name of names) await page.getByRole('option', { name, exact: true }).click();
   await page.keyboard.press('Tab');
 }

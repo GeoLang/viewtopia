@@ -73,7 +73,7 @@ const openGuestPanel = async (guest) => {
 };
 
 const openCombinedAsGuest = async (guest, panel, name) => {
-  await panel.getByRole('textbox', { name: 'Combined model' }).click();
+  await panel.getByRole('combobox', { name: 'Combined model' }).click();
   await guest.getByRole('option', { name }).click();
   await expect(panel.getByRole('tab')).toHaveText(['Elements', 'Quantities', 'Clashes', 'Schedule']);
 };
@@ -107,13 +107,13 @@ test('two models open as one building at their newest versions, and a guest sear
     await panel.getByRole('button', { name: 'Combine the 2 models on the map' }).click();
     await panel.getByLabel('Name of the combined model').fill(combinedName);
     await panel.getByRole('button', { name: 'Save' }).click();
-    await expect(panel.getByRole('textbox', { name: 'Combined model' })).toHaveValue(combinedName);
+    await expect(panel.getByRole('combobox', { name: 'Combined model' })).toHaveValue(combinedName);
 
     const newestPipesId = await uploadPipes(pipes.replaceAll("'Pipe 01'", `'${LONG_NAME}'`), { base_asset_id: firstPipesId });
     uploaded.push(newestPipesId);
     await panel.getByRole('button', { name: 'Close panel' }).click();
     await openTool(page, 'Data', 'Model Elements');
-    await panel.getByRole('textbox', { name: 'Combined model' }).click();
+    await panel.getByRole('combobox', { name: 'Combined model' }).click();
     await page.getByRole('option', { name: combinedName }).click();
     await expect.poll(() => layerIds(page), { timeout: 60_000 }).toEqual([wallsId, newestPipesId].sort());
 
@@ -239,7 +239,7 @@ test('two models are tested against each other and built by one schedule, for a 
     expect(saved.status()).toBe(204);
     await openTool(page, 'Data', 'Model Elements');
     const panel = page.getByTestId('element-panel');
-    await panel.getByRole('textbox', { name: 'Combined model' }).click();
+    await panel.getByRole('combobox', { name: 'Combined model' }).click();
     await page.getByRole('option', { name: combinedName }).click();
     await expect.poll(() => layerIds(page), { timeout: 60_000 }).toEqual([wallsId, beamsId].sort());
 
@@ -247,8 +247,8 @@ test('two models are tested against each other and built by one schedule, for a 
     await panel.getByRole('button', { name: 'New clash test' }).click();
     const editor = panel.getByTestId('clash-test-editor');
     await editor.getByLabel('Name', { exact: true }).fill('Walls and beams');
-    await expect(editor.getByRole('textbox', { name: 'Model' }).first()).toHaveValue(wallsName);
-    await expect(editor.getByRole('textbox', { name: 'Model' }).last()).toHaveValue(beamsName);
+    await expect(editor.getByRole('combobox', { name: 'Model' }).first()).toHaveValue(wallsName);
+    await expect(editor.getByRole('combobox', { name: 'Model' }).last()).toHaveValue(beamsName);
     await editor.getByRole('button', { name: 'Save' }).click();
     await panel.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(panel.getByTestId('clash-counts')).toHaveText('1 open, 0 accepted', { timeout: 60_000 });
@@ -267,9 +267,9 @@ test('two models are tested against each other and built by one schedule, for a 
     });
     await panel.getByRole('button', { name: 'Link elements' }).click();
     for (const [task, ifcClass] of [['W Walls', 'IfcWall'], ['B Beams', 'IfcBeam']]) {
-      await panel.getByRole('textbox', { name: 'Task', exact: true }).click();
+      await panel.getByRole('combobox', { name: 'Task', exact: true }).click();
       await page.getByRole('option', { name: task }).click();
-      await panel.getByRole('textbox', { name: 'Values' }).click();
+      await panel.getByRole('combobox', { name: 'Values' }).click();
       await page.getByRole('option', { name: ifcClass, exact: true }).click();
       await panel.getByRole('button', { name: 'Add link' }).click();
     }

@@ -67,8 +67,8 @@ test('a delivery is uploaded once, refused at too small cells and then drawn', a
   const chooser = page.waitForEvent('filechooser');
   await panel.getByRole('button', { name: 'Upload a scene' }).click();
   await (await chooser).setFiles([{ name: 'order.zip', mimeType: 'application/zip', buffer: Buffer.from('x') }]);
-  await expect(panel.getByRole('textbox', { name: 'Image' })).toHaveValue('Colour, 4 bands, 2 m');
-  await panel.getByRole('textbox', { name: 'Image' }).click();
+  await expect(panel.getByRole('combobox', { name: 'Image' })).toHaveValue('Colour, 4 bands, 2 m');
+  await panel.getByRole('combobox', { name: 'Image' }).click();
   await page.getByRole('option', { name: 'Black and white, 0.5 m' }).click();
   await panel.getByRole('textbox', { name: 'Cell size, m' }).fill('0.1');
   await panel.getByRole('button', { name: 'Set it onto the terrain' }).click();

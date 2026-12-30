@@ -16,13 +16,13 @@ const bands = (page) =>
 test('how far the monaco buses reach is drawn as one area per band', async ({ page }) => {
   await openApp(page);
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
   await openTool(page, 'Analysis', 'Travel Time');
   const panel = page.getByTestId('travel-time-panel');
-  await panel.getByRole('textbox', { name: 'Profile' }).click();
+  await panel.getByRole('combobox', { name: 'Profile' }).click();
   await page.getByRole('option', { name: 'transit' }).click();
   const { feeds } = await page.evaluate(async () => (await fetch('/api/transit/feeds')).json());
   await panel.getByLabel('Leave at (Europe/Paris)').fill(`${feeds[0].service_start}T08:30`);

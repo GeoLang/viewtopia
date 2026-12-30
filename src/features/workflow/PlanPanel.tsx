@@ -298,7 +298,7 @@ export function PlanPanel({ messageId, plan }: { messageId: string; plan: Workfl
           </Button>
         </Group>
 
-        <Collapse in={showManifest}>
+        <Collapse expanded={showManifest}>
           <Stack gap={4}>
             <Code block data-testid="plan-manifest" style={{ fontSize: 11, background: 'var(--mantine-color-dark-8)' }}>
               {plan.manifest}

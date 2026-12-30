@@ -185,7 +185,7 @@ describe('ModelSchedule', () => {
     await press('Link elements');
     expect(screen.getByTestId('schedule-filter')).toHaveTextContent('W Task W: IfcWall');
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Property with the task code' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Property with the task code' }));
     // the element picker below lists the same property
     const [codeOption] = await screen.findAllByText('Pset.Code');
     fireEvent.click(codeOption);
@@ -203,7 +203,7 @@ describe('ModelSchedule', () => {
       ['Values', 'IfcDoor'],
       ['On storey', 'Level 2'],
     ]) {
-      fireEvent.click(screen.getByRole('textbox', { name: field }));
+      fireEvent.click(screen.getByRole('combobox', { name: field }));
       fireEvent.click(await screen.findByText(option));
     }
     await press('Add link');

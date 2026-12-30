@@ -314,7 +314,7 @@ const localeTime = (page, iso) => page.evaluate((s) => new Date(s).toLocaleStrin
 
 /** Choose a Mantine Select option by the input's accessible name. */
 async function selectOption(page, panel, name, option, { exact = false } = {}) {
-  await panel.getByRole('textbox', { name, exact }).click();
+  await panel.getByRole('combobox', { name, exact }).click();
   await page.getByRole('option', { name: option }).click();
 }
 
@@ -356,11 +356,11 @@ test.describe('Tools panels', () => {
     const beforeFont = await titleFontSize();
     expect(beforeFont).toBeGreaterThan(0);
 
-    await panel.getByText('High Contrast').click();
+    await panel.getByRole('switch', { name: 'High Contrast' }).click();
     await expect.poll(() => rootStyle('filter')).toBe('contrast(1.35) saturate(1.25)');
 
     // root font-size drives every rem-sized element, so the panel's own text grows
-    await panel.getByText('Large Text').click();
+    await panel.getByRole('switch', { name: 'Large Text' }).click();
     await expect.poll(titleFontSize).toBeGreaterThan(beforeFont);
 
     // `.a11y-reduce-motion *` clamps transitions on every element to 0.001ms
@@ -369,7 +369,7 @@ test.describe('Tools panels', () => {
         Number.parseFloat(getComputedStyle(document.body).transitionDuration),
       );
     expect(await bodyTransition()).toBe(0);
-    await panel.getByText('Reduced Motion', { exact: true }).click();
+    await panel.getByRole('switch', { name: 'Reduced Motion' }).click();
     await expect.poll(bodyTransition).toBeGreaterThan(0);
     expect(await bodyTransition()).toBeLessThan(0.001);
 
@@ -487,7 +487,7 @@ test.describe('Tools panels', () => {
     // the editor rows carry no accessible name: the labels are the plain text
     // inputs, the values the numeric ones
     const pointLabels = chartCard.locator('input:not([type]):not([readonly])');
-    const pointValues = chartCard.locator('input[inputmode="numeric"]');
+    const pointValues = chartCard.locator('input[inputmode="decimal"]');
     for (const [i, value] of ['20', '40', '80'].entries()) await pointValues.nth(i).fill(value);
     for (const [i, name] of ['Low', 'Mid', 'High'].entries()) await pointLabels.nth(i).fill(name);
 
@@ -517,7 +517,7 @@ test.describe('Tools panels', () => {
       },
     ]);
 
-    await chartCard.getByRole('textbox', { name: 'Chart type' }).click();
+    await chartCard.getByRole('combobox', { name: 'Chart type' }).click();
     await page.getByRole('option', { name: 'Pie' }).click();
     await expect(chartCard.locator('svg[aria-label="pie chart"] path')).toHaveCount(4);
     await expect(bars).toHaveCount(0);
@@ -541,7 +541,7 @@ test.describe('Tools panels', () => {
   }) => {
     await openApp(page);
     const panel = await openPanel(page, 'Split View', 'Split View');
-    const clickToggle = () => panel.getByText('Enable Split View').click();
+    const clickToggle = () => panel.getByRole('switch', { name: 'Enable Split View' }).click();
     const leftPane = page.getByTestId('viewer-pane-left');
     const rightPane = page.getByTestId('viewer-pane-right');
 
@@ -549,10 +549,10 @@ test.describe('Tools panels', () => {
     // Cesium contexts next to the stack are too slow to drive reliably
     // exact, or the per-pane basemap Select ("Left pane basemap") matches too
     await selectOption(page, panel, 'Left pane', 'MapLibre', { exact: true });
-    await expect(panel.getByRole('textbox', { name: 'Left pane', exact: true })).toHaveValue(
+    await expect(panel.getByRole('combobox', { name: 'Left pane', exact: true })).toHaveValue(
       'MapLibre'
     );
-    await expect(panel.getByRole('textbox', { name: 'Right pane', exact: true })).toHaveValue(
+    await expect(panel.getByRole('combobox', { name: 'Right pane', exact: true })).toHaveValue(
       'MapLibre'
     );
     await page.waitForFunction(() => !!window.__viewtopiaMap);
@@ -607,11 +607,11 @@ test.describe('Tools panels', () => {
   }) => {
     await openApp(page);
     const panel = await openPanel(page, 'Split View', 'Split View');
-    await expect(panel.getByRole('textbox', { name: 'Left pane', exact: true })).toHaveValue(
+    await expect(panel.getByRole('combobox', { name: 'Left pane', exact: true })).toHaveValue(
       'CesiumJS (3D)'
     );
 
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await page.waitForFunction(() => !!window.__viewtopiaPaneMap);
     await expect(page.getByTestId('viewer-pane-left').locator('canvas')).toHaveCount(1);
     await expect(page.getByTestId('viewer-pane-right').locator('canvas')).toHaveCount(1);
@@ -630,7 +630,7 @@ test.describe('Tools panels', () => {
       .poll(() => cameraPosition(page), { timeout: 15000 })
       .toEqual({ lon: expect.closeTo(SYDNEY_VIEW.lon, 3), lat: expect.closeTo(SYDNEY_VIEW.lat, 3) });
 
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await expect(page.getByTestId('viewer-pane-right')).toHaveCount(0);
     await closePanel(page, panel);
   });
@@ -645,13 +645,13 @@ test.describe('Tools panels', () => {
 
     await selectOption(page, panel, 'Layout', '2x2 grid');
     await expect(
-      panel.getByRole('textbox', { name: 'Top left pane', exact: true })
+      panel.getByRole('combobox', { name: 'Top left pane', exact: true })
     ).toHaveValue('MapLibre');
     await expect(
-      panel.getByRole('textbox', { name: 'Bottom right pane', exact: true })
+      panel.getByRole('combobox', { name: 'Bottom right pane', exact: true })
     ).toHaveValue('MapLibre');
 
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await page.waitForFunction(() => Object.keys(window.__viewtopiaPaneMaps ?? {}).length === 3);
     await expect(page.locator('canvas')).toHaveCount(4);
 
@@ -680,7 +680,7 @@ test.describe('Tools panels', () => {
     await expect.poll(() => mapCamera(page, '__viewtopiaMap')).toEqual(nearView(SYDNEY_VIEW));
 
     // closing the split tears all three extra renderers down
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await expect(page.getByTestId('viewer-pane-bottom-right')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(1);
     expect(await page.evaluate(() => Object.keys(window.__viewtopiaPaneMaps))).toEqual([]);
@@ -693,16 +693,16 @@ test.describe('Tools panels', () => {
   }) => {
     await openApp(page);
     const panel = await openPanel(page, 'Split View', 'Split View');
-    await expect(panel.getByRole('textbox', { name: 'Left pane', exact: true })).toHaveValue(
+    await expect(panel.getByRole('combobox', { name: 'Left pane', exact: true })).toHaveValue(
       'CesiumJS (3D)'
     );
 
     await selectOption(page, panel, 'Layout', '2x2 grid');
     await expect(
-      panel.getByRole('textbox', { name: 'Top left pane', exact: true })
+      panel.getByRole('combobox', { name: 'Top left pane', exact: true })
     ).toHaveValue('CesiumJS (3D)');
 
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await page.waitForFunction(() => Object.keys(window.__viewtopiaPaneMaps ?? {}).length === 3);
 
     // renderers mixed across the grid, with no camera assertion: a Cesium
@@ -712,7 +712,7 @@ test.describe('Tools panels', () => {
     }
     await expect(page.locator('canvas')).toHaveCount(4);
 
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await expect(page.getByTestId('viewer-pane-bottom-right')).toHaveCount(0);
     await closePanel(page, panel);
   });
@@ -724,7 +724,7 @@ test.describe('Tools panels', () => {
     await selectOption(page, panel, 'Left pane', 'MapLibre', { exact: true });
     await page.waitForFunction(() => !!window.__viewtopiaMap);
     await selectOption(page, panel, 'Layout', '2x2 grid');
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await page.waitForFunction(() => Object.keys(window.__viewtopiaPaneMaps ?? {}).length === 3);
     // the panel's own basemap selects would match the corner control's by name
     await closePanel(page, panel);
@@ -739,7 +739,7 @@ test.describe('Tools panels', () => {
 
     const viewerStyle = await mapStyleSources(page, '__viewtopiaMap');
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Basemap', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Basemap', exact: true }).click();
     await page.getByRole('option', { name: 'Satellite' }).click();
 
     // only the clicked pane redraws, the viewer keeps the basemap it had
@@ -756,7 +756,7 @@ test.describe('Tools panels', () => {
     await page.waitForFunction(() => !!window.__viewtopiaMap);
     await selectOption(page, panel, 'Layout', '2x2 grid');
     await selectOption(page, panel, 'Bottom right pane', 'Leaflet (2D)', { exact: true });
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await page.waitForFunction(() => !!window.__viewtopiaPaneLeaflets?.[3]);
 
     // leaflet draws tiles into the DOM, so this pane has no canvas of its own
@@ -769,7 +769,7 @@ test.describe('Tools panels', () => {
     await jumpMap(page, '__viewtopiaMap', ICELAND_VIEW);
     await expect.poll(() => paneLeafletCamera(page, 3)).toEqual(nearView(ICELAND_VIEW));
 
-    await panel.getByText('Enable Split View').click();
+    await panel.getByRole('switch', { name: 'Enable Split View' }).click();
     await expect(page.getByTestId('viewer-pane-bottom-right')).toHaveCount(0);
     await closePanel(page, panel);
   });

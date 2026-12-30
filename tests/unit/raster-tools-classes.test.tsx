@@ -108,7 +108,7 @@ it('gives each drawn shape a class', async () => {
   show(<LayerClassField setting={LAND_COVER.properties.examples} isRequired value={picked} onChange={() => {}} />);
   expect(firstProblem(LAND_COVER, { examples: picked })).toBe('Give a class to at least 2 places.');
   for (const [index, name] of ['forest', 'water'].entries()) {
-    const field = screen.getByRole('textbox', { name: `Class of place ${index + 1}` });
+    const field = screen.getByRole('combobox', { name: `Class of place ${index + 1}` });
     await act(async () => fireEvent.change(field, { target: { value: name } }));
   }
   const { examples } = sentSettings(LAND_COVER, { examples: picked }) as { examples: { class: string }[] };

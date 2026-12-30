@@ -64,7 +64,7 @@ const renderPanel = () =>
   );
 
 const openProviderSelect = () =>
-  fireEvent.click(screen.getByRole('textbox', { name: 'Provider' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Provider' }));
 
 async function selectProvider(name: string) {
   openProviderSelect();

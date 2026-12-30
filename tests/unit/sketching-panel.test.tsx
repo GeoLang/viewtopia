@@ -93,7 +93,7 @@ function renderPanel() {
 }
 
 function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
   fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
 }
 

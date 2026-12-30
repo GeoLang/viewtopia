@@ -121,7 +121,7 @@ describe('opening a combined model', () => {
 
   it('says how many of its models have no tiled version', async () => {
     await renderPanel();
-    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Combined model' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
     expect(await screen.findByTestId('combined-model-incomplete')).toHaveTextContent('1 of its 3 models');
     expect(await screen.findByTestId('all-models')).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('quantities of a combined model', () => {
       return { ok: true, status: 200, json: async () => body };
     });
     await renderPanel();
-    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Combined model' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Quantities' }));
   }
@@ -316,7 +316,7 @@ describe('a combined model on a shared map', () => {
 
   async function openSharedQuantities() {
     await renderPanel();
-    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Combined model' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Quantities' }));
     await screen.findByTestId('quantity-table');
@@ -376,7 +376,7 @@ describe('the schedule of a combined model', () => {
     };
     writes.mockImplementation(async (path: string) => ({ ok: true, status: 200, json: async () => answers[path] }));
     await renderPanel();
-    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Combined model' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Schedule' }));
 
@@ -404,10 +404,10 @@ describe('clash tests between the models of a combined model', () => {
     server.install();
     writes.mockImplementation(async () => new Response(null, { status: 204 }));
     await renderPanel();
-    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Combined model' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Clashes' }));
-    expect(await screen.findByRole('textbox', { name: 'Clash test' })).toHaveValue('Pipes alone');
+    expect(await screen.findByRole('combobox', { name: 'Clash test' })).toHaveValue('Pipes alone');
 
     fireEvent.click(screen.getByRole('button', { name: 'New clash test' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Walls and pipes' } });

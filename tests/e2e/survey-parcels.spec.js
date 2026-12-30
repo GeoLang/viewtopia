@@ -42,7 +42,7 @@ function lineCoordinates(hex) {
 }
 
 async function pick(page, panel, label, option) {
-  await panel.getByRole('textbox', { name: label }).click();
+  await panel.getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 

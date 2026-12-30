@@ -566,7 +566,7 @@ describe('AssetsPanel', () => {
       await renderPanel();
       selectFile('tower.nwc');
 
-      fireEvent.click(screen.getByRole('textbox', { name: 'Units' }));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Units' }));
       fireEvent.click(await screen.findByRole('option', { name: 'millimetres' }));
       uploadFile();
 
@@ -1004,7 +1004,7 @@ describe('AssetsPanel', () => {
         headers: { Authorization: 'Bearer jwt-token' },
       });
 
-      fireEvent.click(screen.getByRole('textbox', { name: 'Preset' }));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Preset' }));
       fireEvent.click(await screen.findByRole('option', { name: 'high_quality' }));
       const xhr = startPhotoSetUpload();
 
@@ -1062,7 +1062,7 @@ describe('AssetsPanel', () => {
       );
       await pickPhotoSet();
 
-      expect(screen.queryByRole('textbox', { name: 'Preset' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Preset' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Upload photo set' })).toBeEnabled();
     });
 
@@ -1078,7 +1078,7 @@ describe('AssetsPanel', () => {
         'TILETOPIA_NODEODM_URL',
       );
       expect(screen.queryByRole('button', { name: 'Upload photo set' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Preset' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Preset' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
     });
 

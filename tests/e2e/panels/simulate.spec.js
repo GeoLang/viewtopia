@@ -185,7 +185,7 @@ test.describe('Simulate panels', () => {
     await expect(panel.getByTestId('weather-sparkline')).toBeVisible();
     expect(await deckLayers(page, 'weather-grid')).toEqual([]);
 
-    await panel.getByText('Grid overlay').click();
+    await panel.getByRole('switch', { name: 'Grid overlay' }).click();
 
     await expect(panel.getByTestId('weather-grid-status')).toHaveText('25 cells');
     await expect.poll(async () => (await deckLayers(page, 'weather-grid')).length).toBe(1);
@@ -234,14 +234,14 @@ test.describe('Simulate panels', () => {
       false,
     );
 
-    await panel.getByText('Enable Sun Simulation').click();
+    await panel.getByRole('switch', { name: 'Enable Sun Simulation' }).click();
 
     await expect(panel.getByTestId('lighting-status')).toHaveText('lighting on (sun)');
     expect(await viewerProp(page, () => window.__viewtopiaViewer.scene.globe.enableLighting)).toBe(
       true,
     );
 
-    await panel.getByRole('textbox', { name: 'Light Source' }).click();
+    await panel.getByRole('combobox', { name: 'Light Source' }).click();
     await page.getByRole('option', { name: 'Directional' }).click();
 
     await expect(panel.getByTestId('lighting-status')).toHaveText('lighting on (directional)');
@@ -361,7 +361,7 @@ test.describe('Simulate panels', () => {
 
     // the panel draws on MapLibre, so switch renderer and wait for its style
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, {
       timeout: 30000,

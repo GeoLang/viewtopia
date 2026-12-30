@@ -54,19 +54,19 @@ const DEED = [
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-function pick(label: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: label }));
-  fireEvent.click(screen.getByRole('option', { name: option }));
+async function pick(label: string, option: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: label }));
+  fireEvent.click(await screen.findByRole('option', { name: option }));
 }
 
-function typeDeed() {
-  pick('Deed unit', 'US survey foot');
+async function typeDeed() {
+  await pick('Deed unit', 'US survey foot');
   type('Projected CRS', MINNESOTA_CENTRAL_FEET);
   type('Start easting', '2624666');
   type('Start northing', '656166');
   for (const [index, course] of DEED.entries()) {
     if (index > 0) fireEvent.click(screen.getByRole('button', { name: 'Add course' }));
-    if ('radius' in course) pick(`Course ${index + 1} type`, 'Tangent curve');
+    if ('radius' in course) await pick(`Course ${index + 1} type`, 'Tangent curve');
     for (const [field, value] of Object.entries(course)) {
       type(`Course ${index + 1} ${field}`, value);
     }
@@ -97,7 +97,7 @@ beforeEach(() => {
 
 describe('the survey plugin', () => {
   it('plots a deed with a curve, reports its closure and adds it as a polygon', async () => {
-    typeDeed();
+    await typeDeed();
     expect(await report()).toHaveTextContent('17.642 acres');
     expect(await report()).toHaveTextContent('0.004 US ft S 38°43\'57" W');
     expect(await report()).toHaveTextContent('1:1,143,525');
@@ -123,7 +123,7 @@ describe('the survey plugin', () => {
     type('Course 1 direction', 'N 45 E');
     type('Course 1 distance', '100');
     expect(screen.getByText('Pick the unit the deed is written in.')).toBeInTheDocument();
-    pick('Deed unit', 'Metre');
+    await pick('Deed unit', 'Metre');
     expect(screen.getByText('Enter a projected CRS.')).toBeInTheDocument();
     type('Projected CRS', 'EPSG:32615');
     expect(screen.getByText(/easting and northing of the start/)).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe('the survey plugin', () => {
   });
 
   it('takes the deed off the map while a course is wrong and says which', async () => {
-    typeDeed();
+    await typeDeed();
     await report();
     type('Course 5 arc', '341.42');
     expect(await screen.findByText(/course 5: the arc is 341.42/)).toBeInTheDocument();
@@ -145,10 +145,10 @@ describe('the survey plugin', () => {
   });
 
   it('closes an adjusted deed and drops the closing gap', async () => {
-    typeDeed();
+    await typeDeed();
     type('Course 1 distance', '460.78');
     await waitFor(async () => expect(await report()).toHaveTextContent('10.00'));
-    pick('Adjust', 'Compass rule');
+    await pick('Adjust', 'Compass rule');
     await waitFor(() => expect(layer('survey-closing-gap')).toBeUndefined());
     const line = layer('survey-deed')?.geojson.features[0].geometry as GeoJSON.LineString;
     const [first, last] = [line.coordinates[0], line.coordinates.at(-1) as GeoJSON.Position];
@@ -159,7 +159,7 @@ describe('the survey plugin', () => {
   });
 
   it('gives the crossing courses in place of the area and adds no polygon', async () => {
-    typeDeed();
+    await typeDeed();
     await report();
     type('Course 6 direction', 'South 35° 51\' 00" West');
     type('Course 6 distance', '827.16');
@@ -199,7 +199,7 @@ describe('the survey plugin', () => {
   });
 
   it('leaves the deed of another member of a live map alone', async () => {
-    typeDeed();
+    await typeDeed();
     await waitFor(() => expect(layer('survey-deed')).toBeDefined());
     const theirs = useAgentLayerStore.getState().layers;
     unmount();
@@ -210,7 +210,7 @@ describe('the survey plugin', () => {
         <PluginPanel pluginId="survey" onClose={() => {}} />
       </MantineProvider>,
     ));
-    typeDeed();
+    await typeDeed();
     await waitFor(() => expect(useAgentLayerStore.getState().layers).toHaveLength(theirs.length * 2));
 
     unmount();
@@ -218,7 +218,7 @@ describe('the survey plugin', () => {
   });
 
   it('takes its layers off the map when it closes', async () => {
-    typeDeed();
+    await typeDeed();
     await report();
     await waitFor(() => expect(layer('survey-deed')).toBeDefined());
     unmount();
@@ -237,13 +237,13 @@ const deedLine = () => {
 
 describe('ground distances', () => {
   it('scale the plotted line and leave the numbers of the deed', async () => {
-    typeDeed();
+    await typeDeed();
     await report();
     await waitFor(() => expect(layer('survey-deed')).toBeDefined());
     const onGrid = deedLine();
     fireEvent.click(screen.getByLabelText('Ground distances'));
     expect(screen.getByText('Enter the height above sea level.')).toBeInTheDocument();
-    pick('Factor from', 'Project factor');
+    await pick('Factor from', 'Project factor');
     type('Project factor', '0.999');
     await waitFor(async () => expect(await report()).toHaveTextContent('0.9990000 on course 1'));
     expect(await report()).toHaveTextContent('17.642 acres');
@@ -254,12 +254,12 @@ describe('ground distances', () => {
   });
 
   it('take the factor from the heights and the CRS', async () => {
-    typeDeed();
+    await typeDeed();
     fireEvent.click(screen.getByLabelText('Ground distances'));
     type('Above sea level', '1000');
     type('Geoid height', '-90');
     expect(screen.getByText('Pick the unit of the heights.')).toBeInTheDocument();
-    pick('Height unit', 'US survey foot');
+    await pick('Height unit', 'US survey foot');
     // 910 feet over a mean radius of 20.92 million
     await waitFor(async () => expect(await report()).toHaveTextContent('Elevation factor0.99995'));
     expect(await report()).toHaveTextContent(/Convergence-?0\.0000/);
@@ -273,15 +273,15 @@ describe('a legal description', () => {
     click('Read description');
     await waitFor(() => expect(fieldValue('Course 1 direction')).not.toBe(''));
   };
-  const typeSettings = () => {
-    pick('Deed unit', 'US survey foot');
+  const typeSettings = async () => {
+    await pick('Deed unit', 'US survey foot');
     type('Projected CRS', MINNESOTA_CENTRAL_FEET);
     type('Start easting', '2624666');
     type('Start northing', '656166');
   };
 
   it('fills the table, plots, and lists the clauses that are not courses', async () => {
-    typeSettings();
+    await typeSettings();
     await paste(DESCRIPTION);
     expect(await report()).toHaveTextContent('17.642 acres');
     expect(fieldValue('Course 1 direction')).toBe('S 0°16\'00" W');
@@ -296,7 +296,7 @@ describe('a legal description', () => {
   });
 
   it('marks a clause it did not read, and does not plot until it is filled in', async () => {
-    typeSettings();
+    await typeSettings();
     await paste(DESCRIPTION.replace('North 70° 20\' 02" East, a distance of 447.26 feet', 'along the fence'));
     expect(screen.getByTestId('course-7-clause')).toHaveTextContent('Not read: it has no direction');
     expect(screen.getByTestId('course-7-clause')).toHaveTextContent('along the fence to a 1/2 inch');
@@ -328,7 +328,7 @@ describe('a legal description', () => {
   it('is copied from the table with its closure', async () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    typeDeed();
+    await typeDeed();
     await report();
     click('Copy description');
     await screen.findByRole('button', { name: 'Copied' });
@@ -339,7 +339,7 @@ describe('a legal description', () => {
   });
 
   it('can be written for a drawn polygon', async () => {
-    typeSettings();
+    await typeSettings();
     const corners = new Float64Array([2624666, 656166, 2624766, 656166, 2624766, 656366]);
     const flat = await coordinatesToLonLat(MINNESOTA_CENTRAL_FEET, corners);
     const coords: [number, number][] = [0, 2, 4].map((at) => [flat[at], flat[at + 1]]);
@@ -358,14 +358,14 @@ describe('a legal description', () => {
 
 describe('the intersect row', () => {
   // Ghilani and Wolf, problem 11.13
-  const typeLoci = (distance: string) => {
+  const typeLoci = async (distance: string) => {
     click('Intersect');
-    pick('Deed unit', 'US survey foot');
+    await pick('Deed unit', 'US survey foot');
     type('Projected CRS', MINNESOTA_CENTRAL_FEET);
     type('Intersect 1 easting', '1248.16');
     type('Intersect 1 northing', '3133.35');
     type('Intersect 1 direction', '98-25-00');
-    pick('Intersect 2 by', 'Distance');
+    await pick('Intersect 2 by', 'Distance');
     type('Intersect 2 easting', '1509.15');
     type('Intersect 2 northing', '1101.89');
     type('Intersect 2 distance', distance);
@@ -373,7 +373,7 @@ describe('the intersect row', () => {
   };
 
   it('finds both points and starts the deed at the one picked', async () => {
-    typeLoci('2657.45');
+    await typeLoci('2657.45');
     const points = await screen.findAllByTestId('survey-intersection');
     expect(points).toHaveLength(2);
     expect(points[1]).toHaveTextContent('3560.560, 2791.197');
@@ -383,7 +383,7 @@ describe('the intersect row', () => {
   });
 
   it('says when the two do not meet', async () => {
-    typeLoci('100');
+    await typeLoci('100');
     expect(await screen.findByText('They do not meet.')).toBeInTheDocument();
   });
 });
@@ -596,10 +596,10 @@ describe('saved parcels', () => {
     const ptolemy = serveInMemoryPtolemy();
     openProject('owner');
     click('Saved parcels');
-    typeDeed();
+    await typeDeed();
     type('Rotate bearings right', '0°12\'34.5"');
     fireEvent.click(screen.getByLabelText('Ground distances'));
-    pick('Factor from', 'Project factor');
+    await pick('Factor from', 'Project factor');
     type('Project factor', '0.99991');
     await waitFor(async () => expect(await report()).toHaveTextContent('0.9999100 on course 1'));
     type('Parcel name', 'Lot 4');
@@ -637,7 +637,7 @@ describe('saved parcels', () => {
     expect(lines.features[4].properties.ArcLength).toBeCloseTo(314.4127, 4);
 
     fireEvent.change(screen.getByLabelText('Course 1 distance'), { target: { value: '1' } });
-    pick('Saved parcel', 'Lot 4');
+    await pick('Saved parcel', 'Lot 4');
     click('Open deed');
     await waitFor(() => expect(fieldValue('Course 1 distance')).toBe('450.78'));
     expect(fieldValue('Course 1 direction')).toBe(DEED[0].direction);
@@ -664,7 +664,7 @@ describe('saved parcels', () => {
     serveInMemoryPtolemy();
     openProject('viewer');
     click('Saved parcels');
-    typeDeed();
+    await typeDeed();
     await report();
     type('Parcel name', 'Lot 4');
     expect(screen.getByRole('button', { name: 'Save parcel' })).toBeDisabled();
@@ -853,7 +853,7 @@ describe('saved parcels', () => {
       openProject(role);
       click('Saved parcels');
       await screen.findByPlaceholderText('Pick a parcel');
-      pick('Saved parcel', 'Triangle');
+      await pick('Saved parcel', 'Triangle');
       click('Open deed');
       await waitFor(() => expect(fieldValue('Course 1 distance')).toBe('100'));
       type('Course 1 distance', '95');

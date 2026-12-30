@@ -73,7 +73,7 @@ function renderPanel() {
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
 function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
   fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
 }
 
@@ -97,7 +97,7 @@ describe('the convert panel', () => {
   it('offers every format and counts the features of the picked layer', () => {
     renderPanel();
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Format' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Format' }));
     const listbox = within(screen.getByRole('listbox', { name: 'Format' }));
     for (const label of ['GeoParquet', 'FlatGeobuf', 'PMTiles', 'GeoJSON']) {
       expect(listbox.getByText(label)).toBeInTheDocument();

@@ -87,7 +87,7 @@ test.describe('tool panels', () => {
     await openTool(page, 'Analysis', 'Shadows');
     await expect(page.getByText('Shadow Analysis')).toBeVisible();
 
-    await page.getByText('Enable Shadows').click();
+    await page.getByRole('switch', { name: 'Enable Shadows' }).click();
     await expect(page.getByLabel('Enable Shadows')).toBeChecked();
 
     const v = await readViewer(page, 'v.shadows');
@@ -104,7 +104,7 @@ test.describe('tool panels', () => {
     await openTool(page, 'Simulate', 'Lighting');
     await expect(page.getByText('Day Lighting')).toBeVisible();
 
-    await page.getByText('Enable Sun Simulation').click();
+    await page.getByRole('switch', { name: 'Enable Sun Simulation' }).click();
     await expect(page.getByLabel('Enable Sun Simulation')).toBeChecked();
 
     const v = await readViewer(page, 'v.scene.globe.enableLighting');
@@ -135,7 +135,7 @@ test.describe('tool panels', () => {
       window.__bootTerrainClass = window.__viewtopiaViewer?.terrainProvider?.constructor;
     });
 
-    await page.getByRole('textbox', { name: 'Provider' }).click();
+    await page.getByRole('combobox', { name: 'Provider' }).click();
     await page.getByRole('option', { name: 'Custom URL' }).click();
     await page.getByRole('textbox', { name: 'Terrain URL' }).fill('https://terrain.test/');
     await page.getByRole('button', { name: 'Enable Terrain' }).click();
@@ -323,7 +323,7 @@ test.describe('local tool panels (batch 2)', () => {
   test('share link: hash on load applies the encoded renderer', async ({ page }) => {
     await page.goto('/#cam=10,20,1000000,0,-30&renderer=maplibre');
     await page.getByRole('button', { name: 'Basemap & renderer' }).click();
-    await expect(page.getByRole('textbox', { name: 'Renderer' })).toHaveValue('MapLibre');
+    await expect(page.getByRole('combobox', { name: 'Renderer' })).toHaveValue('MapLibre');
     // renderer actually switched: the MapLibre canvas mounts
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
   });
@@ -350,10 +350,10 @@ test.describe('local tool panels (batch 2)', () => {
     await openTool(page, 'Tools', 'A11y');
     await expect(page.getByText('Accessibility')).toBeVisible();
 
-    await page.getByText('High Contrast').click();
+    await page.getByRole('switch', { name: 'High Contrast' }).click();
     await expect(page.locator('html')).toHaveClass(/a11y-high-contrast/);
 
-    await page.getByText('Large Text').click();
+    await page.getByRole('switch', { name: 'Large Text' }).click();
     const fontSize = await page.evaluate(() => document.documentElement.style.fontSize);
     expect(fontSize).toBe('20px');
   });
@@ -399,7 +399,7 @@ test.describe('local tool panels (batch 2)', () => {
   test('space-time: cube view pitches the map and draws the sweep plane', async ({ page }) => {
     await page.goto(REACT_URL);
     await page.getByRole('button', { name: 'Basemap & renderer' }).click();
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: STYLE_LOAD_TIMEOUT });
@@ -427,7 +427,7 @@ test.describe('local tool panels (batch 2)', () => {
   test('space-time: colocation lists its meetings and marks them on the map', async ({ page }) => {
     await page.goto(REACT_URL);
     await page.getByRole('button', { name: 'Basemap & renderer' }).click();
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: STYLE_LOAD_TIMEOUT });
@@ -466,7 +466,7 @@ test.describe('local tool panels (batch 2)', () => {
     await page.goto(REACT_URL);
     // switch to MapLibre and wait for the map to render
     await page.getByRole('button', { name: 'Basemap & renderer' }).click();
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap && window.__viewtopiaMap.isStyleLoaded(), null, { timeout: STYLE_LOAD_TIMEOUT });
@@ -546,7 +546,7 @@ test.describe('weather/wind/traffic panels', () => {
     await expect(page.getByTestId('weather-current')).toContainText('21.4°C');
     await expect(page.getByTestId('weather-sparkline')).toBeVisible();
 
-    await page.getByText('Grid overlay').click();
+    await page.getByRole('switch', { name: 'Grid overlay' }).click();
     await expect(page.getByTestId('weather-grid-status')).toContainText('25 cells');
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 10000 });
     expect(errors, `runtime errors:\n${errors.join('\n')}`).toEqual([]);
@@ -583,7 +583,7 @@ test.describe('weather/wind/traffic panels', () => {
 
     // traffic renders on MapLibre, so switch renderer and wait for the style
     await page.getByRole('button', { name: 'Basemap & renderer' }).click();
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await expect(page.locator('#maplibre-container canvas').first()).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(() => window.__viewtopiaMap && window.__viewtopiaMap.isStyleLoaded(), null, {

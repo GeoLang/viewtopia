@@ -234,7 +234,7 @@ describe('a field picker', () => {
         <StatsSection columns={['constructionmaterial', 'plain']} rows={ROWS} />
       </MantineProvider>,
     );
-    fireEvent.click(screen.getByRole('textbox', { name: 'Column' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Column' }));
     return within(screen.getByRole('listbox', { name: 'Column' }));
   }
 

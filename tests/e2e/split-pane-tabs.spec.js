@@ -20,7 +20,7 @@ test('the 2D tab switches the highlighted pane alone, and 3D brings its globe ba
   await page.waitForFunction(() => !!window.__viewtopiaMap, null, { timeout: BOOT_TIMEOUT });
 
   await openTool(page, 'Tools', 'Split View');
-  await page.getByText('Enable Split View').click();
+  await page.getByRole('switch', { name: 'Enable Split View' }).click();
   await page.waitForFunction(() => !!window.__viewtopiaPaneMap, null, { timeout: 30000 });
   // the panel docks over the right pane, so it goes before the pane is clicked
   await page.keyboard.press('Escape');

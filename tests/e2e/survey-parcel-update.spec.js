@@ -141,7 +141,7 @@ async function saveAndOpenLot4(page) {
     .locator('[class*="mantine-Paper-root"]')
     .filter({ hasText: 'Projected CRS' });
   const pick = async (label, option) => {
-    await panel.getByRole('textbox', { name: label }).click();
+    await panel.getByRole('combobox', { name: label }).click();
     await page.getByRole('option', { name: option, exact: true }).click();
   };
   await pick('Deed unit', 'US survey foot');

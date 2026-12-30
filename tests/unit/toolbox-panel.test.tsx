@@ -72,7 +72,7 @@ function renderPanel() {
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
 function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
   fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
 }
 
@@ -88,14 +88,14 @@ describe('the toolbox panel renders from the catalogue', () => {
   it('shows the inputs and parameters the picked tool declares', () => {
     renderPanel();
 
-    expect(screen.getByRole('textbox', { name: 'Input layer' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Input layer' })).toBeInTheDocument();
     expect(screen.getByLabelText('Distance (m)')).toBeInTheDocument();
     expect(screen.getByLabelText('Segments')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Predicate' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Predicate' })).toBeNull();
 
     pick('Tool', 'Spatial join');
-    expect(screen.getByRole('textbox', { name: 'Source layer' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Predicate' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Source layer' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Predicate' })).toBeInTheDocument();
     expect(screen.getByLabelText('Property prefix')).toBeInTheDocument();
     expect(screen.queryByLabelText('Distance (m)')).toBeNull();
 
@@ -104,7 +104,7 @@ describe('the toolbox panel renders from the catalogue', () => {
 
     // a grid reads no layer at all, and its extent falls back to the view
     pick('Tool', 'Square grid');
-    expect(screen.queryByRole('textbox', { name: 'Input layer' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Input layer' })).toBeNull();
     expect(screen.getByLabelText('Cell size (m)')).toBeInTheDocument();
     expect(screen.getByLabelText('Extent (w,s,e,n)')).toBeInTheDocument();
   });
@@ -321,7 +321,7 @@ describe('a statistics run', () => {
     expect(report.queryByText(/Jarque-Bera/)).toBeNull();
     expect(report.getByText(/1 features are left out/)).toBeInTheDocument();
 
-    expect(screen.getByRole('textbox', { name: 'Shade by' })).toHaveValue('ols_standardized_residual');
+    expect(screen.getByRole('combobox', { name: 'Shade by' })).toHaveValue('ols_standardized_residual');
     fireEvent.click(screen.getByRole('button', { name: 'Add as layer' }));
     const added = useAgentLayerStore.getState().layers.at(-1);
     expect(added?.color).toBe('#9ca3af');
@@ -421,7 +421,7 @@ describe('a statistics run', () => {
     expect(report.queryByText(/VIF|Residuals are clustered/)).toBeNull();
 
     // every significant income coefficient is -2, and one value cannot be shaded
-    expect(screen.getByRole('textbox', { name: 'Shade by' })).toHaveValue('gwr_significant_age');
+    expect(screen.getByRole('combobox', { name: 'Shade by' })).toHaveValue('gwr_significant_age');
     fireEvent.click(screen.getByRole('button', { name: 'Add as layer' }));
     const colors = useAgentLayerStore
       .getState()
@@ -434,7 +434,7 @@ describe('a statistics run', () => {
 
   it('offers only number columns as the value of a hot spot run', () => {
     openWithCounties('Hot spots (Getis-Ord Gi*)');
-    fireEvent.click(screen.getByRole('textbox', { name: 'Value' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Value' }));
     const options = within(screen.getByRole('listbox', { name: 'Value' })).getAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual(['income', 'rate']);
   });

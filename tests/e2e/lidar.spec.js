@@ -104,7 +104,7 @@ test('a scan is uploaded, gives a terrain model on the map, and is cleaned', asy
   await expect.poll(() => seen.tiles.length).toBeGreaterThan(0);
   expect(new Set(seen.tiles)).toEqual(new Set([TILE_KEY]));
 
-  await panel.getByRole('textbox', { name: 'Result', exact: true }).click();
+  await panel.getByRole('combobox', { name: 'Result', exact: true }).click();
   await page.getByRole('option', { name: 'Cleaned scan' }).click();
   await panel.getByRole('button', { name: 'Run' }).click();
   await expect(panel.getByTestId('raster-tools-summary')).toContainText('Stray points removed556,566');

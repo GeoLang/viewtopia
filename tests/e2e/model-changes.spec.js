@@ -94,7 +94,7 @@ test('comparing two versions colours every change and shows what was removed', a
     await expect.poll(() => elementsAtViewCentre(page), { timeout: 30_000 }).toContain(REMOVED);
     await page.screenshot({ path: testInfo.outputPath('changes.png') });
 
-    await elements.getByText('Colour the changes in the model').click();
+    await elements.getByRole('switch', { name: 'Colour the changes in the model' }).click();
     await expect.poll(async () => (await shownElementColors(page)).length).toBe(1);
   } finally {
     for (const id of uploaded.reverse()) {

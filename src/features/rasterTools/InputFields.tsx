@@ -1,4 +1,4 @@
-import { MultiSelect, Select, Text } from '@mantine/core';
+import { MultiSelect, Select, Text, type ComboboxData } from '@mantine/core';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
 import type { ReadyAsset } from '../../lib/tiletopiaAssets';
 import { useColumnLabels } from '../../store/datasetSchemas';
@@ -7,7 +7,7 @@ import type { RasterOpSetting } from './rasterOps';
 
 export const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain' };
 
-export function rasterOptions(rasters: ReadyAsset[], hasTerrain: boolean) {
+export function rasterOptions(rasters: ReadyAsset[], hasTerrain: boolean): ComboboxData {
   return [
     ...(hasTerrain ? [{ value: TERRAIN.id, label: 'Terrain of this server' }] : []),
     { group: 'My rasters', items: rasters.map(({ id, name }) => ({ value: id, label: name })) },

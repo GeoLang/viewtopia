@@ -261,7 +261,7 @@ export function DashboardPanel({ onClose }: { onClose: () => void }) {
                   </Group>
                   <WidgetContent widget={w} />
                   {(w.type === 'chart' || w.type === 'map') && (
-                    <Collapse in={editingId === w.id}>
+                    <Collapse expanded={editingId === w.id}>
                       {w.type === 'chart' ? <ChartEditor widget={w} /> : <MapEditor widget={w} />}
                     </Collapse>
                   )}

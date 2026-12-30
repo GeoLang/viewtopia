@@ -132,7 +132,7 @@ test.describe('More menu panels', () => {
 
     const panel = await openSettings(page);
 
-    await panel.getByText('Show Minimap').click();
+    await panel.getByRole('switch', { name: 'Show Minimap' }).click();
 
     // the widget mounts and the choice survives in the persisted store
     await expect(minimap).toHaveCount(1);
@@ -141,7 +141,7 @@ test.describe('More menu panels', () => {
       .toBe(true);
 
     // switching it back unmounts the widget, so the toggle drives both directions
-    await panel.getByText('Show Minimap').click();
+    await panel.getByRole('switch', { name: 'Show Minimap' }).click();
     await expect(minimap).toHaveCount(0);
     await expect
       .poll(async () => (await persistedSettings(page)).showMinimap)
@@ -213,7 +213,7 @@ test.describe('More menu panels', () => {
     // screen, so switch it, put that map somewhere else and regenerate: the link
     // must carry the MapLibre camera, not the Cesium one it replaced
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, {
       timeout: 60000,
@@ -247,7 +247,7 @@ test.describe('More menu panels', () => {
 
     // back on Cesium the link is the Cesium camera again
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'CesiumJS' }).click();
     await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60000 });
     await setView(page, MONACO);

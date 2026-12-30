@@ -105,7 +105,7 @@ class UploadRequest {
 
 async function choose(label: string, option: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: label }));
+    fireEvent.click(screen.getByRole('combobox', { name: label }));
   });
   const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
   await act(async () => {
@@ -149,7 +149,7 @@ it('uploads a delivery, takes its colour image and draws it from the terrain of 
   await upload('order.zip');
   expect(uploads).toEqual([['order.zip']]);
   expect(await screen.findByTestId('raw-scene-unusable')).toHaveTextContent('is a PHR_ORTHO product');
-  expect(screen.getByRole('textbox', { name: 'Image' })).toHaveValue('Colour, 4 bands, 2 m');
+  expect(screen.getByRole('combobox', { name: 'Image' })).toHaveValue('Colour, 4 bands, 2 m');
   await run();
 
   expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent(
@@ -163,7 +163,7 @@ it('offers a radar product with both polarisations or one, and says which band i
   uploaded = RADAR;
   polarisations = ['VV', 'VH'];
   await upload('S1A_IW_GRDH.SAFE.zip');
-  expect(await screen.findByRole('textbox', { name: 'Image' })).toHaveValue('Radar VV and VH, 20 m');
+  expect(await screen.findByRole('combobox', { name: 'Image' })).toHaveValue('Radar VV and VH, 20 m');
   await run();
   expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent(
     'Radar echo in dB: band 1 is VV, band 2 is VH.',
@@ -198,5 +198,5 @@ it('shows why an upload is refused, and deletes a scene', async () => {
   await upload('order.zip');
   await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Delete the uploaded scene' })));
   expect(deleted).toEqual(['scene-1']);
-  expect(screen.queryByRole('textbox', { name: 'Uploaded scene' })).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Uploaded scene' })).toBeNull();
 });

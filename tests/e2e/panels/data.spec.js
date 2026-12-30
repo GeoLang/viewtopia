@@ -258,7 +258,7 @@ test.describe('Data panels', () => {
     // agent layers, which every renderer draws
     await panel.getByPlaceholder('Layer name').fill('demo_parcels');
     await panel.getByPlaceholder('Service URL').fill(`${FENESTRA}/wfs?typeNames=dataset-${datasetId}`);
-    await panel.getByRole('textbox', { name: 'Type' }).click();
+    await panel.getByRole('combobox', { name: 'Type' }).click();
     await page.getByRole('option', { name: 'WFS' }).click();
     await panel.getByRole('button', { name: 'Add' }).click();
 
@@ -284,7 +284,7 @@ test.describe('Data panels', () => {
     await panel
       .getByPlaceholder('Service URL')
       .fill(`${FENESTRA}/wmts/${datasetId}/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}.png`);
-    await panel.getByRole('textbox', { name: 'Type' }).click();
+    await panel.getByRole('combobox', { name: 'Type' }).click();
     await page.getByRole('option', { name: 'WMTS' }).click();
     // the panel says what form of WMTS it reads, since it does not parse capabilities
     await expect(panel.getByTestId('ogc-wmts-note')).toContainText('RESTful tile template');
@@ -471,7 +471,7 @@ test.describe('Data panels', () => {
     // the panel draws on MapLibre, so switch renderer and put the map over the
     // parcels before adding the source
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, {
       timeout: 60000,
@@ -566,7 +566,7 @@ test.describe('Data panels', () => {
 
     // the default provider is the platform's own terrain, named by its relative
     // url; enabling it is a test of its own, below
-    await expect(panel.getByRole('textbox', { name: 'Provider' })).toHaveValue('Platform terrain');
+    await expect(panel.getByRole('combobox', { name: 'Provider' })).toHaveValue('Platform terrain');
     await expect(panel.getByText(STACK_TERRAIN_URL, { exact: true })).toBeVisible();
 
     /** What the scene currently uses for elevation. */
@@ -598,7 +598,7 @@ test.describe('Data panels', () => {
     await expect.poll(async () => (await terrain()).exaggeration).toBe(3);
 
     // a custom provider replaces the scene's terrain provider
-    await panel.getByRole('textbox', { name: 'Provider' }).click();
+    await panel.getByRole('combobox', { name: 'Provider' }).click();
     await page.getByRole('option', { name: 'Custom URL' }).click();
     await panel.getByLabel('Terrain URL').fill(TERRAIN_URL);
     await panel.getByRole('button', { name: 'Enable Terrain' }).click();
@@ -653,7 +653,7 @@ test.describe('Data panels', () => {
     const panel = await openPanel(page, 'Terrain', 'Global Terrain');
     const status = panel.getByTestId('terrain-status');
 
-    await expect(panel.getByRole('textbox', { name: 'Provider' })).toHaveValue('Platform terrain');
+    await expect(panel.getByRole('combobox', { name: 'Provider' })).toHaveValue('Platform terrain');
     await panel.getByRole('button', { name: 'Enable Terrain' }).click();
 
     await expect(status).toHaveText('Platform terrain enabled');
@@ -700,7 +700,7 @@ test.describe('Data panels', () => {
 
     await openViewer(page);
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'MapLibre' }).click();
     await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, {
       timeout: 60000,
@@ -718,7 +718,7 @@ test.describe('Data panels', () => {
 
     // the quantized-mesh providers are Cesium's; MapLibre names its own endpoint
     await expect(panel.getByText(TERRAIN_RGB_URL, { exact: true })).toBeVisible();
-    await expect(panel.getByRole('textbox', { name: 'Provider' })).toHaveCount(0);
+    await expect(panel.getByRole('combobox', { name: 'Provider' })).toHaveCount(0);
     await expect(status).toHaveText('Terrain off');
     expect(await relief()).toEqual({ terrain: null, source: null });
 
@@ -757,7 +757,7 @@ test.describe('Data panels', () => {
     await panel.getByRole('button', { name: 'Enable Terrain' }).click();
     await expect(status).toHaveText('Platform terrain enabled');
     await openBasemapRendererControl(page);
-    await page.getByRole('textbox', { name: 'Renderer' }).click();
+    await page.getByRole('combobox', { name: 'Renderer' }).click();
     await page.getByRole('option', { name: 'CesiumJS' }).click();
     await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 30000 });
     await expect(status).toHaveText('Ellipsoid (default)');

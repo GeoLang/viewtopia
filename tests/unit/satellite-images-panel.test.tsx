@@ -96,7 +96,7 @@ afterEach(() => {
 
 async function openPanel() {
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <SatelliteImagesPanel onClose={() => {}} />
     </MantineProvider>,
   );
@@ -104,7 +104,7 @@ async function openPanel() {
 }
 
 async function pick(label: string, option: string) {
-  await act(async () => fireEvent.click(await screen.findByRole('textbox', { name: label })));
+  await act(async () => fireEvent.click(await screen.findByRole('combobox', { name: label })));
   await act(async () => fireEvent.click(await screen.findByRole('option', { name: option })));
 }
 
@@ -150,18 +150,18 @@ it('sends both periods with the change of the burn index and shows the areas and
 
 it('offers ground temperature with Landsat only and keeps to the measures of the images', async () => {
   await openPanel();
-  await act(async () => fireEvent.click(await screen.findByRole('textbox', { name: 'Show' })));
+  await act(async () => fireEvent.click(await screen.findByRole('combobox', { name: 'Show' })));
   expect(screen.queryByRole('option', { name: 'Ground temperature' })).toBeNull();
   await act(async () => fireEvent.click(screen.getByRole('option', { name: 'Open water (NDWI)' })));
   await pick('Images', served.collections[1].title);
   await pick('Show', 'Ground temperature');
   await pick('Images', served.collections[0].title);
-  expect(screen.getByRole('textbox', { name: 'Show' })).toHaveValue('Vegetation (NDVI)');
+  expect(screen.getByRole('combobox', { name: 'Show' })).toHaveValue('Vegetation (NDVI)');
 });
 
 it('says what is wrong with the days and the cell size before a run', async () => {
   await openPanel();
-  await screen.findByRole('textbox', { name: 'Show' });
+  await screen.findByRole('combobox', { name: 'Show' });
   const button = screen.getByRole('button', { name: 'Run for the current view' });
   expect(button).toBeEnabled();
   setDay('Images from', '2026-09-30');
@@ -240,7 +240,7 @@ it('looks for a growing season in an index over the last whole year', async () =
   await openPanel();
   await pick('Show', 'Red band');
   await pick('Result', 'Growing season');
-  expect(screen.getByRole('textbox', { name: 'Show' })).toHaveValue('Vegetation (NDVI)');
+  expect(screen.getByRole('combobox', { name: 'Show' })).toHaveValue('Vegetation (NDVI)');
   const year = new Date().getUTCFullYear() - 1;
   await run();
   expect(sent[0]).toMatchObject({ result: 'season', measure: 'ndvi', period: [`${year}-01-01`, `${year}-12-31`] });
@@ -250,7 +250,7 @@ it('offers no clouds and no growing season for radar images', async () => {
   await openPanel();
   await pick('Images', served.collections[2].title);
   expect(screen.queryByLabelText('Most cloud, %')).toBeNull();
-  expect(screen.getByRole('textbox', { name: 'Show' })).toHaveValue('Radar echo VV');
+  expect(screen.getByRole('combobox', { name: 'Show' })).toHaveValue('Radar echo VV');
   await pick('Result', 'Growing season');
   expect(screen.getByTestId('satellite-images-missing')).toHaveTextContent('needs images of plants');
   expect(screen.getByRole('button', { name: 'Run for the current view' })).toBeDisabled();

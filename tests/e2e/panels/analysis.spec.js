@@ -107,7 +107,7 @@ const namedEntityCount = (page, name) =>
  */
 async function useMapLibreAt(page, view) {
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
   await page.evaluate(
@@ -288,7 +288,7 @@ test.describe('Analysis panels', () => {
     expect(before.shadows).toBe(false);
     await expect(page.getByTestId('shadows-status')).toHaveText('shadows off @ 12:00');
 
-    await panel.getByText('Enable Shadows').click();
+    await panel.getByRole('switch', { name: 'Enable Shadows' }).click();
     await expect(page.getByTestId('shadows-status')).toHaveText('shadows on @ 12:00');
     const enabled = await scene();
     expect(enabled.shadows).toBe(true);
@@ -376,7 +376,7 @@ test.describe('Analysis panels', () => {
     await expect.poll(() => imageryAlphas(page)).toEqual([1, 0.6]);
 
     // contours replace the raster with line features
-    await panel.getByRole('textbox', { name: 'Analysis Type' }).click();
+    await panel.getByRole('combobox', { name: 'Analysis Type' }).click();
     await page.getByRole('option', { name: 'Contour Lines' }).click();
     await panel.getByRole('button', { name: 'Run', exact: true }).click();
     await expect
@@ -431,7 +431,7 @@ test.describe('Analysis panels', () => {
     await expect.poll(rasterOpacity).toBe(0.6);
 
     // contours take the raster's place, as line features on the same map
-    await panel.getByRole('textbox', { name: 'Analysis Type' }).click();
+    await panel.getByRole('combobox', { name: 'Analysis Type' }).click();
     await page.getByRole('option', { name: 'Contour Lines' }).click();
     await panel.getByRole('button', { name: 'Run', exact: true }).click();
     await expect

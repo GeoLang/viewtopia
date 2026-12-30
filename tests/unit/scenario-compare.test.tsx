@@ -263,7 +263,7 @@ describe('the scenario panel', () => {
 
   function panel() {
     return render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <ScenarioPanel onClose={() => {}} />
       </MantineProvider>,
     );

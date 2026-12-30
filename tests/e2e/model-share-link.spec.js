@@ -108,7 +108,7 @@ for (const shape of ['full page', 'embed']) {
         .setInputFiles({ name: 'boxes.xer', mimeType: 'application/octet-stream', buffer: Buffer.from(SCHEDULE) });
       await expect(ownerPanel.getByTestId('schedule-file')).toHaveText('boxes.xer, 2 tasks');
       await ownerPanel.getByRole('button', { name: 'Link elements' }).click();
-      await ownerPanel.getByRole('textbox', { name: 'Property with the task code' }).click();
+      await ownerPanel.getByRole('combobox', { name: 'Property with the task code' }).click();
       await page.getByRole('option', { name: `${PROPERTY_SET}.FireRating` }).click();
       await ownerPanel.getByRole('button', { name: 'Save' }).click();
       await expect(ownerPanel.getByTestId(`schedule-task-${FIRE_RATING}`)).toContainText('12 elements');

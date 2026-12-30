@@ -89,7 +89,7 @@ function answer(path: string, init?: RequestInit): Response {
 
 async function choose(label: string, option: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: label }));
+    fireEvent.click(screen.getByRole('combobox', { name: label }));
   });
   const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
   await act(async () => {
@@ -119,7 +119,7 @@ it('makes a surface from the numbers of a column and shows its error and variogr
   expect(button).toBeDisabled();
   await choose('Layer with points', 'Wells');
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: 'Column with the values' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Column with the values' }));
   });
   expect(screen.queryByRole('option', { name: 'well', hidden: true })).toBeNull();
   await choose('Column with the values', 'lead');

@@ -123,7 +123,7 @@ const seriesUrl = () => active.getSource(SERIES_SOURCE)?.url;
 
 async function panel() {
   const view = render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <TimelapsePanel onClose={() => {}} />
     </MantineProvider>,
   );
@@ -131,9 +131,9 @@ async function panel() {
   return view;
 }
 
-function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
-  fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
+async function pick(select: string, option: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
+  fireEvent.click(within(await screen.findByRole('listbox', { name: select })).getByText(option));
 }
 
 async function addArchive(url: string) {
@@ -158,7 +158,7 @@ afterEach(() => {
 describe('TimelapsePanel PMTiles series', () => {
   it('draws the oldest archive and steps to the next one', async () => {
     await panel();
-    pick('Source', 'PMTiles series');
+    await pick('Source', 'PMTiles series');
 
     await addArchive('https://example.com/roads-2024-06.pmtiles');
     expect(seriesUrl()).toBe('pmtiles://https://example.com/roads-2024-06.pmtiles');
@@ -174,7 +174,7 @@ describe('TimelapsePanel PMTiles series', () => {
 
   it('styles a vector archive from its probed source layers, and cleans it off on the swap', async () => {
     await panel();
-    pick('Source', 'PMTiles series');
+    await pick('Source', 'PMTiles series');
 
     await addArchive('https://example.com/vector-2021.pmtiles');
     expect(active.layerIds()).toEqual([
@@ -190,7 +190,7 @@ describe('TimelapsePanel PMTiles series', () => {
 
   it('reorders on a hand-typed time label', async () => {
     await panel();
-    pick('Source', 'PMTiles series');
+    await pick('Source', 'PMTiles series');
 
     await addArchive('https://example.com/roads-2024.pmtiles');
     await addArchive('https://example.com/roads-latest.pmtiles');
@@ -204,11 +204,11 @@ describe('TimelapsePanel PMTiles series', () => {
 
   it('takes the series off the map when the source goes back to geoplumb', async () => {
     await panel();
-    pick('Source', 'PMTiles series');
+    await pick('Source', 'PMTiles series');
     await addArchive('https://example.com/roads-2024.pmtiles');
     expect(seriesUrl()).toBeDefined();
 
-    pick('Source', 'Geoplumb layers');
+    await pick('Source', 'Geoplumb layers');
     expect(active.getSource(SERIES_SOURCE)).toBeUndefined();
     expect(active.layerIds()).toEqual([]);
   });

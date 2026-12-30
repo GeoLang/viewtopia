@@ -24,7 +24,7 @@ test('a transit trip is planned on the monaco feed and drawn in the colour of it
   });
   await openApp(page);
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 

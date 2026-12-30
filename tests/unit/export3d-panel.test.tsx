@@ -60,7 +60,7 @@ function respondDefault(extra: (url: string, init?: RequestInit) => unknown = ()
 
 const renderPanel = async () => {
   const utils = render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Export3DPanel onClose={() => {}} />
     </MantineProvider>,
   );
@@ -108,7 +108,7 @@ describe('Export3DPanel', () => {
     });
 
     // the ready asset is preselected and the one still tiling is not offered
-    const assetInput = screen.getByRole('textbox', { name: 'Asset' });
+    const assetInput = screen.getByRole('combobox', { name: 'Asset' });
     expect(assetInput).toHaveValue('quarry.las');
     await act(async () => {
       fireEvent.click(assetInput);
@@ -116,7 +116,7 @@ describe('Export3DPanel', () => {
     expect(screen.getByRole('option', { name: 'quarry.las' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'busy.las' })).toBeNull();
 
-    const formatInput = screen.getByRole('textbox', { name: 'Format' });
+    const formatInput = screen.getByRole('combobox', { name: 'Format' });
     expect(formatInput).toHaveValue('GeoJSON');
     await act(async () => {
       fireEvent.click(formatInput);

@@ -47,8 +47,8 @@ const drawn = () => useAgentLayerStore.getState().layers;
 const result = () => screen.getByTestId('public-roads-result');
 
 async function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
-  fireEvent.click(await within(screen.getByRole('listbox', { name: select })).findByText(option));
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
+  fireEvent.click(await within(await screen.findByRole('listbox', { name: select })).findByText(option));
 }
 
 async function calculate() {
@@ -61,7 +61,7 @@ beforeEach(() => {
   useAgentLayerStore.setState({ layers: [] });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(ANSWERS[url]))));
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <PublicRoadsTab />
     </MantineProvider>,
   );

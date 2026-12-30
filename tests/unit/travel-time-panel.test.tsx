@@ -52,9 +52,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 let fetchMock: ReturnType<typeof vi.fn>;
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
-function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
-  fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
+async function pick(select: string, option: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
+  fireEvent.click(within(await screen.findByRole('listbox', { name: select })).getByText(option));
 }
 
 function clickMap(lng: number, lat: number) {
@@ -65,7 +65,7 @@ function clickMap(lng: number, lat: number) {
 
 async function panel() {
   const view = render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <TravelTimePanel onClose={() => {}} />
     </MantineProvider>,
   );
@@ -106,9 +106,9 @@ describe('TravelTimePanel by transit', () => {
       url === '/api/transit/feeds' ? jsonResponse(feeds) : jsonResponse(isochrone, status),
     );
 
-  const profileOptions = () => {
-    fireEvent.click(screen.getByRole('textbox', { name: 'Profile' }));
-    return within(screen.getByRole('listbox', { name: 'Profile' }))
+  const profileOptions = async () => {
+    fireEvent.click(screen.getByRole('combobox', { name: 'Profile' }));
+    return within(await screen.findByRole('listbox', { name: 'Profile' }))
       .getAllByRole('option')
       .map((option) => option.textContent);
   };
@@ -116,13 +116,13 @@ describe('TravelTimePanel by transit', () => {
   it('has no transit profile while the server has no feed', async () => {
     answerWith(NO_FEEDS);
     await panel();
-    expect(profileOptions()).toEqual(['car', 'bicycle', 'pedestrian', 'truck']);
+    expect(await profileOptions()).toEqual(['car', 'bicycle', 'pedestrian', 'truck']);
   });
 
   it('draws the areas of every band leaving at the time set', async () => {
     answerWith(TORONTO_FEEDS, transitIsochrone);
     await panel();
-    pick('Profile', 'transit');
+    await pick('Profile', 'transit');
     fireEvent.change(screen.getByLabelText('Leave at (America/Toronto)'), {
       target: { value: '2026-12-22T08:30' },
     });
@@ -153,7 +153,7 @@ describe('TravelTimePanel by transit', () => {
     await panel();
     fireEvent.click(screen.getByText('Set centre'));
     clickMap(7.4197, 43.7311);
-    pick('Profile', 'transit');
+    await pick('Profile', 'transit');
     await act(async () => {});
 
     expect(screen.getByText('ttc.zip: trips.txt is missing')).toBeInTheDocument();
@@ -163,11 +163,11 @@ describe('TravelTimePanel by transit', () => {
   it('keeps the matrix on the road profiles', async () => {
     answerWith(TORONTO_FEEDS);
     await panel();
-    pick('Profile', 'transit');
+    await pick('Profile', 'transit');
     fireEvent.click(screen.getByText('OD matrix'));
 
-    expect(screen.getByRole('textbox', { name: 'Profile' })).toHaveValue('car');
-    expect(profileOptions()).toEqual(['car', 'bicycle', 'pedestrian', 'truck']);
+    expect(screen.getByRole('combobox', { name: 'Profile' })).toHaveValue('car');
+    expect(await profileOptions()).toEqual(['car', 'bicycle', 'pedestrian', 'truck']);
   });
 });
 
@@ -276,8 +276,8 @@ describe('TravelTimePanel OD matrix', () => {
   async function odPanel() {
     const view = await panel();
     fireEvent.click(screen.getByText('OD matrix'));
-    pick('Origins', 'Depots (2)');
-    pick('Destinations', 'Shops (1)');
+    await pick('Origins', 'Depots (2)');
+    await pick('Destinations', 'Shops (1)');
     return view;
   }
 

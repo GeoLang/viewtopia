@@ -1,5 +1,6 @@
 import {
   MantineProvider,
+  v8CssVariablesResolver,
   AppShell,
   Box,
   Group,
@@ -170,8 +171,8 @@ export function App() {
   );
 
   return (
-    <MantineProvider theme={theme} defaultColorScheme="dark">
-      <Notifications position="top-right" />
+    <MantineProvider theme={theme} cssVariablesResolver={v8CssVariablesResolver} defaultColorScheme="dark">
+      <Notifications position="top-right" pauseResetOnHover="notification" />
       {!embed && <CommandPalette />}
       <ModalsProvider>
         <AppShell

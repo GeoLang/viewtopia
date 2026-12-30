@@ -61,9 +61,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 let fetchMock: ReturnType<typeof vi.fn>;
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
-function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
-  fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
+async function pick(select: string, option: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
+  fireEvent.click(within(await screen.findByRole('listbox', { name: select })).getByText(option));
 }
 
 function clickMap(lng: number, lat: number) {
@@ -113,12 +113,12 @@ describe('IndoorPanel', () => {
 
   it('draws the picked floor and swaps it when the floor changes', async () => {
     const view = await panel();
-    pick('Venue', 'Meridian Centre');
+    await pick('Venue', 'Meridian Centre');
     await act(async () => {});
 
     expect(floorLayer()?.geojson.features[0].properties?.level).toBe(0);
 
-    pick('Floor', 'Floor 1');
+    await pick('Floor', 'Floor 1');
     await act(async () => {});
     expect(floorLayer()?.geojson.features[0].properties?.level).toBe(1);
     // one layer, replaced rather than stacked
@@ -130,7 +130,7 @@ describe('IndoorPanel', () => {
 
   it('routes between two map clicks and shows the distance and steps', async () => {
     await panel();
-    pick('Venue', 'Meridian Centre');
+    await pick('Venue', 'Meridian Centre');
     await act(async () => {});
 
     fireEvent.click(screen.getByText('Set start'));
@@ -160,7 +160,7 @@ describe('IndoorPanel', () => {
 
   it('shows the server message when a floor has no graph node', async () => {
     await panel();
-    pick('Venue', 'Meridian Centre');
+    await pick('Venue', 'Meridian Centre');
     await act(async () => {});
 
     fireEvent.click(screen.getByText('Set start'));

@@ -75,9 +75,9 @@ test('a surface is made from a point layer and drawn with its variogram', async 
   );
   await openTool(page, 'Analysis', 'Surface from points');
   const panel = page.getByTestId('surface-panel');
-  await panel.getByRole('textbox', { name: 'Layer with points' }).click();
+  await panel.getByRole('combobox', { name: 'Layer with points' }).click();
   await page.getByRole('option', { name: 'Soil' }).click();
-  await panel.getByRole('textbox', { name: 'Column with the values' }).click();
+  await panel.getByRole('combobox', { name: 'Column with the values' }).click();
   await page.getByRole('option', { name: 'lead' }).click();
   await expect(panel.getByTestId('surface-left-out')).toContainText('1 of 3 points');
   await panel.getByRole('button', { name: 'Make the surface' }).click();

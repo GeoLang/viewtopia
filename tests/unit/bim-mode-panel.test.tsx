@@ -186,9 +186,9 @@ describe('BIM mode in the element panel', () => {
 
   it('lists storeys from the tree and sends the storey filter on choosing one', async () => {
     await enterFromPanel();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Storey view' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Storey view' })).toBeEnabled());
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Storey view' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Storey view' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Level 1' }));
 
     await waitFor(() => expect([...(useElementStore.getState().isolated ?? [])]).toEqual(['wall']));
@@ -196,27 +196,27 @@ describe('BIM mode in the element panel', () => {
       .requestsTo(`${ASSET_PATH}/elements`)
       .map((request) => JSON.parse(request.url.searchParams.get('filter') ?? '{}'));
     expect(filters).toContainEqual({ '@storey': 'Level 1' });
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Storey view' })).toHaveValue('Level 1'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Storey view' })).toHaveValue('Level 1'));
   });
 
   it('stops showing the storey as chosen once Show all ends the isolation', async () => {
     await enterFromPanel();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Storey view' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('textbox', { name: 'Storey view' }));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Storey view' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('combobox', { name: 'Storey view' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Level 1' }));
     await waitFor(() => expect(useElementStore.getState().isolated).not.toBeNull());
 
     act(() => useElementStore.getState().endIsolation());
 
-    expect(screen.getByRole('textbox', { name: 'Storey view' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Storey view' })).toHaveValue('');
   });
 
   async function showLevel1() {
     await enterFromPanel();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Storey view' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('textbox', { name: 'Storey view' }));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Storey view' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('combobox', { name: 'Storey view' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Level 1' }));
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Storey view' })).toHaveValue('Level 1'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Storey view' })).toHaveValue('Level 1'));
   }
 
   it('offers no section at the top of a storey without an elevation, and says why', async () => {

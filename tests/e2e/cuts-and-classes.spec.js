@@ -32,7 +32,7 @@ async function openMap(page, layers) {
 }
 
 async function choose(page, panel, label, option) {
-  await panel.getByRole('textbox', { name: label }).click();
+  await panel.getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
@@ -103,7 +103,7 @@ test('a piece of a model is cut out along an area layer and downloaded', async (
   await page.getByText('A piece of it').click();
   const panel = page.getByTestId('cut-out-piece');
   await choose(page, panel, 'Model, scan or terrain', 'office.ifc');
-  await expect(panel.getByRole('textbox', { name: 'Area' })).toHaveValue('Site');
+  await expect(panel.getByRole('combobox', { name: 'Area' })).toHaveValue('Site');
   await panel.getByRole('button', { name: 'Cut out' }).click();
   await expect(panel.getByText('being cut')).toBeVisible();
   await expect(panel.getByText('2 KB')).toBeVisible({ timeout: 10_000 });

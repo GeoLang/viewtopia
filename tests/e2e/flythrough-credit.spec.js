@@ -101,7 +101,7 @@ test('a flythrough video has the credit of an exported ptolemy layer', async ({ 
     await moveCamera(page, longitude);
     await panel.getByRole('button', { name: 'Add Waypoint Here' }).click();
   }
-  await panel.getByText('Record Video').click();
+  await panel.getByRole('switch', { name: 'Record Video' }).click();
   const downloading = page.waitForEvent('download', { timeout: 90000 });
   await panel.getByRole('button', { name: 'Play' }).click();
   const download = await downloading;

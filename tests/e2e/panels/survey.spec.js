@@ -19,7 +19,7 @@ const DEED = [
 ];
 
 async function pick(page, panel, label, option) {
-  await panel.getByRole('textbox', { name: label }).click();
+  await panel.getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
@@ -36,7 +36,7 @@ const sourceFeatures = (page, source) =>
 test('a typed deed shows its area and is added to the drawn features', async ({ page }) => {
   await openApp(page);
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 

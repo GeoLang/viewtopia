@@ -61,7 +61,7 @@ function showPanel(panel: React.ReactNode) {
 }
 
 function pick(label: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: label }));
+  fireEvent.click(screen.getByRole('combobox', { name: label }));
   fireEvent.click(within(screen.getByRole('listbox', { name: label })).getByText(option));
 }
 

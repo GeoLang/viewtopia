@@ -58,11 +58,11 @@ afterEach(() => {
 });
 
 async function openPieces() {
-  render(<MantineProvider><Export3DPanel onClose={() => {}} /></MantineProvider>);
+  render(<MantineProvider env="test"><Export3DPanel onClose={() => {}} /></MantineProvider>);
   await click(await screen.findByText('A piece of it'));
   const panel = within(await screen.findByTestId('cut-out-piece'));
   const choose = async (label: string, option: string) => {
-    await click(panel.getByRole('textbox', { name: label }));
+    await click(panel.getByRole('combobox', { name: label }));
     await click(await screen.findByRole('option', { name: option }));
   };
   return { panel, choose };

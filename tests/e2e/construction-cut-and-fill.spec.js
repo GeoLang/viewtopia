@@ -32,7 +32,7 @@ async function openConstructionPanel(page) {
 }
 
 async function choose(page, panel, label, option) {
-  await panel.getByRole('textbox', { name: label, exact: true }).click();
+  await panel.getByRole('combobox', { name: label, exact: true }).click();
   await page.getByRole('option', { name: option }).first().click();
 }
 

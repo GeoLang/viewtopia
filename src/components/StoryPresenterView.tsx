@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MantineProvider,
+  v8CssVariablesResolver,
   Badge,
   Box,
   Button,
@@ -205,7 +206,7 @@ function PresenterBody() {
 /** The speaker-notes window: no map, so it never loads the viewer engines. */
 export function StoryPresenterView() {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="dark">
+    <MantineProvider theme={theme} cssVariablesResolver={v8CssVariablesResolver} defaultColorScheme="dark">
       <Box bg="dark.8" mih="100vh">
         <PresenterBody />
       </Box>

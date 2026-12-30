@@ -113,11 +113,11 @@ test('the burned land between two months is computed for the view, drawn and dow
   allowConsoleError(page, /Failed to load resource.*400.*\/image-periods/);
   const seen = await routeServices(page);
   const panel = await openPanel(page);
-  await panel.getByRole('textbox', { name: 'Show' }).click();
+  await panel.getByRole('combobox', { name: 'Show' }).click();
   await page.getByRole('option', { name: 'Burned land (NBR)' }).click();
   await panel.getByLabel('Images from').fill('2023-09-01');
   await panel.getByLabel('Images to').fill('2023-09-30');
-  await panel.getByRole('textbox', { name: 'Result' }).click();
+  await panel.getByRole('combobox', { name: 'Result' }).click();
   await page.getByRole('option', { name: 'Change since an earlier period' }).click();
   await panel.getByLabel('Earlier from').fill('2023-06-01');
   await panel.getByLabel('Earlier to').fill('2023-06-30');
@@ -150,7 +150,7 @@ test('the trend of ten years is computed for the view with its significance', as
   allowConsoleError(page, /Failed to load resource.*400.*\/image-periods/);
   const seen = await routeServices(page);
   const panel = await openPanel(page);
-  await panel.getByRole('textbox', { name: 'Result' }).click();
+  await panel.getByRole('combobox', { name: 'Result' }).click();
   await page.getByRole('option', { name: 'Trend over years' }).click();
   await panel.getByLabel('Images from').fill('2025-06-01');
   await panel.getByLabel('Images to').fill('2025-08-31');

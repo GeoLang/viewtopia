@@ -404,14 +404,14 @@ describe('ElementPanel', () => {
     await screen.findByTestId('element-row-project');
     await waitFor(() => expect(server.requestsTo(`${ASSET_PATH}/elements/aggregate`)).toHaveLength(2));
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Class' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Class' }));
     fireEvent.click(await screen.findByRole('option', { name: 'IfcDoor' }));
 
     expect(await screen.findByTestId('element-row-door')).toBeInTheDocument();
     let request = server.requestsTo(`${ASSET_PATH}/elements`).at(-1);
     expect(JSON.parse(request?.url.searchParams.get('filter') ?? '')).toEqual({ '@classFullName': 'IfcDoor' });
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Storey' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Storey' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Level 1' }));
 
     await waitFor(() => {

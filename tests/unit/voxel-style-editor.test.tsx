@@ -65,9 +65,9 @@ it.each(['40', ''])('leaves the range as it was when From is "%s"', (text) => {
 });
 
 it('starts another variable at its whole range, in the same palette', async () => {
-  fireEvent.click(screen.getByRole('textbox', { name: 'Palette' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Palette' }));
   fireEvent.click(await screen.findByRole('option', { name: 'plasma' }));
-  fireEvent.click(screen.getByRole('textbox', { name: 'Variable' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Variable' }));
   fireEvent.click(await screen.findByRole('option', { name: 'salinity' }));
   expect(style()).toEqual({ variable: 'salinity', minimum: 30, maximum: 37, ramp: 'plasma' });
 });

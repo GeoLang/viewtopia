@@ -25,7 +25,7 @@ test('a clash test finds a pair, which becomes an issue and is closed', async ({
     await panel.getByRole('button', { name: 'New clash test' }).click();
     const editor = panel.getByTestId('clash-test-editor');
     await editor.getByLabel('Name', { exact: true }).fill('First set against everything');
-    await editor.getByRole('textbox', { name: 'Values' }).first().click();
+    await editor.getByRole('combobox', { name: 'Values' }).first().click();
     await page.getByRole('option', { name: FIRST_CLASS, exact: true }).click();
     await editor.getByLabel('Gap smaller than, mm').fill('50');
     await editor.getByRole('button', { name: 'Save' }).click();
@@ -65,7 +65,7 @@ test('a clash test finds a pair, which becomes an issue and is closed', async ({
     await expect(panel.getByTestId('bcf-restored')).toContainText('2 selected');
     await detail.getByRole('button', { name: 'Edit' }).click();
     const form = panel.getByTestId('bcf-topic-form');
-    await form.getByRole('textbox', { name: 'Status' }).fill('Closed');
+    await form.getByRole('combobox', { name: 'Status' }).fill('Closed');
     await form.getByRole('button', { name: 'Save topic' }).click();
     await expect(detail).toContainText('Clash, Closed');
   } finally {

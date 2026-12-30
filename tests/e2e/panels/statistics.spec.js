@@ -7,14 +7,14 @@ const GRAY = '#9ca3af';
 const EDUCATION_VARIABLES = ['PctRural', 'PctPov', 'PctBlack'];
 
 async function choose(page, panel, label, option) {
-  await panel.getByRole('textbox', { name: label }).click();
+  await panel.getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
 async function openStatistics(page, features) {
   await openApp(page);
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
@@ -39,11 +39,11 @@ async function openStatistics(page, features) {
 async function pickRegression(page, panel, tool, dependent, explanatory) {
   await choose(page, panel, 'Tool', tool);
   await choose(page, panel, 'Dependent variable', dependent);
-  await panel.getByRole('textbox', { name: 'Explanatory variables' }).click();
+  await panel.getByRole('combobox', { name: 'Explanatory variables' }).click();
   for (const name of explanatory) {
     await page.getByRole('option', { name, exact: true }).click();
   }
-  await panel.getByRole('textbox', { name: 'Explanatory variables' }).click();
+  await panel.getByRole('combobox', { name: 'Explanatory variables' }).click();
 }
 
 async function run(panel, title, featureCount = 159) {
@@ -108,7 +108,7 @@ test('local regression reports the mgwr fit and maps where poverty is significan
     'PctPov', '-0.5413', '-0.251', '-0.05202', '57',
   ]);
 
-  await expect(panel.getByRole('textbox', { name: 'Shade by' })).toHaveValue('gwr_significant_PctRural');
+  await expect(panel.getByRole('combobox', { name: 'Shade by' })).toHaveValue('gwr_significant_PctRural');
   await choose(page, panel, 'Shade by', 'gwr_significant_PctPov');
   await panel.getByRole('button', { name: 'Add as layer' }).click();
   // the counties with the lowest and the highest significant coefficient, and one with none
@@ -180,7 +180,7 @@ test('the autocorrelation tools report and draw the Georgia clusters esda finds'
     channels(GRAY),
   ]);
 
-  await panel.getByRole('textbox', { name: 'Neighbours' }).click();
+  await panel.getByRole('combobox', { name: 'Neighbours' }).click();
   await page.getByRole('option', { name: 'Within a distance' }).click();
   await panel.getByLabel('Distance (m)').fill('1');
   await panel.getByRole('button', { name: 'Run tool' }).click();

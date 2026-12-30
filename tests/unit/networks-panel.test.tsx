@@ -160,9 +160,9 @@ async function openPanel() {
 const shownPanel = () => within(screen.getByRole('tabpanel'));
 
 async function pick(select: string, option: string) {
-  fireEvent.click(shownPanel().getByRole('textbox', { name: select }));
+  fireEvent.click(shownPanel().getByRole('combobox', { name: select }));
   // the dataset list is fetched when it opens
-  const choice = await within(screen.getByRole('listbox', { name: select })).findByText(option);
+  const choice = await within(await screen.findByRole('listbox', { name: select })).findByText(option);
   await act(async () => {
     fireEvent.click(choice);
   });

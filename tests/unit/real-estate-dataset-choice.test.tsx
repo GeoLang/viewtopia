@@ -65,7 +65,7 @@ const search = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 };
 
-const parcelsInput = () => screen.getByRole('textbox', { name: 'Parcels dataset' });
+const parcelsInput = () => screen.getByRole('combobox', { name: 'Parcels dataset' });
 
 async function chooseParcels(label: string) {
   fireEvent.click(parcelsInput());

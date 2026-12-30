@@ -41,7 +41,7 @@ async function openPanel() {
 
 async function choose(label: string, option: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: label }));
+    fireEvent.click(screen.getByRole('combobox', { name: label }));
   });
   await act(async () => {
     const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));

@@ -73,7 +73,7 @@ function answer(path: string, init?: RequestInit): Response {
 
 async function choose(label: string, option: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: label }));
+    fireEvent.click(screen.getByRole('combobox', { name: label }));
   });
   const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
   await act(async () => {
@@ -87,7 +87,7 @@ async function renderPanelWithScan() {
       <LidarPanel onClose={() => {}} />
     </MantineProvider>,
   );
-  await screen.findByRole('textbox', { name: 'Scan' });
+  await screen.findByRole('combobox', { name: 'Scan' });
   await choose('Scan', 'bern.las');
   await screen.findByTestId('lidar-scan-facts');
 }

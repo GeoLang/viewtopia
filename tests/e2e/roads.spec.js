@@ -90,7 +90,7 @@ test('the busiest and the cut off public roads are listed and drawn', async ({ p
   await expect(panel.getByTestId('public-roads-result')).toContainText('Highway 40121.0 %');
   await expect.poll(() => drawnRoads(page, 'public-roads-result')).toEqual(['Highway 427', 'Highway 401']);
 
-  await panel.getByRole('textbox', { name: 'Find' }).click();
+  await panel.getByRole('combobox', { name: 'Find' }).click();
   await page.getByRole('option', { name: 'Roads cut off from the rest' }).click();
   await panel.getByRole('button', { name: 'Calculate' }).click();
   await panel.getByRole('cell', { name: 'Island Road' }).click();
@@ -116,7 +116,7 @@ test('distances between two features are measured in the toolbox worker', async 
   );
   await openTool(page, 'Data', 'Geoprocessing');
   const choose = async (label, option) => {
-    await page.getByRole('textbox', { name: label, exact: true }).click();
+    await page.getByRole('combobox', { name: label, exact: true }).click();
     await page.getByRole('option', { name: option, exact: true }).click();
   };
   await choose('Tool', 'Distances between features');

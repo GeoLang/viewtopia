@@ -51,8 +51,8 @@ test('a Revit file is shared for viewing, and its issue is on the same element o
     await revitModel.getByRole('button', { name: 'New topic' }).click();
     const form = revitModel.getByTestId('bcf-topic-form');
     await form.getByLabel('Title').fill(ISSUE);
-    await form.getByRole('textbox', { name: 'Type' }).fill('DEFECT');
-    await form.getByRole('textbox', { name: 'Status' }).fill('OPEN');
+    await form.getByRole('combobox', { name: 'Type' }).fill('DEFECT');
+    await form.getByRole('combobox', { name: 'Status' }).fill('OPEN');
     await form.getByLabel('Add the current view as a viewpoint').check();
     await form.getByRole('button', { name: 'Save topic' }).click();
     await expect(revitModel.getByTestId('bcf-topic-detail')).toContainText(ISSUE);

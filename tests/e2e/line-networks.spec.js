@@ -128,7 +128,7 @@ test('an imported line layer becomes a network that a click on the map traces', 
   await openTool(page, 'Analysis', 'Networks');
   const panel = page.getByTestId('networks-panel');
   await panel.getByRole('button', { name: 'New network from a layer' }).click();
-  await panel.getByRole('textbox', { name: 'Line layer' }).click();
+  await panel.getByRole('combobox', { name: 'Line layer' }).click();
   await page.getByRole('option', { name: 'mains' }).click();
   await panel.getByLabel('Name', { exact: true }).fill('Water mains');
   await panel.getByRole('button', { name: 'Save network' }).click();
@@ -142,7 +142,7 @@ test('an imported line layer becomes a network that a click on the map traces', 
   await expect.poll(() => resultLines(page)).toEqual(['feeder', 'main', 'outlet']);
   await page.screenshot({ path: testInfo.outputPath('trace.png') });
 
-  await panel.getByRole('textbox', { name: 'Question' }).click();
+  await panel.getByRole('combobox', { name: 'Question' }).click();
   await page.getByRole('option', { name: 'Separate parts' }).click();
   const download = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Calculate' }).click();

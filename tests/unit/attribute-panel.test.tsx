@@ -63,7 +63,7 @@ function renderPanel() {
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
 function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
   fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
 }
 

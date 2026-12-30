@@ -21,7 +21,7 @@ const SQUARE = [
 
 async function useMapLibre(page) {
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
   await page.evaluate(
@@ -33,19 +33,19 @@ async function useMapLibre(page) {
 async function openSketching(page, tool) {
   await openTool(page, 'Plugins', 'Advanced Sketching');
   const panel = page.locator('main [class*="mantine-Paper-root"]').filter({ hasText: 'Advanced Sketching' });
-  await panel.getByRole('textbox', { name: 'Tool' }).click();
+  await panel.getByRole('combobox', { name: 'Tool' }).click();
   await page.getByRole('option', { name: tool }).click();
   return panel;
 }
 
 async function pick(page, panel, select, option) {
-  await panel.getByRole('textbox', { name: select }).click();
+  await panel.getByRole('combobox', { name: select }).click();
   await page.getByRole('option', { name: option }).click();
 }
 
 async function enableSnapping(page) {
   const panel = await openSketching(page, 'Configure Snapping');
-  await panel.getByText('Snap while drawing').click();
+  await panel.getByRole('switch', { name: 'Snap while drawing' }).click();
   await expect(panel.getByLabel('Snap while drawing')).toBeChecked();
 }
 

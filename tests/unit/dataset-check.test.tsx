@@ -101,7 +101,7 @@ function serve(answers: Record<string, unknown>) {
 function renderCheck(changes: Partial<Parameters<typeof DatasetCheck>[0]> = {}) {
   const onBranchWritten = vi.fn();
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <DatasetCheck
         dataset={{ id: 'ds', name: 'parcels' }}
         datasets={[
@@ -231,7 +231,7 @@ describe('the Check tab', () => {
     fireEvent.click(screen.getByTestId('dataset-check-run'));
     await screen.findByText('Pick the boundary dataset first.');
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Boundary dataset' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Boundary dataset' }));
     fireEvent.click(await screen.findByRole('option', { name: 'town limits' }));
     fireEvent.click(screen.getByTestId('dataset-check-run'));
     await screen.findByText('lot 1: is not inside town limits');

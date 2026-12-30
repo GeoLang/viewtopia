@@ -85,7 +85,7 @@ describe('the style editor', () => {
   const shown = () => useAgentLayerStore.getState().layers[0].symbology;
 
   it('switches to natural breaks with the class count, and hides the count for deviations', async () => {
-    render(<MantineProvider><LiveEditor /></MantineProvider>);
+    render(<MantineProvider env="test"><LiveEditor /></MantineProvider>);
     await click(screen.getByTestId('agent-layer-method'));
     await click(await screen.findByRole('option', { name: 'Natural breaks' }));
     await waitFor(() => expect(shown()).toMatchObject({ method: 'natural', breaks: [1, 20, 50] }));

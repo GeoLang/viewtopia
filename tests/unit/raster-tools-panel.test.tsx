@@ -86,12 +86,12 @@ async function renderPanel() {
       <RasterToolsPanel onClose={() => {}} />
     </MantineProvider>,
   );
-  await screen.findByRole('textbox', { name: 'Tool' });
+  await screen.findByRole('combobox', { name: 'Tool' });
 }
 
 async function choose(label: string, option: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: label }));
+    fireEvent.click(screen.getByRole('combobox', { name: label }));
   });
   const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
   await act(async () => {

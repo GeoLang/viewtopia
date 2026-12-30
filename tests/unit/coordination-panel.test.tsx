@@ -444,9 +444,9 @@ describe('model issues', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'New topic' }));
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Missing fire door' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Type' }), { target: { value: 'ISSUE' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Status' }), { target: { value: 'OPEN' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Assigned to' }), { target: { value: 'ada@example.test' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'ISSUE' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'OPEN' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Assigned to' }), { target: { value: 'ada@example.test' } });
     fireEvent.change(screen.getByLabelText('Due'), { target: { value: '2027-01-15' } });
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Level 1 stair core' } });
     fireEvent.click(screen.getByLabelText('Add the current view as a viewpoint'));
@@ -486,7 +486,7 @@ describe('model issues', () => {
     const readsBefore = requestsTo('GET', `/v1/assets/${ASSET}/bcf/topics/${TOPIC_GUID}`).length;
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Status' }), { target: { value: 'CLOSED' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'CLOSED' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save topic' }));
     await waitFor(() => expect(requestsTo('PUT', `/v1/assets/${ASSET}/bcf/topics/${TOPIC_GUID}`)).toHaveLength(1));
 

@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { PluginSettingsPanel } from '../../src/plugins/PluginSettings';
+import { theme } from '../../src/theme';
 
 window.matchMedia = vi.fn().mockReturnValue({
   matches: false,
@@ -24,7 +25,7 @@ describe('plugin settings form', () => {
   beforeEach(() => {
     localStorage.clear();
     render(
-      <MantineProvider>
+      <MantineProvider theme={theme}>
         <PluginSettingsPanel />
       </MantineProvider>,
     );

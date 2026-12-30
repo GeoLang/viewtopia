@@ -75,7 +75,7 @@ function serve(conflicts: unknown[], answer: unknown) {
 
 function renderMerge() {
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <MergeScenario base={{ id: 'main', name: 'main' }} scenario={{ id: 'plan', name: 'plan' }} />
     </MantineProvider>,
   );
@@ -88,7 +88,7 @@ function branchPoint(): number[] {
 }
 
 async function choose(name: string, option: string) {
-  fireEvent.click(await screen.findByRole('textbox', { name: `Choice for ${name}` }));
+  fireEvent.click(await screen.findByRole('combobox', { name: `Choice for ${name}` }));
   fireEvent.click(await screen.findByRole('option', { name: option }));
 }
 

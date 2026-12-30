@@ -37,7 +37,7 @@ async function openPanel(page, label, title) {
 /** Show MapLibre instead of Cesium, framed on VIEW. */
 async function useMapLibre(page) {
   await openBasemapRendererControl(page);
-  await page.getByRole('textbox', { name: 'Renderer' }).click();
+  await page.getByRole('combobox', { name: 'Renderer' }).click();
   await page.getByRole('option', { name: 'MapLibre' }).click();
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
   await page.evaluate(

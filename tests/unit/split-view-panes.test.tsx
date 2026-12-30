@@ -65,7 +65,7 @@ function panel() {
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
 function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
   fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
 }
 
@@ -226,8 +226,8 @@ describe('the split view panel', () => {
   it('shows each pane the basemap that pane is drawing', async () => {
     panel();
 
-    expect(await screen.findByRole('textbox', { name: 'Left pane basemap' })).toHaveValue('Dark');
-    expect(screen.getByRole('textbox', { name: 'Right pane basemap' })).toHaveValue('Satellite');
+    expect(await screen.findByRole('combobox', { name: 'Left pane basemap' })).toHaveValue('Dark');
+    expect(screen.getByRole('combobox', { name: 'Right pane basemap' })).toHaveValue('Satellite');
   });
 
   it('moves only the pane whose picker was used', () => {
@@ -245,17 +245,17 @@ describe('the split view panel', () => {
     pick('Layout', '2x2 grid');
 
     expect(
-      await screen.findByRole('textbox', { name: 'Top left pane basemap' }),
+      await screen.findByRole('combobox', { name: 'Top left pane basemap' }),
     ).toHaveValue('Dark');
-    expect(screen.getByRole('textbox', { name: 'Bottom right pane basemap' })).toBeVisible();
-    expect(screen.queryByRole('textbox', { name: 'Right pane' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Bottom right pane basemap' })).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Right pane' })).toBeNull();
   });
 
   it('closes the Cesium option to a pane while the viewer holds it', () => {
     useAppStore.setState({ renderer: 'cesium' });
     panel();
 
-    fireEvent.click(screen.getByRole('textbox', { name: 'Right pane' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Right pane' }));
     const options = within(screen.getByRole('listbox', { name: 'Right pane' }));
 
     expect(options.getByRole('option', { name: 'CesiumJS (3D)' })).toHaveAttribute(

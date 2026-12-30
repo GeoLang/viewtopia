@@ -265,8 +265,7 @@ test.describe('digital twin on the globe — live platform stack', () => {
 
     // the click selected the watched asset as a model element, whose highlight
     // replaces its readings colour until picking is switched off
-    // mantine hides the real <input>, so the visible label toggles it
-    await page.getByText('Click the map to inspect').click();
+    await page.getByRole('switch', { name: 'Click the map to inspect' }).click();
     await expect(page.getByLabel('Click the map to inspect')).not.toBeChecked();
     await expectAssetColor(page, watched, OFFLINE_COLOR, OFFLINE_TIMEOUT_MS);
   });

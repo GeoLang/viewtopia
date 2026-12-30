@@ -82,7 +82,7 @@ function asMapLibre(map: FakeMap): MapLibreMap {
 
 async function panel() {
   const view = render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <TimelapsePanel onClose={() => {}} />
     </MantineProvider>,
   );
@@ -91,9 +91,9 @@ async function panel() {
 }
 
 /** Mantine selects are comboboxes: open the input, then click the option. */
-function pick(select: string, option: string) {
-  fireEvent.click(screen.getByRole('textbox', { name: select }));
-  fireEvent.click(within(screen.getByRole('listbox', { name: select })).getByText(option));
+async function pick(select: string, option: string) {
+  fireEvent.click(screen.getByRole('combobox', { name: select }));
+  fireEvent.click(within(await screen.findByRole('listbox', { name: select })).getByText(option));
 }
 
 const loading = (sourceId: string): SourceDataEvent => ({ sourceId, isSourceLoaded: false });
@@ -117,7 +117,7 @@ afterEach(() => {
 describe('TimelapsePanel tile loading', () => {
   it('shows the spinner while A pulls tiles on the active map', async () => {
     await panel();
-    pick('Layer', 'sentinel-ndvi');
+    await pick('Layer', 'sentinel-ndvi');
     expect(spinner()).not.toBeInTheDocument();
 
     active.emit('sourcedataloading', loading('timelapse-a'));
@@ -129,7 +129,7 @@ describe('TimelapsePanel tile loading', () => {
 
   it('shows the spinner while B pulls tiles on the split pane map', async () => {
     await panel();
-    pick('Layer', 'sentinel-ndvi');
+    await pick('Layer', 'sentinel-ndvi');
 
     pane.emit('sourcedataloading', loading('timelapse-b'));
     expect(spinner()).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('TimelapsePanel tile loading', () => {
 
   it('stays up until both sources are done', async () => {
     await panel();
-    pick('Layer', 'sentinel-ndvi');
+    await pick('Layer', 'sentinel-ndvi');
 
     active.emit('sourcedataloading', loading('timelapse-a'));
     pane.emit('sourcedataloading', loading('timelapse-b'));
@@ -153,7 +153,7 @@ describe('TimelapsePanel tile loading', () => {
 
   it('ignores sources the compare does not own', async () => {
     await panel();
-    pick('Layer', 'sentinel-ndvi');
+    await pick('Layer', 'sentinel-ndvi');
 
     active.emit('sourcedataloading', loading('basemap'));
     expect(spinner()).not.toBeInTheDocument();
@@ -161,7 +161,7 @@ describe('TimelapsePanel tile loading', () => {
 
   it('drops its listeners when the panel closes', async () => {
     const view = await panel();
-    pick('Layer', 'sentinel-ndvi');
+    await pick('Layer', 'sentinel-ndvi');
     expect(active.listenerCount()).toBeGreaterThan(0);
     expect(pane.listenerCount()).toBeGreaterThan(0);
 
@@ -172,11 +172,11 @@ describe('TimelapsePanel tile loading', () => {
 
   it('moves its B listeners to the active map when the modes blend', async () => {
     await panel();
-    pick('Layer', 'sentinel-ndvi');
+    await pick('Layer', 'sentinel-ndvi');
     pane.emit('sourcedataloading', loading('timelapse-b'));
     expect(spinner()).toBeInTheDocument();
 
-    pick('Comparison Mode', 'Opacity Blend');
+    await pick('Comparison Mode', 'Opacity Blend');
     expect(spinner()).not.toBeInTheDocument();
     expect(pane.listenerCount()).toBe(0);
 
@@ -196,8 +196,8 @@ describe('values at a place over time', () => {
       }),
     );
     await panel();
-    pick('Layer', 'sentinel-ndvi');
-    pick('B', '2024-03');
+    await pick('Layer', 'sentinel-ndvi');
+    await pick('B', '2024-03');
     fireEvent.click(screen.getByRole('button', { name: 'Values at a place' }));
     active.emit('click', { lngLat: { wrap: () => ({ lng: 8.1, lat: 46.6 }) } });
     await screen.findByText('Lowest 0.1, highest 0.3');

@@ -78,7 +78,7 @@ function earthworksRequest() {
 
 async function choose(label: string, option: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: label }));
+    fireEvent.click(screen.getByRole('combobox', { name: label }));
   });
   await act(async () => {
     const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
@@ -133,7 +133,7 @@ it('sends the chosen design and terrain, and lists the volumes per station', asy
   await choose('Values', 'IfcPavement');
   await choose('Design surface', 'Bottom, such as under a pavement');
   await act(async () => {
-    fireEvent.click(screen.getByRole('textbox', { name: 'Old survey or existing ground' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Old survey or existing ground' }));
   });
   expect(screen.queryByRole('option', { name: 'Unfinished survey', hidden: true })).toBeNull();
   expect(screen.queryByRole('option', { name: 'Photo', hidden: true })).toBeNull();
@@ -211,7 +211,8 @@ it('hides the settings of model elements when the design is a terrain', async ()
   await choose('Old survey or existing ground', 'Site survey');
   await compute();
 
-  expect(screen.getAllByRole('textbox').map((field) => field.getAttribute('placeholder'))).toEqual([
+  expect(screen.queryAllByRole('textbox')).toEqual([]);
+  expect(screen.getAllByRole('combobox').map((field) => field.getAttribute('placeholder'))).toEqual([
     'Terrain or LandXML surface',
     'Terrain or LandXML surface',
   ]);

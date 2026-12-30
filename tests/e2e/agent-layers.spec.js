@@ -159,7 +159,7 @@ test.describe('agent layers across renderers', () => {
     // setStyle drops every source and layer; ours must come back.
     // (selecting a renderer closed the corner popover, so reopen it)
     await page.getByRole('button', { name: 'Basemap & renderer' }).click();
-    await page.getByRole('textbox', { name: 'Basemap', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Basemap', exact: true }).click();
     await page.getByRole('option', { name: 'Satellite', exact: true }).click();
 
     await expect.poll(() => maplibreLayerIds(page), { timeout: 30000 }).not.toHaveLength(0);
