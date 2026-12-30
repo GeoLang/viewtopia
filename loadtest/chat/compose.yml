@@ -51,8 +51,6 @@ services:
       TOOL_EXEC_DIR: /app/geolang
       GEOLANG_EXECUTOR_SECRET: ${GEOLANG_EXECUTOR_SECRET:?}
       GEOLANG_TOOL_MAX_CONCURRENT: ${GEOLANG_TOOL_MAX_CONCURRENT:-}
-      QT_QPA_PLATFORM: offscreen
-      QGIS_PREFIX_PATH: /usr
       HOME: /tmp
     volumes: *data
     depends_on:

@@ -50,7 +50,7 @@ calls. Several surfaces are local-only or depend on configured services:
 |---------|-------------|
 | **Natural language queries** | "Fly to London and switch to the satellite basemap" |
 | **Session persistence** | Chat history saved and replayable |
-| **GeoLang agent** | sibyl runs the agent loop and geolang serves the tools, among them `sql_query`, `ptolemy_query`, `list_tilesets`, `compute_route`, `run_qgis_algorithm` and `viewer_control` |
+| **GeoLang agent** | sibyl runs the agent loop and geolang serves the tools, among them `sql_query`, `ptolemy_query`, `list_tilesets`, `compute_route` and `viewer_control` |
 | **Typed actions** | The [viewer action catalogue](../tests/unit/fixtures/action-catalogue.json) lists the validated actions, including camera, map layers, tileset elements, analysis, projects and live maps. The model receives the catalogue and a map snapshot with each message, including the attributes of the feature you last clicked. Destructive actions ask for confirmation. URL arguments accept absolute `http` or `https` URLs. Tile actions can also accept paths under `/tiles/` on the viewer's origin. |
 | **Markdown replies** | Replies render as GitHub-flavoured Markdown, tables and lists included |
 | **File hand-off** | A dropped GeoJSON, JSON, GeoPackage, zip or CSV file is drawn in the browser and, when you are signed in, also posted to `/agent/upload` so the agent's tools can read it |
@@ -591,7 +591,7 @@ colour and values it had then until you press Live.
   `geolang/.env.example`. Without a key, add a model later under Settings, AI
   Model: an xAI or Anthropic key, any OpenAI-compatible base, or a local
   OpenAI-compatible server.
-- Several GB of disk for the images (the geolang image carries QGIS) and the
+- Several GB of disk for the images and the
   OSM extract.
 - bash for `scripts/`.
 
@@ -653,7 +653,7 @@ bash scripts/platform-up.sh   # http://localhost:5174
 ```
 
 The Rust services also build natively with [rustup](https://rustup.rs).
-geolang needs QGIS and GDAL, so run it from its container.
+geolang needs Python 3.11 and the packages of its two requirements files.
 
 ### Caveats
 
@@ -706,7 +706,7 @@ src/GeoLang/
 ├── fenestra/     # OGC gateway
 ├── geodukt/      # Pipeline runs
 ├── geokode/      # Geocoding
-├── geolang/      # Agent tools and API (Python + QGIS)
+├── geolang/      # Agent tools and API (Python)
 ├── geoplumb/     # Windowed raster and vector compute
 ├── interiora/    # Indoor maps
 ├── itinera/      # Routing

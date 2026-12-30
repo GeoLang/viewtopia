@@ -3,13 +3,20 @@
     {
       "kind": "slope",
       "title": "Slope",
-      "description": "How steep the ground is, in degrees.",
+      "description": "How steep the ground is, in degrees or in percent. 45 degrees are 100 percent.",
       "x-input": "elevation",
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
       "x-sets-cells": false,
-      "properties": {},
+      "properties": {
+        "unit": {
+          "type": "string",
+          "enum": ["degrees", "percent"],
+          "title": "Unit",
+          "default": "degrees"
+        }
+      },
       "required": []
     },
     {

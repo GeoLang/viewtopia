@@ -134,7 +134,7 @@ it('runs a tool on a raster, draws the result and lists its values', async () =>
   await act(async () => fireEvent.click(runButton()));
 
   expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('1014.561.25');
-  expect(sent).toEqual([{ input: { asset: 'dem' }, op: { kind: 'slope' }, name: 'Slope of dem.tif' }]);
+  expect(sent).toEqual([{ input: { asset: 'dem' }, op: { kind: 'slope', unit: 'degrees' }, name: 'Slope of dem.tif' }]);
   expect(useOgcLayerStore.getState().layers).toMatchObject([
     { name: 'Slope of dem.tif', type: 'xyz', url: '/tiles/v1/assets/result/imagery/{z}/{x}/{y}.png?tile_key=key' },
   ]);
@@ -338,7 +338,7 @@ it('lists the statistics of each class and sends no cell size to a tool that set
 
 it('opens with a tool picked on the terrain', async () => {
   await renderPanel({ firstOp: 'solar_energy' });
-  expect(screen.getByRole('textbox', { name: 'Raster' })).toHaveValue('Terrain of this server');
+  expect(screen.getByRole('combobox', { name: 'Raster' })).toHaveValue('Terrain of this server');
   await act(async () => fireEvent.click(runButton()));
   await screen.findByTestId('raster-tools-summary');
   expect(sent[0]).toMatchObject({ input: 'terrain', op: { kind: 'solar_energy', month: 6, day: 21, output: 'energy' } });
@@ -402,7 +402,7 @@ it('draws a result with one band in the chosen colours', async () => {
   expect(useOgcLayerStore.getState().layers.map(({ url }) => url)).toEqual([
     '/tiles/v1/assets/result/imagery/{z}/{x}/{y}.png?tile_key=key&colors=000000,404040,808080,c0c0c0,ffffff',
   ]);
-  expect(screen.getByRole('textbox', { name: 'Colours' })).toHaveValue('grays');
+  expect(screen.getByRole('combobox', { name: 'Colours' })).toHaveValue('grays');
 });
 
 it('puts the finest cell size of a refusal in the form', async () => {

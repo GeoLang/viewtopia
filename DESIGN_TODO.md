@@ -167,9 +167,7 @@ only when a user asks for it. Items already listed above are not repeated.
 - [ ] viewtopia: recording map operations into a notebook, a Hata propagation
   model for telecom coverage (it is a radius or radio-horizon footprint plus a
   terrain viewshed), and a FEMA flood zone overlay in real estate.
-- [ ] geolang: `geopandas_api` running arbitrary GeoPandas, and `pyqgis_api`
-  running arbitrary PyQGIS. `pyqgis_api` passes an algorithm only `uri` and
-  `layer_name`, so one that needs an `INPUT` cannot run.
+- [ ] geolang: `geopandas_api` running arbitrary GeoPandas.
 - [ ] ptolemy: k-means for `similarity/cluster` (it is `ntile` over cosine
   distance to the mean embedding), TopoGeometry support, edge and face
   adjacency queries, and a Helm chart that runs an in-cluster postgres.
@@ -856,10 +854,8 @@ An item is deleted when its track is pushed.
 
 - [ ] `spline`, `idw` and `grid` read points from CSV and GeoJSON. Today they read LAS and COPC.
 - Owner call 2026-12-26: each track is pushed once its audits and the full gate pass. A part an auditor holds back stays out.
-- Batch A, approved on 2026-12-27, runs beside these. Users can run what is there on their own data. The first item goes alone, the others need its list of ops.
-  - Everything of it is pushed.
-    - Owner calls: raster analysis needs an account, and results stay until the user deletes them.
-      One request never holds up other users.
+- Owner calls for Raster tools: an account with the editor role is needed, API keys have no terrain analysis, and results stay until the
+  user deletes them. One request never holds up other users.
 - Next batch, approved on 2026-12-27, starts once all ops can be run from the panel and chat. Same rules, one agent per track:
   - [ ] Wetness map: where the ground stays wet, from slope and upstream area, compared with `r.topidx`. It uses the flow
     accumulation of the `drainage` track.

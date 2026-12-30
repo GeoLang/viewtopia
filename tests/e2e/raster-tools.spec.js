@@ -280,7 +280,7 @@ test('a raster of a web address gets an index, drawn in chosen colours', async (
 test('Solar in the menu opens the tool on the terrain', async ({ page }) => {
   const { seen, panel } = await openRasterTools(page);
   await openTool(page, 'Simulate', 'Solar');
-  await expect(panel.getByRole('textbox', { name: 'Tool' })).toHaveValue('Sun on the ground');
+  await expect(panel.getByRole('combobox', { name: 'Tool' })).toHaveValue('Sun on the ground');
   await panel.getByRole('button', { name: 'Run' }).click();
   await expect(panel.getByTestId('raster-tools-summary')).toBeVisible();
   expect(seen.runs[0]).toMatchObject({ input: 'terrain', op: { kind: 'solar_energy' } });

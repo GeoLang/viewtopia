@@ -150,7 +150,7 @@ it('adds a live layer of the server', async () => {
     ]),
   );
   openTab('services');
-  fireEvent.click(screen.getByRole('textbox', { name: 'Live layer of this server' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Live layer of this server' }));
   const option = await screen.findByRole('option', { name: 'cop-dem-slope', hidden: true });
   expect(screen.queryByRole('option', { name: 'contours', hidden: true })).toBeNull();
   fireEvent.click(option);

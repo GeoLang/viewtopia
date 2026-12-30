@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-30: Raster tools replaces the panels Terrain, Flood, Solar, Viewshed and Raster Analysis. It loads a raster from a web address, writes index formulas, makes equal classes and draws a result in a chosen colour scale. Data Sources lists the live layers of the server. The chat's viewshed and flood run as raster tools.
+- 2026-12-30: The Assets panel shows the used storage, and uploads and tools say when the storage is full. Finished exports can be deleted.
 - 2026-12-29: The interface uses Mantine 9. Switches have a dot in the thumb, and a dropdown that can be cleared keeps its arrow beside the X.
 - 2026-12-29: Tools that do not fit in the ribbon's row are in a More menu at its end. They were cut off, and the row scrolled sideways. The tabs of Model Elements are smaller, so they take one line for most models.
 - 2026-12-29: The Point Sampling plugin is gone. The data table adds raster values to a point layer, the terrain of the server included. Slope and aspect are in Raster tools. The `defaultSamples` setting of the terrain-profile plugin is gone too, nothing read it.
