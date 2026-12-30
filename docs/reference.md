@@ -477,7 +477,11 @@ takes one schedule, links its tasks to elements of every model, and plays the
 whole building by date. Issues and versions are still per model, and an issue made
 from a clash is saved on the first model of the test.
 A guest of a live map sees the models that are on it, at the versions they were
-opened with, and the quantities, clashes and schedule of one model at a time. A new version reaches the map when the combined model is opened again.
+opened with. When every model of a combined model is on the map, the guest can open it
+too and gets its Quantities, Clashes and Schedule tabs, to read and not to change, without
+the CSV. If a model is added to the combined model later, guests can open it again
+once that model is on the shared map. A new version reaches the map when the
+combined model is opened again.
 
 The Quantities tab of the Model Elements panel shows how many elements an IFC
 model has per group, and their volume in cubic metres. An editor groups them by

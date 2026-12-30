@@ -2,7 +2,7 @@ import { BoundingSphere, Cartesian3 } from 'cesium';
 import { withTileKey } from '../../lib/tiletopiaAssets';
 import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
-import { jsonBody, tiletopiaFetch, tiletopiaJson } from '../coordination/api';
+import { jsonBody, tiletopiaFetch, tiletopiaJson, tiletopiaJsonByTileKeys } from '../coordination/api';
 import { tiletopiaAssetId, useElementStore } from '../elements/store';
 
 // nginx rewrites /tiles/ to tiletopia's /api/
@@ -13,7 +13,7 @@ export function combinedModelPath(id: string): string {
   return `${COMBINED_MODELS}/${encodeURIComponent(id)}`;
 }
 
-export interface CombinedModel {
+export interface ListedCombinedModel {
   id: string;
   name: string;
   models: {
@@ -23,8 +23,25 @@ export interface CombinedModel {
   }[];
 }
 
+export interface CombinedModel extends ListedCombinedModel {
+  isShared: boolean;
+}
+
 export async function listCombinedModels(): Promise<CombinedModel[]> {
-  return (await tiletopiaJson<{ items: CombinedModel[] }>(COMBINED_MODELS)).items;
+  const { items } = await tiletopiaJson<{ items: ListedCombinedModel[] }>(COMBINED_MODELS);
+  return items.map((item) => ({ ...item, isShared: false }));
+}
+
+export async function listSharedCombinedModels(tileKeys: string[]): Promise<CombinedModel[]> {
+  if (tileKeys.length < 2) return [];
+  const { items } = await tiletopiaJsonByTileKeys<{ items: ListedCombinedModel[] }>(COMBINED_MODELS, tileKeys);
+  return items.map((item) => ({ ...item, isShared: true }));
+}
+
+export function readOfCombinedModel<T>({ id, models, isShared }: CombinedModel, route: string): Promise<T> {
+  const path = `${combinedModelPath(id)}/${route}`;
+  if (!isShared) return tiletopiaJson(path);
+  return tiletopiaJsonByTileKeys(path, models.flatMap(({ newest }) => newest?.tileKey ?? []));
 }
 
 export async function saveCombinedModel(id: string, saved: { name: string; modelIds: string[] }): Promise<void> {

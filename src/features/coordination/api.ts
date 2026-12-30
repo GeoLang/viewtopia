@@ -1,4 +1,5 @@
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { TILE_KEY_PARAMETER } from '../../lib/tiletopiaAssets';
 import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
 import { getAuthToken } from '../auth/store';
 import { ElementApiError, errorBodyOf, type ConvertedFrom } from '../elements/elementService';
@@ -229,6 +230,10 @@ export interface DownloadedFile {
 
 export async function tiletopiaFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (!getAuthToken()) throw new ElementApiError(SIGN_IN_MESSAGE, UNAUTHORIZED, null);
+  return fetchAsVisitor(path, init);
+}
+
+async function fetchAsVisitor(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   // tiletopia reads the token from this header only, never the query string
   for (const [name, value] of Object.entries(authHeaders())) headers.set(name, value);
@@ -264,6 +269,11 @@ export async function tiletopiaJson<T>(path: string, init?: RequestInit): Promis
 
 export function assetPath(assetId: string, rest: string): string {
   return `/v1/assets/${encodeURIComponent(assetId)}/${rest}`;
+}
+
+export async function tiletopiaJsonByTileKeys<T>(path: string, tileKeys: string[]): Promise<T> {
+  const query = new URLSearchParams(tileKeys.map((tileKey) => [TILE_KEY_PARAMETER, tileKey]));
+  return (await fetchAsVisitor(`${path}?${query}`)).json() as Promise<T>;
 }
 
 export function withQuery(path: string, query: Record<string, string | number | undefined>): string {

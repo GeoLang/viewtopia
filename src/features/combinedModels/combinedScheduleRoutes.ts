@@ -1,8 +1,8 @@
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
-import { jsonBody, tiletopiaFetch, tiletopiaJson, withQuery } from '../coordination/api';
+import { jsonBody, tiletopiaFetch, withQuery } from '../coordination/api';
 import { tiletopiaAssetId } from '../elements/store';
 import type { LinkedElements, ScheduleRoutes } from '../schedule/schedule';
-import { combinedModelPath } from './combinedModelsApi';
+import { combinedModelPath, readOfCombinedModel, type CombinedModel } from './combinedModelsApi';
 
 interface LinkedCombinedModel {
   baseAssetId: string;
@@ -17,15 +17,15 @@ function layerIdOf(assetId: string): string {
   return layers.find(({ url }) => tiletopiaAssetId(url) === assetId)?.id ?? assetId;
 }
 
-export function combinedScheduleRoutes(combinedId: string): ScheduleRoutes {
-  const path = `${combinedModelPath(combinedId)}/schedule`;
+export function combinedScheduleRoutes(combined: CombinedModel): ScheduleRoutes {
+  const path = `${combinedModelPath(combined.id)}/schedule`;
   return {
-    read: () => tiletopiaJson(path),
+    read: () => readOfCombinedModel(combined, 'schedule'),
     readLinked: async () => {
-      const { models, missingTaskIds } = await tiletopiaJson<{
+      const { models, missingTaskIds } = await readOfCombinedModel<{
         models: LinkedCombinedModel[];
         missingTaskIds: string[];
-      }>(`${path}/elements`);
+      }>(combined, 'schedule/elements');
       return {
         models: models.flatMap(({ assetId, linked }) =>
           assetId !== null && linked ? [{ layerId: layerIdOf(assetId), ...linked }] : [],

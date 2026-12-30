@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import { randomUuid } from '../../lib/randomUuid';
+import { tileKeyIn } from '../../lib/tiletopiaAssets';
 import type { Tiles3dLayer } from '../../store/tiles3dLayers';
 import { tiletopiaAssetId } from '../elements/store';
 import {
   deleteCombinedModel,
   listCombinedModels,
+  listSharedCombinedModels,
   openCombinedModel,
   saveCombinedModel,
   type CombinedModel,
@@ -15,14 +17,43 @@ function withoutTiles({ models }: CombinedModel): number {
   return models.filter(({ newest }) => newest === null).length;
 }
 
-export function useCombinedModels(signedIn: boolean, onError: (failure: unknown) => void) {
-  const [items, setItems] = useState<CombinedModel[]>([]);
-  const refresh = useCallback(async () => setItems(await listCombinedModels()), []);
+export function useCombinedModels({
+  signedIn,
+  modelLayers,
+  onError,
+}: {
+  signedIn: boolean;
+  modelLayers: Tiles3dLayer[];
+  onError: (failure: unknown) => void;
+}) {
+  const [ownItems, setOwnItems] = useState<CombinedModel[]>([]);
+  const [sharedItems, setSharedItems] = useState<CombinedModel[]>([]);
+  const refresh = useCallback(async () => setOwnItems(await listCombinedModels()), []);
+  const tileKeyText = modelLayers.flatMap(({ url }) => tileKeyIn(url) ?? []).join(' ');
 
   useEffect(() => {
     if (signedIn) refresh().catch(onError);
+    else setOwnItems([]);
   }, [signedIn, refresh, onError]);
 
+  useEffect(() => {
+    let cancelled = false;
+    listSharedCombinedModels(tileKeyText.split(' '))
+      .then((items) => {
+        if (!cancelled) setSharedItems(items);
+      })
+      .catch((failure: unknown) => {
+        if (!cancelled) onError(failure);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tileKeyText, onError]);
+
+  const items = useMemo(() => {
+    const ownIds = new Set(ownItems.map(({ id }) => id));
+    return [...ownItems, ...sharedItems.filter(({ id }) => !ownIds.has(id))];
+  }, [ownItems, sharedItems]);
   return { items, refresh };
 }
 
@@ -91,6 +122,7 @@ export function CombinedModels({
     });
 
   const canSave = canEdit && modelLayers.length > 1;
+  const canChangeChosen = canEdit && chosen !== undefined && !chosen.isShared;
   if (items.length === 0 && !canSave) return null;
   return (
     <Stack gap={4} data-testid="combined-models">
@@ -123,7 +155,7 @@ export function CombinedModels({
               Combine the {modelLayers.length} models on the map
             </Button>
           )}
-          {canSave && chosen && (
+          {canSave && canChangeChosen && (
             <Button
               size="compact-xs"
               variant="light"
@@ -134,7 +166,7 @@ export function CombinedModels({
               Update {chosen.name}
             </Button>
           )}
-          {canEdit && chosen && (
+          {canChangeChosen && (
             <Button
               size="compact-xs"
               variant="subtle"

@@ -3,7 +3,11 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { BoundingSphere, Cartesian3, type Cesium3DTileset, type Viewer } from 'cesium';
-import { openCombinedModel, type CombinedModel } from '../../src/features/combinedModels/combinedModelsApi';
+import {
+  openCombinedModel,
+  type CombinedModel,
+  type ListedCombinedModel,
+} from '../../src/features/combinedModels/combinedModelsApi';
 import { useAuthStore } from '../../src/features/auth/store';
 import { ElementPanel } from '../../src/features/elements/ElementPanel';
 import { elementSetsOf, useElementStore } from '../../src/features/elements/store';
@@ -38,6 +42,7 @@ const LOCATION = { center: { longitude: 8, latitude: 50, height: 2 }, radius: 2 
 const OFFICE: CombinedModel = {
   id: 'office',
   name: 'Office',
+  isShared: false,
   models: [
     { baseAssetId: 'walls', newest: { id: 'walls', name: 'walls.ifc', tileKey: 'key-walls' }, otherVersionIds: [] },
     {
@@ -280,6 +285,70 @@ describe('quantities of a combined model', () => {
     const [path, init] = writes.mock.calls.find(([, sent]) => sent?.method === 'PUT') as [string, RequestInit];
     expect(path).toMatch(/^\/tiles\/v1\/combined-models\/office\/groupings\/[0-9a-f-]{36}$/);
     expect(JSON.parse(init.body as string).groups.map(({ name }: { name: string }) => name)).toEqual(['IfcWall', 'IfcPipe']);
+  });
+});
+
+describe('a combined model on a shared map', () => {
+  const GROUPING = { id: 'g1', name: 'By class', groups: [{ name: 'Walls', filter: {} }] };
+  const SHARED: ListedCombinedModel = { ...OFFICE, models: OFFICE.models.slice(0, 2) };
+  const KEYS = 'tile_key=key-walls&tile_key=key-pipes';
+  const quantities = {
+    name: 'By class',
+    groups: [{ name: 'Walls', elements: 2, elementsWithoutVolume: 0, cubicMetres: 1, cubicMetresWithFactor: 0, kgCo2e: 0 }],
+    notGrouped: { elements: 0, elementsWithoutVolume: 0, cubicMetres: 0, cubicMetresWithFactor: 0, kgCo2e: 0 },
+    hasCarbonFactors: false,
+  };
+
+  function answerSharedMap() {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', async (address: string) => {
+      requests.push(address);
+      const [path, query] = address.split('?');
+      if (path === '/tiles/v1/combined-models') return Response.json({ items: query === KEYS ? [SHARED] : [] });
+      if (path.endsWith('/quantities')) {
+        return Response.json({ models: [{ baseAssetId: 'walls', name: 'walls.ifc', quantities, notMeasuredBecause: null }] });
+      }
+      if (path.endsWith('/groupings')) return Response.json({ items: [GROUPING] });
+      return Response.json([]);
+    });
+    return requests;
+  }
+
+  async function openSharedQuantities() {
+    await renderPanel();
+    fireEvent.click(await screen.findByRole('textbox', { name: 'Combined model' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Office' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Quantities' }));
+    await screen.findByTestId('quantity-table');
+  }
+
+  it('is read with the keys of its models by a guest, who gets nothing to change', async () => {
+    useAuthStore.setState({ token: null, loggedIn: false });
+    const requests = answerSharedMap();
+    await openSharedQuantities();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Elements',
+      'Quantities',
+      'Clashes',
+      'Schedule',
+    ]);
+    expect(requests).toEqual([
+      `/tiles/v1/combined-models?${KEYS}`,
+      `/tiles/v1/combined-models/office/groupings?${KEYS}`,
+      `/tiles/v1/combined-models/office/groupings/g1/quantities?${KEYS}`,
+    ]);
+    for (const name of ['New grouping', 'Download CSV', 'Delete', 'Update Office']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('gives an editor who does not own it nothing to change', async () => {
+    answerSharedMap();
+    await openSharedQuantities();
+    for (const name of ['New grouping', 'Download CSV', 'Delete', 'Update Office']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: 'Combine the 2 models on the map' })).toBeInTheDocument();
   });
 });
 

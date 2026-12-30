@@ -458,9 +458,10 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
     setError(failure instanceof Error ? failure.message : String(failure));
   }, []);
   const clearError = useCallback(() => setError(null), []);
-  const combinedModels = useCombinedModels(signedIn, onError);
+  const combinedModels = useCombinedModels({ signedIn, modelLayers: assetLayers, onError });
   const [combinedId, setCombinedId] = useState<string | null>(null);
   const combined = combinedModels.items.find(({ id }) => id === combinedId);
+  const canEditCombined = canEditProperties(token) && !combined?.isShared;
 
   const chooseModel = (layerId: string | null) => {
     setError(null);
@@ -510,17 +511,15 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
         }
       />
       <Stack gap="xs">
-        {signedIn && (
-          <CombinedModels
-            {...combinedModels}
-            chosen={combined}
-            onChoose={setCombinedId}
-            modelLayers={assetLayers}
-            canEdit={canEditProperties(token)}
-            onError={onError}
-            clearError={clearError}
-          />
-        )}
+        <CombinedModels
+          {...combinedModels}
+          chosen={combined}
+          onChoose={setCombinedId}
+          modelLayers={assetLayers}
+          canEdit={canEditProperties(token)}
+          onError={onError}
+          clearError={clearError}
+        />
         {assetLayers.length === 0 && (
           <Text size="xs" c="dimmed" data-testid="elements-empty">
             {signedIn
@@ -554,7 +553,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
         )}
         {showsAllModels && (
           <Tabs key={combined?.id} defaultValue="elements" keepMounted={false}>
-            {signedIn && combined && (
+            {combined && (
               <Tabs.List mb="xs">
                 <Tabs.Tab value="elements">Elements</Tabs.Tab>
                 <Tabs.Tab value="quantities">Quantities</Tabs.Tab>
@@ -565,33 +564,33 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             <Tabs.Panel value="elements">
               <AllModels modelLayers={assetLayers} onError={onError} clearError={clearError} />
             </Tabs.Panel>
-            {signedIn && combined && (
+            {combined && (
               <Tabs.Panel value="quantities">
                 <CombinedQuantities
                   combined={combined}
-                  canEdit={canEditProperties(token)}
+                  canEdit={canEditCombined}
                   onError={onError}
                   clearError={clearError}
                 />
               </Tabs.Panel>
             )}
-            {signedIn && combined && (
+            {combined && (
               <Tabs.Panel value="clashes">
                 <CombinedClashes
                   combined={combined}
                   modelLayers={assetLayers}
-                  canEdit={canEditProperties(token)}
+                  canEdit={canEditCombined}
                   onError={onError}
                   clearError={clearError}
                 />
               </Tabs.Panel>
             )}
-            {signedIn && combined && (
+            {combined && (
               <Tabs.Panel value="schedule">
                 <CombinedSchedule
                   combined={combined}
                   canShowInScene={onCesium}
-                  canEdit={canEditProperties(token)}
+                  canEdit={canEditCombined}
                   onError={onError}
                   clearError={clearError}
                 />

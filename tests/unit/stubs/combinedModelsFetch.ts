@@ -1,10 +1,10 @@
-import type { CombinedModel } from '../../../src/features/combinedModels/combinedModelsApi';
+import type { ListedCombinedModel } from '../../../src/features/combinedModels/combinedModelsApi';
 
 type Fetch = (path: string, init?: RequestInit) => unknown;
 
-export function fetchWithCombinedModels(items: CombinedModel[], otherRoutes: Fetch): Fetch {
+export function fetchWithCombinedModels(items: ListedCombinedModel[], otherRoutes: Fetch): Fetch {
   return (...request) =>
-    request[0] === '/tiles/v1/combined-models'
+    request[0].split('?')[0] === '/tiles/v1/combined-models'
       ? Promise.resolve({ ok: true, status: 200, json: async () => ({ items }) })
       : otherRoutes(...request);
 }

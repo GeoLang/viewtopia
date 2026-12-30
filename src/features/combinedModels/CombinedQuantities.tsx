@@ -24,7 +24,7 @@ function QuantitiesOfAllModels({
   grouping: Grouping;
   onError: (failure: unknown) => void;
 }) {
-  const read = useCallback((groupingId: string) => readCombinedQuantities(combined.id, groupingId), [combined]);
+  const read = useCallback((groupingId: string) => readCombinedQuantities(combined, groupingId), [combined]);
   const models = useQuantitiesOf(read, grouping, onError);
   if (!models) return null;
   const measured = models.flatMap(({ baseAssetId, name, quantities }) =>
@@ -62,15 +62,19 @@ function QuantitiesOfAllModels({
             </Text>
           ),
       )}
-      <QuantitiesCsv
-        path={combinedQuantitiesCsvPath(combined.id, grouping.id)}
-        readFile={() => exportCombinedQuantitiesCsv(combined, grouping)}
-        followedVersion="the newest version of every model"
-        onError={onError}
-      />
-      <Text size="xs" c="dimmed">
-        Carbon factors are uploaded in the Quantities tab of each model.
-      </Text>
+      {!combined.isShared && (
+        <>
+          <QuantitiesCsv
+            path={combinedQuantitiesCsvPath(combined.id, grouping.id)}
+            readFile={() => exportCombinedQuantitiesCsv(combined, grouping)}
+            followedVersion="the newest version of every model"
+            onError={onError}
+          />
+          <Text size="xs" c="dimmed">
+            Carbon factors are uploaded in the Quantities tab of each model.
+          </Text>
+        </>
+      )}
     </>
   );
 }
@@ -88,7 +92,7 @@ export function CombinedQuantities({
 }) {
   const routes = useMemo(
     () => ({
-      list: () => listCombinedGroupings(combined.id),
+      list: () => listCombinedGroupings(combined),
       save: (grouping: Grouping) => saveCombinedGrouping(combined.id, grouping),
       remove: (groupingId: string) => deleteCombinedGrouping(combined.id, groupingId),
     }),

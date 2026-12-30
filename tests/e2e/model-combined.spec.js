@@ -45,7 +45,39 @@ const shownElements = (page, assetId, elementId) => page.evaluate(([asset, eleme
   return shown;
 }, [assetId, elementId]);
 
-test('two models open as one building at their newest versions, and a guest searches both', async ({ page, browser }, testInfo) => {
+const startLiveMap = async (page, name) => {
+  await page.getByRole('button', { name: 'Live', exact: true }).click();
+  await page.getByPlaceholder('New live map name…').fill(name);
+  await page.getByTestId('start-live-session').click();
+  await expect(page.getByTestId('live-document-name')).toHaveText(name);
+};
+
+const openAsGuest = async (page, guestContext) => {
+  await page.getByRole('button', { name: 'Share this live map' }).click();
+  await page.getByTestId('create-share-link').click();
+  const link = await page.getByTestId('share-link').inputValue();
+  const guest = await guestContext.newPage();
+  await serveBasemapsLocally(guest);
+  await guest.goto(link);
+  await waitForViewer(guest);
+  return guest;
+};
+
+const openGuestPanel = async (guest) => {
+  await waitForTileset(guest);
+  await clickAnElement(guest);
+  await guest.locator(PANEL).filter({ hasText: 'Feature Info' })
+    .getByRole('button', { name: 'Model tree and properties' }).click();
+  return guest.getByTestId('element-panel');
+};
+
+const openCombinedAsGuest = async (guest, panel, name) => {
+  await panel.getByRole('textbox', { name: 'Combined model' }).click();
+  await guest.getByRole('option', { name }).click();
+  await expect(panel.getByRole('tab')).toHaveText(['Elements', 'Quantities', 'Clashes', 'Schedule']);
+};
+
+test('two models open as one building at their newest versions, and a guest searches and measures both', async ({ page, browser }, testInfo) => {
   test.setTimeout(300_000);
   await openViewer(page, EDITOR);
   allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
@@ -64,11 +96,7 @@ test('two models open as one building at their newest versions, and a guest sear
   const guestContext = await browser.newContext();
 
   try {
-    await page.getByRole('button', { name: 'Live', exact: true }).click();
-    await page.getByPlaceholder('New live map name…').fill(combinedName);
-    await page.getByTestId('start-live-session').click();
-    await expect(page.getByTestId('live-document-name')).toHaveText(combinedName);
-
+    await startLiveMap(page, combinedName);
     await openModelPanel(page, { id: wallsId, name: wallsName });
     await openTool(page, 'Data', 'Assets');
     const pipesRow = page.getByTestId(`assets-row-${firstPipesId}`);
@@ -116,6 +144,7 @@ test('two models open as one building at their newest versions, and a guest sear
     const total = await elementCount(panel.getByTestId('quantity-table').locator('tbody tr').last());
     expect(total).toBeGreaterThan(0);
     expect((await elementCount(byModel.first())) + (await elementCount(byModel.last()))).toBe(total);
+    const ownerTotals = await panel.getByTestId('quantity-table').innerText();
     const downloading = page.waitForEvent('download');
     await panel.getByRole('button', { name: 'Download CSV' }).click();
     const download = await downloading;
@@ -126,27 +155,22 @@ test('two models open as one building at their newest versions, and a guest sear
     expect(rows.filter((row) => row.startsWith(`${pipesName},${firstPipesId},`)).some((row) => row.includes('Valve 01'))).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('quantities.png') });
 
-    await page.getByRole('button', { name: 'Share this live map' }).click();
-    await page.getByTestId('create-share-link').click();
-    const link = await page.getByTestId('share-link').inputValue();
-    const guest = await guestContext.newPage();
-    await serveBasemapsLocally(guest);
-    await guest.goto(link);
-    await waitForViewer(guest);
+    const guest = await openAsGuest(page, guestContext);
     await expect.poll(() => layerIds(guest), { timeout: 60_000 }).toEqual([wallsId, newestPipesId].sort());
-    await waitForTileset(guest);
-    await clickAnElement(guest);
-    await guest.locator(PANEL).filter({ hasText: 'Feature Info' })
-      .getByRole('button', { name: 'Model tree and properties' }).click();
-    const guestPanel = guest.getByTestId('element-panel');
-    await expect(guestPanel.getByTestId('combined-models')).toHaveCount(0);
-    await guestPanel.getByRole('textbox', { name: 'Model' }).click();
-    await guest.getByRole('option', { name: 'All models' }).click();
+    const guestPanel = await openGuestPanel(guest);
+    await openCombinedAsGuest(guest, guestPanel, combinedName);
     await guestPanel.getByLabel('Search all models').fill('01');
     await guestPanel.getByRole('button', { name: 'Search' }).click();
     await expect(guestPanel.getByTestId(`model-branch-${wallsId}`)).toContainText('Box 01');
     await expect(guestPanel.getByTestId(`model-branch-${newestPipesId}`)).toContainText('Valve 01');
     await guest.screenshot({ path: testInfo.outputPath('guest.png') });
+    await guestPanel.getByRole('tab', { name: 'Quantities' }).click();
+    expect(await guestPanel.getByTestId('quantity-table').innerText()).toBe(ownerTotals);
+    await expect(guestPanel.getByTestId('quantities-by-model').locator('tbody tr')).toHaveCount(2);
+    await expect(guestPanel.getByTestId('quantities-csv')).toHaveCount(0);
+    await expect(guestPanel.getByRole('button', { name: 'New grouping' })).toHaveCount(0);
+    await expect(guestPanel.getByTestId('elements-error')).toHaveCount(0);
+    await guest.screenshot({ path: testInfo.outputPath('guest-quantities.png') });
   } finally {
     await guestContext.close();
     for (const id of uploaded) await page.request.delete(`${ASSETS}/${id}`, { headers: editorHeaders(EDITOR) });
@@ -183,7 +207,7 @@ const featureColors = (page, assetId) => page.evaluate((asset) => {
   return colors;
 }, assetId);
 
-test('two models are tested against each other and built by one schedule', async ({ page }, testInfo) => {
+test('two models are tested against each other and built by one schedule, for a guest too', async ({ page, browser }, testInfo) => {
   test.setTimeout(300_000);
   await openViewer(page, EDITOR);
   allowConsoleError(page, /Failed to load resource.*\/(assets|terrain\/bundles)\//);
@@ -202,8 +226,10 @@ test('two models are tested against each other and built by one schedule', async
       ifc: boxesIfc([{ ifcClass: 'IfcBeam', id: BEAM, at: [1, 0, 2], size: [0.3, 4, 0.3] }]),
     }),
   ]);
+  const guestContext = await browser.newContext();
 
   try {
+    await startLiveMap(page, combinedName);
     const saved = await page.request.put(`/tiles/v1/combined-models/${crypto.randomUUID()}`, {
       headers: editorHeaders(EDITOR),
       data: { name: combinedName, modelIds: [wallsId, beamsId] },
@@ -260,7 +286,32 @@ test('two models are tested against each other and built by one schedule', async
     expect((await featureColors(page, beamsId))[BEAM]).toBe('#f08c00');
     expect((await featureColors(page, wallsId))[WALL]).toBe('#ffffff');
     await page.screenshot({ path: testInfo.outputPath('schedule.png') });
+
+    const guest = await openAsGuest(page, guestContext);
+    await expect.poll(() => layerIds(guest), { timeout: 60_000 }).toEqual([wallsId, beamsId].sort());
+    const guestPanel = await openGuestPanel(guest);
+    await openCombinedAsGuest(guest, guestPanel, combinedName);
+    await guestPanel.getByRole('tab', { name: 'Clashes' }).click();
+    await expect(guestPanel.getByTestId('clash-counts')).toHaveText('1 open, 0 accepted');
+    await guestPanel.getByTestId(`clash-${WALL} ${BEAM}`).click();
+    await expect.poll(async () => (await featureColors(guest, wallsId))[WALL], { timeout: 60_000 }).toBe('#f76707');
+    await expect.poll(async () => (await featureColors(guest, beamsId))[BEAM], { timeout: 60_000 }).toBe('#1c7ed6');
+    for (const name of ['New clash test', 'Run', 'Accept', 'Create issue']) {
+      await expect(guestPanel.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+    await guest.screenshot({ path: testInfo.outputPath('guest-clash.png') });
+    await guestPanel.getByRole('tab', { name: 'Schedule' }).click();
+    await expect(guestPanel.getByTestId('schedule-file')).toHaveText('building.xer, 2 tasks');
+    await expect(guestPanel.getByRole('button', { name: 'Link elements' })).toHaveCount(0);
+    await guestPanel.getByRole('slider', { name: 'Date' }).press('Home');
+    await expect.poll(async () => [
+      ...(await shownElements(guest, wallsId, WALL)),
+      ...(await shownElements(guest, beamsId, BEAM)),
+    ], { timeout: 60_000 }).toEqual([false, false]);
+    await expect(guestPanel.getByTestId('elements-error')).toHaveCount(0);
+    await guest.screenshot({ path: testInfo.outputPath('guest-schedule.png') });
   } finally {
+    await guestContext.close();
     for (const id of [wallsId, beamsId]) await page.request.delete(`${ASSETS}/${id}`, { headers: editorHeaders(EDITOR) });
   }
 });

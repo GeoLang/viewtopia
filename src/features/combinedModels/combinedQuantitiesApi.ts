@@ -1,6 +1,6 @@
-import { downloaded, jsonBody, tiletopiaFetch, tiletopiaJson, type DownloadedFile } from '../coordination/api';
+import { downloaded, jsonBody, tiletopiaFetch, type DownloadedFile } from '../coordination/api';
 import { sumOf, type Grouping, type GroupingQuantities } from '../elements/quantities';
-import { combinedModelPath } from './combinedModelsApi';
+import { combinedModelPath, readOfCombinedModel, type CombinedModel } from './combinedModelsApi';
 
 export interface MeasuredModel {
   baseAssetId: string;
@@ -9,12 +9,16 @@ export interface MeasuredModel {
   notMeasuredBecause: string | null;
 }
 
-function groupingPath(combinedId: string, groupingId: string): string {
-  return `${combinedModelPath(combinedId)}/groupings/${encodeURIComponent(groupingId)}`;
+function groupingRoute(groupingId: string): string {
+  return `groupings/${encodeURIComponent(groupingId)}`;
 }
 
-export async function listCombinedGroupings(combinedId: string): Promise<Grouping[]> {
-  return (await tiletopiaJson<{ items: Grouping[] }>(`${combinedModelPath(combinedId)}/groupings`)).items;
+function groupingPath(combinedId: string, groupingId: string): string {
+  return `${combinedModelPath(combinedId)}/${groupingRoute(groupingId)}`;
+}
+
+export async function listCombinedGroupings(combined: CombinedModel): Promise<Grouping[]> {
+  return (await readOfCombinedModel<{ items: Grouping[] }>(combined, 'groupings')).items;
 }
 
 export async function saveCombinedGrouping(combinedId: string, { id, name, groups }: Grouping): Promise<void> {
@@ -25,8 +29,9 @@ export async function deleteCombinedGrouping(combinedId: string, groupingId: str
   await tiletopiaFetch(groupingPath(combinedId, groupingId), { method: 'DELETE' });
 }
 
-export async function readCombinedQuantities(combinedId: string, groupingId: string): Promise<MeasuredModel[]> {
-  return (await tiletopiaJson<{ models: MeasuredModel[] }>(`${groupingPath(combinedId, groupingId)}/quantities`)).models;
+export async function readCombinedQuantities(combined: CombinedModel, groupingId: string): Promise<MeasuredModel[]> {
+  const route = `${groupingRoute(groupingId)}/quantities`;
+  return (await readOfCombinedModel<{ models: MeasuredModel[] }>(combined, route)).models;
 }
 
 export function combinedQuantitiesCsvPath(combinedId: string, groupingId: string): string {

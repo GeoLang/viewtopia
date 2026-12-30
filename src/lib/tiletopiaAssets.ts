@@ -2,7 +2,7 @@ import type { LayerBounds } from '../hooks/agentLayerBounds';
 import { authHeaders, noticeRefusal } from './apiAuth';
 
 const ASSETS_URL = '/tiles/v1/assets';
-const TILE_KEY_PARAMETER = 'tile_key';
+export const TILE_KEY_PARAMETER = 'tile_key';
 const ASSET_TILE_PATH = /^\/(?:tiles|api)\/v1\/assets\/([^/]+)\//;
 const ASSET_IMAGERY_TILES = /(\/v1\/assets\/[^/]+\/imagery\/)\{z\}\/\{x\}\/\{y\}\.png/;
 const UNAUTHORIZED = 401;

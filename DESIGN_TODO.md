@@ -763,10 +763,6 @@ real input. In this order:
   - [ ] Try a `.nwd` with a Revit model inside. Its levels and classes are tested with a generated file only.
   - Left out: clash results and TimeLiner tasks in the file, `.nwf`, writing Navisworks files.
 
-- [~] Several models as one building (combined models). The list, one tree and search, the share link, quantities with
-  one CSV, clash tests between its models and one schedule are built.
-  - [ ] Show guests of a share link the quantities, clashes and schedule of all models. They see those of one model at a time.
-
 Left out: finding cracks in site photos, which needs a trained detector. For schedules: editing them, critical path, costs and `.mpp`.
 
 ### Bevy viewer
