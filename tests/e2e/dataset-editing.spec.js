@@ -125,7 +125,7 @@ test.describe('the dataset editor commits an attribute edit', () => {
 
 /** Somewhere over land, so the default camera is irrelevant to the click. */
 const VIEW = { lon: 7.425, lat: 43.735, zoom: 13 };
-const CLICK_AT = { x: 240, y: 180 };
+const CLICK_AT = { x: 500, y: 180 };
 
 async function seedPointDataset(token, name, features) {
   return seedDataset(token, name, 'point', features);
