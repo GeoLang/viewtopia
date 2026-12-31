@@ -32,19 +32,26 @@ First wave:
 ## Ease of use, owner 2026-12-31
 
 Approved, in this order, for the release after 0.8.0. An item is done when a browser test on real files shows it.
+The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 
-2. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
+2. [ ] **Open data portal search,** what is left: OpenDataSoft's catalogue lists many datasets that its portals no longer have, so
+   it is not searched. France (`data.gouv.fr`), the UK, Australia and data.gov have other search addresses or refuse browsers.
+   The files of the humanitarian portal (HDX) refuse browsers. An ArcGIS file geodatabase of a portal is not listed.
+3. [ ] **Layers of a service address:** paste a WMS, WFS, WMTS or ArcGIS Server address in the Services tab, get the list of its
+   layers and add them by name. Today the tab needs the layer in the address, and WMTS needs a tile template.
+4. [ ] **Walking on the globe** in Cesium: eye height above the ground, keys to move, mouse to look, Escape to leave.
+5. [ ] **Clipping box** for any 3D layer: six planes that can be dragged, saved with the map. `tilesetSection.ts` has one plane
+   along an axis and planes set on faces, the box extends it.
+6. [ ] **SDMX statistics:** choose a table of a statistics office, join it to areas by their code, colour the areas by a value
+   and a year. First check which offices let a browser on another site read them, and where the areas come from.
+7. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
    services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
    Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.
-3. [ ] **Open data portal search,** owner 2026-12-31, ahead of the layer list: CKAN first, then Socrata and OpenDataSoft, with
-   the search box, results and **Add** button of the ArcGIS tab. First check which portals let a browser on another site read
-   their search and their files. Ideas from TerriaJS that wait for a yes: a list of the layers of a WMS, WFS or ArcGIS
-   Server address, walking on the globe, a clipping box for any 3D layer, and SDMX statistics.
-4. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
-5. [ ] **Viewer without an install,** on GitHub Pages, for files and QGIS projects. Tools that need the server are hidden or
+8. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
+9. [ ] **Viewer without an install,** on GitHub Pages, for files and QGIS projects. Tools that need the server are hidden or
    say so. Check the size, the basemap terms and what the viewer requests without a server.
-6. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
-7. [ ] **Symbol sizes and line widths** of imported projects, see the next section. Needs a size for each class in the
+10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
+11. [ ] **Symbol sizes and line widths** of imported projects, see the next section. Needs a size for each class in the
    layer style, which has none.
 
 ## Import of projects from other GIS programs

@@ -6,8 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-31: **Open data tab in Data Sources.** One search covers the open data portals of US and Canadian cities and states, Canada, Ontario, Toronto, Quebec, British Columbia, California, Boston, Switzerland, Germany and Italy, and lists only datasets the map can show. City datasets with more than 50,000 rows are added for the current map view. Canada and Toronto need the viewer's web server.
 - 2026-12-31: **ArcGIS tab in Data Sources.** Search the public maps, 3D scenes and layers of ArcGIS Online or of an ArcGIS Enterprise portal and add them, or paste a link. The buildings of 3D scenes are drawn on the Cesium globe with the scene's camera, terrain and credit.
 - 2026-12-31: A folder can be dropped on the map or picked with **Choose folder**. A project in it opens with the data in its subfolders, and a `.gdb` folder needs no zip.
+
+### Fixed
+
+- 2026-12-31: A zipped shapefile with the index and description files of ArcGIS no longer shows an error for each of them.
 
 ## [0.8.0] - 2026-12-31
 

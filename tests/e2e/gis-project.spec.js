@@ -141,3 +141,30 @@ test('a search of ArcGIS Online adds a layer', async ({ page }) => {
   await expect(report.getByText('1 of 1 layers are on the map')).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('dataset-attributions')).toContainText('Harbour office');
 });
+
+test('a search of open data portals adds a dataset of a city', async ({ page }) => {
+  const town = 'https://data.town.example';
+  const result = {
+    resource: { id: 'abcd-1234', type: 'dataset', name: 'Buoys of the town', attribution: 'Harbour office', columns_datatype: ['Point'] },
+    metadata: { domain: 'data.town.example' },
+  };
+  await serveEmptyServices(page);
+  await page.route('https://api.us.socrata.com/api/catalog/v1?*', (route) => route.fulfill({ json: { resultSetSize: 1, results: [result] } }));
+  await page.route(`${town}/api/views/abcd-1234.json`, (route) =>
+    route.fulfill({ json: { name: 'Buoys of the town', attribution: 'Harbour office', columns: [{ fieldName: 'spot', dataTypeName: 'point' }] } }),
+  );
+  await page.route(`${town}/resource/abcd-1234.json?*`, (route) => route.fulfill({ json: [{ total: '2' }] }));
+  await page.route(`${town}/resource/abcd-1234.geojson?*`, (route) => route.fulfill({ json: JSON.parse(BUOYS) }));
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+  await openTool(page, 'Data', 'Data Sources');
+  await page.getByRole('tab', { name: 'Open data' }).click();
+  await page.getByLabel('Portal').first().click();
+  await page.getByRole('option', { name: 'Cities and states, US and Canada' }).click();
+  await page.getByLabel('Search the open data of governments').fill('buoys');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Buoys of the town' }).click();
+
+  await expect(page.getByTestId('open-data-status')).toContainText('2 features', { timeout: 30000 });
+  await expect(page.getByTestId('dataset-attributions')).toContainText('Harbour office');
+});

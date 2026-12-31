@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollArea, Tabs } from '@mantine/core';
-import { IconDatabase, IconFolders, IconUpload, IconWorldSearch, IconWorldWww } from '@tabler/icons-react';
+import { IconBuildingBank, IconDatabase, IconFolders, IconUpload, IconWorldSearch, IconWorldWww } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import type { ToolPanel } from '../../store/app';
@@ -9,8 +9,9 @@ import { ArcgisTab } from './ArcgisTab';
 import { OgcServicesTab } from './OgcServicesTab';
 import { SqlWorkspaceTab } from './SqlWorkspaceTab';
 import { FileImportTab } from './FileImportTab';
+import { OpenDataTab } from '../openData/OpenDataTab';
 
-export type DataSourceTab = 'services' | 'database' | 'files' | 'arcgis';
+export type DataSourceTab = 'services' | 'database' | 'files' | 'arcgis' | 'openData';
 
 /** the panels this one replaced, so an old id still opens the tab it named */
 const TAB_FOR_PANEL: Partial<Record<NonNullable<ToolPanel>, DataSourceTab>> = {
@@ -29,7 +30,7 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
   const removeOgcLayer = useOgcLayerStore((s) => s.removeLayer);
 
   return (
-    <PanelCard width={460} maxHeight="80vh" testId="data-sources-panel">
+    <PanelCard width={520} maxHeight="80vh" testId="data-sources-panel">
       <PanelHeader icon={<IconFolders size={16} />} title="Data Sources" onClose={onClose} />
 
       <Tabs
@@ -51,6 +52,9 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
           <Tabs.Tab value="arcgis" leftSection={<IconWorldSearch size={14} />}>
             ArcGIS
           </Tabs.Tab>
+          <Tabs.Tab value="openData" leftSection={<IconBuildingBank size={14} />}>
+            Open data
+          </Tabs.Tab>
         </Tabs.List>
 
         <ScrollArea style={{ flex: 1, minHeight: 0 }}>
@@ -65,6 +69,9 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
           </Tabs.Panel>
           <Tabs.Panel value="arcgis">
             <ArcgisTab />
+          </Tabs.Panel>
+          <Tabs.Panel value="openData">
+            <OpenDataTab />
           </Tabs.Panel>
         </ScrollArea>
       </Tabs>

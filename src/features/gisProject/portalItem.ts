@@ -25,7 +25,7 @@ export function linkedItem(link: string): PortalItem {
   return { portal: `${origin}${portalFolder}`, id };
 }
 
-const serviceLayer = (name: string, source: LayerSource): GisProjectLayer => ({
+export const serviceLayer = (name: string, source: LayerSource): GisProjectLayer => ({
   name,
   isVisible: true,
   source,

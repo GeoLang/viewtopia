@@ -1,7 +1,7 @@
 import { asNumber, asObject, asObjects, asText, labelColumn, restStyle, type Json } from './esriRenderer';
 import type { LayerStyle } from './gisProject';
 
-const MOST_FEATURES = 50_000;
+export const MOST_FEATURES = 50_000;
 const DEFAULT_PAGE_SIZE = 1000;
 
 export async function arcgisJson(url: string): Promise<Json> {
