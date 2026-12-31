@@ -3,6 +3,7 @@ import { Text, Stack, Group, ActionIcon, Button, Loader, Slider } from '@mantine
 import { IconWind, IconRefresh } from '@tabler/icons-react';
 import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { OpenMeteoNotice } from './OpenMeteoNotice';
 import {
   getViewBounds,
   fetchWeatherGrid,
@@ -180,6 +181,7 @@ export function WindPanel({ onClose }: { onClose: () => void }) {
         <Button size="xs" variant="subtle" color="gray" onClick={() => load()}>
           Refresh
         </Button>
+        <OpenMeteoNotice />
       </Stack>
     </PanelCard>
   );

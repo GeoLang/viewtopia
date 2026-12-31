@@ -10,6 +10,7 @@ import {
 } from '@mantine/core';
 import { IconCloud, IconRefresh } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { OpenMeteoNotice } from './OpenMeteoNotice';
 import { PanelEmptyState, PanelSkeleton } from '../PanelStates';
 import { PolygonLayer } from '@deck.gl/layers';
 import {
@@ -243,6 +244,7 @@ export function WeatherPanel({ onClose }: { onClose: () => void }) {
         <Button size="xs" variant="subtle" color="gray" onClick={loadCurrent}>
           Refresh
         </Button>
+        <OpenMeteoNotice />
       </Stack>
     </PanelCard>
   );

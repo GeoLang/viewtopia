@@ -67,7 +67,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Travel Time** | itinera service-area bands from a point by road or by public transit at a given time, and OD matrices between two point layers |
 | **Networks** | Trace, shortest path, reach within a distance and separate parts of a network made from a line layer, km positions on roads, and the nearest facility by road from itinera. Public roads has the roads of the loaded extract that the most fastest trips use, and the groups of roads that no other road joins to the rest. Networks and roads are saved as private ptolemy datasets, up to 50,000 lines between junctions, 500 roads or 60 MB, in one request that saves everything or nothing. Whoever made a network or owns its project can delete it in the panel, with its scenarios. The answers are computed in the browser, because ptolemy's own network routes need pgRouting or the editor role. Reach gives lines, not an area |
 | **Charts** | Bar or histogram, line, and pie over a layer's attributes |
-| **Simulate** | Weather and wind from open-meteo, lighting, and traffic tiles from your own provider key or a labelled demo mode |
+| **Simulate** | Weather and wind from Open-Meteo, whose free service is for non-commercial use only, lighting, and traffic tiles from your own provider key or a labelled demo mode |
 
 ### Space-Time Intelligence
 The panel tracks entities and their positions over time.

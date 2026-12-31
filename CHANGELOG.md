@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-31: The Weather and Wind panels credit Open-Meteo and say that its free service is for non-commercial use only.
 - 2026-12-31: The page is dark with a spinner while the viewer loads, and says when it could not be loaded. It was white and empty.
 - 2026-12-31: A zipped shapefile with the index and description files of ArcGIS no longer shows an error for each of them.
 
