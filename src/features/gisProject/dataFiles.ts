@@ -1,19 +1,11 @@
-import { unzipSync, zipSync } from 'fflate';
-import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
-import { HAS_SERVER } from '../../lib/deployment';
+import { unzipSync } from 'fflate';
 import { parseImport, IMPORT_FORMATS, VECTOR_IMPORT_FORMATS } from '../../lib/importGeoJson';
 import { lonLatFeatures, leftOutNote } from '../../lib/lonLatFeatures';
 import { filePath } from '../../lib/folderFiles';
 import { importVectorFiles } from '../../duckdb/importVector';
+import { geodatabaseFeatures, geodatabaseLayerNames, geodatabasesIn } from '../geodatabase/geodatabases';
 import { baseName, extensionOf, filesBeside, stemOf, type DataFile } from './filePaths';
 import type { LayerSource } from './gisProject';
-
-export interface ProjectData {
-  files: DataFile[];
-  // the layers a project reads from each geodatabase, so one upload converts them all
-  geodatabaseLayers: Map<string, string[]>;
-  convertedGeodatabases: Map<string, Promise<File | null>>;
-}
 
 type FileSource = Extract<LayerSource, { kind: 'file' }>;
 
@@ -21,8 +13,6 @@ export interface LoadedFeatures {
   geojson: GeoJSON.FeatureCollection;
   losses: string[];
 }
-
-const GEODATABASE_URL = '/tiles/v1/geodatabases/geopackage';
 
 const stepsOf = (path: string) =>
   path
@@ -81,60 +71,33 @@ async function featuresOf(data: DataFile, files: DataFile[], layerName: string |
   if (failure) throw new Error(`${data.file.name}: ${failure.message}`);
   if (layers.length === 0) return null;
   const { geojson, leftOutCount } = await lonLatFeatures(layers[0].geojson);
-  const others = layers.length > 1 ? [`${data.file.name} has ${layers.length} layers, and the first one is used.`] : [];
+  const others = firstLayerNote(data.file.name, layers.length);
   return { geojson, losses: [...problems.map(({ message }) => message), ...others, lossOf(leftOutCount)].filter(Boolean) };
 }
 
 const lossOf = (leftOutCount: number) => leftOutNote(leftOutCount).replace(/^, /, '');
 
-const folderOf = (source: FileSource) => baseName(source.path).toLowerCase();
-const isGeodatabase = (source: LayerSource): source is FileSource =>
-  source.kind === 'file' && extensionOf(source.path) === 'gdb';
+const firstLayerNote = (fileName: string, layerCount: number) =>
+  layerCount > 1 ? [`${fileName} has ${layerCount} layers, and the first one is used.`] : [];
 
-export function projectData(files: DataFile[], sources: LayerSource[]): ProjectData {
-  const geodatabaseLayers = new Map<string, string[]>();
-  for (const source of sources.filter(isGeodatabase)) {
-    const layers = geodatabaseLayers.get(folderOf(source)) ?? [];
-    if (source.layerName) geodatabaseLayers.set(folderOf(source), [...layers, source.layerName]);
-  }
-  return { files, geodatabaseLayers, convertedGeodatabases: new Map() };
+async function featuresInGeodatabase({ path, layerName }: FileSource, files: DataFile[]): Promise<LoadedFeatures | null> {
+  const geodatabase = geodatabasesIn(files).find(({ name }) => name.toLowerCase() === stemOf(path));
+  if (!geodatabase) return null;
+  const names = await geodatabaseLayerNames(geodatabase);
+  const name = layerName === null ? names[0] : names.find((listed) => listed.toLowerCase() === layerName.toLowerCase());
+  if (!name) throw new Error(`${baseName(path)} has no layer ${layerName}. It has ${names.join(', ')}.`);
+  const stored = await geodatabaseFeatures(geodatabase, name);
+  if (!stored) throw new Error(`${name} is a table without geometry.`);
+  if (stored.features.length === 0) throw new Error(`${name} has no features.`);
+  const { geojson, leftOutCount } = await lonLatFeatures(stored);
+  const note = layerName === null ? firstLayerNote(baseName(path), names.length) : [];
+  return { geojson, losses: [...note, lossOf(leftOutCount)].filter(Boolean) };
 }
 
-async function convertGeodatabase({ files, geodatabaseLayers }: ProjectData, folder: string): Promise<File | null> {
-  const inside = files.filter(({ path }) => stepsOf(path).slice(0, -1).includes(folder));
-  if (inside.length === 0) return null;
-  if (!HAS_SERVER) throw new Error('A file geodatabase is converted by a server, and this page has none. Save the layer as a GeoPackage.');
-  const headers = authHeaders();
-  if (!headers.Authorization) throw new Error('Sign in to read a file geodatabase, the server converts it.');
-  const entries: Record<string, Uint8Array> = {};
-  for (const { path, file } of inside) {
-    entries[`${folder}/${baseName(path)}`] = new Uint8Array(await file.arrayBuffer());
-  }
-  const form = new FormData();
-  for (const layer of geodatabaseLayers.get(folder) ?? []) form.append('layer', layer);
-  form.append('file', new Blob([zipSync(entries, { level: 1 }) as BlobPart]), 'geodatabase.zip');
-  const response = await fetch(GEODATABASE_URL, { method: 'POST', headers, body: form });
-  noticeRefusal(response.status);
-  if (!response.ok) {
-    const answer = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(answer?.error ?? `The server could not convert the geodatabase (HTTP ${response.status}).`);
-  }
-  return new File([await response.arrayBuffer()], `${folder}.gpkg`);
-}
-
-async function geodatabaseFeatures(source: FileSource, data: ProjectData): Promise<LoadedFeatures | null> {
-  const folder = folderOf(source);
-  const conversion = data.convertedGeodatabases.get(folder) ?? convertGeodatabase(data, folder);
-  data.convertedGeodatabases.set(folder, conversion);
-  const file = await conversion;
-  return file && featuresOf({ path: file.name, file }, [], source.layerName);
-}
-
-export async function fileFeatures(source: FileSource, data: ProjectData): Promise<LoadedFeatures | null> {
-  const { files } = data;
-  if (isGeodatabase(source)) {
-    const converted = await geodatabaseFeatures(source, data);
-    if (converted) return converted;
+export async function fileFeatures(source: FileSource, files: DataFile[]): Promise<LoadedFeatures | null> {
+  if (extensionOf(source.path) === 'gdb') {
+    const stored = await featuresInGeodatabase(source, files);
+    if (stored) return stored;
   }
   const exact = closestPath(files, source.path);
   if (exact && !isReadable(exact.path)) {

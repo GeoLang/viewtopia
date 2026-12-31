@@ -205,7 +205,7 @@ projicio's, in the browser.
 | **Statistics** | Under Data Sources > Open data, choose Eurostat or OECD as the portal and search their tables by words. Choose opens a table: pick the areas, the measure, groups and unit, and a year, and Add to map draws the areas in five colours with a legend. Eurostat has countries and the European regions NUTS 1 to 3, OECD has countries. The status lists areas without an outline. Region outlines are read from Eurostat, which allows non-commercial use only, country outlines are from Natural Earth, in the public domain. OECD limits the number of requests per hour |
 | **Live feeds** | Under Data Sources > Live, paste the address of a GTFS-Realtime feed of vehicle positions or of an OGC SensorThings service, or press one of the examples. See [Live feeds](#live-feeds) |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
-| **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import. GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
+| **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import, or an ArcGIS file geodatabase (see [File geodatabases](#file-geodatabases)). GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
 | **CSV by area** | A CSV without coordinates or addresses opens a dialog that colours areas by one of its columns. It finds the column with codes or names of countries, US states and counties, or the European regions NUTS 1 to 3, and shows how many rows matched and which did not. The column, the kind of area, the values and the year can be changed. A table with several rows for an area, such as one for each sex, asks which one to draw. For other areas, such as postcodes, add a polygon layer first and choose it with its column of codes. Leading zeros that a spreadsheet removed do not matter. Country outlines are from Natural Earth and US outlines from the Census Bureau, both in the public domain. Region outlines are read from Eurostat, which allows non-commercial use only. State and county numbers in two columns are joined. Columns can be separated by commas, semicolons or tabs, numbers can have decimal commas, and titles above the header are left out, as in downloads of the World Bank. If the file does not show whether 1,234 is a thousand or a decimal, the dialog says how it was read and lets you change it. Columns of small numbers are suggested as US states or countries only when their header has a word like state, FIPS, country or code. The chat does not get these files |
 | **QGIS and ArcGIS projects** | Drop a project with its data files, or their folder or zip (see [Projects of other GIS programs](#projects-of-other-gis-programs)) |
 | **PMTiles** | Drop a `.pmtiles` archive and it is registered on the pmtiles protocol as a tile layer, MapLibre only |
@@ -296,6 +296,18 @@ Drop a GeoTIFF on the map or pick it under Data Sources > Files. It is drawn fro
 - With Inspect on, a click shows the cells of the file.
 - The layer is gone after a reload, and projects and live maps leave it out. Upload in its row in the Layers panel stores the file under Assets and keeps its place in the list.
 
+### File geodatabases
+
+Drop the `.gdb` folder of an ArcGIS file geodatabase, or a zip of it, on the map or pick it under Data Sources > Files. The browser reads it, without an account or an upload, and draws each feature class as a layer.
+
+- A feature class can have up to 160 MB in its `.gdbtable` file. 300,000 detailed wetland areas have 151 MB, take 17 seconds and need 8 GB of memory. For a larger one, export a part of it.
+- Coordinates are converted from the coordinate system of the layer. Heights stay in the unit of the file.
+- Curves are drawn as segments of 4 degrees. Multipatches are drawn as flat polygons with their heights, without textures.
+- Attributes have the stored values: a field with a domain shows its code, not the description. Dates are ISO 8601 text, in UTC when the layer says so. Binary fields are left out.
+- Tables without geometry, attachments and empty layers are named in a notice and left out. Relationships are not read.
+- Layers in Esri's compressed formats and rasters inside a geodatabase are not read.
+- The layers are not tables in SQL, and the chat cannot read the file.
+
 ### Projects of other GIS programs
 
 Drop the project on the map or pick it under Data Sources > Files, together with its data files, as one folder or as one zip.
@@ -310,7 +322,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 - Layers have their name, order, visibility, colour, classes, labels of one column, zoom range and opacity, and the map opens at the saved view. Symbol shapes and outline colours are dropped. A filter is applied to ArcGIS services only, and the report shows it for other layers.
 - Point sizes, line widths and outline widths come over in screen pixels, for the layer and for each class. The report lists sizes in map units and sizes that follow a column, which are dropped.
 - Read: the vector files under Drag & Drop, XYZ tiles, WMS, WFS, ArcGIS feature layers of up to 50,000 features and ArcGIS tiled map services.
-- A file geodatabase needs an account. Drop its `.gdb` folder or a zip of it. tiletopia converts it, up to 512 MB.
+- A file geodatabase is read in the browser. Drop its `.gdb` folder or a zip of it, see [File geodatabases](#file-geodatabases).
 - Files in a dropped folder are on the map only, the chat cannot read them. Files without a reader are skipped.
 - Without an account, GeoTIFF, JPEG, PNG, Arc/Info ASCII grid (`.asc`) and `.flt` rasters are drawn from the file, see [Raster files on your computer](#raster-files-on-your-computer). With an account every raster of a project is uploaded to Assets, where it stays and counts towards your storage. JPEG 2000 and Erdas Imagine (`.img`) are read on the server only. A raster inside a geodatabase or a GeoPackage has to be saved as a GeoTIFF with the same name.
 - Rasters are drawn in the colours of the project: grey and colour stretches, ramps, classes and palettes, with the hidden values left out. ArcGIS classes named by a column of the raster's table, hillshades and contours are not read, and the raster has the colours of its file then. Percent and histogram stretches of ArcGIS run from the lowest value to the highest.
@@ -1195,8 +1207,7 @@ hosts, and saves the map as a project file.
   Fly to place and Route take a latitude and a longitude. Route asks the public OSRM server.
 - The basemaps are OpenFreeMap, OpenStreetMap and OpenTopoMap. A Carto key in the environment is
   not put into the build.
-- File geodatabases of a project are listed as left out. Raster files are drawn in the browser, and Raster tools has the
-  tools that the browser computes.
+- File geodatabases and raster files are read in the browser, and Raster tools has the tools that the browser computes.
 - `pnpm test:e2e:static` serves `dist-static/` under `/viewtopia/app/`, opens every tool, and fails
   on a request that leaves this path.
 
@@ -1433,7 +1444,7 @@ keys and `Ctrl+B`. A view-only link also has no chat and imports no dropped file
 - **Frontend:** Vite, React + Mantine UI, CesiumJS, deck.gl, MapLibre GL, Leaflet, DuckDB-WASM, Apache Arrow
 - **Backend:** [tiletopia](https://github.com/GeoLang/tiletopia), [ptolemy](https://github.com/GeoLang/ptolemy), [agora](https://github.com/GeoLang/agora), [itinera](https://github.com/GeoLang/itinera), [geokode](https://github.com/GeoLang/geokode), [fenestra](https://github.com/GeoLang/fenestra), [geoplumb](https://github.com/GeoLang/geoplumb), [interiora](https://github.com/GeoLang/interiora), [collecta](https://github.com/GeoLang/collecta), [geodukt](https://github.com/GeoLang/geodukt) (Rust) + [geolang](https://github.com/GeoLang/geolang) (Python)
 - **AI:** [sibyl](https://github.com/GeoLang/sibyl) agent loop (Rust), geolang's tools, and the viewer's 67 actions
-- **In the browser:** topoi and projicio compiled to WASM (vendored under `src/toolbox/wasm` and `src/overlay/wasm`)
+- **In the browser:** topoi, projicio and geoplumb's geodatabase reader compiled to WASM (vendored under `src/toolbox/wasm`, `src/overlay/wasm` and `src/features/geodatabase/wasm`)
 - **Deploy:** Docker Compose here. The Terraform for AWS is in [infrastructure](https://github.com/GeoLang/infrastructure)
 
 ---

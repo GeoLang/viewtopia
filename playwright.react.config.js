@@ -41,6 +41,7 @@ export default defineConfig({
     'cuts-and-classes.spec.js',
     'roads.spec.js',
     'raw-scenes.spec.js',
+    'geodatabase.spec.js',
     'gis-project.spec.js',
     'walk-on-globe.spec.js',
     'statistics-offices.spec.js',

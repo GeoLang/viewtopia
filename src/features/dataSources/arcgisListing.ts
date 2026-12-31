@@ -2,7 +2,6 @@ import { agentLayersBounds, type LayerBounds } from '../../hooks/agentLayerBound
 import { flyToBoundsOutsideView } from '../../lib/flyToBounds';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { arcgisCount, arcgisJson, EVERY_FEATURE } from '../gisProject/arcgisFeatures';
-import { projectData } from '../gisProject/dataFiles';
 import { asNumber, asObject, asObjects, asText, type Json } from '../gisProject/esriRenderer';
 import { esriPosition } from '../gisProject/esriPosition';
 import type { LayerSource } from '../gisProject/gisProject';
@@ -24,7 +23,7 @@ export async function addFeatureLayer(name: string, url: string, credit?: string
     countInside: (view) => arcgisCount({ ...selection, bounds: view }),
   });
   const source: LayerSource = { kind: 'arcgisFeatures', ...selection, credit, ...(bounds ? { bounds } : {}) };
-  const outcome = await placeLayer(serviceLayer(name, source), projectData([], []));
+  const outcome = await placeLayer(serviceLayer(name, source), []);
   if (outcome.state === 'leftOut') throw new Error(outcome.reason);
   if (outcome.state !== 'onMap') throw new Error('It was not drawn.');
   const layer = useAgentLayerStore.getState().layers.find(({ id }) => id === outcome.layerId);

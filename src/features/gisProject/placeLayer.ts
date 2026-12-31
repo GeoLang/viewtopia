@@ -10,7 +10,7 @@ import { withDrawnFeatures, type Symbology } from '../symbology/symbology';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { arcgisFeatures, arcgisJson, EVERY_FEATURE } from './arcgisFeatures';
 import { asText } from './esriRenderer';
-import { fileFeatures, type ProjectData } from './dataFiles';
+import { fileFeatures } from './dataFiles';
 import { baseName, type DataFile } from './filePaths';
 import { projectRaster, rasterFile } from './rasterUpload';
 import { plainStyle, type GisProjectLayer, type LayerStyle, type RasterSource } from './gisProject';
@@ -158,7 +158,7 @@ async function drawLocalRaster(layer: GisProjectLayer, source: RasterSource, fil
   }
 }
 
-async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOutcome> {
+async function place(layer: GisProjectLayer, files: DataFile[]): Promise<LayerOutcome> {
   const { source } = layer;
   const given = { losses: [], style: layer.style ?? plainStyle(), opacity: layer.opacity, labelField: layer.labelField, attribution: null };
   switch (source.kind) {
@@ -167,8 +167,8 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
     case 'tiles':
       return drawTiles(layer, source.type, source.url);
     case 'raster': {
-      if (!authHeaders().Authorization) return drawLocalRaster(layer, source, data.files);
-      const raster = await projectRaster(source, data.files);
+      if (!authHeaders().Authorization) return drawLocalRaster(layer, source, files);
+      const raster = await projectRaster(source, files);
       if (!raster) return { state: 'missingFile', fileName: baseName(source.path) };
       return { ...(await drawTiles(layer, 'xyz', raster.tilesUrl)), bounds: raster.bounds };
     }
@@ -185,7 +185,7 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
       return drawFeatures(layer, { ...service, attribution, arcgisLayerUrl, losses: [], opacity: (layer.opacity ?? 1) * service.alpha });
     }
     case 'file': {
-      const features = await fileFeatures(source, data);
+      const features = await fileFeatures(source, files);
       if (features) return drawFeatures(layer, { ...given, ...features });
       const fileName = baseName(source.path);
       return { state: 'missingFile', fileName: source.layerName ? `${fileName}, layer ${source.layerName}` : fileName };
@@ -193,9 +193,9 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
   }
 }
 
-export async function placeLayer(layer: GisProjectLayer, data: ProjectData): Promise<LayerOutcome> {
+export async function placeLayer(layer: GisProjectLayer, files: DataFile[]): Promise<LayerOutcome> {
   try {
-    return await place(layer, data);
+    return await place(layer, files);
   } catch (failure) {
     // one service or file that fails leaves the other layers of the project alone
     return { state: 'leftOut', reason: failure instanceof Error ? failure.message : String(failure) };

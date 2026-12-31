@@ -54,7 +54,7 @@ export function FileImportTab({ onImport }: FileImportTabProps) {
       >
         <IconFile size={32} style={{ color: 'var(--mantine-color-dark-4)' }} />
         <Text size="sm" c="dimmed" ta="center">
-          Drop files or a folder here
+          Drop files or a folder here, such as an ArcGIS .gdb folder or a zip of it
         </Text>
         <Text size="xs" c="dimmed">
           {ACCEPT_FORMATS.join(', ')}

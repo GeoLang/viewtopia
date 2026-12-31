@@ -54,7 +54,7 @@ export function WindowDropZone() {
             Drop files or a folder to import
           </Text>
           <Text size="xs" c="dimmed">
-            GeoJSON, KML, GPX, CSV, GeoPackage, Shapefile, FlatGeobuf, Parquet, PMTiles,
+            GeoJSON, KML, GPX, CSV, GeoPackage, file geodatabases, Shapefile, FlatGeobuf, Parquet, PMTiles,
             GeoTIFF, images and PDFs
           </Text>
         </>

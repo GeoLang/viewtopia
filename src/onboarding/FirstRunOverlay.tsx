@@ -55,7 +55,7 @@ const SERVERLESS_ENTRY_ACTIONS: EntryAction[] = [
   {
     icon: IconFileImport,
     title: 'Import data',
-    detail: 'Drop a shapefile, GeoPackage, GeoJSON, CSV or image, or a QGIS or ArcGIS project with its files.',
+    detail: 'Drop a shapefile, GeoPackage, ArcGIS geodatabase, GeoJSON, CSV or image, or a QGIS or ArcGIS project with its files.',
     testId: 'first-run-import',
     act: openImportPanel,
   },

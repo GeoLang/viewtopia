@@ -8,6 +8,7 @@ import { TOOL_MENU_GROUPS } from '../../src/components/toolMenus';
 
 const VIEWER_PATH = '/viewtopia/app/';
 const VECTOR_FIXTURES = new URL('../fixtures/vector/', import.meta.url).pathname;
+const GEODATABASE = new URL('../fixtures/geodatabase/fixture.gdb.zip', import.meta.url).pathname;
 const RIBBON_GROUPS = TOOL_MENU_GROUPS.filter(({ group }) => group !== 'More');
 const itemsOf = ({ sections }) => sections.flat();
 const HIDDEN_LABELS = TOOL_MENU_GROUPS.flatMap(itemsOf).filter(({ service }) => service).map(({ label }) => label);
@@ -198,6 +199,13 @@ test('a shapefile opens, and the saved map opens again', async ({ page }, testIn
   await (await chooser).setFiles(saved);
   await expect(page.getByTestId('project-status')).toHaveText('Opened workspace');
   await expect(layerCard(page).getByText('probe.shp', { exact: true })).toBeVisible();
+});
+
+test('a file geodatabase opens', async ({ page }) => {
+  await openViewer(page);
+  await browseFiles(page, [GEODATABASE]);
+  await expect(page.getByTestId('import-status')).toHaveText('parcels: 3 features, roads: 1 features', { timeout: 30000 });
+  await expect(layerCard(page).getByText('parcels', { exact: true })).toBeVisible();
 });
 
 // a service worker gets no requests while playwright answers the ones of the page

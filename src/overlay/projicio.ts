@@ -56,6 +56,19 @@ export async function coordinatesToLonLat(crs: string, flat: Float64Array): Prom
   return convertPreferringGrids(crs, 'EPSG:4326', flat, () => missing_grids_at(crs, flat));
 }
 
+export async function firstKnownCrs(candidates: string[]): Promise<string | null> {
+  await projicioReady();
+  for (const candidate of candidates) {
+    try {
+      transform_coordinates(candidate, 'EPSG:4326', new Float64Array());
+      return candidate;
+    } catch {
+      // projicio throws for a system it does not know
+    }
+  }
+  return null;
+}
+
 export async function coordinatesFromLonLat(
   crs: string,
   flat: Float64Array,

@@ -7,7 +7,7 @@ import { useAgentLayerStore } from '../../store/agentLayers';
 import { stackLayers } from '../../store/layerOrder';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
-import { projectData, withZipContents } from './dataFiles';
+import { withZipContents } from './dataFiles';
 import type { DataFile } from './filePaths';
 import type { GisProject, GisProjectLayer, GisProjectMap } from './gisProject';
 import { placeLayer, type LayerOutcome } from './placeLayer';
@@ -80,9 +80,9 @@ const canTryAgain = ({ layer, outcome }: LayerRow) =>
 export const useGisProjectStore = create<GisProjectState>((set, get) => {
   async function placeRows(waiting: LayerRow[]): Promise<void> {
     set({ isPlacing: true });
-    const data = projectData(get().files, waiting.map(({ layer }) => layer.source));
+    const { files } = get();
     const place = async ({ id, layer }: LayerRow) => {
-      const outcome = await placeLayer(layer, data);
+      const outcome = await placeLayer(layer, files);
       set((s) => ({ rows: s.rows.map((row) => (row.id === id ? { ...row, outcome } : row)) }));
     };
     const inTurn = async (rows: LayerRow[]) => {

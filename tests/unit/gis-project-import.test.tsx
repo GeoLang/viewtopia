@@ -1,4 +1,5 @@
-import { zipSync, strToU8 } from 'fflate';
+import { readFileSync } from 'node:fs';
+import { unzipSync, zipSync } from 'fflate';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
@@ -17,7 +18,9 @@ import { importFiles } from '../../src/lib/importFiles';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { layerOrder } from '../../src/store/layerOrder';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import { initSync as initProjicio } from '../../src/overlay/wasm/projicio_wasm';
 import { writeArrayBuffer } from 'geotiff';
+import { geodatabaseZip, stubGeodatabaseWorker } from './geodatabase-setup';
 
 window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 globalThis.ResizeObserver = class {
@@ -60,14 +63,8 @@ const PROJECT = JSON.stringify({
   layerDefinitions: LAYERS,
 });
 
-let conversions: FormData[];
-
-function answer(url: string, init?: RequestInit): Response {
+function answer(url: string): Response {
   const { pathname, searchParams } = new URL(url, 'http://localhost');
-  if (pathname === '/tiles/v1/geodatabases/geopackage') {
-    conversions.push(init?.body as FormData);
-    return new Response('geopackage');
-  }
   if (pathname === '/FeatureServer/0') return Response.json({ maxRecordCount: 1 });
   if (pathname !== '/FeatureServer/0/query') return new Response(null, { status: 404 });
   if (searchParams.get('returnCountOnly')) return Response.json({ count: 2 });
@@ -84,13 +81,12 @@ const drawnNames = () => {
 const states = () => screen.getAllByTestId('gis-project-layer').map((line) => line.dataset.state);
 
 beforeEach(() => {
-  conversions = [];
   importVectorFiles.mockReset();
   importVectorFiles.mockImplementation(async (_files: File[], _target: undefined, wanted: string) => ({
     layers: [{ name: wanted, tableName: wanted, geojson: collection(point({ lanes: 2 })) }],
     problems: [],
   }));
-  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
+  vi.stubGlobal('fetch', async (url: string) => answer(url));
   useAuthStore.setState({ token: 'jwt', loggedIn: true });
   useAgentLayerStore.setState({ layers: [] });
   render(
@@ -112,15 +108,19 @@ it('draws what it can, names the missing files, and takes them later in the orde
   expect(states()).toEqual(['missingFile', 'onMap', 'missingFile']);
   expect(screen.getByText('Needs the file town.gdb, layer roads')).toBeInTheDocument();
 
-  const zip = zipSync({ 'town.gdb/a00000001.gdbtable': strToU8('table'), 'town.gdb/gdb': strToU8('gdb') });
+  stubGeodatabaseWorker();
+  initProjicio({ module: readFileSync('src/overlay/wasm/projicio_wasm_bg.wasm') });
+  const entries = Object.entries(unzipSync(geodatabaseZip('fixture'))).filter(([path]) => !path.endsWith('/'));
+  const zip = zipSync(Object.fromEntries(entries.map(([path, bytes]) => [path.replace('fixture.gdb', 'town.gdb'), bytes])));
   const input = document.querySelector('input[type="file"]') as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File([zip as BlobPart], 'town.gdb.zip')] } });
   await waitFor(() => expect(states()).toEqual(['onMap', 'onMap', 'onMap']));
 
   // the last layer is drawn on top
   expect(drawnNames()).toEqual(['parcels', 'trees', 'roads']);
-  expect(conversions).toHaveLength(1);
-  expect(conversions[0].getAll('layer').sort()).toEqual(['parcels', 'roads']);
+  const roads = useAgentLayerStore.getState().layers.find(({ name }) => name === 'roads');
+  expect(roads?.symbology).toMatchObject({ field: 'lanes', categories: [{ value: 2, color: '#ff0000' }] });
+  expect(useAgentLayerStore.getState().layers.find(({ name }) => name === 'parcels')?.geojson.features).toHaveLength(3);
 });
 
 it('matches the column and the numbers of the data, which ArcGIS writes in its own case and as text', async () => {

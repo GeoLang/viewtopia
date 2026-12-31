@@ -9,7 +9,7 @@ import { isInFolder } from './folderFiles';
 import { parseCsv, skippedRowsNote } from './csv';
 import { hasPlaceColumns, placeCsvRows, placedRowsNote } from './placeCsvRows';
 import { leftOutNote, lonLatFeatures } from './lonLatFeatures';
-import { importVectorFiles } from '../duckdb/importVector';
+import { importVectorFiles, type VectorImport } from '../duckdb/importVector';
 import { timedImport, loadTimedImport } from './importTime';
 import { applyProject, asProject } from '../features/project/projectFile';
 import { addLocalPmtiles } from '../features/pmtiles/source';
@@ -19,6 +19,7 @@ import { importOverlayFiles } from '../overlay/importOverlay';
 import { OVERLAY_ACCEPT, overlayFileKind } from '../overlay/worldFile';
 import { tilesetFormat, tooLargeForBrowser } from '../features/tilesets/api';
 import { useTilesetStore } from '../features/tilesets/store';
+import { geodatabasesAmong, importGeodatabase } from '../features/geodatabase/importGeodatabase';
 import { PROJECT_FORMATS, projectAmong } from '../features/gisProject/projectFiles';
 import { useGisProjectStore } from '../features/gisProject/store';
 import { useAreaTableStore } from '../features/areaTable/store';
@@ -47,11 +48,14 @@ export interface ImportStatus {
 export type ImportHandler = (name: string, geojson: GeoJSON.FeatureCollection) => void;
 export type StatusHandler = (status: ImportStatus) => void;
 
-// one batch, so shapefile sidecars dropped together stay together
-async function handleVectorFiles(files: File[], onImport: ImportHandler, onStatus: StatusHandler) {
-  const names = files.map((f) => f.name).join(', ');
+async function drawLayers(
+  names: string,
+  read: () => Promise<Pick<VectorImport, 'problems'> & { layers: { name: string; geojson: GeoJSON.FeatureCollection }[] }>,
+  onImport: ImportHandler,
+  onStatus: StatusHandler,
+): Promise<VectorImport['problems'] | null> {
   try {
-    const { layers, problems } = await importVectorFiles(files);
+    const { layers, problems } = await read();
     const imported: string[] = [];
     for (const layer of layers) {
       try {
@@ -76,19 +80,26 @@ async function handleVectorFiles(files: File[], onImport: ImportHandler, onStatu
         color: problem.level === 'warning' ? 'yellow' : 'red',
       });
     }
-    const unreadableFiles = new Set(problems.filter((p) => p.level !== 'warning').map((p) => p.file));
-    if (imported.length) {
-      for (const file of files) if (!unreadableFiles.has(file.name)) void uploadFileToAgent(file);
-    }
     const summary = imported.length
       ? imported.join(', ')
       : problems.map((p) => `${p.file}: ${p.message}`).join(', ');
     onStatus({ text: summary || `${names}: nothing to import`, failed: imported.length === 0 });
+    return imported.length > 0 ? problems : null;
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'import failed';
     onStatus({ text: `${names}: ${reason}`, failed: true });
     notifications.show({ title: 'Import failed', message: `${names} — ${reason}`, color: 'red' });
+    return null;
   }
+}
+
+// one batch, so shapefile sidecars dropped together stay together
+async function handleVectorFiles(files: File[], onImport: ImportHandler, onStatus: StatusHandler) {
+  const names = files.map((f) => f.name).join(', ');
+  const problems = await drawLayers(names, () => importVectorFiles(files), onImport, onStatus);
+  if (!problems) return;
+  const unreadableFiles = new Set(problems.filter((p) => p.level !== 'warning').map((p) => p.file));
+  for (const file of files) if (!unreadableFiles.has(file.name)) void uploadFileToAgent(file);
 }
 
 // the archive stays a tile source: registered on the pmtiles protocol and
@@ -158,8 +169,13 @@ export async function importFiles(
   onStatus: StatusHandler = () => {},
 ) {
   if (await handleProject(files, onStatus)) return;
-  const readable = files.filter((file) => !isInFolder(file) || ACCEPT_FORMATS.includes(extOf(file.name)));
+  const { geodatabases, otherFiles } = await geodatabasesAmong(files);
+  for (const geodatabase of geodatabases) {
+    await drawLayers(geodatabase.name, () => importGeodatabase(geodatabase), onImport, onStatus);
+  }
+  const readable = otherFiles.filter((file) => !isInFolder(file) || ACCEPT_FORMATS.includes(extOf(file.name)));
   if (readable.length === 0) {
+    if (geodatabases.length > 0) return;
     const text = 'The folder has no file that can be read';
     onStatus({ text, failed: true });
     notifications.show({ title: 'Nothing to import', message: text, color: 'red' });
