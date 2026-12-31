@@ -15,7 +15,7 @@ export type LayerSource =
   | { kind: 'raster'; path: string; crs: string | null; style: RasterStyle | null }
   | { kind: 'tiles'; type: 'wms' | 'xyz'; url: string }
   | { kind: 'wfs'; url: string }
-  | ({ kind: 'arcgisFeatures' } & ArcgisSelection)
+  | ({ kind: 'arcgisFeatures'; credit?: string } & ArcgisSelection)
   | { kind: 'sceneLayer'; url: string; credit: string | null }
   | { kind: 'leftOut'; reason: string };
 

@@ -150,9 +150,10 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
       return drawFeatures(layer, { ...given, geojson: await wfsFeatures(layer.name, source.url) });
     case 'arcgisFeatures': {
       const service = await arcgisFeatures(source);
-      const { geojson, attribution } = service;
+      const { geojson } = service;
+      const attribution = source.credit ?? service.attribution;
       if (layer.style) return drawFeatures(layer, { ...given, geojson, attribution });
-      return drawFeatures(layer, { ...service, losses: [], opacity: (layer.opacity ?? 1) * service.alpha });
+      return drawFeatures(layer, { ...service, attribution, losses: [], opacity: (layer.opacity ?? 1) * service.alpha });
     }
     case 'file': {
       const features = await fileFeatures(source, data);

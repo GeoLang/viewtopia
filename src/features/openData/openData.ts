@@ -1,9 +1,19 @@
 import type { ImportStatus } from '../../lib/importFiles';
+import type { ViewBounds } from '../../lib/viewBounds';
+import { BROWSER_IMPORT_LIMIT_BYTES, formatBytes } from '../tilesets/api';
 import type { StatisticsTable } from '../statistics/statistics';
+
+// a service whose layer is chosen from its list, with the credit of the dataset that links it
+export interface ServiceToOpen {
+  address: string;
+  credit: string;
+}
+
+export type AddedToMap = ImportStatus | { serviceToOpen: ServiceToOpen };
 
 export interface OpenDataFile {
   label: string;
-  addToMap: () => Promise<ImportStatus>;
+  addToMap: () => Promise<AddedToMap>;
 }
 
 export interface OpenDataset {
@@ -12,6 +22,7 @@ export interface OpenDataset {
   publisher: string | null;
   place: string;
   summary: string | null;
+  licence?: string | null;
   pageUrl: string;
   files: OpenDataFile[];
   // the values are chosen before a table of statistics is added
@@ -25,14 +36,23 @@ export interface OpenDataPage {
 
 export interface OpenDataPortal {
   name: string;
-  // the first page is 0
-  search: (words: string, page: number) => Promise<OpenDataPage>;
+  searchesMapView?: boolean;
+  // the first page is 0, bounds are null for a portal that does not search the map view
+  search: (words: string, page: number, bounds: ViewBounds | null) => Promise<OpenDataPage>;
 }
 
 export async function portalJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
   const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`The portal answered HTTP ${response.status}`);
   return response.json();
+}
+
+export function requireBrowserSize(size: number): void {
+  if (size > BROWSER_IMPORT_LIMIT_BYTES) {
+    throw new Error(
+      `the file has ${formatBytes(size)}, and at most ${formatBytes(BROWSER_IMPORT_LIMIT_BYTES)} are read from a portal. Download it by the title of the dataset, and drop it on the map to have it tiled on the server.`,
+    );
+  }
 }
 
 export function plainText(html: string | null): string | null {

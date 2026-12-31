@@ -1,10 +1,11 @@
 import { Text, Stack, Group, ActionIcon, TextInput, Button, Badge } from '@mantine/core';
 import { IconX, IconPlus, IconSearch } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { OGCLayer } from '../../store/ogcLayers';
 import { LayerLoadError } from '../../components/layers/LayerLoadError';
 import { ShareLayerButton } from '../../components/layers/ShareLayerButton';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../datasetAccess/unreadableLayers';
+import type { ServiceToOpen } from '../openData/openData';
 import { LiveLayerSelect } from './LiveLayerSelect';
 import { addOgcService, SERVICE_TYPE_LABELS } from './ogcService';
 import { ServiceLayerList } from './ServiceLayerList';
@@ -13,6 +14,7 @@ import { drawnDirectlyAs, listService, withScheme, type ServiceListing } from '.
 interface OgcServicesTabProps {
   layers: OGCLayer[];
   onRemove: (id: string) => void;
+  serviceToOpen?: ServiceToOpen;
 }
 
 interface OpenedService extends ServiceListing {
@@ -27,9 +29,10 @@ function failureText(failure: unknown): string {
   return failure instanceof Error ? failure.message : String(failure);
 }
 
-export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
+export function OgcServicesTab({ layers, onRemove, serviceToOpen }: OgcServicesTabProps) {
   const [name, setName] = useState('');
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(serviceToOpen?.address ?? '');
+  const [credit, setCredit] = useState(serviceToOpen?.credit);
   const [status, setStatus] = useState<{ text: string; failed: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   // the services and folders opened on the way, the last one is on screen
@@ -59,7 +62,13 @@ export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
       return null;
     });
 
+  const openFirst = useEffectEvent(() => {
+    if (serviceToOpen) void open(serviceToOpen.address, []);
+  });
+  useEffect(() => openFirst(), []);
+
   const submit = () => {
+    setCredit(undefined);
     if (directType === null) {
       setOpened([]);
       return open(address, []);
@@ -142,12 +151,17 @@ export function OgcServicesTab({ layers, onRemove }: OgcServicesTabProps) {
             {status.text}
           </Text>
         )}
+        {shown && credit && (
+          <Text size="xs" c="dimmed">
+            Choose the layer of the dataset in the list.
+          </Text>
+        )}
         {shown && (
           <ServiceLayerList
             key={shown.address}
             listing={shown}
             isBusy={loading}
-            onAdd={(title, addToMap) => void run(title, addToMap)}
+            onAdd={(title, addToMap) => void run(title, () => addToMap(credit))}
             onOpen={(service) => void open(service, opened)}
             onBack={opened.length > 1 ? () => setOpened(opened.slice(0, -1)) : undefined}
             onClose={() => setOpened([])}

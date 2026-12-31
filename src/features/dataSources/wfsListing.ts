@@ -29,7 +29,7 @@ export function wfsListing(address: string, root: Element): ServiceListing {
       const url = layerAddress(address, { typenames: name, outputformat: geojsonFormat ?? '' });
       const action: ServiceRowAction = problem
         ? { notDrawable: problem }
-        : { addToMap: () => addListedService({ name: title, type: 'wfs', url, attribution, bounds: owsBounds(featureType) }) };
+        : { addToMap: (credit) => addListedService({ name: title, type: 'wfs', url, attribution: credit ?? attribution, bounds: owsBounds(featureType) }) };
       return { title, name, group: null, kind: 'WFS', action };
     }),
   };

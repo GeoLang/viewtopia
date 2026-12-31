@@ -129,13 +129,13 @@ function wmtsAction(address: string, root: Element, layer: Element, sets: Map<st
   if (!template && !parameters) return { notDrawable: 'The service gives no address for its tiles.' };
   const tiles = template ? pathTemplate(template, request) : parameterTemplate(parameters ?? '', request);
   return {
-    addToMap: () =>
+    addToMap: (credit) =>
       addListedService({
         name: childText(layer, 'Title') || layerName,
         type: 'wmts',
         // servers behind a proxy can give http addresses, which https pages may not load
         url: address.startsWith('https:') ? tiles.replace(/^http:/, 'https:') : tiles,
-        attribution: providerName(root),
+        attribution: credit ?? providerName(root),
         bounds: owsBounds(layer),
         tileZooms: { lowest: set.levels.lowest, highest: set.levels.highest },
       }),

@@ -1,4 +1,6 @@
+import type { ViewBounds } from '../../lib/viewBounds';
 import { searchCkan, type CkanPortal } from './ckan';
+import { searchCsw, type CswServer } from './csw';
 import type { OpenDataPage, OpenDataPortal, OpenDataset } from './openData';
 import { searchSocrata } from './socrata';
 import { EUROSTAT } from '../statistics/eurostat';
@@ -27,6 +29,34 @@ const CKAN_PORTALS: CkanPortal[] = [
   { name: 'Italy', address: 'https://www.dati.gov.it/opendata' },
 ];
 
+const geonetwork = (name: string, address: string): CswServer => ({
+  name,
+  address,
+  constraintLanguage: 'CQL_TEXT',
+  hasIsoRecords: true,
+  searchesMapView: true,
+});
+
+const CSW_SERVERS = [
+  geonetwork('Switzerland, geocat.ch', 'https://www.geocat.ch/geonetwork/srv/eng/csw'),
+  geonetwork('Germany, GDI-DE', 'https://gdk.gdi-de.org/gdi-de/srv/eng/csw'),
+  geonetwork('France, Géoplateforme', 'https://data.geopf.fr/csw'),
+  geonetwork('Netherlands, Nationaal Georegister', 'https://www.nationaalgeoregister.nl/geonetwork/srv/dut/csw'),
+  geonetwork('Wallonia, Metawal', 'https://metawal.wallonie.be/geonetwork/srv/eng/csw'),
+  geonetwork('Scotland, SpatialData.gov.scot', 'https://spatialdata.gov.scot/geonetwork/srv/eng/csw'),
+  geonetwork('Norway, Geonorge', 'https://www.geonorge.no/geonetwork/srv/nor/csw'),
+  geonetwork('Sweden, Geodataportalen', 'https://www.geodata.se/geodataportalen/srv/swe/csw'),
+  geonetwork('Finland, Paikkatietohakemisto', 'https://paikkatietohakemisto.fi/geonetwork/srv/eng/csw'),
+];
+
+export const cswPortal = (server: CswServer): OpenDataPortal => ({
+  name: server.name,
+  searchesMapView: server.searchesMapView,
+  search: (words, page, bounds) => searchCsw(server, words, page, bounds),
+});
+
+export const CATALOGUE_SERVERS: OpenDataPortal[] = CSW_SERVERS.map(cswPortal);
+
 export const STATISTICS_PORTALS: OpenDataPortal[] = [EUROSTAT, OECD].map(statisticsPortal);
 
 export const DATASET_PORTALS: OpenDataPortal[] = [
@@ -54,9 +84,14 @@ function noAnswerInTime(): Promise<never> {
   });
 }
 
-export async function searchOpenData(portals: OpenDataPortal[], words: string, page: number): Promise<OpenDataResults> {
+export async function searchOpenData(
+  portals: OpenDataPortal[],
+  words: string,
+  page: number,
+  bounds: ViewBounds | null = null,
+): Promise<OpenDataResults> {
   const answers = await Promise.allSettled(
-    portals.map(({ search }) => (portals.length === 1 ? search(words, page) : Promise.race([search(words, page), noAnswerInTime()]))),
+    portals.map(({ search }) => (portals.length === 1 ? search(words, page, bounds) : Promise.race([search(words, page, bounds), noAnswerInTime()]))),
   );
   const pages = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
   return {

@@ -48,12 +48,12 @@ function wmsRow(address: string, version: string | null, layer: Element): Servic
   const isMercator = coordinateSystems(layer).includes('EPSG:3857');
   const action: ServiceRowAction = isMercator
     ? {
-        addToMap: () =>
+        addToMap: (credit) =>
           addListedService({
             name: title,
             type: 'wms',
             url: layerAddress(address, { layers: name, ...(version === '1.3.0' ? { version } : {}) }),
-            attribution: wmsLayerAttribution(layer) || undefined,
+            attribution: credit ?? (wmsLayerAttribution(layer) || undefined),
             bounds: wmsBounds(layer),
           }),
       }

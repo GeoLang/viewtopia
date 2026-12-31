@@ -8,7 +8,7 @@ const ROWS_PER_PAGE = 50;
 interface ServiceRowItemProps {
   row: ServiceRow;
   isBusy: boolean;
-  onAdd: (title: string, addToMap: () => Promise<string>) => void;
+  onAdd: (title: string, addToMap: (credit?: string) => Promise<string>) => void;
   onOpen: (address: string) => void;
 }
 

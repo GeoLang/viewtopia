@@ -1,10 +1,10 @@
 import type { ImportStatus } from '../../lib/importFiles';
 import { importUrlIntoViewer } from '../dataSources/importIntoViewer';
-import { BROWSER_IMPORT_LIMIT_BYTES, formatBytes } from '../tilesets/api';
+import { formatBytes } from '../tilesets/api';
 import { asNumber, asObject, asObjects, asText, type Json } from '../gisProject/esriRenderer';
 import { serviceLayer } from '../gisProject/portalItem';
 import { useGisProjectStore } from '../gisProject/store';
-import { plainText, portalJson, type OpenDataFile, type OpenDataPage, type OpenDataset } from './openData';
+import { plainText, portalJson, requireBrowserSize, type OpenDataFile, type OpenDataPage, type OpenDataset } from './openData';
 
 const PAGE_SIZE = 20;
 
@@ -51,9 +51,6 @@ async function addArcgisLayer(name: string, url: string): Promise<ImportStatus> 
   return { text: `${name}: opened, the report says what was drawn`, failed: false };
 }
 
-const tooLarge = (size: number) =>
-  `the file has ${formatBytes(size)}, and at most ${formatBytes(BROWSER_IMPORT_LIMIT_BYTES)} are read from a portal. Download it by the title of the dataset, and drop it on the map to have it tiled on the server.`;
-
 function readableFiles({ address, forwardedHost }: CkanPortal, title: string, attribution: string, resources: Json[]): OpenDataFile[] {
   const addresses = new Set<string>();
   return FILE_FORMATS.flatMap(({ label, names, extension }) =>
@@ -68,7 +65,7 @@ function readableFiles({ address, forwardedHost }: CkanPortal, title: string, at
       const readUrl = forwardedHost ? url.replace(forwardedHost, address) : url;
       const size = Number(resource.size);
       const addToMap = async () => {
-        if (size > BROWSER_IMPORT_LIMIT_BYTES) throw new Error(tooLarge(size));
+        requireBrowserSize(size);
         return extension === null
           ? addArcgisLayer(title, url.replace(/\/$/, ''))
           : importUrlIntoViewer(readUrl, `${title.replaceAll('/', ' ')}${ZIP_FILE.test(url) ? '.zip' : extension}`, (layer) => ({ ...layer, name: title, attribution }));

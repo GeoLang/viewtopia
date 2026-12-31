@@ -201,6 +201,7 @@ projicio's, in the browser.
 | **Line heights** | An expanded layer row sets the height of its lines on the Cesium globe: as in the file, metres below the ground from a column, or a height from a column. A depth is measured from the terrain at each point of the line, and from zero without terrain. A height is measured from the WGS84 ellipsoid, as terrain is, so heights above sea level need the geoid height of the place under **Metres to add**, about 43 m in the Netherlands. Each line has one value, so a sloping pipe is drawn level or parallel to the ground. Lines without a number are drawn as in the file. The choice is saved in projects and shared in live maps |
 | **Cesium Ion** | Connect your Ion account and load assets |
 | **Map services** | Paste the address of a WMS, WFS, WMTS or ArcGIS Server under Data Sources > Services to list its layers, filter them and add them (see [Layers of a map service](#layers-of-a-map-service)) |
+| **Open data** | Search the open data portals of governments by words under Data Sources > Open data (see [Open data portals](#open-data-portals)) |
 | **Statistics** | Under Data Sources > Open data, choose Eurostat or OECD as the portal and search their tables by words. Choose opens a table: pick the areas, the measure, groups and unit, and a year, and Add to map draws the areas in five colours with a legend. Eurostat has countries and the European regions NUTS 1 to 3, OECD has countries. The status lists areas without an outline. Region outlines are read from Eurostat, which allows non-commercial use only, country outlines are from Natural Earth, in the public domain. OECD limits the number of requests per hour |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
 | **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import. GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
@@ -236,6 +237,24 @@ Data Sources > Services takes the address of a service, such as `https://ows.ter
 - A cached ArcGIS map service has a row for the whole map as images. Other map services are read layer by layer, as features.
 - The server has to let other websites read it (CORS).
 - Not read: ArcGIS image, scene and vector tile services, and services with a login.
+
+### Open data portals
+
+Data Sources > Open data searches one portal, or All portals at once. A search lists only datasets the map can draw, and Add uses the first file or service of a dataset unless another one is chosen.
+
+| Portals | What is listed |
+|---|---|
+| Eurostat and OECD | Tables of statistics, see Statistics above |
+| Cities and states of the US and Canada (Socrata) | Datasets with places, and the dataset behind a map |
+| Canada, Ontario, Toronto, Quebec, British Columbia, California, Boston, Switzerland, Germany and Italy (CKAN) | GeoJSON, GeoPackage, Shapefile and KML files, and ArcGIS layers |
+| Catalogue servers (CSW) of Switzerland, Germany, France, the Netherlands, Wallonia, Scotland, Norway, Sweden and Finland, or the address of another one | WMS, WMTS, WFS and ArcGIS services, GeoJSON, KML and GeoPackage files, and zipped GeoPackages and Shapefiles |
+
+- At most 50,000 rows or features of a dataset are drawn. Of a larger Socrata dataset, WFS or ArcGIS layer only those inside the map view are added, and a message has both numbers. Files over 50 MB are not read.
+- Toronto is read through the viewer's web server (`/open-data/` in `deploy/nginx-platform.conf`), and so is Canada when the viewer is not on https. Every other portal is read by the browser, so it has to let other websites read it (CORS), and so do the servers of its files.
+- Catalogue servers are searched one at a time and are not part of All portals. "Only in the map view" lists datasets whose area touches the view.
+- Another catalogue server needs CSW 2.0.2 and has to answer searches in a web address. Its address is not saved.
+- When a catalogue dataset does not name its layer, its service opens in the Services tab, and the layer is chosen there.
+- The layer keeps the publisher, the use limits (the first 200 characters) and the link of the catalogue dataset as its credit.
 
 ### Projects of other GIS programs
 

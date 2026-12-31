@@ -6,7 +6,8 @@ import { wmsListing } from './wmsListing';
 import { wmtsListing } from './wmtsListing';
 
 export type ServiceRowAction =
-  | { addToMap: () => Promise<string> }
+  // the credit of a catalogue record takes the place of the credit of the service
+  | { addToMap: (credit?: string) => Promise<string> }
   | { opensAddress: string }
   | { notDrawable: string };
 

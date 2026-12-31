@@ -11,6 +11,7 @@ import { OgcServicesTab } from './OgcServicesTab';
 import { SqlWorkspaceTab } from './SqlWorkspaceTab';
 import { FileImportTab } from './FileImportTab';
 import { OpenDataTab } from '../openData/OpenDataTab';
+import type { ServiceToOpen } from '../openData/openData';
 
 export type DataSourceTab = 'services' | 'database' | 'files' | 'arcgis' | 'openData';
 
@@ -27,6 +28,7 @@ export function dataSourceTab(panel: ToolPanel): DataSourceTab {
 
 export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose: () => void }) {
   const [activeTab, setActiveTab] = useState<DataSourceTab>(tab);
+  const [servicesToOpen, setServicesToOpen] = useState<ServiceToOpen[]>([]);
   const ogcLayers = useOgcLayerStore((s) => s.layers);
   const removeOgcLayer = useOgcLayerStore((s) => s.removeLayer);
 
@@ -60,7 +62,12 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
 
         <ScrollArea scrollbars="y" style={{ flex: 1, minHeight: 0 }}>
           <Tabs.Panel value="services">
-            <OgcServicesTab layers={ogcLayers} onRemove={(id) => changeLayers(() => removeOgcLayer(id))} />
+            <OgcServicesTab
+              key={servicesToOpen.length}
+              serviceToOpen={servicesToOpen.at(-1)}
+              layers={ogcLayers}
+              onRemove={(id) => changeLayers(() => removeOgcLayer(id))}
+            />
           </Tabs.Panel>
           <Tabs.Panel value="database">
             <SqlWorkspaceTab />
@@ -72,7 +79,12 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
             <ArcgisTab />
           </Tabs.Panel>
           <Tabs.Panel value="openData">
-            <OpenDataTab />
+            <OpenDataTab
+              onOpenService={(service) => {
+                setServicesToOpen([...servicesToOpen, service]);
+                setActiveTab('services');
+              }}
+            />
           </Tabs.Panel>
         </ScrollArea>
       </Tabs>
