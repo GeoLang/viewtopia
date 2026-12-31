@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('cesium', async (importOriginal) => ({
@@ -43,6 +44,10 @@ vi.mock('../../src/duckdb/loaders', () => ({
 }));
 vi.mock('../../src/duckdb/importVector', () => ({ importVectorFiles: importVectorMock }));
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
+vi.mock('../../src/lib/workerCall', async () => (await import('./local-raster-setup')).workerInThisThread());
+vi.mock('../../src/overlay/wasm/projicio_wasm', async (original) =>
+  (await import('./local-raster-setup')).projicioWasm(original as never),
+);
 
 import type { Cesium3DTileset, Viewer } from 'cesium';
 import '../../src/actions/data';
@@ -115,6 +120,7 @@ function serve(url: string): Response {
   if (url.endsWith('outline.geojson')) return jsonResponse(POINTS);
   if (url.startsWith(WFS_URL)) return jsonResponse(POINTS);
   if (url.endsWith('roads.geojson')) return jsonResponse(POINTS);
+  if (url.endsWith('heights.tif')) return new Response(readFileSync('tests/fixtures/raster/heights-utm32.tif'));
   if (url.endsWith('download?id=7')) return jsonResponse(POINTS);
   return jsonResponse({ message: 'not here' }, 404);
 }
@@ -148,6 +154,14 @@ describe('data.import_url', () => {
     expect(layerNames()).toEqual(['roads.geojson']);
     expect(useAgentLayerStore.getState().layers[0].geojson.features).toHaveLength(1);
     expect(result.text).toBe('roads.geojson: 1 features');
+  });
+
+  it('draws a GeoTIFF as a raster layer', async () => {
+    const result = await runAction('data.import_url', { url: 'https://example.org/data/heights.tif' });
+
+    const layers = useOgcLayerStore.getState().layers;
+    expect(layers.map((layer) => [layer.name, layer.type])).toEqual([['heights', 'local-raster']]);
+    expect(result.text).toBe('heights.tif: 96 x 64 cells, 1 band');
   });
 
   it('names the file from the given name and format when the URL carries neither', async () => {

@@ -514,6 +514,8 @@
             ".zip",
             ".geojson.gz",
             ".pmtiles",
+            ".tif",
+            ".tiff",
             ".qgz",
             ".qgs",
             ".qlr",
