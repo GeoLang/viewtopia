@@ -47,6 +47,7 @@ export default defineConfig({
     'layer-order.spec.js',
     'catalogue-servers.spec.js',
     'local-rasters.spec.js',
+    'browser-raster-tools.spec.js',
     'clipping-box.spec.js',
     'service-layers.spec.js',
     'underground-view.spec.js',

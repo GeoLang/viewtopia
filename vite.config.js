@@ -107,6 +107,8 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  // rollup splits no iife, and geotiff imports its decoders on demand
+  worker: { format: 'es' },
   optimizeDeps: {
     exclude: ['@panoramax/web-viewer'],
   },

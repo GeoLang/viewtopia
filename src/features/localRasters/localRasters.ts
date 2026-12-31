@@ -4,6 +4,7 @@ import { GridsUnavailableError } from '../../overlay/grids';
 import { coordinatesFromLonLat, coordinatesToLonLat } from '../../overlay/projicio';
 import { randomUuid } from '../../lib/randomUuid';
 import type { LonLat } from '../rasterTools/rasterOps';
+import { groundUnitOf, type GroundUnit } from './ground';
 import { latitudeAt, longitudeAt, MERCATOR_HIGHEST_LATITUDE, mercatorX, mercatorY } from './mercator';
 import type { DataFile } from '../gisProject/filePaths';
 import type { RasterSource } from '../gisProject/gisProject';
@@ -22,6 +23,7 @@ export interface LocalRaster extends RasterFacts {
   files: DataFile[];
   bounds: LayerBounds;
   highestZoom: number;
+  unit: GroundUnit;
 }
 
 export interface TileAddress {
@@ -61,7 +63,7 @@ async function convertedPlaces(convert: Convert, crs: string, flat: Float64Array
   }
 }
 
-const positionOf = ([a, b, c, d, e, f]: Placement, [column, row]: CellPlace) => [a + b * column + c * row, d + e * column + f * row];
+export const positionOf = ([a, b, c, d, e, f]: Placement, [column, row]: CellPlace) => [a + b * column + c * row, d + e * column + f * row];
 
 function cellAt([a, b, c, d, e, f]: Placement, x: number, y: number): CellPlace {
   const determinant = b * f - c * e;
@@ -105,7 +107,7 @@ async function boundsOf({ placement, crs, width, height }: RasterFacts): Promise
 
 const HIGHEST_ZOOM = 24;
 
-async function highestZoomOf({ placement, crs, width, height }: RasterFacts): Promise<number> {
+async function middleCellOf({ placement, crs, width, height }: RasterFacts): Promise<{ highestZoom: number; unit: GroundUnit }> {
   const [column, row] = [width / 2, height / 2];
   const places: CellPlace[] = [[column, row], [column + 1, row], [column, row + 1]];
   const flat = await coordinatesToLonLat(crs, new Float64Array(places.flatMap((place) => positionOf(placement, place))));
@@ -114,7 +116,8 @@ async function highestZoomOf({ placement, crs, width, height }: RasterFacts): Pr
     [[], []],
   );
   const cellSide = Math.min(Math.hypot(x[1] - x[0], y[1] - y[0]), Math.hypot(x[2] - x[0], y[2] - y[0]));
-  return Math.min(HIGHEST_ZOOM, Math.max(0, Math.ceil(Math.log2(1 / (cellSide * TILE_SIDE)))));
+  const unit = groundUnitOf([flat[0], flat[1]], [flat[2], flat[3]], Math.hypot(placement[1], placement[4]));
+  return { unit, highestZoom: Math.min(HIGHEST_ZOOM, Math.max(0, Math.ceil(Math.log2(1 / (cellSide * TILE_SIDE))))) };
 }
 
 export class RasterNotDrawnError extends Error {
@@ -139,17 +142,18 @@ export async function openLocalRaster({ name, data, files, crs = null, style = n
   const answer = await call<OpenAnswer>('open', [id, { files: rasterFiles(data, files), crs, style }]);
   if ('problem' in answer) throw new RasterNotDrawnError(answer.problem, answer.fitsServer);
   const { facts } = answer;
-  const [bounds, highestZoom] = [await boundsOf(facts), await highestZoomOf(facts)];
+  const [bounds, { highestZoom, unit }] = [await boundsOf(facts), await middleCellOf(facts)];
   const source: RasterSource = { kind: 'raster', path: data.path, crs, style };
-  const raster = { ...facts, id, name, source, data, files, bounds, highestZoom };
+  const raster = { ...facts, id, name, source, data, files, bounds, highestZoom, unit };
   rasters.set(id, raster);
   return raster;
 }
 
-async function cellsAt(raster: LocalRaster, lonLat: Float64Array): Promise<Float64Array> {
-  const { placement, crs, isDegrees, width } = raster;
+// columns and rows from the corner of the first cell
+export async function cellsAt(raster: LocalRaster, lonLat: Float64Array): Promise<Float64Array> {
+  const { placement, crs, unit, width } = raster;
   const places = await convertedPlaces(coordinatesFromLonLat, crs, lonLat);
-  const wholeTurn = isDegrees ? Math.abs(360 / placement[1]) : 0;
+  const wholeTurn = unit === 'degrees' ? Math.abs(360 / placement[1]) : 0;
   for (let at = 0; at < places.length; at += 2) {
     const [column, row] = cellAt(placement, places[at], places[at + 1]);
     const isATurnAway = wholeTurn > 0 && column < 0 && column + wholeTurn <= width;

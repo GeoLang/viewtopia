@@ -34,7 +34,7 @@ interface ClassedRenderer {
 const hex = (channels: number[]) =>
   `#${channels.map((channel) => Math.round(Math.min(255, Math.max(0, channel))).toString(16).padStart(2, '0')).join('')}`;
 
-function hsvToRgb(hue: number, saturation: number, value: number): number[] {
+export function hsvToRgb(hue: number, saturation: number, value: number): number[] {
   const channel = (offset: number) => {
     const k = (offset + hue / 60) % 6;
     return 255 * (value / 100) * (1 - (saturation / 100) * Math.max(0, Math.min(k, 4 - k, 1)));

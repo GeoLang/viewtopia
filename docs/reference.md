@@ -422,6 +422,22 @@ The Raster tools panel runs over 90 tools on a raster at full size, such as slop
 the basin above a point, runoff, cheapest path, band math and the change between two surveys. tiletopia runs them as jobs and
 stores each result in the account.
 
+Sixteen of them also run in the browser, on a GeoTIFF that stays on your computer: slope, aspect, hillshade, contour lines,
+neighbourhood statistics, band math, reclassify, outlines of classes, shapes to raster, statistics for each class, visible
+ground, flood depth, remove depressions, flow direction, contributing area and drainage basins.
+
+- They need no account. Open a GeoTIFF in the panel, or pick a raster file that is on the map. With an account a file on your
+  computer is computed in the browser too, and a raster under Assets on the server.
+- They compute at full size, up to 4096 x 4096 cells at once, counted over all bands that the tool reads. Of a larger raster
+  compute the current view. A run on 4096 x 4096 heights takes 2 to 20 seconds and up to 1 GB of memory.
+- The values are those of the server. The cells have to be square, and tools that measure in metres need a coordinate system in
+  metres, such as a UTM zone. The server also takes other rasters.
+- Shapes to raster takes areas only, and Statistics for each class needs both rasters on the same cells.
+- A result is a layer like any other raster file: download it as a GeoTIFF, upload it, or use it in the next tool. It is gone
+  after a reload.
+
+The rest of this section is about the server's tools.
+
 - The raster is the server's terrain, a raster under Assets, a file you upload, or one from a web address. The terrain is computed
   for the current view only. A GeoTIFF of the STAC Browser opens here with its address filled in, and the whole file is loaded.
 - Viewshed, Flood and Solar in the menus open this panel on the terrain with that tool picked.
@@ -452,7 +468,7 @@ stores each result in the account.
   draft to correct by hand: about half of the buildings are found, houses that stand close together are joined, and sheds and
   dark roofs are often missed. It is in the list when the server has the model.
 - When a run needs too much memory or time, the refusal has the finest cell size that fits, and a button that uses it.
-- It needs an account with the editor or admin role. A new account is a viewer.
+- The server's tools need an account with the editor or admin role. A new account is a viewer.
 
 ### Raster values
 | Feature | Description |
@@ -1178,7 +1194,8 @@ hosts, and saves the map as a project file.
   Fly to place and Route take a latitude and a longitude. Route asks the public OSRM server.
 - The basemaps are OpenFreeMap, OpenStreetMap and OpenTopoMap. A Carto key in the environment is
   not put into the build.
-- Rasters and file geodatabases of a project are listed as left out.
+- File geodatabases of a project are listed as left out. Raster files are drawn in the browser, and Raster tools has the
+  tools that the browser computes.
 - `pnpm test:e2e:static` serves `dist-static/` under `/viewtopia/app/`, opens every tool, and fails
   on a request that leaves this path.
 

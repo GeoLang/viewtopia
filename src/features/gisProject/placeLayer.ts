@@ -1,5 +1,6 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import { authHeaders } from '../../lib/apiAuth';
+import { HAS_SERVER } from '../../lib/deployment';
 import { fetchWithPlatformToken } from '../../lib/platformToken';
 import { randomUuid } from '../../lib/randomUuid';
 import { toFeatureCollection, useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
@@ -152,7 +153,7 @@ async function drawLocalRaster(layer: GisProjectLayer, source: RasterSource, fil
     const zoomLoss = layer.zoomRange ? [DRAWN_AT_EVERY_ZOOM] : [];
     return { state: 'onMap', layerId: raster.id, losses: [...losses, ...colorLoss, ...zoomLoss], bounds: raster.bounds };
   } catch (failure) {
-    if (!(failure instanceof RasterNotDrawnError && failure.fitsServer)) throw failure;
+    if (!(HAS_SERVER && failure instanceof RasterNotDrawnError && failure.fitsServer)) throw failure;
     throw new Error(`${failure.message} Sign in and open the project again to upload it.`);
   }
 }

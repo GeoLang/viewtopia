@@ -1,16 +1,10 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../src/lib/workerCall', async () => {
-  const { rasterOperations } = await import('../../src/features/localRasters/rasterOperations');
-  return { createWorkerCall: () => (op: string, args: never[]) => rasterOperations[op](...args) };
-});
-vi.mock('../../src/overlay/wasm/projicio_wasm', async (original) => {
-  const wasm = await original<typeof import('../../src/overlay/wasm/projicio_wasm')>();
-  const bytes = readFileSync('src/overlay/wasm/projicio_wasm_bg.wasm');
-  return { ...wasm, default: async () => wasm.initSync({ module: bytes }) };
-});
+vi.mock('../../src/lib/workerCall', async () => (await import('./local-raster-setup')).workerInThisThread());
+vi.mock('../../src/overlay/wasm/projicio_wasm', async (original) =>
+  (await import('./local-raster-setup')).projicioWasm(original as never),
+);
 
 import { coordinatesToLonLat } from '../../src/overlay/projicio';
 import type { RasterStyle } from '../../src/features/gisProject/rasterStyle';
@@ -21,21 +15,11 @@ import {
   RasterNotDrawnError,
   type LocalRaster,
 } from '../../src/features/localRasters/localRasters';
+import { namedFile, rasterFixture, stubFileReader } from './local-raster-setup';
 import { mercatorX, mercatorY } from '../../src/features/localRasters/mercator';
 
 beforeAll(() => {
-  // geotiff reads blobs with it, and node has none
-  vi.stubGlobal(
-    'FileReader',
-    class {
-      result: ArrayBuffer | null = null;
-      onload: (event: object) => void = () => {};
-      async readAsArrayBuffer(blob: Blob) {
-        this.result = await blob.arrayBuffer();
-        this.onload({ target: this });
-      }
-    },
-  );
+  stubFileReader();
   vi.stubGlobal(
     'ImageData',
     class {
@@ -44,10 +28,7 @@ beforeAll(() => {
   );
 });
 
-const named = (name: string, contents: BlobPart) => ({ path: name, file: new File([contents], name) });
-const fixture = (name: string) => named(name, readFileSync(`tests/fixtures/raster/${name}`));
-
-const open = (name: string, style: RasterStyle | null = null) => openLocalRaster({ name, data: fixture(name), files: [], style });
+const open = (name: string, style: RasterStyle | null = null) => openLocalRaster({ name, data: rasterFixture(name), files: [], style });
 
 async function lonLat(crs: string, x: number, y: number): Promise<[number, number]> {
   const [longitude, latitude] = await coordinatesToLonLat(crs, new Float64Array([x, y]));
@@ -125,20 +106,20 @@ describe('a grid in text', () => {
   const GRID = 'ncols 3\nnrows 2\nxllcorner 7\nyllcorner 46\ncellsize 0.5\nNODATA_value -9\n1 2 3\n4 -9 6\n';
 
   it('takes its place from its header and its system from the .prj beside it', async () => {
-    const data = named('town.asc', GRID);
-    const { id, bounds } = await openLocalRaster({ name: 'town', data, files: [data, named('town.prj', 'EPSG:4326')] });
+    const data = namedFile('town.asc', GRID);
+    const { id, bounds } = await openLocalRaster({ name: 'town', data, files: [data, namedFile('town.prj', 'EPSG:4326')] });
     expect(await localValues(id, [[7.1, 46.9], [8.4, 46.1], [7.6, 46.1]])).toEqual([[1], [6], [null]]);
     expect(bounds.map((degrees) => Number(degrees.toFixed(1)))).toEqual([7, 46, 8.5, 47]);
   });
 
   it('is refused without a coordinate system', async () => {
-    const data = named('town.asc', GRID);
+    const data = namedFile('town.asc', GRID);
     await expect(openLocalRaster({ name: 'town', data, files: [data] })).rejects.toThrow('Add its .prj file');
   });
 });
 
 it('offers the server for a format that only the server reads', async () => {
-  const data = named('image.jp2', '');
+  const data = namedFile('image.jp2', '');
   const failure = await openLocalRaster({ name: 'image', data, files: [data] }).catch((reason) => reason);
   expect(failure).toBeInstanceOf(RasterNotDrawnError);
   expect(failure.fitsServer).toBe(true);

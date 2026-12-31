@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
 import { MultiSelect, Select, Text, type ComboboxData } from '@mantine/core';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
+import { localRasterIn } from '../localRasters/drawLocalRaster';
+import { useOgcLayerStore } from '../../store/ogcLayers';
 import type { ReadyAsset } from '../../lib/tiletopiaAssets';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { hasPolygons, numberColumnsOf, shapesWithoutNumber, type LayerColumn } from './layerShapes';
@@ -7,10 +10,32 @@ import type { RasterOpSetting } from './rasterOps';
 
 export const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain', isPublic: true };
 
+export const LOCAL_RASTER = 'local-raster';
+
+export function useLocalRasters(): ReadyAsset[] {
+  const layers = useOgcLayerStore((state) => state.layers);
+  return useMemo(
+    () =>
+      layers.flatMap((layer) => {
+        const id = localRasterIn(layer);
+        return id ? [{ id, name: layer.name, assetType: LOCAL_RASTER, isPublic: false }] : [];
+      }),
+    [layers],
+  );
+}
+
 export function rasterOptions(rasters: ReadyAsset[], hasTerrain: boolean): ComboboxData {
+  const itemsOf = (areLocal: boolean) =>
+    rasters
+      .filter(({ assetType }) => (assetType === LOCAL_RASTER) === areLocal)
+      .map(({ id, name }) => ({ value: id, label: name }));
+  const groups = [
+    { group: 'My rasters', items: itemsOf(false) },
+    { group: 'On this computer', items: itemsOf(true) },
+  ];
   return [
     ...(hasTerrain ? [{ value: TERRAIN.id, label: 'Terrain of this server' }] : []),
-    { group: 'My rasters', items: rasters.map(({ id, name }) => ({ value: id, label: name })) },
+    ...groups.filter(({ items }) => items.length > 0),
   ];
 }
 
@@ -22,6 +47,7 @@ interface InputFieldProps {
 }
 
 export function RasterField({ setting, isRequired, value, onChange, rasters }: InputFieldProps & { rasters: ReadyAsset[] }) {
+  const areLocal = rasters.some(({ assetType }) => assetType === LOCAL_RASTER);
   return (
     <Select
       size="xs"
@@ -31,7 +57,7 @@ export function RasterField({ setting, isRequired, value, onChange, rasters }: I
       withAsterisk={isRequired}
       allowDeselect={false}
       clearable={!isRequired}
-      data={rasterOptions(rasters, setting['x-values'] !== 'classes')}
+      data={rasterOptions(rasters, setting['x-values'] !== 'classes' && !areLocal)}
       value={value || null}
       onChange={(id) => onChange(id ?? '')}
     />

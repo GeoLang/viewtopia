@@ -141,13 +141,12 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       icon: IconStackBack,
       keywords: ['below ground', 'see-through ground', 'transparent terrain', 'pipes', 'sewer', 'tunnel', 'depth', 'subsurface'],
     },
-    { panel: 'viewshed', label: 'Viewshed', icon: IconEye, service: 'tiletopia' },
+    { panel: 'viewshed', label: 'Viewshed', icon: IconEye },
     { panel: 'volume', label: 'Volume', icon: IconCube },
     {
       panel: 'rasterTools',
       label: 'Raster tools',
       icon: IconGrid4x4,
-      service: 'tiletopia',
       keywords: ['terrain', 'raster analysis', 'slope', 'aspect', 'hillshade', 'contours', 'viewshed', 'flood', 'solar', 'streams', 'watershed', 'runoff', 'ndvi', 'band math', 'reclassify', 'geotiff', 'cog', 'dem'],
     },
     {
@@ -186,7 +185,7 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
 export const SIMULATE_MENU: ToolMenuItem[][] = [
   [
     { panel: 'weather', label: 'Weather', icon: IconCloud },
-    { panel: 'flood', label: 'Flood', icon: IconDroplet, service: 'tiletopia' },
+    { panel: 'flood', label: 'Flood', icon: IconDroplet },
     { panel: 'wind', label: 'Wind', icon: IconWind },
     { panel: 'lighting', label: 'Lighting', icon: IconSun },
     { panel: 'solar', label: 'Solar', icon: IconSolarPanel, service: 'tiletopia' },

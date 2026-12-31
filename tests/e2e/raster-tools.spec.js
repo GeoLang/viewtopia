@@ -142,7 +142,7 @@ async function chooseTool(page, panel, search, title) {
 test('a raster is uploaded, a tool runs on it, and the result is drawn and downloaded', async ({ page }) => {
   allowConsoleError(page, /Failed to load resource.*400.*\/raster-ops/);
   const { seen, panel } = await openRasterTools(page);
-  await panel.locator('input[type="file"]').setInputFiles({ name: 'dem.tif', mimeType: 'image/tiff', buffer: Buffer.from('II*') });
+  await panel.locator('input[type="file"]').last().setInputFiles({ name: 'dem.tif', mimeType: 'image/tiff', buffer: Buffer.from('II*') });
   await expect(panel.getByRole('combobox', { name: 'Raster' })).toHaveValue('dem.tif');
   expect(seen.uploads[0]).toMatch(/name="asset_type"\s+imagery/);
 
@@ -213,7 +213,7 @@ test('contours of the terrain in view are drawn as lines', async ({ page }) => {
 
 test('two surveys are compared and cut and fill are listed', async ({ page }) => {
   const { seen, panel } = await openRasterTools(page);
-  await panel.locator('input[type="file"]').setInputFiles({ name: 'dem.tif', mimeType: 'image/tiff', buffer: Buffer.from('II*') });
+  await panel.locator('input[type="file"]').last().setInputFiles({ name: 'dem.tif', mimeType: 'image/tiff', buffer: Buffer.from('II*') });
   await expect(panel.getByRole('combobox', { name: 'Raster', exact: true })).toHaveValue('dem.tif');
   await chooseTool(page, panel, 'cut, fill', 'Change between two surveys');
   await panel.getByRole('combobox', { name: 'Earlier heights', exact: true }).click();

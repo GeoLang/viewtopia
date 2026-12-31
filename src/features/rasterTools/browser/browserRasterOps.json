@@ -1,0 +1,481 @@
+[
+  {
+    "kind": "slope",
+    "title": "Slope",
+    "description": "How steep the ground is, in degrees or in percent. 45 degrees are 100 percent.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "unit": {
+        "type": "string",
+        "enum": [
+          "degrees",
+          "percent"
+        ],
+        "title": "Unit",
+        "default": "degrees"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "aspect",
+    "title": "Aspect",
+    "description": "The compass direction a slope faces, in degrees from north. Flat ground has no value.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {},
+    "required": []
+  },
+  {
+    "kind": "hillshade",
+    "title": "Hillshade",
+    "description": "The ground lit by a sun at a chosen place in the sky, from 1 for dark to 255 for bright.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "azimuth": {
+        "type": "number",
+        "format": "double",
+        "title": "Direction of the sun",
+        "minimum": 0,
+        "maximum": 360,
+        "default": 315,
+        "x-unit": "°"
+      },
+      "altitude": {
+        "type": "number",
+        "format": "double",
+        "title": "Height of the sun",
+        "minimum": 0,
+        "maximum": 90,
+        "default": 45,
+        "x-unit": "°"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "viewshed",
+    "title": "Visible ground",
+    "description": "The ground an observer sees: 1 where it is visible, 0 where terrain hides it. Ground outside the area hides nothing.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "observer": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "format": "double"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "x-pick": "point",
+        "title": "Observer"
+      },
+      "height": {
+        "type": "number",
+        "format": "double",
+        "title": "Eye height",
+        "minimum": 0,
+        "maximum": 1000,
+        "default": 2,
+        "x-unit": "m"
+      },
+      "radius": {
+        "type": "number",
+        "format": "double",
+        "title": "How far",
+        "minimum": 1,
+        "maximum": 50000,
+        "x-unit": "m"
+      }
+    },
+    "required": [
+      "observer",
+      "radius"
+    ]
+  },
+  {
+    "kind": "flow_direction",
+    "title": "Flow direction",
+    "description": "The direction water leaves each cell in: 1 east, 2 south-east, 4 south, 8 south-west, 16 west, 32 north-west, 64 north, 128 north-east. It is 0 where water leaves the area.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "depressions": {
+        "type": "string",
+        "enum": [
+          "fill",
+          "breach"
+        ],
+        "title": "Hollows: fill them, or breach what dams them, dikes too",
+        "default": "breach"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "flow_accumulation",
+    "title": "Contributing area",
+    "description": "The ground that drains through each cell, in m². Water from outside the area is not counted.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "depressions": {
+        "type": "string",
+        "enum": [
+          "fill",
+          "breach"
+        ],
+        "title": "Hollows: fill them, or breach what dams them, dikes too",
+        "default": "breach"
+      },
+      "partition": {
+        "type": "string",
+        "enum": [
+          "single",
+          "multiple"
+        ],
+        "title": "Lower neighbours the water goes to",
+        "default": "single"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "remove_depressions",
+    "title": "Remove depressions",
+    "description": "The heights without the hollows that hold water back, for other flood software. Fill raises a hollow to its lowest rim, breach cuts a channel through what dams it.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "method": {
+        "type": "string",
+        "enum": [
+          "fill",
+          "breach"
+        ],
+        "title": "Method",
+        "default": "breach"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "watershed",
+    "title": "Drainage basins",
+    "description": "A number for each basin that drains to one outlet at the edge of the area.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": true,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "depressions": {
+        "type": "string",
+        "enum": [
+          "fill",
+          "breach"
+        ],
+        "title": "Hollows: fill them, or breach what dams them, dikes too",
+        "default": "breach"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "flood_depth",
+    "title": "Flood depth",
+    "description": "The depth of water at one level, in metres, where it is connected to a starting point in the water.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": false,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "water_level": {
+        "type": "number",
+        "format": "double",
+        "title": "Water level",
+        "minimum": -12000,
+        "maximum": 9000,
+        "x-unit": "m"
+      },
+      "starting_points": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-pick": "point"
+        },
+        "title": "Points in the water",
+        "minItems": 1,
+        "maxItems": 100
+      }
+    },
+    "required": [
+      "water_level",
+      "starting_points"
+    ]
+  },
+  {
+    "kind": "contours",
+    "title": "Contour lines",
+    "description": "Lines of equal height, each with its elevation.",
+    "x-input": "elevation",
+    "x-one-band": true,
+    "x-metres": false,
+    "x-output": "features",
+    "x-sets-cells": false,
+    "properties": {
+      "interval": {
+        "type": "number",
+        "format": "double",
+        "title": "Height between two lines",
+        "minimum": 0.01,
+        "maximum": 5000,
+        "x-unit": "m"
+      },
+      "base": {
+        "type": "number",
+        "format": "double",
+        "title": "Height of one line",
+        "minimum": -12000,
+        "maximum": 9000,
+        "default": 0,
+        "x-unit": "m"
+      }
+    },
+    "required": [
+      "interval"
+    ]
+  },
+  {
+    "kind": "focal",
+    "title": "Neighbourhood statistics",
+    "description": "The mean, median, lowest or highest value of the cells around each cell, their sum, the range from the lowest to the highest, or the standard deviation.",
+    "x-input": "raster",
+    "x-one-band": false,
+    "x-metres": false,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "op": {
+        "type": "string",
+        "enum": [
+          "mean",
+          "median",
+          "min",
+          "max",
+          "sum",
+          "range",
+          "standard_deviation"
+        ],
+        "title": "Statistic",
+        "default": "mean"
+      },
+      "radius": {
+        "type": "integer",
+        "format": "uint32",
+        "minimum": 1,
+        "title": "Radius",
+        "maximum": 50,
+        "default": 1,
+        "x-unit": "cells"
+      },
+      "shape": {
+        "type": "string",
+        "enum": [
+          "square",
+          "circle"
+        ],
+        "title": "Shape",
+        "default": "square"
+      }
+    },
+    "required": []
+  },
+  {
+    "kind": "bandmath",
+    "title": "Band math",
+    "description": "One band from a formula over the raster's bands, b0 for the first, such as (b1 - b0) / (b1 + b0).",
+    "x-input": "raster",
+    "x-one-band": false,
+    "x-metres": false,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "expr": {
+        "type": "string",
+        "title": "Formula",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "expr"
+    ]
+  },
+  {
+    "kind": "reclassify",
+    "title": "Reclassify",
+    "description": "A new value for each range of values. Cells in no range have no value.",
+    "x-input": "raster",
+    "x-one-band": false,
+    "x-metres": false,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "classes": {
+        "type": "array",
+        "items": {
+          "title": "Class",
+          "type": "object",
+          "properties": {
+            "min": {
+              "title": "From",
+              "type": "number",
+              "format": "double"
+            },
+            "max": {
+              "title": "To, not included",
+              "type": "number",
+              "format": "double"
+            },
+            "value": {
+              "title": "New value",
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max",
+            "value"
+          ]
+        },
+        "title": "Classes",
+        "minItems": 1,
+        "maxItems": 256
+      }
+    },
+    "required": [
+      "classes"
+    ]
+  },
+  {
+    "kind": "polygonize",
+    "title": "Outlines of classes",
+    "description": "One set of polygons for each class of the raster, with its value.",
+    "x-input": "classes",
+    "x-one-band": true,
+    "x-metres": false,
+    "x-output": "features",
+    "x-sets-cells": false,
+    "properties": {},
+    "required": []
+  },
+  {
+    "kind": "rasterize",
+    "title": "Shapes to raster",
+    "description": "Writes a number of each area, line or point of a layer into the cells it covers, on the cells of the raster. Cells without a shape are empty.",
+    "x-input": "raster",
+    "x-one-band": false,
+    "x-metres": false,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "features": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "format": "double"
+            },
+            "geometry": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "geometry"
+          ]
+        },
+        "x-pick": "features",
+        "title": "Layer and column",
+        "minItems": 1,
+        "maxItems": 10000
+      }
+    },
+    "required": [
+      "features"
+    ]
+  },
+  {
+    "kind": "class_statistics",
+    "title": "Statistics for each class",
+    "description": "The mean, lowest, highest, sum and spread of the raster for each class of another one, such as the mean slope of each land cover. The map shows the one you choose.",
+    "x-input": "raster",
+    "x-one-band": true,
+    "x-metres": false,
+    "x-output": "raster",
+    "x-sets-cells": false,
+    "properties": {
+      "classes": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "x-pick": "raster",
+        "title": "Raster of classes",
+        "x-values": "classes"
+      },
+      "statistic": {
+        "type": "string",
+        "enum": [
+          "mean",
+          "min",
+          "max",
+          "sum",
+          "standard_deviation"
+        ],
+        "title": "On the map",
+        "default": "mean"
+      }
+    },
+    "required": [
+      "classes"
+    ]
+  }
+]

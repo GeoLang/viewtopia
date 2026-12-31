@@ -29,7 +29,7 @@ describe('the viewer without a server', () => {
   it('refuses the panels of a service in the chat action', async () => {
     await import('../../src/actions/panel');
     const { runAction } = await import('../../src/actions/registry');
-    await expect(runAction('panel.open', { panel: 'rasterTools' })).rejects.toThrow('panel must be one of');
+    await expect(runAction('panel.open', { panel: 'lidar' })).rejects.toThrow('panel must be one of');
     await expect(runAction('panel.open', { panel: 'dataSources' })).resolves.toEqual({ text: 'Opened the Data Sources panel.' });
   });
 

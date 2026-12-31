@@ -1,7 +1,9 @@
 import {
+  Anchor,
   Box,
   Button,
   FileButton,
+  Group,
   NumberInput,
   Progress,
   SegmentedControl,
@@ -12,7 +14,7 @@ import {
   type ComboboxItem,
   type OptionsFilter,
 } from '@mantine/core';
-import { IconGrid4x4, IconPlayerPlay, IconUpload } from '@tabler/icons-react';
+import { IconFolderOpen, IconGrid4x4, IconPlayerPlay, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
@@ -21,10 +23,15 @@ import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
+import { HAS_SERVER } from '../../lib/deployment';
 import { EqualClassesFields } from './EqualClassesFields';
 import type { ValueRange } from './equalClasses';
 import { IndexFormula } from './IndexFormula';
-import { TERRAIN, rasterOptions } from './InputFields';
+import { showLocalRaster } from '../localRasters/drawLocalRaster';
+import { localRaster, openLocalRaster } from '../localRasters/localRasters';
+import { BROWSER_OPS, followBrowserRun } from './browser/browserRun';
+import { browserProblem, OR_ON_THE_SERVER } from './browser/toolJob';
+import { LOCAL_RASTER, TERRAIN, rasterOptions, useLocalRasters } from './InputFields';
 import { useMapPointPickStore, type PickedPlace } from './mapPointPick';
 import {
   listRasterOps,
@@ -64,7 +71,10 @@ type Area = 'whole' | 'view';
 interface Loaded {
   ops: RasterOp[];
   isViewer: boolean;
+  isSignedIn: boolean;
 }
+
+const WITHOUT_ACCOUNT: Loaded = { ops: BROWSER_OPS, isViewer: false, isSignedIn: false };
 
 interface FirstChoices {
   // kind of the tool that is picked when the panel opens, on the terrain
@@ -101,22 +111,33 @@ function pickedPlaces(op: RasterOp, values: SettingValues): PickedPlace[] {
   });
 }
 
-function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & FirstChoices) {
-  const [rasters, setRasters] = useState<ReadyAsset[]>([]);
-  const [input, setInput] = useState<ReadyAsset | null>(firstOp ? TERRAIN : null);
+function signIn(): void {
+  useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' });
+}
+
+function RasterToolsForm({ ops, isViewer, isSignedIn, firstOp, webAddress = '' }: Loaded & FirstChoices) {
+  const [storedRasters, setStoredRasters] = useState<ReadyAsset[]>([]);
+  const localRasters = useLocalRasters();
+  const [picked, setInput] = useState<ReadyAsset | null>(firstOp && isSignedIn ? TERRAIN : null);
+  const isLocal = picked?.assetType === LOCAL_RASTER;
+  // the layer of a local raster can be removed while the panel is open
+  const input = isLocal && !localRasters.some(({ id }) => id === picked.id) ? null : picked;
   const [readRange, setReadRange] = useState<(ValueRange & { assetId: string }) | null>(null);
   const range = readRange?.assetId === input?.id ? readRange : null;
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [op, setOp] = useState(() => ops.find(({ kind }) => kind === firstOp));
+  const [opKind, setOpKind] = useState(() => ops.find(({ kind }) => kind === firstOp)?.kind ?? null);
+  const browserOp = BROWSER_OPS.find(({ kind }) => kind === opKind);
+  const op = (isLocal && browserOp) || ops.find(({ kind }) => kind === opKind);
   const [values, setValues] = useState<SettingValues>(() => (op ? firstValues(op) : {}));
   const [heightUnit, setHeightUnit] = useState<string | null>(null);
   const [assetArea, setAssetArea] = useState<Area>('whole');
   const [cellSize, setCellSize] = useState<NumberText>('');
   const [name, setName] = useState('');
   const resetUpload = useRef<() => void>(null);
+  const resetOpen = useRef<() => void>(null);
   const run = useRasterOpRunStore((state) => state.run);
-  const isRunning = run?.phase === 'starting' || run?.phase === 'running';
+  const isRunning = run !== null && ['starting', 'running', 'computing'].includes(run.phase);
   const isDone = run?.phase === 'done';
 
   useEffect(() => {
@@ -124,6 +145,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
     return () => useMapPointPickStore.setState({ places: [] });
   }, [op, values]);
 
+  const rasters = [...storedRasters, ...localRasters];
   const isTerrain = input === TERRAIN;
   const area = isTerrain ? 'view' : assetArea;
   const suggestedName = op && input ? `${op.title} of ${input.name}`.slice(0, LONGEST_NAME) : '';
@@ -131,9 +153,10 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
   const showProblem = useCallback((failure: Error) => setProblem(failure.message), []);
 
   const readRasters = useCallback(async () => {
+    if (!isSignedIn) return;
     const assets = await listReadyAssets();
-    setRasters(assets.filter(({ assetType }) => RASTER_ASSET_TYPES.includes(assetType)));
-  }, []);
+    setStoredRasters(assets.filter(({ assetType }) => RASTER_ASSET_TYPES.includes(assetType)));
+  }, [isSignedIn]);
 
   useEffect(() => {
     readRasters().catch(showProblem);
@@ -147,6 +170,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
     setCellSize('');
     setHeightUnit(null);
     setProblem(null);
+    if (chosen.assetType === LOCAL_RASTER) flyToRaster(localRaster(chosen.id).bounds);
     if (chosen.assetType !== 'imagery') return;
     readRasterTileJson(chosen.id)
       .then(({ bounds, summary }) => {
@@ -155,6 +179,19 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
         setReadRange(values && { ...values, assetId: chosen.id });
       })
       .catch(showProblem);
+  };
+
+  const openFile = async (file: File | null) => {
+    resetOpen.current?.();
+    if (!file) return;
+    setProblem(null);
+    try {
+      const raster = await openLocalRaster({ name: file.name.replace(/\.tiff?$/i, ''), data: { path: file.name, file }, files: [] });
+      showLocalRaster(raster);
+      chooseInput({ id: raster.id, name: raster.name, assetType: LOCAL_RASTER, isPublic: false });
+    } catch (failure) {
+      showProblem(failure as Error);
+    }
   };
 
   const upload = async (file: File | null) => {
@@ -176,7 +213,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
 
   const chooseOp = (kind: string | null) => {
     const chosen = ops.find((candidate) => candidate.kind === kind);
-    setOp(chosen);
+    setOpKind(kind);
     setValues(chosen ? firstValues(chosen) : {});
     setName('');
   };
@@ -185,9 +222,14 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
     setValues((current) => ({ ...current, [setting]: value }));
 
   const missing = () => {
-    if (isViewer) return null;
-    if (!input) return 'Pick a raster.';
+    if (isViewer && !isLocal) return null;
+    if (!input) return isSignedIn ? 'Pick a raster.' : 'Open a GeoTIFF, or drop one on the map.';
     if (!op) return 'Pick a tool.';
+    if (isLocal) {
+      if (!browserOp) return 'This tool runs on the server. Upload the raster to use it.';
+      const reason = browserProblem(op, localRaster(input.id));
+      if (reason) return reason + OR_ON_THE_SERVER;
+    }
     if (isTerrain && op['x-input'] === 'classes') {
       return 'This tool reads classes, and the terrain has heights. Pick one of your rasters.';
     }
@@ -205,6 +247,19 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
       settings = sentSettings(op, values);
     } catch (failure) {
       showProblem(failure as Error);
+      return;
+    }
+    if (isLocal) {
+      const { classes } = settings;
+      void followBrowserRun({
+        op,
+        settings,
+        input: localRaster(input.id),
+        region: area === 'view' ? currentBbox() : null,
+        metresPerHeightUnit: heightUnit ? Number(heightUnit) : 1,
+        classes: typeof classes === 'string' ? localRaster(classes) : null,
+        name: name.trim() || suggestedName,
+      });
       return;
     }
     const request: RasterOpRequest = {
@@ -226,36 +281,61 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
           server can give it.
         </Text>
       )}
+      {!isSignedIn && (
+        <Text size="xs" c="dimmed" data-testid="raster-tools-without-account">
+          {firstOp && !op ? 'The tool you opened runs on the server and needs an account. ' : ''}
+          These tools compute in the browser, on GeoTIFF files that stay on this computer.
+          {HAS_SERVER && (
+            <>
+              {" The server's terrain and the other tools need an account. "}
+              <Anchor component="button" size="xs" onClick={signIn}>
+                Sign in
+              </Anchor>
+            </>
+          )}
+        </Text>
+      )}
       <Select
         size="xs"
         label="Raster"
         placeholder="Pick a raster"
         searchable
         allowDeselect={false}
-        data={rasterOptions(rasters, true)}
+        data={rasterOptions(rasters, isSignedIn)}
         value={input?.id ?? null}
         onChange={(id) => {
           const chosen = [TERRAIN, ...rasters].find((candidate) => candidate.id === id);
           if (chosen) chooseInput(chosen);
         }}
       />
-      <FileButton resetRef={resetUpload} accept={UPLOAD_EXTENSIONS} onChange={(file) => void upload(file)}>
-        {(props) => (
-          <Button
-            {...props}
-            size="xs"
-            variant="default"
-            leftSection={<IconUpload size={14} />}
-            disabled={isViewer || uploadFraction !== null}
-          >
-            Upload a GeoTIFF
-          </Button>
+      <Group gap="xs" grow>
+        <FileButton resetRef={resetOpen} accept=".tif,.tiff" onChange={(file) => void openFile(file)}>
+          {(props) => (
+            <Button {...props} size="xs" variant="default" leftSection={<IconFolderOpen size={14} />}>
+              Open a GeoTIFF
+            </Button>
+          )}
+        </FileButton>
+        {isSignedIn && (
+          <FileButton resetRef={resetUpload} accept={UPLOAD_EXTENSIONS} onChange={(file) => void upload(file)}>
+            {(props) => (
+              <Button
+                {...props}
+                size="xs"
+                variant="default"
+                leftSection={<IconUpload size={14} />}
+                disabled={isViewer || uploadFraction !== null}
+              >
+                Upload a GeoTIFF
+              </Button>
+            )}
+          </FileButton>
         )}
-      </FileButton>
+      </Group>
       <WebAddressField
         firstAddress={webAddress}
         isDisabled={isViewer || uploadFraction !== null}
-        onFile={upload}
+        onFile={isSignedIn ? upload : openFile}
         onProblem={showProblem}
       />
       {uploadFraction !== null && (
@@ -298,7 +378,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
               setting={schema}
               isRequired={op.required.includes(setting)}
               value={values[setting]}
-              rasters={rasters}
+              rasters={isLocal ? localRasters : storedRasters}
               onChange={(value) => changeValue(setting, value)}
             />
           ))}
@@ -306,7 +386,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
             <Select
               size="xs"
               label="Heights are in"
-              placeholder="Metres, or the unit set at upload"
+              placeholder={isLocal ? 'Metres' : 'Metres, or the unit set at upload'}
               clearable
               data={HEIGHT_UNITS}
               value={heightUnit}
@@ -324,7 +404,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
             value={area}
             onChange={(chosen) => setAssetArea(chosen as Area)}
           />
-          {!op['x-sets-cells'] && (
+          {!op['x-sets-cells'] && !isLocal && (
             <NumberInput
               size="xs"
               label="Cell size, m"
@@ -354,7 +434,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
         size="xs"
         color="violet"
         leftSection={<IconPlayerPlay size={14} />}
-        disabled={isViewer || missingText !== null || isRunning}
+        disabled={(isViewer && !isLocal) || missingText !== null || isRunning}
         onClick={start}
       >
         Run
@@ -372,28 +452,19 @@ export function RasterToolsPanel({ onClose, ...firstChoices }: FirstChoices & { 
   const load = useCallback(() => {
     setProblem(null);
     Promise.all([listRasterOps(), readAccount()])
-      .then(([ops, account]) => setLoaded({ ops, isViewer: account.role === 'viewer' }))
+      .then(([ops, account]) => setLoaded({ ops, isViewer: account.role === 'viewer', isSignedIn: true }))
       .catch((failure: Error) => setProblem(failure.message));
   }, []);
   useEffect(() => {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
 
-  const signIn = () => useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' });
   const content = () => {
-    if (!isSignedIn) {
-      return (
-        <PanelEmptyState
-          message="Raster tools need an account. The results are stored in it."
-          actionLabel="Sign in"
-          onAction={signIn}
-        />
-      );
-    }
-    if (problem) return <PanelEmptyState message={problem} actionLabel="Try again" onAction={load} />;
-    return loaded ? (
+    if (isSignedIn && problem) return <PanelEmptyState message={problem} actionLabel="Try again" onAction={load} />;
+    const shown = isSignedIn ? loaded : WITHOUT_ACCOUNT;
+    return shown ? (
       <Box flex={1} style={{ overflowY: 'auto' }}>
-        <RasterToolsForm {...loaded} {...firstChoices} />
+        <RasterToolsForm key={String(isSignedIn)} {...shown} {...firstChoices} />
       </Box>
     ) : (
       <PanelSkeleton />

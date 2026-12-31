@@ -2,6 +2,8 @@ import { Button, Progress, Stack, Text } from '@mantine/core';
 import { IconPlayerStop } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { DownloadButton, FailureText, ReportDownloadButton } from './DownloadButtons';
+import { saveDownloadedFile } from '../coordination/api';
+import { cancelBrowserRun } from './browser/browserRun';
 import { downloadRasterOpResult } from './rasterOps';
 import { hasOneColorRamp, ResultColors } from './ResultColors';
 import { ResultSummary } from './ResultSummary';
@@ -66,6 +68,31 @@ function RunOutcome({ run, onCellSize }: { run: RasterOpRun; onCellSize: (metres
           {run.phase === 'running' && <CancelButton isCancelling={run.isCancelling} />}
         </Stack>
       );
+    case 'computing':
+      return (
+        <Stack gap={6} data-testid="raster-tools-running">
+          <Text size="xs">Computing in the browser</Text>
+          <Progress size="sm" color="violet" value={100} animated aria-label="Raster tool is running" />
+          <Button size="xs" variant="default" leftSection={<IconPlayerStop size={14} />} onClick={cancelBrowserRun}>
+            Cancel
+          </Button>
+        </Stack>
+      );
+    case 'computed': {
+      const { name, file, summary } = run;
+      return (
+        <Stack gap={6} data-testid="raster-tools-result">
+          <Text size="xs" fw={600} style={{ overflowWrap: 'anywhere' }}>
+            {name}
+          </Text>
+          <ResultSummary summary={summary} />
+          <DownloadButton
+            label={file.name.endsWith('.tif') ? DOWNLOAD_LABELS.imagery : DOWNLOAD_LABELS.geojson}
+            download={async () => saveDownloadedFile({ name: file.name, blob: file })}
+          />
+        </Stack>
+      );
+    }
     case 'cancelled':
       return <Text size="xs">Cancelled.</Text>;
     case 'failed': {

@@ -12,7 +12,6 @@ export interface RasterFacts {
   format: CellFormat;
   placement: Placement;
   crs: string;
-  isDegrees: boolean;
   legend: LayerLegendEntry[];
   hasLostNumbers: boolean;
 }
@@ -53,12 +52,12 @@ async function rangeOf(file: RasterFile, bands: number[]): Promise<ValueRange> {
 async function open(id: string, description: RasterDescription): Promise<OpenAnswer> {
   try {
     const { file, placement, crs } = await openRaster(description);
-    const { bandCount, format, isDegrees, hasLostNumbers, levels } = file;
+    const { bandCount, format, hasLostNumbers, levels } = file;
     const colors = await cellColors(hasLostNumbers ? null : description.style, file, (bands) => rangeOf(file, bands));
     rasters.set(id, { file, colors });
     const [{ width, height }] = levels;
     const { legend } = colors;
-    return { facts: { width, height, bandCount, format, placement, crs, isDegrees, legend, hasLostNumbers } };
+    return { facts: { width, height, bandCount, format, placement, crs, legend, hasLostNumbers } };
   } catch (failure) {
     if (failure instanceof NotDrawnLocallyError) return { problem: failure.message, fitsServer: true };
     return { problem: failure instanceof Error ? failure.message : String(failure), fitsServer: false };

@@ -146,7 +146,7 @@ test('the menus and the command palette leave out the tools of a service', async
 
   await page.keyboard.press('Control+k');
   const search = page.getByPlaceholder('Search tools, panels, plugins…');
-  for (const words of ['Raster tools', 'Scenario', 'Chat-only', 'Real Estate']) {
+  for (const words of ['Lidar', 'Scenario', 'Chat-only', 'Real Estate']) {
     await search.fill(words);
     await expect(page.getByText('Nothing found')).toBeVisible();
   }

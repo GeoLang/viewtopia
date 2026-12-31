@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-31: **Raster files and 16 raster tools without an account.** GeoTIFFs and the rasters of QGIS and ArcGIS projects are drawn from the file. Slope, hillshade, contour lines, viewshed, flood depth, drainage basins, band math and more are computed on them in the browser.
 - 2026-12-31: **The viewer without a server.** `pnpm build:static` builds it for any file server, for files, QGIS and ArcGIS projects, open data and map services. Tools that need a server are left out.
 - 2026-12-31: **Profiles, sections and 3D relief without an account or a server.** Heights come from public terrain tiles. Data > Terrain still draws the server's terrain where there is one.
 - 2026-12-31: **Catalogue for project members.** Editors arrange datasets, assets, live layers and map services in folders under Public page in the project menu. Every member searches them under Data > Catalogue and adds them to the map.

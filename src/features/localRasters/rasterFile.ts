@@ -33,7 +33,6 @@ export interface RasterFile {
   noData: number | null;
   placement: Placement | null;
   crs: string | null;
-  isDegrees: boolean;
   palette: Rgb[] | null;
   alphaBand: number | null;
   isWhiteZero: boolean;
@@ -51,7 +50,6 @@ const PHOTOMETRIC_NOT_READ: Record<number, string> = { 5: 'CMYK', 8: 'CIELab' };
 const ASSOCIATED_ALPHA = 1;
 const UNASSOCIATED_ALPHA = 2;
 const USER_DEFINED = 32767;
-const GEOGRAPHIC_MODEL = 2;
 const PIXEL_IS_POINT = 2;
 const FEWEST_CHUNK_ROWS = 256;
 
@@ -177,7 +175,6 @@ export async function openTiff(file: Blob): Promise<RasterFile> {
     noData: first.getGDALNoData(),
     placement: placementOf(first),
     crs: crsOf(first),
-    isDegrees: first.getGeoKeys()?.GTModelTypeGeoKey === GEOGRAPHIC_MODEL,
     palette: await paletteOf(first),
     alphaBand: alphaBandOf(first),
     isWhiteZero: photometric === PHOTOMETRIC.whiteIsZero,
@@ -197,7 +194,7 @@ function wholeLevel(width: number, height: number, bandCount: number, format: Ce
   };
 }
 
-const PLAIN = { crs: null, isDegrees: false, palette: null, alphaBand: null, isWhiteZero: false, hasLostNumbers: false };
+const PLAIN = { crs: null, palette: null, alphaBand: null, isWhiteZero: false, hasLostNumbers: false };
 
 type GridHeader = Map<string, string>;
 

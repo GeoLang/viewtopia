@@ -49,6 +49,8 @@ export interface RasterOp {
   description: string;
   'x-input': 'elevation' | 'cost' | 'raster' | 'classes';
   'x-output': 'raster' | 'features';
+  'x-one-band': boolean;
+  'x-metres': boolean;
   // it takes no cell_size beside its settings
   'x-sets-cells': boolean;
   properties: Record<string, RasterOpSetting>;

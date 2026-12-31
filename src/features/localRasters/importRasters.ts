@@ -1,4 +1,5 @@
 import { notifications } from '@mantine/notifications';
+import { HAS_SERVER } from '../../lib/deployment';
 import type { ImportStatus } from '../../lib/importFiles';
 import { extensionOf, filesBeside, type DataFile } from '../gisProject/filePaths';
 import { showLocalRaster } from './drawLocalRaster';
@@ -16,7 +17,7 @@ async function importRaster(data: DataFile, files: DataFile[]): Promise<ImportSt
     return { text, failed: false };
   } catch (failure) {
     const reason = failure instanceof Error ? failure.message : String(failure);
-    if (failure instanceof RasterNotDrawnError && failure.fitsServer) {
+    if (failure instanceof RasterNotDrawnError && failure.fitsServer && HAS_SERVER) {
       const source = { kind: 'raster' as const, path: data.path, crs: null, style: null };
       useRasterUploadStore.getState().offer({ name, source, files, reason, layerId: null });
     }

@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { test, expect } from './console-guard';
+import { rasterFixture, tiff } from './local-files';
 import { MAP_CARD, openMapCardTab, openTool, PANEL } from './panel-helpers';
 import { serveEmptyServices } from './terrain-heights';
-
-const fixture = (name) => readFileSync(new URL(`../fixtures/raster/${name}`, import.meta.url));
 
 const PROJECT = `<qgis version="3.40.1"><title>Land cover</title>
 <layer-tree-group><layer-tree-layer id="cover" name="Cover" checked="Qt::Checked"/></layer-tree-group>
@@ -41,7 +39,7 @@ async function dropFiles(page, files) {
 
 async function openProject(page) {
   const requests = await openMap(page);
-  await dropFiles(page, [['cover.qgs', PROJECT], ['classes-albers.tif', fixture('classes-albers.tif')]]);
+  await dropFiles(page, [['cover.qgs', PROJECT], ['classes-albers.tif', rasterFixture('classes-albers.tif')]]);
   const report = page.getByRole('dialog', { name: 'Land cover' });
   await expect(report.getByText('1 of 1 layers are on the map')).toBeVisible({ timeout: 30000 });
   await report.getByRole('button', { name: 'Done' }).click();
@@ -148,11 +146,7 @@ test('a picked GeoTIFF is drawn, and a click shows its cells', async ({ page }, 
   await openTool(page, 'Data', 'Data Sources');
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await panel.getByRole('tab', { name: 'Files' }).click();
-  await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
-    name: 'heights-utm32.tif',
-    mimeType: 'image/tiff',
-    buffer: fixture('heights-utm32.tif'),
-  });
+  await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(tiff('heights-utm32.tif'));
   await expect(panel.getByTestId('import-status')).toHaveText('heights-utm32.tif: 96 x 64 cells, 1 band');
   await panel.getByRole('button', { name: /close/i }).first().click();
 

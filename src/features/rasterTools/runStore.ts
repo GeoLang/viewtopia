@@ -18,6 +18,9 @@ const POLL_INTERVAL_MS = 1000;
 export type RasterOpRun =
   | { phase: 'starting' }
   | { phase: 'running'; started: StartedRasterOp; status: RasterOpJob['status']; progress: number; isCancelling: boolean }
+  // in the browser
+  | { phase: 'computing' }
+  | { phase: 'computed'; name: string; file: File; summary: RasterOpSummary }
   | { phase: 'cancelled' }
   | { phase: 'failed'; reason: string; finestCellSize: number | null }
   | { phase: 'done'; started: StartedRasterOp; summary: RasterOpSummary; drawingProblem: string | null };

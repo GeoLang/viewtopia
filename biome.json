@@ -11,6 +11,7 @@
 			"!src/ifcPage/wasm",
 			"!src/scanPage/wasm",
 			"!src/toolbox/wasm",
+			"!src/features/rasterTools/browser/terrano-wasm",
 			"!src/toolbox/statistics-wasm",
 			"!src/features/symbology/class-breaks-wasm",
 			"!src/overlay/wasm"

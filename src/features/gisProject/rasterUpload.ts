@@ -2,7 +2,6 @@ import { zipSync } from 'fflate';
 import { fromBlob } from 'geotiff';
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import { authHeaders } from '../../lib/apiAuth';
-import { HAS_SERVER } from '../../lib/deployment';
 import { assetUrlWithTileKey, readAssetImageryBounds } from '../../lib/tiletopiaAssets';
 import { uploadForm } from '../../lib/uploadForm';
 import { closestPath } from './dataFiles';
@@ -76,7 +75,6 @@ async function uploadFormOf(data: DataFile, files: DataFile[], { crs, style }: R
 }
 
 async function upload(data: DataFile, files: DataFile[], source: RasterSource): Promise<ProjectRaster> {
-  if (!HAS_SERVER) throw new Error('The tiles of a raster are made by a server, and this page has none.');
   if (!authHeaders().Authorization) throw new Error('Sign in to add a raster, the server makes its tiles.');
   const form = await uploadFormOf(data, files, source);
   const { id } = (await uploadForm(ASSETS_URL, form, () => {})) as { id: string };

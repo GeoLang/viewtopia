@@ -35,6 +35,7 @@ import { useLayerOrder } from '../../store/layerOrder';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
+import { HAS_SERVER } from '../../lib/deployment';
 import { FeatureDisplayEditor } from '../../features/featureDisplay/FeatureDisplayEditor';
 import { shownFeatures } from '../../features/featureDisplay/featureFilter';
 import { LiveFeedStatus } from '../../features/liveFeeds/LiveFeedStatus';
@@ -123,7 +124,7 @@ function zoomToService({ url, bounds }: OGCLayer): (() => void) | undefined {
 
 function rasterUploadOf(layer: OGCLayer): (() => void) | undefined {
   const rasterId = localRasterIn(layer);
-  return rasterId ? () => offerUpload(localRaster(rasterId), layer.id) : undefined;
+  return HAS_SERVER && rasterId ? () => offerUpload(localRaster(rasterId), layer.id) : undefined;
 }
 
 function ListedLayerRow({
