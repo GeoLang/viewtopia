@@ -14,6 +14,10 @@ jobs:
   react-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -24,11 +28,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run react E2E
-        run: pnpm exec playwright test --config=playwright.react.config.js --retries=1
+        run: pnpm exec playwright test --config=playwright.react.config.js --retries=1 --shard=${{ matrix.shard }}/3
       - name: Upload failure artifacts
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: react-e2e-results
+          name: react-e2e-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
