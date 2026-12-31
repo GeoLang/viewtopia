@@ -52,10 +52,10 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    overlapping features have no order. That needs ground-clamped polygons with separate outlines. Dragging on a touch
    screen and a live map in two browsers were not tried. By reading only, a basemap change on the globe drops draped images.
 9. [ ] **As much as possible in the browser alone,** owner 2026-12-31: whatever can be computed locally is computed locally, and
-   the server is for what the browser cannot do, such as accounts, sharing, large files and long jobs. First list every tool
-   that needs the server today and why, then move over those that fit in a browser, the most used first.
-   The viewer without an install is part of it: on GitHub Pages, for files and QGIS projects. Tools that need the server are
-   hidden or say so. Check the size, the basemap terms and what the viewer requests without a server.
+   the server is for what the browser cannot do, such as accounts, sharing, large files and long jobs. The list of every tool
+   that needs a server, why, and the order to move them is in [docs/browser-only-plan.md](docs/browser-only-plan.md). First
+   terrain heights, rasters of local files, raster tools on terrano wasm, IFC in the main viewer and file geodatabases.
+   The viewer without an install, as plain files on GitHub Pages, is part of it, see section 4 there.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
 
 ## Digital twin platform, owner 2026-12-31
