@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Changed
 
 - 2026-12-30: The self-hosted release is `geolang.zip`. Its `geolang.py` opens a setup page that starts all services in Docker, makes an admin account and adds sample data, on Linux, Windows and macOS. Only port 5174 is published, to this computer unless an address is given, and services start again with Docker. IDS checks work, and notebooks need the `notebooks` profile. It replaces `geolang-platform-<tag>.tar.gz`.

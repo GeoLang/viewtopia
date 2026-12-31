@@ -112,7 +112,7 @@ services:
 
   viewtopia:
     build: !reset null
-    image: ghcr.io/geolang/viewtopia:v0.6.1
+    image: ghcr.io/geolang/viewtopia:v0.7.0
     restart: unless-stopped
     ports: !override
       - "${VIEWER_BIND:-127.0.0.1}:5174:5174"
