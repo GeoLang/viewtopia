@@ -1,3 +1,4 @@
+import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import { fetchWithPlatformToken } from '../../lib/platformToken';
 import { randomUuid } from '../../lib/randomUuid';
 import { toFeatureCollection, useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
@@ -5,12 +6,13 @@ import { useOgcLayerStore, wfsFeatureUrl, type OGCLayer } from '../../store/ogcL
 import { fetchServiceAttribution, settledAttribution } from '../attribution/serviceAttribution';
 import { withDrawnFeatures, type Symbology } from '../symbology/symbology';
 import { arcgisFeatures } from './arcgisFeatures';
-import { fileFeatures, type ProjectData } from './dataFiles';
+import { baseName, fileFeatures, type ProjectData } from './dataFiles';
+import { projectRaster } from './rasterUpload';
 import { plainStyle, type GisProjectLayer, type LayerStyle } from './gisProject';
 
 export type LayerOutcome =
   | { state: 'waiting' }
-  | { state: 'onMap'; layerId: string; losses: string[] }
+  | { state: 'onMap'; layerId: string; losses: string[]; bounds?: LayerBounds }
   | { state: 'missingFile'; fileName: string }
   | { state: 'leftOut'; reason: string };
 
@@ -85,7 +87,7 @@ function drawFeatures(layer: GisProjectLayer, drawable: Drawable): LayerOutcome 
   return { state: 'onMap', layerId: id, losses };
 }
 
-async function drawTiles(layer: GisProjectLayer, type: 'wms' | 'xyz', url: string): Promise<LayerOutcome> {
+async function drawTiles(layer: GisProjectLayer, type: 'wms' | 'xyz', url: string): Promise<Extract<LayerOutcome, { state: 'onMap' }>> {
   const service: OGCLayer = { id: randomUuid(), name: layer.name, url, type, visible: layer.isVisible };
   const { attribution, problem } = await settledAttribution(fetchServiceAttribution(service));
   useOgcLayerStore.getState().putLayer({
@@ -113,6 +115,11 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
       return { state: 'leftOut', reason: source.reason };
     case 'tiles':
       return drawTiles(layer, source.type, source.url);
+    case 'raster': {
+      const raster = await projectRaster(source, data.files);
+      if (!raster) return { state: 'missingFile', fileName: baseName(source.path) };
+      return { ...(await drawTiles(layer, 'xyz', raster.tilesUrl)), bounds: raster.bounds };
+    }
     case 'wfs':
       return drawFeatures(layer, { ...given, geojson: await wfsFeatures(layer.name, source.url) });
     case 'arcgisFeatures': {
@@ -124,7 +131,7 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
     case 'file': {
       const features = await fileFeatures(source, data);
       if (features) return drawFeatures(layer, { ...given, ...features });
-      const fileName = source.path.split(/[\\/]/).pop() ?? source.path;
+      const fileName = baseName(source.path);
       return { state: 'missingFile', fileName: source.layerName ? `${fileName}, layer ${source.layerName}` : fileName };
     }
   }

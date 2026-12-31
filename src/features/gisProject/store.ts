@@ -62,11 +62,16 @@ async function savedView({ extent }: GisProjectMap): Promise<LayerBounds | null>
 
 function drawnBounds(rows: LayerRow[]): LayerBounds | null {
   const ids = layerIds(rows);
-  return agentLayersBounds(useAgentLayerStore.getState().layers.filter(({ id }) => ids.includes(id)));
+  const features = agentLayersBounds(useAgentLayerStore.getState().layers.filter(({ id }) => ids.includes(id)));
+  const rasters = rows.flatMap(({ outcome }) => (outcome.state === 'onMap' && outcome.bounds ? [outcome.bounds] : []));
+  const all = features ? [features, ...rasters] : rasters;
+  if (all.length === 0) return null;
+  const edge = (side: number, outermost: (...values: number[]) => number) => outermost(...all.map((bounds) => bounds[side]));
+  return [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)];
 }
 
 const canTryAgain = ({ layer, outcome }: LayerRow) =>
-  layer.source.kind === 'file' && (outcome.state === 'missingFile' || outcome.state === 'leftOut');
+  ['file', 'raster'].includes(layer.source.kind) && (outcome.state === 'missingFile' || outcome.state === 'leftOut');
 
 export const useGisProjectStore = create<GisProjectState>((set, get) => {
   async function placeRows(waiting: LayerRow[]): Promise<void> {
@@ -84,11 +89,13 @@ export const useGisProjectStore = create<GisProjectState>((set, get) => {
     await Promise.all([
       ...ofKind('leftOut', 'wfs', 'arcgisFeatures').map(place),
       // tile layers stack in the order they are added
-      inTurn(ofKind('tiles')),
+      inTurn(ofKind('tiles', 'raster')),
       // two imports at once can take the same duckdb table name
       inTurn(ofKind('file')),
     ]);
-    useAgentLayerStore.getState().orderLayers(layerIds(get().rows).reverse());
+    const drawnOrder = layerIds(get().rows).reverse();
+    useAgentLayerStore.getState().orderLayers(drawnOrder);
+    useOgcLayerStore.getState().orderLayers(drawnOrder);
     set({ isPlacing: false });
   }
 

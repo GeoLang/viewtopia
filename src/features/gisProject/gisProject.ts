@@ -1,9 +1,11 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import type { ZoomRange } from '../../store/agentLayers';
 import type { Symbology } from '../symbology/symbology';
+import type { RasterStyle } from './rasterStyle';
 
 export type LayerSource =
   | { kind: 'file'; path: string; layerName: string | null }
+  | { kind: 'raster'; path: string; crs: string | null; style: RasterStyle | null }
   | { kind: 'tiles'; type: 'wms' | 'xyz'; url: string }
   | { kind: 'wfs'; url: string }
   | { kind: 'arcgisFeatures'; url: string; where: string }

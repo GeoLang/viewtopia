@@ -228,7 +228,9 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 - Layers have their name, order, visibility, colour, classes, labels of one column, zoom range and opacity, and the map opens at the saved view. Symbol shapes, sizes and line widths are dropped. A filter is applied to ArcGIS services only, and the report shows it for other layers.
 - Read: the vector files under Drag & Drop, XYZ tiles, WMS, WFS, ArcGIS feature layers of up to 50,000 features and ArcGIS tiled map services.
 - A file geodatabase has to be zipped, and needs an account. tiletopia converts it, up to 512 MB.
-- Not read: rasters, database tables, WMTS, vector tile layers, map image services, joins, layouts, labels with rules or expressions, and connections with a login.
+- Raster files need an account too: GeoTIFF, JPEG, PNG and JPEG 2000 with their world file, Erdas Imagine (`.img`), Arc/Info ASCII grid (`.asc`) and `.flt`. Each is uploaded to Assets, where it stays and counts towards your storage. A raster inside a geodatabase or a GeoPackage has to be saved as a GeoTIFF with the same name.
+- Rasters are drawn in the colours of the project: grey and colour stretches, ramps, classes and palettes, with the hidden values left out. ArcGIS classes named by a column of the raster's table, hillshades and contours are not read, and the raster has the colours of its file then. Percent and histogram stretches of ArcGIS run from the lowest value to the highest.
+- Not read: database tables, WMTS, vector tile layers, map image services, joins, layouts, labels with rules or expressions, and connections with a login.
 
 ### Visualization
 | Feature | Description |

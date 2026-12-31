@@ -8,6 +8,7 @@ import {
   type QmlConversion,
 } from '../symbology/qmlStyle';
 import { unsupportedSource } from '../symbology/sldConversion';
+import { qgisRasterStyle } from './qgisRasterStyle';
 import {
   NEEDS_LOGIN,
   plainStyle,
@@ -82,6 +83,17 @@ function fileSource(datasource: string): LayerSource {
   return { kind: 'file', path: path.replace(/^\/vsizip\//, ''), layerName: layerName ?? null };
 }
 
+function rasterSource(layer: Element, datasource: string): { source: LayerSource; losses: string[] } {
+  if (/^[A-Z_0-9]{3,}:/.test(datasource)) {
+    const reason = `Rasters inside a ${datasource.split(':')[0]} file are not read. Save it as a GeoTIFF.`;
+    return { source: { kind: 'leftOut', reason }, losses: [] };
+  }
+  const { style, losses } = qgisRasterStyle(layer);
+  const system = firstChild(layer, 'srs')?.getElementsByTagName('authid')[0]?.textContent?.trim() ?? '';
+  const path = datasource.split('|')[0].replace(/^\/vsizip\//, '');
+  return { source: { kind: 'raster', path, crs: /^EPSG:\d+$/.test(system) ? system : null, style }, losses };
+}
+
 function csvSource(datasource: string): LayerSource {
   const path = decoded(datasource.replace(/^file:(\/\/)?/, '').split('?')[0]);
   return { kind: 'file', path, layerName: null };
@@ -113,8 +125,6 @@ function layerSource(layer: Element): LayerSource {
         url: url.replace(/(?<!:)\/{2,}/g, '/'),
         where: pairs.get('sql') || pairs.get('filter') || '1=1',
       }));
-    case 'gdal':
-      return { kind: 'leftOut', reason: 'Raster files are not read here. Upload the file in Assets.' };
     case 'memory':
       return { kind: 'leftOut', reason: 'It is a temporary layer, and the project does not contain its features.' };
     case 'postgres':
@@ -162,11 +172,13 @@ function rasterOpacity(layer: Element): number | null {
 }
 
 function readLayer(layer: Element, name: string, isVisible: boolean): GisProjectLayer {
-  const source = layerSource(layer);
-  const read = { name, isVisible, source };
   if (layer.getAttribute('type') !== 'vector') {
-    return { ...read, style: plainStyle(), opacity: rasterOpacity(layer), zoomRange: null, labelField: null, losses: [] };
+    const datasource = firstChild(layer, 'datasource')?.textContent ?? '';
+    const isRasterFile = childText(layer, 'provider').toLowerCase() === 'gdal';
+    const read = isRasterFile ? rasterSource(layer, datasource) : { source: layerSource(layer), losses: [] };
+    return { name, isVisible, ...read, style: plainStyle(), opacity: rasterOpacity(layer), zoomRange: null, labelField: null };
   }
+  const read = { name, isVisible, source: layerSource(layer) };
   const { style, losses } = readVectorStyle(layer);
   const label = labels(layer);
   const filter = /\|subset=(.+)$/s.exec(firstChild(layer, 'datasource')?.textContent ?? '')?.[1];

@@ -34,7 +34,7 @@ const stepsOf = (path: string) =>
     .filter((step) => step !== '' && step !== '.' && step !== '..');
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 export const extensionOf = (path: string) => /\.([^./\\]+)$/.exec(path)?.[1].toLowerCase() ?? '';
-const stemOf = (path: string) => baseName(path).replace(/\.[^.]+$/, '').toLowerCase();
+export const stemOf = (path: string) => baseName(path).replace(/\.[^.]+$/, '').toLowerCase();
 
 export function unzipped(bytes: Uint8Array): Record<string, Uint8Array> {
   return unzipSync(bytes, { filter: ({ name }) => !name.endsWith('/') && !name.startsWith('__MACOSX/') });
@@ -58,7 +58,7 @@ function sharedSteps(one: string, other: string): number {
   return different < 0 ? left.length : different;
 }
 
-function closestPath(files: DataFile[], path: string): DataFile | undefined {
+export function closestPath(files: DataFile[], path: string): DataFile | undefined {
   return files
     .filter((file) => sharedSteps(file.path, path) > 0)
     .sort((one, other) => sharedSteps(other.path, path) - sharedSteps(one.path, path))[0];
@@ -68,6 +68,12 @@ const isReadable = (path: string) =>
   [...IMPORT_FORMATS, ...VECTOR_IMPORT_FORMATS].includes(`.${extensionOf(path)}`) &&
   !['zip', 'dbf', 'shx', 'prj', 'cpg'].includes(extensionOf(path));
 
+const folderAndStem = (path: string) => path.toLowerCase().replace(/\.[^.\\/]+$/, '');
+
+export function filesBeside(data: DataFile, files: DataFile[]): DataFile[] {
+  return files.filter(({ path }) => path !== data.path && folderAndStem(path) === folderAndStem(data.path));
+}
+
 async function featuresOf(data: DataFile, files: DataFile[], layerName: string | null): Promise<LoadedFeatures | null> {
   const extension = extensionOf(data.path);
   if (IMPORT_FORMATS.includes(`.${extension}`)) {
@@ -76,10 +82,7 @@ async function featuresOf(data: DataFile, files: DataFile[], layerName: string |
     const losses = [skippedRowCount > 0 ? `${skippedRowCount} rows have no position.` : '', lossOf(leftOutCount)];
     return { geojson, losses: losses.filter(Boolean) };
   }
-  const folderAndStem = (path: string) => path.toLowerCase().replace(/\.[^.\\/]+$/, '');
-  const sidecars = files.filter(
-    ({ path }) => extension === 'shp' && path !== data.path && folderAndStem(path) === folderAndStem(data.path),
-  );
+  const sidecars = extension === 'shp' ? filesBeside(data, files) : [];
   const wanted = extension === 'gpkg' ? layerName : null;
   const { layers, problems } = await importVectorFiles(
     [data, ...sidecars.filter(({ path }) => ['dbf', 'shx', 'prj', 'cpg'].includes(extensionOf(path)))].map(({ file }) => file),

@@ -5,6 +5,8 @@ import { MantineProvider } from '@mantine/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const importVectorFiles = vi.hoisted(() => vi.fn());
+const uploadForm = vi.hoisted(() => vi.fn());
+vi.mock('../../src/lib/uploadForm', () => ({ uploadForm }));
 vi.mock('../../src/duckdb/importVector', () => ({ importVectorFiles }));
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
 
@@ -13,6 +15,8 @@ import { GisProjectReport } from '../../src/features/gisProject/GisProjectReport
 import { useGisProjectStore } from '../../src/features/gisProject/store';
 import { importFiles } from '../../src/lib/importFiles';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
+import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import { writeArrayBuffer } from 'geotiff';
 
 window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 globalThis.ResizeObserver = class {
@@ -126,4 +130,63 @@ it('shows why a service is not on the map and draws the rest', async () => {
   await importProject(new File(['x'], 'roads.gpkg'));
   expect(states()).toEqual(['onMap', 'leftOut', 'onMap']);
   expect(screen.getByText(/The service refused: Token Required/)).toBeInTheDocument();
+});
+
+const rasterLayer = (id: string, file: string) => `<maplayer type="raster"><id>${id}</id><layername>${id}</layername>
+<datasource>./data/${file}</datasource><provider>gdal</provider><srs><spatialrefsys><authid>EPSG:32632</authid></spatialrefsys></srs>
+<pipe><rasterrenderer type="singlebandgray" grayBand="1" opacity="0.5"/></pipe></maplayer>`;
+const RASTER_IDS = ['depth', 'photo', 'relief'];
+const RASTER_PROJECT = `<qgis version="3.40.1"><layer-tree-group>
+${RASTER_IDS.map((id) => `<layer-tree-layer id="${id}" name="${id}" checked="Qt::Checked"/>`).join('')}
+</layer-tree-group><projectlayers>${rasterLayer('depth', 'depth.tif')}${rasterLayer('photo', 'photo.jpg')}${rasterLayer('relief', 'relief.asc')}</projectlayers></qgis>`;
+
+function takeUploads(): Record<string, FormData> {
+  const uploaded: Record<string, FormData> = {};
+  uploadForm.mockReset();
+  uploadForm.mockImplementation(async (url: string, form: FormData) => {
+    expect(url).toBe('/tiles/v1/assets');
+    const id = String(form.get('name')).split('.')[0];
+    uploaded[id] = form;
+    return { id };
+  });
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.endsWith('tilejson.json?tile_key=k') ? Response.json({ bounds: [7, 46, 8, 47] }) : Response.json({ tile_key: 'k' }),
+  );
+  useOgcLayerStore.setState({ layers: [] });
+  return uploaded;
+}
+
+const placedTiff = () =>
+  new File([writeArrayBuffer(new Uint8Array(4), { width: 2, height: 2, ModelPixelScale: [1, 1, 0], ModelTiepoint: [0, 0, 0, 7, 47, 0], GeographicTypeGeoKey: 4326 } as never) as BlobPart], 'depth.tif');
+
+it('uploads rasters with their colours and placement, and stacks a late one where the project has it', async () => {
+  const uploaded = takeUploads();
+  const beside = [new File(['1\n0\n0\n-1\n0\n0'], 'photo.jgw'), new File(['x'], 'photo.jpg'), placedTiff()];
+  await act(() => importFiles([new File([RASTER_PROJECT], 'flood.qgs'), ...beside], vi.fn()));
+  expect(states()).toEqual(['onMap', 'onMap', 'missingFile']);
+
+  expect(JSON.parse(String(uploaded.depth.get('style')))).toEqual({ kind: 'stretch', band: 1, colors: ['000000ff', 'ffffffff'], clear: [] });
+  expect(uploaded.depth.get('asset_type')).toBe('imagery');
+  expect(uploaded.depth.has('crs')).toBe(false);
+  expect(uploaded.photo.get('world_file')).toContain('-1');
+  expect(uploaded.photo.get('crs')).toBe('EPSG:32632');
+
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(['ncols 1'], 'relief.asc'), new File(['PROJCS'], 'relief.prj')] } });
+  await waitFor(() => expect(states()).toEqual(['onMap', 'onMap', 'onMap']));
+  expect(uploaded.relief.get('name')).toBe('relief.zip');
+  expect(uploaded.relief.has('crs')).toBe(false);
+
+  const { layers } = useOgcLayerStore.getState();
+  // the last layer is drawn on top
+  expect(layers.map(({ name }) => name)).toEqual(['relief', 'photo', 'depth']);
+  expect(layers[2]).toMatchObject({ type: 'xyz', opacity: 0.5, url: '/tiles/v1/assets/depth/imagery/{z}/{x}/{y}.png?tile_key=k' });
+});
+
+it('shows why a raster is not on the map', async () => {
+  takeUploads();
+  uploadForm.mockRejectedValue(new Error('EPSG:1 is not known'));
+  await act(() => importFiles([new File([RASTER_PROJECT], 'flood.qgs'), placedTiff()], vi.fn()));
+  expect(states()).toEqual(['leftOut', 'missingFile', 'missingFile']);
+  expect(screen.getByText(/EPSG:1 is not known/)).toBeInTheDocument();
 });

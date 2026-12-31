@@ -66,7 +66,7 @@ function labToRgb([lightness, a, b]: number[]): number[] {
   ].map((channel) => 255 * (channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055));
 }
 
-function cimColor(color: Json | null): { color: string; alpha: number } | null {
+export function cimColor(color: Json | null): { color: string; alpha: number } | null {
   const values = Array.isArray(color?.values) ? color.values.map(Number) : [];
   if (!values.length || !values.every(Number.isFinite)) return null;
   // the last number of a cim color is its opacity in percent

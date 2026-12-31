@@ -1,9 +1,13 @@
 import { Button, FileButton, Group, List, Loader, Modal, ScrollArea, Select, Spoiler, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck, IconFilePlus, IconFileUnknown } from '@tabler/icons-react';
 import type { LayerOutcome } from './placeLayer';
+import { RASTER_FORMATS, WORLD_FILE_FORMATS } from './rasterStyle';
 import { useGisProjectStore, type LayerRow } from './store';
 
-const DATA_FORMATS = '.gpkg,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.fgb,.parquet,.kml,.gpx,.csv,.zip';
+const DATA_FORMATS = [
+  '.gpkg,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.fgb,.parquet,.kml,.gpx,.csv,.zip',
+  ...[...RASTER_FORMATS, ...WORLD_FILE_FORMATS, 'hdr'].map((extension) => `.${extension}`),
+].join(',');
 
 const ICONS: Record<LayerOutcome['state'], React.ReactNode> = {
   waiting: <Loader size={16} />,

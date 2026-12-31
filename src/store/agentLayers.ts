@@ -310,6 +310,13 @@ function sanitizeMarkers(markers: AgentMarker[]): AgentMarker[] {
 // renderers move the view to the layers when the generation is not the last one they framed
 export const FRAMED_AT_START_GENERATION = -1;
 
+// the other layers stay where they are
+export function inOrder<Layer extends { id: string }>(layers: Layer[], ids: string[]): Layer[] {
+  const ordered = ids.flatMap((id) => layers.filter((layer) => layer.id === id));
+  let next = 0;
+  return layers.map((layer) => (ids.includes(layer.id) ? ordered[next++] : layer));
+}
+
 export const useAgentLayerStore = create<AgentLayerState>((set) => ({
   layers: [],
   rasterLayers: [],
@@ -347,11 +354,7 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
       };
     }),
   orderLayers: (ids) =>
-    set((s) => {
-      const ordered = ids.flatMap((id) => s.layers.filter((l) => l.id === id));
-      let next = 0;
-      return { layers: s.layers.map((l) => (ids.includes(l.id) ? ordered[next++] : l)) };
-    }),
+    set((s) => ({ layers: inOrder(s.layers, ids) })),
   removeLayer: (id) => set((s) => ({ layers: s.layers.filter((l) => l.id !== id) })),
   // generation is left alone: restyling must not reframe the view
   setLayerOpacity: (id, opacity) =>

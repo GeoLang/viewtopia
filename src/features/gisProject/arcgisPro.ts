@@ -1,4 +1,5 @@
 import { zoomRangeOfScales } from '../symbology/qmlStyle';
+import { arcgisRasterStyle } from './arcgisRasterStyle';
 import {
   asNumber,
   asObject,
@@ -45,13 +46,25 @@ function workspaceSource(connection: Json): LayerSource {
   if (/\.(gpkg|geodatabase|sqlite)$/i.test(folder)) {
     return { kind: 'file', path: folder, layerName: dataset.replace(/^main\./i, '') };
   }
-  if (factory === 'Raster') {
-    return { kind: 'leftOut', reason: 'Raster files are not read here. Upload the file in Assets.' };
-  }
   if (DATABASE_FACTORIES.includes(factory)) {
     return { kind: 'leftOut', reason: `Database tables are not read (${dataset}).` };
   }
   return { kind: 'leftOut', reason: `Data of the type ${factory || 'unknown'} is not read.` };
+}
+
+function rasterSource(layer: Json): { source: LayerSource; losses: string[] } {
+  const connection = asObject(layer.dataConnection) ?? {};
+  const factory = asText(connection.workspaceFactory) ?? '';
+  const dataset = asText(connection.dataset) ?? '';
+  const folder = connectionValue(asText(connection.workspaceConnectionString) ?? '', 'DATABASE') ?? '';
+  if (!dataset || !['Raster', 'FileGDB'].includes(factory)) {
+    const reason = `Rasters of the type ${factory || String(connection.type)} are not read. Save it as a GeoTIFF.`;
+    return { source: { kind: 'leftOut', reason }, losses: [] };
+  }
+  const { style, losses } = arcgisRasterStyle(asObject(layer.colorizer));
+  // a geodatabase raster has no file of its own, so an export with its name is asked for
+  const path = factory === 'FileGDB' ? `${dataset}.tif` : `${folder}/${dataset}`;
+  return { source: { kind: 'raster', path, crs: null, style }, losses };
 }
 
 function serviceSource(connection: Json): LayerSource {
@@ -74,12 +87,12 @@ function serviceSource(connection: Json): LayerSource {
 
 const LEFT_OUT_TYPES: Record<string, string> = {
   CIMVectorTileLayer: 'Vector tile layers with their style are not read.',
-  CIMRasterLayer: 'Raster files are not read here. Upload the file in Assets.',
   CIMDynamicServiceLayer: 'Map image services are not read.',
   CIMAnnotationLayer: 'Annotation is not read.',
 };
 
 function layerSource(layer: Json): { source: LayerSource; losses: string[] } {
+  if (layer.type === 'CIMRasterLayer') return rasterSource(layer);
   const table = asObject(layer.featureTable);
   if (layer.type === 'CIMTiledServiceLayer' || layer.type === 'CIMWMSLayer') {
     const connection = asObject(layer.serviceConnection);

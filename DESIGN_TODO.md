@@ -33,8 +33,8 @@ First wave:
 
 Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS programs" in `docs/reference.md`. Open:
 
-- [ ] Rasters. Two of the eleven sample QGIS projects and the only sample `.aprx` are mostly rasters. A GeoTIFF would be
-  uploaded to tiletopia as an asset, with the colours of the project.
+- [ ] Rasters: ArcGIS classes named by a column of the raster's table (`.vat.dbf`), hillshades, contours, and rasters
+  inside a GeoPackage or a geodatabase.
 - [ ] Labels with rules or expressions, and symbol sizes and line widths.
 - [ ] WMTS by its capabilities, vector tile styles and ArcGIS map image services.
 - [ ] Not compared with a picture from QGIS or ArcGIS Pro. No `.aprx` with vector layers was found to test with.
