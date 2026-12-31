@@ -1,5 +1,5 @@
-import { csvNumber, type CsvTable } from '../../lib/csv';
-import { TOTAL_CODES } from '../statistics/statistics';
+import { bareNumber, csvNumber, type CsvTable } from '../../lib/csv';
+import { MOST_AREAS, TOTAL_CODES } from '../statistics/statistics';
 
 export interface TableColumn {
   // the place in a row, names can repeat
@@ -31,11 +31,11 @@ export function areaCodeOf(cell: string): string {
   );
 }
 
-const GROUPED_NUMBER = /^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/;
+const GROUPED_NUMBER = /^[-+]?\d{1,3}([,\s]\d{3})+(\.\d+)?$/;
 
 export function cellNumber(cell: string | undefined): number | null {
-  const digits = cell?.replace(/^([-+]?)[$€£]/, '$1').replace(/\s*%$/, '');
-  return csvNumber(digits && GROUPED_NUMBER.test(digits) ? digits.replaceAll(',', '') : digits);
+  const digits = cell && bareNumber(cell);
+  return csvNumber(digits && GROUPED_NUMBER.test(digits) ? digits.replace(/[,\s]/g, '') : digits);
 }
 
 function areMostlyNumbers(cells: Set<string>): boolean {
@@ -44,15 +44,45 @@ function areMostlyNumbers(cells: Set<string>): boolean {
   return numberCount > 0 && numberCount >= cells.size / 2;
 }
 
-export function areaTable(fileName: string, { columns, rows, misalignedRowCount }: CsvTable): AreaTable {
+type NamedRows = Pick<CsvTable, 'columns' | 'rows'>;
+
+function columnOfNumbers({ columns, rows }: NamedRows, name: RegExp, number: RegExp): number {
+  return columns.findIndex((column, index) => {
+    const cells = rows.map((row) => row[index]).filter(Boolean);
+    return name.test(column) && cells.length > 0 && cells.every((cell) => number.test(cell));
+  });
+}
+
+// census tables often have a county as state 1 and county 3, which is 01003
+function withCountyCodes(table: NamedRows): NamedRows {
+  const state = columnOfNumbers(table, /state/i, /^\d{1,2}$/);
+  const county = columnOfNumbers(table, /county|cnty/i, /^\d{1,3}$/);
+  if (state === -1 || county === -1) return table;
+  const { columns, rows } = table;
+  const place = Math.max(state, county) + 1;
+  const withCell = (cells: string[], cell: string) => [...cells.slice(0, place), cell, ...cells.slice(place)];
   return {
-    name: fileName.replace(/\.csv$/i, ''),
+    columns: withCell(columns, `${columns[state]} and ${columns[county]}`),
+    rows: rows.map((row) => {
+      const cells = columns.map((_, index) => row[index] ?? '');
+      const isComplete = cells[state] !== '' && cells[county] !== '';
+      return withCell(cells, isComplete ? cells[state].padStart(2, '0') + cells[county].padStart(3, '0') : '');
+    }),
+  };
+}
+
+export const tableName = (fileName: string) => fileName.replace(/\.csv$/i, '');
+
+export function areaTable(fileName: string, table: CsvTable): AreaTable {
+  const { columns, rows } = withCountyCodes(table);
+  return {
+    name: tableName(fileName),
     columns: columns.map((name, index) => {
       const cells = new Set(rows.map((row) => row[index]).filter(Boolean));
       return { index, name: name || `Column ${index + 1}`, cells, isNumeric: areMostlyNumbers(cells) };
     }),
     rows,
-    misalignedRowCount,
+    misalignedRowCount: table.misalignedRowCount,
   };
 }
 
@@ -73,7 +103,11 @@ export const isRowNumberColumn = ({ index, name }: TableColumn) => index === 0 &
 
 export function valueColumnOf(table: AreaTable, taken: (number | null)[], codeColumn: number): TableColumn | null {
   const usable = table.columns.filter((column) => column.isNumeric && !taken.includes(column.index) && !isRowNumberColumn(column));
-  return usable.find(({ index }) => index > codeColumn) ?? usable[0] ?? null;
+  const first = usable.find(({ index }) => index > codeColumn) ?? usable[0] ?? null;
+  if (!first || !YEAR.test(first.name)) return first;
+  const years = usable.filter(({ name }) => YEAR.test(name)).sort((one, other) => Number(other.name) - Number(one.name));
+  const largest = Math.max(...years.map(({ cells }) => cells.size));
+  return years.find(({ cells }) => cells.size >= MOST_AREAS * largest)!;
 }
 
 export interface AreaRow {

@@ -29,7 +29,7 @@ import { EntityList } from './components/EntityList';
 import { TrackPlayer } from './components/TrackPlayer';
 import { CreateLinkDialog } from './components/CreateLinkDialog';
 import type { Entity, Track } from './types';
-import { csvNumber, parseCsv, skippedRowsNote, type CsvTable } from '../../lib/csv';
+import { csvNumber, csvReadingNote, parseCsv, skippedRowsNote, type CsvTable } from '../../lib/csv';
 import { randomUuid } from '../../lib/randomUuid';
 
 const ANALYSIS_BUTTONS: { kind: AnalysisKind; label: string }[] = [
@@ -212,7 +212,7 @@ export function SpaceTimePanel() {
 
       const downsampled = dropped > 0 ? ` (downsampled, ${dropped} dropped)` : '';
       setImportStatus(
-        `Imported ${entityCount} entities, ${kept} positions${downsampled}${skippedRowsNote(skippedRowCount)}`,
+        `Imported ${entityCount} entities, ${kept} positions${downsampled}${skippedRowsNote(skippedRowCount)}${csvReadingNote(table)}`,
       );
     };
     reader.readAsText(file);

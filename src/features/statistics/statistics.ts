@@ -153,7 +153,7 @@ export function periodsOf(values: Pick<StatisticsValue, 'areaCode' | 'period'>[]
   return [...areas].map(([name, codes]) => ({ name, areaCount: codes.size })).sort((left, right) => right.name.localeCompare(left.name));
 }
 
-const MOST_AREAS = 0.8;
+export const MOST_AREAS = 0.8;
 
 // the newest period often has a few areas only
 export function newestFullPeriod(periods: Period[]): string {

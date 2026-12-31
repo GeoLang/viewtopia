@@ -74,7 +74,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
         if (parsed.points.length === 0) {
           notifications.show({
             title: 'No points',
-            message: `${file.name}${skippedRowsNote(parsed.skippedRowCount)}`,
+            message: `${file.name}${skippedRowsNote(parsed.skippedRowCount)}${parsed.readingNote}`,
             color: 'yellow',
           });
           continue;
@@ -84,7 +84,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
         renderTrack(track);
         const viewer = getActiveCesiumViewer();
         setStatus(
-          `${file.name}: ${parsed.points.length} points${viewer ? ' rendered' : ', drawn on the globe only'}${skippedRowsNote(parsed.skippedRowCount)}`,
+          `${file.name}: ${parsed.points.length} points${viewer ? ' rendered' : ', drawn on the globe only'}${skippedRowsNote(parsed.skippedRowCount)}${parsed.readingNote}`,
         );
       } catch (err) {
         notifications.show({

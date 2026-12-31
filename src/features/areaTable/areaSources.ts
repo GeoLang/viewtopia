@@ -28,6 +28,8 @@ export interface AreaSource {
   codePattern: RegExp;
   // the part of a column's codes that must have an outline
   leastMatched: number;
+  // unset when a column is suggested whatever its name is
+  columnName?: RegExp;
   editions: () => Promise<OutlineEdition[]>;
 }
 
@@ -122,10 +124,16 @@ export const KNOWN_AREAS: AreaSource[] = [
     isKosovo(feature) ? KOSOVO_CODES : [feature.properties?.ISO_A3_EH],
   ),
   countries('country-name', 'English names', NAME, MOST_CODES, ({ properties }) => COUNTRY_NAMES.map((field) => properties?.[field])),
-  countries('country-number', 'ISO numbers', /^\d{1,3}$/, MOST_NUMBERS, ({ properties }) => [properties?.ISO_N3_EH]),
+  {
+    ...countries('country-number', 'ISO numbers', /^\d{1,3}$/, MOST_NUMBERS, ({ properties }) => [properties?.ISO_N3_EH]),
+    columnName: /country|code|m49|iso_?n3|\biso\b|3166/i,
+  },
   unitedStates('us-state', 'US states, 2-letter codes', LETTERS_2, MOST_CODES, readStates, (state) => [state?.STUSAB]),
   unitedStates('us-state-name', 'US states, names', NAME, MOST_CODES, readStates, (state) => [state?.NAME]),
-  unitedStates('us-state-number', 'US states, FIPS numbers', /^\d{1,2}$/, MOST_NUMBERS, readStates, (state) => [state?.GEOID]),
+  {
+    ...unitedStates('us-state-number', 'US states, FIPS numbers', /^\d{1,2}$/, MOST_NUMBERS, readStates, (state) => [state?.GEOID]),
+    columnName: /state|fips|geo_?id|code|^st$/i,
+  },
   unitedStates('us-county', 'US counties, FIPS numbers', /^\d{4,5}$/, MOST_NUMBERS, readCounties, (county) => [county?.GEOID, FORMER_COUNTY_NUMBERS[county?.GEOID]]),
   ...NUTS_LEVELS.map(
     ({ level, label }): AreaSource => ({

@@ -33,9 +33,14 @@ describe('carbon factors as csv', () => {
     ]);
   });
 
+  it('reads a download saved again by a German spreadsheet', () => {
+    const csv = carbonFactorsCsv(MODEL).replace(/,/g, ';').replace('12000', '12000,5');
+    expect(carbonFactorsFrom(csv.replace('Brick; ', 'Brick, '), MODEL).at(-1)).toEqual({ material: 'Steel of version 1', kgCo2ePerCubicMetre: 12000.5 });
+  });
+
   it.each([
-    ['material;kg_co2e_per_m3\nConcrete;5\n', 'separated by commas'],
-    ['material,kg_co2e_per_m3\nConcrete,"250,5"\n', 'The factor of Concrete is "250,5"'],
+    ['material;kg_co2e_per_m3\nConcrete;2,400\n', 'a thousand or a decimal'],
+    ['material,kg_co2e_per_m3\nConcrete,2 or 3\n', 'The factor of Concrete is "2 or 3"'],
     ['material,kg_co2e_per_m3\nBrick, red,5\n', 'more values than columns'],
   ])('refuses %j', (csv, message) => {
     expect(() => carbonFactorsFrom(csv, MODEL)).toThrow(message);

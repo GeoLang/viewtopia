@@ -1,5 +1,5 @@
 import { withoutLeadingSuite } from './addressSearchTexts';
-import { csvNumber, csvOf, parseCsv } from './csv';
+import { csvNumber, csvOf, csvReadingNote, parseCsv } from './csv';
 import { LATITUDE_COLUMNS, LONGITUDE_COLUMNS } from './trackParsers';
 import { geocodeAddresses } from '../services/geocode';
 
@@ -19,11 +19,14 @@ export interface PlacedCsv {
   unplacedAddresses: string[];
   lookupFailure: string | null;
   droppedRowCount: number;
+  readingNote: string;
 }
 
 /** Fills in the coordinates of the rows that have an address and no position. */
 export async function placeCsvRows(text: string): Promise<PlacedCsv> {
-  const { columns, rows, misalignedRowCount } = parseCsv(text);
+  const table = parseCsv(text);
+  const { columns, rows, misalignedRowCount } = table;
+  const readingNote = csvReadingNote(table);
   const header = columns.map((column) => column.toLowerCase());
   const columnIn = (names: string[]) => header.findIndex((column) => names.includes(column));
   const longitudeIndex = columnIn(LONGITUDE_COLUMNS);
@@ -38,11 +41,12 @@ export async function placeCsvRows(text: string): Promise<PlacedCsv> {
   );
   if (rowsToPlace.length === 0) {
     return {
-      text,
+      text: csvOf([columns, ...rows]),
       placedAddresses: [],
       unplacedAddresses: [],
       lookupFailure: null,
-      droppedRowCount: 0,
+      droppedRowCount: misalignedRowCount,
+      readingNote,
     };
   }
 
@@ -83,6 +87,7 @@ export async function placeCsvRows(text: string): Promise<PlacedCsv> {
     unplacedAddresses: addressesWhere(false),
     lookupFailure,
     droppedRowCount: misalignedRowCount,
+    readingNote,
   };
 }
 

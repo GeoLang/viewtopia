@@ -9,6 +9,8 @@ export interface FoundAreas {
 }
 
 const LEAST_CODES = 2;
+// the counts in a layer repeat, its codes rarely do
+const LEAST_DISTINCT = 0.8;
 const LONGEST_WAIT_SECONDS = 15;
 
 function withinTime<Result>(work: Promise<Result>): Promise<Result> {
@@ -21,7 +23,7 @@ function withinTime<Result>(work: Promise<Result>): Promise<Result> {
 export const matchWeight = ({ matchedCount, codeCount }: FoundAreas) => (matchedCount * matchedCount) / codeCount;
 
 export async function findAreas({ columns }: AreaTable, sources: AreaSource[]): Promise<{ found: FoundAreas[]; failures: string[] }> {
-  const columnCodes = columns.map(({ index, cells }) => ({ index, codes: [...new Set([...cells].map(areaCodeOf))] }));
+  const columnCodes = columns.map(({ index, isNumeric, cells }) => ({ index, isNumeric, codes: [...new Set([...cells].map(areaCodeOf))] }));
   const failures = new Set<string>();
 
   const inSource = async (source: AreaSource): Promise<FoundAreas[]> => {
@@ -34,9 +36,13 @@ export async function findAreas({ columns }: AreaTable, sources: AreaSource[]): 
       failures.add(`${source.label}: ${failure.message}`);
       return [];
     });
-    const outlined = editions.map(({ outlines }) => new Set(outlines.map(({ code }) => code)));
-    return candidates.flatMap(({ index, codes }) => {
-      const matchedCount = Math.max(0, ...outlined.map((known) => codes.filter((code) => known.has(code)).length));
+    const outlined = editions.map(({ outlines }) => {
+      const known = new Set(outlines.map(({ code }) => code));
+      return { known, areDistinct: known.size >= LEAST_DISTINCT * outlines.length };
+    });
+    return candidates.flatMap(({ index, isNumeric, codes }) => {
+      const usable = outlined.filter(({ areDistinct }) => areDistinct || !isNumeric);
+      const matchedCount = Math.max(0, ...usable.map(({ known }) => codes.filter((code) => known.has(code)).length));
       const isEnough = matchedCount >= LEAST_CODES && matchedCount >= source.leastMatched * codes.length;
       return isEnough ? [{ codeColumn: index, source, matchedCount, codeCount: codes.length }] : [];
     });

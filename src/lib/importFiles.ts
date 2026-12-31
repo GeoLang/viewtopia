@@ -21,7 +21,6 @@ import { tilesetFormat, tooLargeForBrowser } from '../features/tilesets/api';
 import { useTilesetStore } from '../features/tilesets/store';
 import { PROJECT_FORMATS, projectAmong } from '../features/gisProject/projectFiles';
 import { useGisProjectStore } from '../features/gisProject/store';
-import { areaTable } from '../features/areaTable/areaTable';
 import { useAreaTableStore } from '../features/areaTable/store';
 import { uploadFileToAgent } from '../features/dataSources/uploadToAgent';
 
@@ -230,9 +229,8 @@ async function runImport(files: File[], onImport: ImportHandler, onStatus: Statu
         continue;
       }
       if (ext === '.csv') {
-        const csv = parseCsv(text);
-        if (!hasPlaceColumns(csv.columns)) {
-          useAreaTableStore.getState().offer(areaTable(file.name, csv));
+        if (!hasPlaceColumns(parseCsv(text).columns)) {
+          useAreaTableStore.getState().offer({ fileName: file.name, text });
           onStatus({ text: `${file.name}: no coordinates, choose its areas in the dialog`, failed: false });
           continue;
         }
@@ -240,7 +238,7 @@ async function runImport(files: File[], onImport: ImportHandler, onStatus: Statu
       const placed = ext === '.csv' ? await placeCsvRows(text) : null;
       const { skippedRowCount, ...parsed } = parseImport(file.name, placed?.text ?? text);
       const { geojson: collection, leftOutCount } = await lonLatFeatures(parsed);
-      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount + (placed?.droppedRowCount ?? 0))}${leftOutNote(leftOutCount)}${placed ? placedRowsNote(placed) : ''}`;
+      const count = `${collection.features.length} features${skippedRowsNote(skippedRowCount + (placed?.droppedRowCount ?? 0))}${leftOutNote(leftOutCount)}${placed ? placed.readingNote + placedRowsNote(placed) : ''}`;
       onImport(file.name, collection);
       // timestamped data goes in as CZML too, so the Cesium clock can play it
       const timed = timedImport(collection);

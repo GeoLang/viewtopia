@@ -10,6 +10,15 @@ const VOTES = [
   }),
 ].join('\n');
 
+async function dropCsv(page, name, text) {
+  const drop = await page.evaluateHandle((file) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([file.text], file.name));
+    return transfer;
+  }, { name, text });
+  for (const type of ['dragenter', 'drop']) await page.dispatchEvent('body', type, { dataTransfer: drop });
+}
+
 test('a dropped csv whose county numbers lost their zeros becomes a coloured map', async ({ page }) => {
   await serveEmptyServices(page);
   await page.route('https://cdn.jsdelivr.net/gh/nvkelso/**', (route) => route.fulfill({ json: COUNTRIES }));
@@ -21,12 +30,7 @@ test('a dropped csv whose county numbers lost their zeros becomes a coloured map
   await page.goto('/');
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
 
-  const drop = await page.evaluateHandle((votes) => {
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([votes], 'votes.csv'));
-    return transfer;
-  }, VOTES);
-  for (const type of ['dragenter', 'drop']) await page.dispatchEvent('body', type, { dataTransfer: drop });
+  await dropCsv(page, 'votes.csv', VOTES);
 
   const dialog = page.getByRole('dialog', { name: 'Areas of votes' });
   await expect(dialog.getByTestId('area-table-matches')).toContainText('5 of 6 rows matched an area', { timeout: 30000 });
@@ -47,4 +51,27 @@ test('a dropped csv whose county numbers lost their zeros becomes a coloured map
   const legend = page.getByTestId('legend-layer');
   await expect(legend).toContainText('2016 turnout: votes');
   await expect(legend.getByTestId('legend-swatch')).toHaveCount(5);
+});
+
+test('a dropped csv with semicolons asks whether 2,343 is a thousand or a decimal', async ({ page }) => {
+  await serveEmptyServices(page);
+  await page.route('https://cdn.jsdelivr.net/gh/nvkelso/**', (route) => route.fulfill({ json: COUNTRIES }));
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+  await dropCsv(page, 'wages.csv', 'Mindestlohn;;\nStand 2026;;\nLand;Lohn;Monat\nDE;2,343;1\nFR;1,802;1\nEL;1,027;1\n');
+
+  const dialog = page.getByRole('dialog', { name: 'Areas of wages' });
+  await expect(dialog.getByTestId('area-table-matches')).toContainText('3 of 3 rows matched an area', { timeout: 30000 });
+  await expect(dialog.getByTestId('area-table-format')).toHaveText(
+    'Columns are separated by semicolons. Numbers have decimal commas. 2 rows above the header left out.',
+  );
+  const numbers = dialog.getByRole('combobox', { name: 'Numbers like 2,343' });
+  await expect(numbers).toHaveValue('Decimals: 2.343');
+  await numbers.click();
+  await page.getByRole('option', { name: 'Thousands: 2343' }).click();
+  await expect(numbers).toHaveValue('Thousands: 2343');
+  await dialog.getByRole('button', { name: 'Add to map' }).click();
+
+  await page.getByRole('tab', { name: 'Legend' }).click();
+  await expect(page.getByTestId('legend-layer')).toContainText('1800 to 2340');
 });

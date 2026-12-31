@@ -36,14 +36,17 @@ export function carbonFactorsCsv({ factors, materials }: CarbonFactors): string 
 }
 
 export function carbonFactorsFrom(csv: string, { factors, materials }: CarbonFactors): CarbonFactor[] {
-  const { columns, rows, misalignedRowCount } = parseCsv(csv);
+  const { columns, rows, misalignedRowCount, numberGuess } = parseCsv(csv);
   const materialColumn = columns.indexOf(MATERIAL_COLUMN);
   const factorColumn = columns.indexOf(FACTOR_COLUMN);
   if (materialColumn === -1 || factorColumn === -1) {
-    throw new Error(`The CSV needs the columns ${MATERIAL_COLUMN} and ${FACTOR_COLUMN}, separated by commas.`);
+    throw new Error(`The CSV needs the columns ${MATERIAL_COLUMN} and ${FACTOR_COLUMN}.`);
   }
   if (misalignedRowCount > 0) {
     throw new Error('The CSV has a row with more values than columns. Put a name with a comma in double quotes.');
+  }
+  if (numberGuess?.columns.includes(factorColumn)) {
+    throw new Error(`The factor "${numberGuess.example}" can be a thousand or a decimal. Write thousands without a mark, and other decimals with a different number of digits.`);
   }
 
   // parseCsv trims each cell, and tiletopia matches the exact name
@@ -59,7 +62,7 @@ export function carbonFactorsFrom(csv: string, { factors, materials }: CarbonFac
     if (cell === '') return [];
     const kgCo2ePerCubicMetre = csvNumber(cell);
     if (kgCo2ePerCubicMetre === null) {
-      throw new Error(`The factor of ${material} is "${cell}", which is not a number. Write decimals with a point.`);
+      throw new Error(`The factor of ${material} is "${cell}", which is not a number.`);
     }
     return [...(exactNames.get(material) ?? [material])].map((name) => ({ material: name, kgCo2ePerCubicMetre }));
   });

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Group, Loader, Modal, ScrollArea, Select, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import { guessedNumber, parseCsv, type CsvTable, type DecimalMark } from '../../lib/csv';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import type { OutlineEdition } from '../statistics/areas';
 import { joinBestEdition } from '../statistics/joinByAreaCode';
@@ -9,12 +10,14 @@ import { addAreaTable } from './addAreaTable';
 import { hasPolygons, KNOWN_AREAS, layerAreas, layerColumns, type AreaSource } from './areaSources';
 import {
   areaRows,
+  areaTable,
   chooseGroups,
   isPeriodColumn,
   isRowNumberColumn,
   nameColumnOf,
   periodColumnOf,
   repeatedAreas,
+  tableName,
   valueColumnOf,
   type AreaTable,
   type TableColumn,
@@ -40,7 +43,8 @@ async function firstAreas(table: AreaTable, polygonLayers: AgentLayer[]) {
   // the row numbers of a layer are often the same numbers as these
   const codeColumns = table.columns.filter((column) => !isPeriodColumn(column) && !isRowNumberColumn(column));
   const inLayers = await Promise.all(polygonLayers.map((layer) => bestInLayer({ ...table, columns: codeColumns }, layer, null)));
-  const best = [...known.found.slice(0, 1).map((entry) => ({ ...entry, layerId: null })), ...inLayers.filter((entry) => entry !== null)];
+  const suggested = known.found.filter(({ source, codeColumn }) => source.columnName?.test(table.columns[codeColumn].name) ?? true);
+  const best = [...suggested.slice(0, 1).map((entry) => ({ ...entry, layerId: null })), ...inLayers.filter((entry) => entry !== null)];
   const first: AreaChoice | undefined = best.sort((one, other) => matchWeight(other) - matchWeight(one))[0];
   return { ...known, first };
 }
@@ -167,6 +171,8 @@ function AreaTableChoices({ table, onFinish, onRetry }: { table: AreaTable; onFi
     const name = selection?.nameColumn && cells[selection.nameColumn.index];
     return [cells[codeColumn], name].filter(Boolean).join(' ');
   };
+  const possibleColumns = [...new Set(found.map((entry) => table.columns[entry.codeColumn].name))];
+  const possibleNote = possibleColumns.length > 0 ? ` The numbers in ${possibleColumns.join(', ')} are also the numbers of areas. If they are codes, choose their kind of area.` : '';
   const leftOut = selection && [
     { count: selection.withoutCode, reason: `without a code in ${table.columns[codeColumn].name}` },
     { count: selection.withoutValue, reason: `without a number in ${valueColumn?.name}` },
@@ -178,7 +184,7 @@ function AreaTableChoices({ table, onFinish, onRetry }: { table: AreaTable; onFi
       <Text size="sm">
         {source
           ? 'The file has no coordinates, so its rows are drawn as areas, matched by a column of codes or names.'
-          : 'The file has no coordinates, and no column has the codes of areas known here. Choose a layer with these areas. If it is not on the map yet, add it first, then import this file again.'}
+          : `The file has no coordinates, and no column has the codes of areas known here. Choose a layer with these areas. If it is not on the map yet, add it first, then import this file again.${possibleNote}`}
       </Text>
       <Select
         size="xs"
@@ -318,15 +324,61 @@ function AreaTableChoices({ table, onFinish, onRetry }: { table: AreaTable; onFi
   );
 }
 
+const SEPARATOR_NAMES: Record<string, string> = { ';': 'semicolons', '\t': 'tabs', ',': 'commas' };
+
+function FileFormat({ csv, onChooseMark }: { csv: CsvTable; onChooseMark: (mark: DecimalMark) => void }) {
+  const { separator, hasDecimalCommas, linesAboveHeader, numberGuess } = csv;
+  const notes = [
+    separator !== ',' && `Columns are separated by ${SEPARATOR_NAMES[separator]}.`,
+    hasDecimalCommas && 'Numbers have decimal commas.',
+    linesAboveHeader > 0 && `${rowCount(linesAboveHeader)} above the header left out.`,
+  ].filter(Boolean);
+  return (
+    <>
+      {notes.length > 0 && (
+        <Text size="xs" c="dimmed" data-testid="area-table-format">
+          {notes.join(' ')}
+        </Text>
+      )}
+      {numberGuess && (
+        <Select
+          size="xs"
+          label={`Numbers like ${numberGuess.example}`}
+          description="The file does not show whether these are thousands or decimals."
+          allowDeselect={false}
+          data={([',', '.'] as const).map((mark) => ({
+            value: mark,
+            label: `${numberGuess.example.includes(mark) ? 'Decimals' : 'Thousands'}: ${guessedNumber(numberGuess, mark)}`,
+          }))}
+          value={numberGuess.decimalMark}
+          onChange={(mark) => mark && onChooseMark(mark as DecimalMark)}
+        />
+      )}
+    </>
+  );
+}
+
+function AreaTableFile({ fileName, text, onFinish }: { fileName: string; text: string; onFinish: () => void }) {
+  const [chosenMark, setChosenMark] = useState<DecimalMark | undefined>(undefined);
+  const [attempt, setAttempt] = useState(1);
+  const csv = useMemo(() => parseCsv(text, chosenMark), [text, chosenMark]);
+  const table = useMemo(() => areaTable(fileName, csv), [fileName, csv]);
+  return (
+    <Stack gap="xs">
+      <FileFormat csv={csv} onChooseMark={setChosenMark} />
+      <AreaTableChoices key={`${chosenMark} ${attempt}`} table={table} onFinish={onFinish} onRetry={() => setAttempt(attempt + 1)} />
+    </Stack>
+  );
+}
+
 export function AreaTableDialog() {
-  const table = useAreaTableStore((s) => s.waiting[0]);
+  const file = useAreaTableStore((s) => s.waiting[0]);
   const waitingCount = useAreaTableStore((s) => s.waiting.length);
   const finishFirst = useAreaTableStore((s) => s.finishFirst);
-  const [attempt, setAttempt] = useState(1);
-  if (!table) return null;
+  if (!file) return null;
   return (
-    <Modal opened centered closeOnClickOutside={false} onClose={finishFirst} title={`Areas of ${table.name}${waitingCount > 1 ? `, 1 of ${waitingCount} files` : ''}`}>
-      <AreaTableChoices key={`${table.name} ${waitingCount} ${attempt}`} table={table} onFinish={finishFirst} onRetry={() => setAttempt(attempt + 1)} />
+    <Modal opened centered closeOnClickOutside={false} onClose={finishFirst} title={`Areas of ${tableName(file.fileName)}${waitingCount > 1 ? `, 1 of ${waitingCount} files` : ''}`}>
+      <AreaTableFile key={`${file.fileName} ${waitingCount}`} {...file} onFinish={finishFirst} />
     </Modal>
   );
 }

@@ -73,6 +73,6 @@ const censusAreas = (areas: string[][]) => ({
   features: areas.map(([GEOID, NAME, STUSAB], at) => ({ type: 'Feature', geometry: square(at * 5 - 120), properties: { GEOID, NAME, STUSAB } })),
 });
 
-export const STATES = censusAreas([['01', 'Alabama', 'AL'], ['02', 'Alaska', 'AK'], ['56', 'Wyoming', 'WY']]);
+export const STATES = censusAreas([['01', 'Alabama', 'AL'], ['02', 'Alaska', 'AK'], ['12', 'Florida', 'FL'], ['15', 'Hawaii', 'HI'], ['56', 'Wyoming', 'WY']]);
 export const COUNTIES = censusAreas([['01001', 'Autauga County'], ['01003', 'Baldwin County'], ['01005', 'Barbour County'], ['46102', 'Oglala Lakota County'], ['02068', 'Denali Borough']]);
 export const FORMER_COUNTIES = censusAreas([['09001', 'Fairfield County']]);

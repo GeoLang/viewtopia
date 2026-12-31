@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - 2026-12-31: **Live feeds as layers.** Data Sources > Live draws vehicle positions (GTFS-Realtime) and sensors (OGC SensorThings) and reads them again while they are on screen. A click on a sensor lists its newest readings and their history.
 - 2026-12-31: **Catalogue servers (CSW) in the Open data tab.** Nine national catalogues, or the address of another one, are searched by words and by map view, and the services and files of their datasets are added to the map.
 - 2026-12-31: **CSV coloured by area.** A CSV with codes or names of countries, US states, US counties or European regions becomes a coloured map. Rows for other areas, such as postcodes, can be joined to a polygon layer.
+- 2026-12-31: CSV files with semicolons, tabs, decimal commas, lines above the header, or separate state and county columns are read.
 - 2026-12-31: **Underground view on the Cesium globe.** Analysis > Underground makes the ground see-through and lets the camera go below it. An expanded line layer can be drawn at a depth or height from a column.
 - 2026-12-31: **Point sizes and line widths.** Imported QGIS and ArcGIS projects keep them, also by class, and both can be set in the layer's style. The legend, the PDF legend, live maps and style exports have them.
 - 2026-12-31: **The layer list is in drawing order.** Services, images and features are one list with the top layer first, and any of them can be dragged. Saved projects and live maps keep the order.

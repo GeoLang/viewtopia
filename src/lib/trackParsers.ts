@@ -3,7 +3,7 @@
  * renderers can build a polyline plus points directly.
  */
 
-import { csvNumber, parseCsv } from './csv';
+import { csvNumber, csvReadingNote, parseCsv } from './csv';
 
 export type TrackPoint = [number, number, number?];
 
@@ -11,6 +11,7 @@ export interface ParsedTrack {
   name: string;
   points: TrackPoint[];
   skippedRowCount: number;
+  readingNote: string;
 }
 
 function parseGpx(text: string): TrackPoint[] {
@@ -68,7 +69,8 @@ export function csvCoordColumns(header: string[]): {
 }
 
 function parseCsvTrack(name: string, text: string): ParsedTrack {
-  const { columns, rows, misalignedRowCount } = parseCsv(text);
+  const table = parseCsv(text);
+  const { columns, rows, misalignedRowCount } = table;
   const { lonIdx, latIdx, eleIdx } = csvCoordColumns(columns.map((h) => h.toLowerCase()));
   const points: TrackPoint[] = [];
   for (const cells of rows) {
@@ -77,13 +79,13 @@ function parseCsvTrack(name: string, text: string): ParsedTrack {
     if (lon === null || lat === null) continue;
     points.push([lon, lat, csvNumber(cells[eleIdx]) ?? undefined]);
   }
-  return { name, points, skippedRowCount: misalignedRowCount + rows.length - points.length };
+  return { name, points, skippedRowCount: misalignedRowCount + rows.length - points.length, readingNote: csvReadingNote(table) };
 }
 
 export function parseTrack(name: string, text: string): ParsedTrack {
   const ext = name.split('.').pop()?.toLowerCase();
-  if (ext === 'gpx') return { name, points: parseGpx(text), skippedRowCount: 0 };
-  if (ext === 'kml') return { name, points: parseKml(text), skippedRowCount: 0 };
+  if (ext === 'gpx') return { name, points: parseGpx(text), skippedRowCount: 0, readingNote: '' };
+  if (ext === 'kml') return { name, points: parseKml(text), skippedRowCount: 0, readingNote: '' };
   if (ext === 'csv') return parseCsvTrack(name, text);
   throw new Error(`unsupported track format: ${ext}`);
 }

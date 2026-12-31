@@ -10,8 +10,10 @@ import { notifications } from '@mantine/notifications';
 import { AreaTableDialog } from '../../src/features/areaTable/AreaTableDialog';
 import { areaCodeOf, cellNumber } from '../../src/features/areaTable/areaTable';
 import { useAreaTableStore } from '../../src/features/areaTable/store';
+import { parseCsv } from '../../src/lib/csv';
 import { importFiles, type ImportStatus } from '../../src/lib/importFiles';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
+import { CENSUS, INSEE, WORLD_BANK, ZUG } from '../areaCsvExtracts';
 import { COUNTIES, COUNTRIES, FORMER_COUNTIES, REGIONS_2021, REGIONS_2024, STATES } from '../statisticsOffices';
 
 window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -199,10 +201,89 @@ it('outlines that cannot be read are named, and the others are still compared', 
   vi.stubGlobal('fetch', async (address: string) =>
     address.includes('tigerweb') ? new Response('', { status: 503 }) : new Response(JSON.stringify(outlinesAt(address))),
   );
-  const table = areaTable('a.csv', { columns: ['code'], rows: [['DE'], ['FR'], ['EL']], misalignedRowCount: 0 });
+  const table = areaTable('a.csv', parseCsv('code\nDE\nFR\nEL'));
   const { found, failures } = await findAreas(table, KNOWN_AREAS);
   expect(found.map(({ source, matchedCount }) => [source.id, matchedCount])).toEqual([['country-2', 3]]);
   expect(failures).toEqual(['US states, 2-letter codes: The portal answered HTTP 503']);
+});
+
+it('a world bank download is drawn for its newest full year, without the lines above its header', async () => {
+  await drop('API_SP.DYN.LE00.IN.csv', [WORLD_BANK]);
+  expect(await matches()).toBe('3 of 4 rows matched an area1 row without a number in 2024 left outNot matched:WLD World');
+  expect(screen.getByTestId('area-table-format')).toHaveTextContent('2 rows above the header left out.');
+  expect(await box('Column with the areas')).toHaveValue('Country Code');
+  expect(added().geojson.features.map(({ properties }) => [properties?.['Country Name'], properties?.['2024']])).toEqual([
+    ['Germany', 80.7926829268293],
+    ['France', 82.9804878048781],
+    ['Greece', 81.8390243902439],
+  ]);
+});
+
+it('an insee file with semicolons and decimal commas is joined to a layer', async () => {
+  const features = ['01', '02', '03'].map((code, at): GeoJSON.Feature => ({ type: 'Feature', geometry: square(at), properties: { code } }));
+  useAgentLayerStore.getState().addLayer({ id: 'departments', name: 'Departments', geojson: { type: 'FeatureCollection', features } });
+  await drop('FILO2020_DISP_DEP.csv', [INSEE]);
+  expect(await matches()).toBe('3 of 3 rows matched an area');
+  expect(screen.getByTestId('area-table-format')).toHaveTextContent('Columns are separated by semicolons. Numbers have decimal commas.');
+  expect(screen.queryByRole('combobox', { name: /Numbers like/ })).toBeNull();
+  await choose('Values', 'GI20');
+  expect(added().geojson.features.map(({ properties }) => [properties?.NBUC20, properties?.GI20])).toEqual([
+    [429299.8, 0.298],
+    [352012.8, 0.255],
+    [233237.8, 0.248],
+  ]);
+});
+
+it('a layer with the codes comes before a layer whose counts are the same numbers', async () => {
+  const layerOf = (id: string, properties: Record<string, unknown>[]) =>
+    useAgentLayerStore.getState().addLayer({
+      id,
+      name: id,
+      geojson: { type: 'FeatureCollection', features: properties.map((entry, at) => ({ type: 'Feature', geometry: square(at), properties: entry })) },
+    });
+  layerOf('counties', [1, 2, 3, 1, 2, 1].map((moved) => ({ moved })));
+  layerOf('departments', ['01', '02', '03'].map((code) => ({ code })));
+  await drop('FILO2020_DISP_DEP.csv', [INSEE]);
+  await matches();
+  expect(await box('Kind of area')).toHaveValue('departments');
+});
+
+it('counts are not matched to the counts of a layer', async () => {
+  const features = [1, 2, 3, 1, 2, 1].map((moved, at): GeoJSON.Feature => ({ type: 'Feature', geometry: square(at), properties: { moved } }));
+  useAgentLayerStore.getState().addLayer({ id: 'counties', name: 'Counties', geojson: { type: 'FeatureCollection', features } });
+  await drop('deaths.csv', ['canton,deaths', 'ZH,1', 'BE,2', 'UR,3']);
+  expect(await screen.findByText(/no column has the codes of areas known here/)).toBeInTheDocument();
+});
+
+it('a census file with the state and the county in two columns is matched to counties', async () => {
+  await drop('co-est2024-alldata.csv', [CENSUS]);
+  expect(await matches()).toBe('4 of 5 rows matched an areaNot matched:01000 Alabama');
+  expect(await box('Column with the areas')).toHaveValue('STATE and COUNTY');
+  expect(await box('Values')).toHaveValue('ESTIMATESBASE2020');
+  expect(added().geojson.features.map(({ properties }) => [properties?.CTYNAME, properties?.ESTIMATESBASE2020])).toEqual([
+    ['Autauga County', 58800],
+    ['Baldwin County', 231767],
+    ['Oglala Lakota County', 13671],
+    ['Denali Borough', 1624],
+  ]);
+});
+
+it('small counts are not suggested as US states, and can still be chosen', async () => {
+  await drop('COVID19_Fallzahlen_Kanton_ZG_total.csv', [ZUG]);
+  expect(await screen.findByText(/no column has the codes of areas known here.*The numbers in .*current_hosp.* are also the numbers of areas/)).toBeInTheDocument();
+  expect(await box('Kind of area')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Add to map' })).toBeDisabled();
+  await choose('Column with the areas', 'current_hosp');
+  expect(await box('Kind of area')).toHaveValue('US states, FIPS numbers');
+});
+
+it('the user says what 1,234 means when the file does not show it', async () => {
+  await drop('wages.csv', ['land;lohn', 'DE;2,343', 'FR;1,802', 'EL;1,027']);
+  await matches();
+  expect(await box('Numbers like 2,343')).toHaveValue('Decimals: 2.343');
+  await choose('Numbers like 2,343', 'Thousands: 2343');
+  await matches();
+  expect(added().geojson.features.map(({ properties }) => properties?.lohn).sort()).toEqual([1027, 1802, 2343]);
 });
 
 it('a file with coordinates or addresses is imported as points', async () => {

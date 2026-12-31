@@ -1,15 +1,19 @@
 import { create } from 'zustand';
-import type { AreaTable } from './areaTable';
+
+interface CsvFile {
+  fileName: string;
+  text: string;
+}
 
 interface AreaTableState {
   // the first one is in the dialog
-  waiting: AreaTable[];
-  offer: (table: AreaTable) => void;
+  waiting: CsvFile[];
+  offer: (file: CsvFile) => void;
   finishFirst: () => void;
 }
 
 export const useAreaTableStore = create<AreaTableState>((set) => ({
   waiting: [],
-  offer: (table) => set((s) => ({ waiting: [...s.waiting, table] })),
+  offer: (file) => set((s) => ({ waiting: [...s.waiting, file] })),
   finishFirst: () => set((s) => ({ waiting: s.waiting.slice(1) })),
 }));
