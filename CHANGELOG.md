@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-31: A folder can be dropped on the map or picked with **Choose folder**. A project in it opens with the data in its subfolders, and a `.gdb` folder needs no zip.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

@@ -26,9 +26,9 @@ const point: GeoJSON.FeatureCollection = {
 };
 
 function drop(files: File[]) {
-  const zone = screen.getByText(/Drop files here/).parentElement;
+  const zone = screen.getByText(/Drop files or a folder here/).parentElement;
   if (!zone) throw new Error('no drop zone');
-  fireEvent.drop(zone, { dataTransfer: { files } });
+  fireEvent.drop(zone, { dataTransfer: { files, items: [] } });
 }
 
 function setup() {

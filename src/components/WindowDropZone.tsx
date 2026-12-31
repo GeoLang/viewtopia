@@ -51,7 +51,7 @@ export function WindowDropZone() {
         <>
           <IconUpload size={40} style={{ color: 'var(--mantine-color-violet-4)' }} />
           <Text c="white" fw={600}>
-            Drop files to import
+            Drop files or a folder to import
           </Text>
           <Text size="xs" c="dimmed">
             GeoJSON, KML, GPX, CSV, GeoPackage, Shapefile, FlatGeobuf, Parquet, PMTiles,

@@ -2,11 +2,12 @@ import { unzipSync, zipSync } from 'fflate';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { parseImport, IMPORT_FORMATS, VECTOR_IMPORT_FORMATS } from '../../lib/importGeoJson';
 import { lonLatFeatures, leftOutNote } from '../../lib/lonLatFeatures';
+import { filePath } from '../../lib/folderFiles';
 import { importVectorFiles } from '../../duckdb/importVector';
 import type { LayerSource } from './gisProject';
 
 export interface DataFile {
-  // with its folder when it came out of a zip
+  // with its folder when it came out of a zip or a folder
   path: string;
   file: File;
 }
@@ -43,7 +44,7 @@ export function unzipped(bytes: Uint8Array): Record<string, Uint8Array> {
 export async function withZipContents(files: File[]): Promise<DataFile[]> {
   const contents: DataFile[] = [];
   for (const file of files) {
-    contents.push({ path: file.name, file });
+    contents.push({ path: filePath(file), file });
     if (extensionOf(file.name) !== 'zip') continue;
     for (const [path, bytes] of Object.entries(unzipped(new Uint8Array(await file.arrayBuffer())))) {
       contents.push({ path, file: new File([bytes as BlobPart], baseName(path)) });

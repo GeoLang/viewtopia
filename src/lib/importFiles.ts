@@ -4,6 +4,7 @@ import {
   VECTOR_IMPORT_FORMATS,
   parseImport,
 } from './importGeoJson';
+import { isInFolder } from './folderFiles';
 import { skippedRowsNote } from './csv';
 import { placeCsvRows, placedRowsNote } from './placeCsvRows';
 import { leftOutNote, lonLatFeatures } from './lonLatFeatures';
@@ -128,7 +129,9 @@ async function handleProject(files: File[], onStatus: StatusHandler): Promise<bo
     if (!found) return false;
     await useGisProjectStore.getState().open(found.project, found.files);
     onStatus({ text: `${names}: project opened, the report lists its layers`, failed: false });
-    for (const file of files.filter((f) => VECTOR_IMPORT_FORMATS.includes(extOf(f.name)) && extOf(f.name) !== '.zip')) {
+    const isForChat = (file: File) =>
+      VECTOR_IMPORT_FORMATS.includes(extOf(file.name)) && extOf(file.name) !== '.zip' && !isInFolder(file);
+    for (const file of files.filter(isForChat)) {
       void uploadFileToAgent(file);
     }
   } catch (err) {
@@ -150,20 +153,27 @@ export async function importFiles(
   onStatus: StatusHandler = () => {},
 ) {
   if (await handleProject(files, onStatus)) return;
+  const readable = files.filter((file) => !isInFolder(file) || ACCEPT_FORMATS.includes(extOf(file.name)));
+  if (readable.length === 0) {
+    const text = 'The folder has no file that can be read';
+    onStatus({ text, failed: true });
+    notifications.show({ title: 'Nothing to import', message: text, color: 'red' });
+    return;
+  }
   // a gzipped GeoJSON has no browser reader at all, so it goes to the builder
   // whatever its size
-  const forServer = files.filter(
+  const forServer = readable.filter(
     (f) =>
       tilesetFormat(f.name) &&
       (tooLargeForBrowser(f) || !ALL_IMPORT_FORMATS.includes(extOf(f.name))),
   );
   for (const file of forServer) {
-    const readable = ALL_IMPORT_FORMATS.includes(extOf(file.name));
+    const isBrowserFormat = ALL_IMPORT_FORMATS.includes(extOf(file.name));
     useTilesetStore
       .getState()
-      .offer(file, readable ? () => void runImport([file], onImport, onStatus) : undefined);
+      .offer(file, isBrowserFormat ? () => void runImport([file], onImport, onStatus) : undefined);
   }
-  const forBrowser = files.filter((f) => !forServer.includes(f));
+  const forBrowser = readable.filter((f) => !forServer.includes(f));
   if (forBrowser.length) await runImport(forBrowser, onImport, onStatus);
 }
 

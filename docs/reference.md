@@ -200,7 +200,7 @@ projicio's, in the browser.
 | **OGC Layers** | Import WMS, WMTS, WFS, and XYZ tile services |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
 | **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import. GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
-| **QGIS and ArcGIS projects** | Drop a project with its data files, or as one zip (see [Projects of other GIS programs](#projects-of-other-gis-programs)) |
+| **QGIS and ArcGIS projects** | Drop a project with its data files, or their folder or zip (see [Projects of other GIS programs](#projects-of-other-gis-programs)) |
 | **PMTiles** | Drop a `.pmtiles` archive and it is registered on the pmtiles protocol as a tile layer, MapLibre only |
 | **STAC Browser** | Search a STAC catalog by bbox and date, then add an item's asset as a layer. Earth Search, Microsoft Planetary Computer and CEDA are offered before you type a URL |
 | **Convert** | Write a loaded vector layer back out as GeoParquet, FlatGeobuf, PMTiles or GeoJSON, in the browser |
@@ -216,7 +216,7 @@ projicio's, in the browser.
 
 ### Projects of other GIS programs
 
-Drop the project on the map or pick it under Data Sources > Files, together with its data files or as one zip.
+Drop the project on the map or pick it under Data Sources > Files, together with its data files, as one folder or as one zip.
 
 | Program | Files |
 |---|---|
@@ -227,7 +227,8 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 - A report lists every layer with what was not carried over. A project has only the paths of its data, so a layer whose file is missing names it, and Add files takes it later. An export with the layer's name does too.
 - Layers have their name, order, visibility, colour, classes, labels of one column, zoom range and opacity, and the map opens at the saved view. Symbol shapes, sizes and line widths are dropped. A filter is applied to ArcGIS services only, and the report shows it for other layers.
 - Read: the vector files under Drag & Drop, XYZ tiles, WMS, WFS, ArcGIS feature layers of up to 50,000 features and ArcGIS tiled map services.
-- A file geodatabase has to be zipped, and needs an account. tiletopia converts it, up to 512 MB.
+- A file geodatabase needs an account. Drop its `.gdb` folder or a zip of it. tiletopia converts it, up to 512 MB.
+- Files in a dropped folder are on the map only, the chat cannot read them. Files without a reader are skipped.
 - Raster files need an account too: GeoTIFF, JPEG, PNG and JPEG 2000 with their world file, Erdas Imagine (`.img`), Arc/Info ASCII grid (`.asc`) and `.flt`. Each is uploaded to Assets, where it stays and counts towards your storage. A raster inside a geodatabase or a GeoPackage has to be saved as a GeoTIFF with the same name.
 - Rasters are drawn in the colours of the project: grey and colour stretches, ramps, classes and palettes, with the hidden values left out. ArcGIS classes named by a column of the raster's table, hillshades and contours are not read, and the raster has the colours of its file then. Percent and histogram stretches of ArcGIS run from the lowest value to the highest.
 - Not read: database tables, WMTS, vector tile layers, map image services, joins, layouts, labels with rules or expressions, and connections with a login.

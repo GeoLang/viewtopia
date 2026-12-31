@@ -54,7 +54,7 @@ function openTab(tab: 'services' | 'database' | 'files') {
 // so each body is found by what only it shows and checked for being on screen
 const services = () => screen.getByPlaceholderText('Service URL');
 const database = () => screen.getByTestId('sql-editor');
-const files = () => screen.getByText(/Drop files here/);
+const files = () => screen.getByText(/Drop files or a folder here/);
 
 beforeEach(() => {
   useOgcLayerStore.setState({ layers: [] });

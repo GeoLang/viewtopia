@@ -1,5 +1,6 @@
 import { Button, FileButton, Group, List, Loader, Modal, ScrollArea, Select, Spoiler, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck, IconFilePlus, IconFileUnknown } from '@tabler/icons-react';
+import { FolderButton } from '../../components/FolderButton';
 import type { LayerOutcome } from './placeLayer';
 import { RASTER_FORMATS, WORLD_FILE_FORMATS } from './rasterStyle';
 import { useGisProjectStore, type LayerRow } from './store';
@@ -82,10 +83,11 @@ export function GisProjectReport() {
         </ScrollArea.Autosize>
         {needsFiles && !isPlacing && (
           <Text size="xs" c="dimmed">
-            A project has only the paths of its data. Add the files, or an export with the layer's name. Zip a .gdb folder first.
+            A project has only the paths of its data. Add the files, their folder, or an export with the layer's name.
           </Text>
         )}
         <Group justify="flex-end">
+          {needsFiles && <FolderButton onFiles={(files) => void addFiles(files)} disabled={isPlacing} />}
           {needsFiles && (
             <FileButton multiple accept={DATA_FORMATS} onChange={(files) => void addFiles(files)}>
               {(props) => (

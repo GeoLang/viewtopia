@@ -42,7 +42,7 @@ const PLACES = new File(
   'places.geojson',
 );
 
-const dropPlaces = () => fireEvent.drop(window, { dataTransfer: { types: ['Files'], files: [PLACES] } });
+const dropPlaces = () => fireEvent.drop(window, { dataTransfer: { types: ['Files'], files: [PLACES], items: [] } });
 
 function joinAs(role: 'view' | 'edit') {
   act(() => useLiveStore.setState({ documentId: 'doc-1', role }));

@@ -29,6 +29,22 @@ First wave:
 
 - [ ] `audit` read-only: four bug reviews of the code pushed since 2026-12-17. Confirmed bugs get a fix.
 
+## Ease of use, owner 2026-12-31
+
+Approved, in this order, for the release after 0.8.0. An item is done when a browser test on real files shows it.
+
+2. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
+   services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
+   Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.
+3. [ ] **ArcGIS Online link.** Paste the link of a public web map in place of its saved JSON. First check whether arcgis.com
+   lets a browser on another site read it.
+4. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
+5. [ ] **Viewer without an install,** on GitHub Pages, for files and QGIS projects. Tools that need the server are hidden or
+   say so. Check the size, the basemap terms and what the viewer requests without a server.
+6. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
+7. [ ] **Symbol sizes and line widths** of imported projects, see the next section. Needs a size for each class in the
+   layer style, which has none.
+
 ## Import of projects from other GIS programs
 
 Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS programs" in `docs/reference.md`. Open:

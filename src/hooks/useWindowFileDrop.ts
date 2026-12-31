@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { droppedFiles } from '../lib/folderFiles';
 
 export function useWindowFileDrop(onFiles: (files: File[]) => void): { dragging: boolean } {
   const [dragging, setDragging] = useState(false);
@@ -26,14 +27,14 @@ export function useWindowFileDrop(onFiles: (files: File[]) => void): { dragging:
     const onDragOver = (e: DragEvent) => {
       if (hasFiles(e)) e.preventDefault();
     };
-    const onDrop = (e: DragEvent) => {
+    const onDrop = async (e: DragEvent) => {
       depth.current = 0;
       setDragging(false);
-      if (!hasFiles(e)) return;
+      if (!e.dataTransfer || !hasFiles(e)) return;
       // a zone below (the Import panel) already claimed and imported this drop
       if (e.defaultPrevented) return;
       e.preventDefault();
-      const files = [...(e.dataTransfer?.files ?? [])];
+      const files = await droppedFiles(e.dataTransfer);
       if (files.length > 0) onFilesRef.current(files);
     };
 

@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises';
 import { test, expect } from './console-guard';
 import { serveEmptyServices } from './terrain-heights';
 
@@ -65,4 +66,23 @@ test('a QGIS project opens with its layers, and takes a missing file later', asy
   const card = page.locator('[data-map-card]');
   await expect(card.getByText('Buoys')).toBeVisible();
   await expect(card.getByText('Zones')).toBeVisible();
+});
+
+test('a dropped project folder opens with the data in its subfolders', async ({ page }, testInfo) => {
+  const folder = testInfo.outputPath('harbour');
+  await mkdir(`${folder}/data`, { recursive: true });
+  await writeFile(`${folder}/harbour.qgs`, PROJECT);
+  await writeFile(`${folder}/notes.docx`, 'not a map');
+  await writeFile(`${folder}/data/buoys.geojson`, BUOYS);
+  await writeFile(`${folder}/data/zones.geojson`, ZONES);
+  await serveEmptyServices(page);
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+
+  const browser = await page.context().newCDPSession(page);
+  const data = { items: [], files: [folder], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await browser.send('Input.dispatchDragEvent', { type, x: 640, y: 400, data });
+
+  const report = page.getByRole('dialog', { name: 'Harbour plan' });
+  await expect(report.getByText('2 of 2 layers are on the map')).toBeVisible({ timeout: 30000 });
 });
