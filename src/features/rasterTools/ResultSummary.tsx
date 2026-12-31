@@ -107,7 +107,12 @@ export function ResultSummary({ summary }: { summary: RasterOpSummary }) {
       ['Ground points', summary.ground_points],
       ['Coloured points', summary.colored_points],
     ].flatMap(([label, count]) => (count === null ? [] : [[String(label), count.toLocaleString('en')]]));
-    return <SummaryTable startsWithText columns={['', 'Points']} rows={rows} />;
+    return (
+      <>
+        <SummaryTable startsWithText columns={['', 'Points']} rows={rows} />
+        <Notes notes={summary.notes} />
+      </>
+    );
   }
   if (summary.kind === 'scene') {
     const { cell_size: cellSize, columns, rows, share_of_scene: share, polarisations } = summary;

@@ -12,7 +12,10 @@
       "properties": {
         "unit": {
           "type": "string",
-          "enum": ["degrees", "percent"],
+          "enum": [
+            "degrees",
+            "percent"
+          ],
           "title": "Unit",
           "default": "degrees"
         }
@@ -111,19 +114,49 @@
     {
       "kind": "profile_curvature",
       "title": "Curvature down the slope",
-      "description": "How the slope changes downhill, in 1/m. Water speeds up where it is positive and slows down where it is negative.",
+      "description": "How the slope changes downhill, in 1/m. Water speeds up where it is positive and slows down where it is negative. A longer distance leaves out small bumps and the noise of a scan.",
       "x-input": "elevation",
       "x-one-band": true,
       "x-metres": true,
       "x-output": "raster",
       "x-sets-cells": false,
-      "properties": {},
+      "properties": {
+        "distance_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "How far around, the eight neighbours when empty",
+          "minimum": 1.0,
+          "maximum": 50000.0,
+          "x-unit": "m"
+        }
+      },
       "required": []
     },
     {
       "kind": "tangential_curvature",
       "title": "Curvature across the slope",
-      "description": "How the slope bends sideways, in 1/m. Water spreads where it is positive and gathers where it is negative.",
+      "description": "How the slope bends sideways, in 1/m. Water spreads where it is positive and gathers where it is negative. A longer distance leaves out small bumps and the noise of a scan.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "distance_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "How far around, the eight neighbours when empty",
+          "minimum": 1.0,
+          "maximum": 50000.0,
+          "x-unit": "m"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "valley_flatness",
+      "title": "Flat valley floors",
+      "description": "How flat and how low the ground is, from small valleys to wide plains. Under 0.5 a cell is no valley floor, from 0.5 to 1.5 it is a small or steep one, and higher numbers are wider and flatter floors, where rivers leave soil and floods spread. Ground outside the area is not looked at.",
       "x-input": "elevation",
       "x-one-band": true,
       "x-metres": true,
@@ -162,6 +195,93 @@
       },
       "required": [
         "search_metres"
+      ]
+    },
+    {
+      "kind": "slope_position",
+      "title": "Ridges, slopes and valleys",
+      "description": "Where each cell lies on its slope: 1 ridge, 2 upper slope, 3 middle slope, 4 flat, 5 lower slope, 6 valley. The height is compared with the ground around it. A short distance finds small ridges and ditches, a long one finds mountains and wide valleys.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "distance_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "How far around",
+          "minimum": 1.0,
+          "maximum": 50000.0,
+          "x-unit": "m"
+        },
+        "flatness_degrees": {
+          "type": "number",
+          "format": "double",
+          "title": "Steepest flat ground",
+          "minimum": 0.0,
+          "maximum": 45.0,
+          "default": 5.0,
+          "x-unit": "°"
+        }
+      },
+      "required": [
+        "distance_metres"
+      ]
+    },
+    {
+      "kind": "largest_deviation",
+      "title": "Height against the surroundings",
+      "description": "How much a cell stands out from the ground around it, looked for at every distance from the shortest to the longest. The first band is above 0 on ridges and hills and below 0 in valleys and hollows, and 1 is the usual height difference around the cell. The second band is the distance in metres where the cell stands out most, which is the size of its hill or valley.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "smallest_distance_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Shortest distance",
+          "minimum": 1.0,
+          "maximum": 50000.0,
+          "x-unit": "m"
+        },
+        "largest_distance_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Longest distance",
+          "minimum": 1.0,
+          "maximum": 50000.0,
+          "x-unit": "m"
+        }
+      },
+      "required": [
+        "smallest_distance_metres",
+        "largest_distance_metres"
+      ]
+    },
+    {
+      "kind": "height_percentile",
+      "title": "Share of lower ground nearby",
+      "description": "How much of the ground around each cell is lower than the cell, in percent. Hilltops are near 100, valley floors near 0. A few wrong heights change it little.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "distance_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "How far around",
+          "minimum": 1.0,
+          "maximum": 50000.0,
+          "x-unit": "m"
+        }
+      },
+      "required": [
+        "distance_metres"
       ]
     },
     {
@@ -271,6 +391,133 @@
       "required": []
     },
     {
+      "kind": "solar_energy_of_period",
+      "title": "Sun on the ground over a year or season",
+      "description": "The energy of the sun from one date to another in kWh/m², under a sky that is always clear, with the shadows of the terrain. Clouds are not in it, so the real energy is lower. Terrain outside the area casts no shadow.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "first_year": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1800,
+          "maximum": 2200,
+          "title": "Year of the first day",
+          "default": 2026
+        },
+        "first_month": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 12,
+          "title": "Month of the first day",
+          "default": 1
+        },
+        "first_day": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 31,
+          "title": "First day",
+          "default": 1
+        },
+        "last_year": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1800,
+          "maximum": 2200,
+          "title": "Year of the last day",
+          "default": 2026
+        },
+        "last_month": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 12,
+          "title": "Month of the last day",
+          "default": 12
+        },
+        "last_day": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 31,
+          "title": "Last day",
+          "default": 31
+        },
+        "linke_turbidity": {
+          "type": "number",
+          "format": "double",
+          "title": "Haze of the air (Linke turbidity)",
+          "minimum": 1.0,
+          "maximum": 10.0,
+          "default": 3.0
+        },
+        "albedo": {
+          "type": "number",
+          "format": "double",
+          "title": "Share of light the ground reflects",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.2
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "horizon_report",
+      "title": "Horizon and sun at a point",
+      "description": "How high the terrain stands around a point in each direction, when the sun comes up and goes down behind it on one date, and the hours of direct sun in each month of that year. Terrain outside the area hides nothing, and the report says how far the area should reach.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-pick": "point",
+          "title": "Point"
+        },
+        "year": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1800,
+          "maximum": 2200,
+          "title": "Year",
+          "default": 2026
+        },
+        "month": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 12,
+          "title": "Month",
+          "default": 6
+        },
+        "day": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 31,
+          "title": "Day",
+          "default": 21
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    {
       "kind": "flow_direction",
       "title": "Flow direction",
       "description": "The direction water leaves each cell in: 1 east, 2 south-east, 4 south, 8 south-west, 16 west, 32 north-west, 64 north, 128 north-east. It is 0 where water leaves the area.",
@@ -286,7 +533,7 @@
             "fill",
             "breach"
           ],
-          "title": "Depressions",
+          "title": "Hollows: fill them, or breach what dams them, dikes too",
           "default": "breach"
         }
       },
@@ -308,7 +555,7 @@
             "fill",
             "breach"
           ],
-          "title": "Depressions",
+          "title": "Hollows: fill them, or breach what dams them, dikes too",
           "default": "breach"
         },
         "partition": {
@@ -346,6 +593,247 @@
       "required": []
     },
     {
+      "kind": "smooth_terrain",
+      "title": "Smooth terrain",
+      "description": "Smoothing for a height model from lidar, with cells up to 2 m. It takes noise out before slope or contour lines and keeps ditches, ridges and banks several cells wide. Low or narrow ones shrink or vanish, and the top or foot of a dike or wall can move by up to the largest change. Take heights for a flood from the original.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "strength": {
+          "type": "string",
+          "enum": [
+            "light",
+            "medium",
+            "strong"
+          ],
+          "title": "Strength, a higher one also takes wider ditches and banks",
+          "default": "medium"
+        },
+        "largest_change_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Largest change of a height, the top of a dike too",
+          "minimum": 0.01,
+          "maximum": 100.0,
+          "default": 0.5,
+          "x-unit": "m"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "blocked_crossings",
+      "title": "Roads that dam a stream",
+      "description": "Points where a road or path crosses a stream and holds its water back in the heights, so that a culvert or bridge is missing there. Each has the height of the dam in metres and the numbers of its road and stream. The streams have to follow the lowest ground of the heights, and one that is split at a road is not found there.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "roads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Roads, and a column with their numbers",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Streams, and a column with their numbers",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "road_width_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Widest road, with its slopes",
+          "minimum": 1.0,
+          "maximum": 500.0,
+          "default": 40.0,
+          "x-unit": "m"
+        },
+        "least_dam_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Lowest dam that counts",
+          "minimum": 0.01,
+          "maximum": 100.0,
+          "default": 0.5,
+          "x-unit": "m"
+        }
+      },
+      "required": [
+        "roads",
+        "streams"
+      ]
+    },
+    {
+      "kind": "carve_lines",
+      "title": "Cut culverts and streams into the ground",
+      "description": "The heights with the lines of a layer cut into them, such as culverts, so that water passes roads that dam it. Each line falls from its higher to its lower end and never rises. Lines have to follow the lowest ground of the heights, a culvert from above the road to below it. Follow with contributing area or runoff.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Lines, and the column with their width in metres",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "least_width_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Least width, one cell as a minimum",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 0.0,
+          "x-unit": "m"
+        },
+        "extra_depth_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Extra depth",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 0.0,
+          "x-unit": "m"
+        }
+      },
+      "required": [
+        "lines"
+      ]
+    },
+    {
+      "kind": "raise_walls",
+      "title": "Put a dike or wall on the ground",
+      "description": "The heights with a dike, wall or berm along the lines of a layer, to find out whether it keeps a site dry. Draw it until the ground is as high as its top, or water goes around the end. Then run flood depth or runoff of a storm, with the same cell size. If that tool needs larger cells, set them here first, because averaging lowers a dike. In flow direction, contributing area, drainage basins and stream order set hollows to fill, because breach cuts through a dike. Height above the stream, basin above a point and slope length and steepness always cut through it.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Lines, and the column with their width in metres",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "top_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Top of the wall, at most 100 above the ground",
+          "minimum": -500.0,
+          "maximum": 9000.0,
+          "x-unit": "m"
+        },
+        "top_measured_from": {
+          "type": "string",
+          "enum": [
+            "ground",
+            "sea_level"
+          ],
+          "title": "The top is measured from"
+        },
+        "least_width_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Least width, one cell as a minimum",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 0.0,
+          "x-unit": "m"
+        }
+      },
+      "required": [
+        "lines",
+        "top_metres",
+        "top_measured_from"
+      ]
+    },
+    {
       "kind": "watershed",
       "title": "Drainage basins",
       "description": "A number for each basin that drains to one outlet at the edge of the area.",
@@ -361,7 +849,7 @@
             "fill",
             "breach"
           ],
-          "title": "Depressions",
+          "title": "Hollows: fill them, or breach what dams them, dikes too",
           "default": "breach"
         }
       },
@@ -426,6 +914,129 @@
       ]
     },
     {
+      "kind": "stream_lines",
+      "title": "Streams as lines",
+      "description": "A line for each piece of stream between two junctions, with its Strahler, Shreve and Horton order, length, fall, slope, the ground that drains through its end, and the number of the piece it flows into. Water from outside the area is not counted.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "threshold": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest catchment of a stream",
+          "minimum": 1.0,
+          "x-unit": "m²"
+        }
+      },
+      "required": [
+        "threshold"
+      ]
+    },
+    {
+      "kind": "stream_basins",
+      "title": "Basins of the stream pieces",
+      "description": "The ground that drains into each piece of stream between two junctions, as an area with the number the piece has in Streams as lines.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "threshold": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest catchment of a stream",
+          "minimum": 1.0,
+          "x-unit": "m²"
+        }
+      },
+      "required": [
+        "threshold"
+      ]
+    },
+    {
+      "kind": "raindrop_path",
+      "title": "Path of a raindrop",
+      "description": "The way water takes downhill from a point, with its length and fall. It crosses hollows and ends at the edge of the area, or it ends in the first hollow or on flat ground.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "start": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-pick": "point",
+          "title": "Where the drop falls"
+        },
+        "ends_at": {
+          "type": "string",
+          "enum": [
+            "edge",
+            "first_hollow"
+          ],
+          "title": "Where the path ends",
+          "default": "edge"
+        }
+      },
+      "required": [
+        "start"
+      ]
+    },
+    {
+      "kind": "water_hollows",
+      "title": "Hollows that hold water",
+      "description": "Where water stands when each hollow is full to the point where it spills over: an outline with its area, volume, depth and water level, and that point. A hollow inside another counts with the outer one. Rain, seepage, pipes and culverts are not known, so the ground behind a road with a culvert counts as a hollow. Water leaves over the edge of the area and into gaps in the heights, such as ponds a laser scan has no heights of, so a hollow there is missing or too small. For the water of a storm, use Runoff of a storm.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "smallest_cubic_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest hollow that counts",
+          "minimum": 0.0,
+          "maximum": 1000000000.0,
+          "default": 10.0,
+          "x-unit": "m³"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "hollow_depth",
+      "title": "Depth of water in hollows",
+      "description": "The depth of the water in metres when each hollow is full to the point where it spills over. Dry ground has no value. Rain, seepage, pipes and culverts are not known, so the ground behind a road with a culvert counts as a hollow. Water leaves over the edge of the area and into gaps in the heights, so a hollow there is missing or too small. Hollows that hold water gives the outlines and volumes.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "smallest_cubic_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest hollow that counts",
+          "minimum": 0.0,
+          "maximum": 1000000000.0,
+          "default": 10.0,
+          "x-unit": "m³"
+        }
+      },
+      "required": []
+    },
+    {
       "kind": "stream_order",
       "title": "Stream order",
       "description": "Streams numbered after Strahler, 1 for those without a tributary. Water from outside the area is not counted.",
@@ -441,7 +1052,7 @@
             "fill",
             "breach"
           ],
-          "title": "Depressions",
+          "title": "Hollows: fill them, or breach what dams them, dikes too",
           "default": "breach"
         },
         "threshold": {
@@ -568,6 +1179,379 @@
       ]
     },
     {
+      "kind": "groundwater_level",
+      "title": "Groundwater level",
+      "description": "The level of the groundwater in one layer of ground, in metres, from the rain that seeps in, rivers, lakes and wells. With wells, a second band has how far they lower it. The raster has the heights of the ground, or for a confined layer those of its top. It is a first estimate: flow between layers, muddy river beds and seasons are left out, and no water crosses the edge of the area.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "fixed_levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Rivers and lakes, with their water level",
+          "minItems": 1,
+          "maxItems": 10000,
+          "x-unit": "m"
+        },
+        "fixed_levels_are": {
+          "type": "string",
+          "enum": [
+            "heights",
+            "depths_below_ground"
+          ],
+          "title": "The water levels are heights, or depths below the raster",
+          "default": "heights"
+        },
+        "cover": {
+          "type": "string",
+          "enum": [
+            "unconfined",
+            "confined"
+          ],
+          "title": "Layer, unconfined below open ground or confined under clay or rock that lets no water through",
+          "default": "unconfined"
+        },
+        "thickness_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Thickness of the layer",
+          "minimum": 0.1,
+          "maximum": 5000.0,
+          "x-unit": "m"
+        },
+        "conductivity_metres_per_day": {
+          "type": "number",
+          "format": "double",
+          "title": "How fast water moves through the ground (hydraulic conductivity), 0.01 silt, 10 sand, 500 gravel",
+          "minimum": 1e-06,
+          "maximum": 100000.0,
+          "x-unit": "m/day"
+        },
+        "recharge_mm_per_year": {
+          "type": "number",
+          "format": "double",
+          "title": "Rain that seeps down to the groundwater in a year",
+          "minimum": 0.0,
+          "maximum": 20000.0,
+          "x-unit": "mm"
+        },
+        "wells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Wells, with the water each one pumps in a day",
+          "minItems": 1,
+          "maxItems": 1000,
+          "x-unit": "m³"
+        },
+        "bottom_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Heights of the bottom, used in place of the thickness",
+          "x-values": "elevation"
+        },
+        "conductivity_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Conductivity in m/day, used in place of the number",
+          "x-values": "raster"
+        },
+        "recharge_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Rain that seeps down in mm a year, used in place of the number",
+          "x-values": "raster"
+        },
+        "pumping_days": {
+          "type": "number",
+          "format": "double",
+          "title": "Time since the pumping started, empty for the level that lasts",
+          "minimum": 0.001,
+          "maximum": 100000.0,
+          "x-unit": "days"
+        },
+        "storage": {
+          "type": "number",
+          "format": "double",
+          "title": "Storage, needed with a time: 0.2 in open sand, 0.0001 for a confined layer",
+          "minimum": 1e-06,
+          "maximum": 1.0
+        },
+        "storage_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Storage, used in place of the number",
+          "x-values": "raster"
+        }
+      },
+      "required": [
+        "fixed_levels",
+        "thickness_metres",
+        "conductivity_metres_per_day",
+        "recharge_mm_per_year"
+      ]
+    },
+    {
+      "kind": "groundwater_pollution",
+      "title": "Spread of a pollutant in groundwater",
+      "description": "How far a dissolved pollutant has moved in the groundwater after a time, in milligrams per litre. It works out the lasting level of the groundwater first, and the pollutant drifts with that flow, spreads, clings to the ground and breaks down. You choose how much it spreads, the dispersivity: about a tenth of the way from the pollutant to the place you ask about. Run it with a small and a large value, such as a third and three times of that. A small one gives a stronger cloud that arrives later, a large one a weaker cloud that arrives earlier. Use cells of at most half the dispersivity. It is a first estimate: nothing passes under a river, and pollutants that float or sink, cracks in rock and flow between layers are left out.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "pollutant": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Polluted places, with the concentration in the groundwater",
+          "minItems": 1,
+          "maxItems": 10000,
+          "x-unit": "mg/l"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "lasting",
+            "once"
+          ],
+          "title": "Source, lasting when more keeps coming or once when it is there at the start only",
+          "default": "lasting"
+        },
+        "days": {
+          "type": "number",
+          "format": "double",
+          "title": "Time since the start",
+          "minimum": 0.1,
+          "maximum": 100000.0,
+          "x-unit": "days"
+        },
+        "porosity": {
+          "type": "number",
+          "format": "double",
+          "title": "Share of the ground the water moves through (effective porosity)",
+          "minimum": 0.001,
+          "maximum": 1.0,
+          "default": 0.25
+        },
+        "dispersivity_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Spread along the flow (dispersivity), about a tenth of the way to the place you ask about. Run a small and a large value",
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "x-unit": "m"
+        },
+        "retardation": {
+          "type": "number",
+          "format": "double",
+          "title": "How many times slower than the water it moves (retardation), 1 for salt, more for what clings to the ground",
+          "minimum": 1.0,
+          "maximum": 100000.0,
+          "default": 1.0
+        },
+        "half_life_days": {
+          "type": "number",
+          "format": "double",
+          "title": "Time in which half of it breaks down, empty when it does not",
+          "minimum": 0.01,
+          "maximum": 10000000.0,
+          "x-unit": "days"
+        },
+        "fixed_levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Rivers and lakes, with their water level",
+          "minItems": 1,
+          "maxItems": 10000,
+          "x-unit": "m"
+        },
+        "fixed_levels_are": {
+          "type": "string",
+          "enum": [
+            "heights",
+            "depths_below_ground"
+          ],
+          "title": "The water levels are heights, or depths below the raster",
+          "default": "heights"
+        },
+        "cover": {
+          "type": "string",
+          "enum": [
+            "unconfined",
+            "confined"
+          ],
+          "title": "Layer, unconfined below open ground or confined under clay or rock that lets no water through",
+          "default": "unconfined"
+        },
+        "thickness_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Thickness of the layer",
+          "minimum": 0.1,
+          "maximum": 5000.0,
+          "x-unit": "m"
+        },
+        "conductivity_metres_per_day": {
+          "type": "number",
+          "format": "double",
+          "title": "How fast water moves through the ground (hydraulic conductivity), 0.01 silt, 10 sand, 500 gravel",
+          "minimum": 1e-06,
+          "maximum": 100000.0,
+          "x-unit": "m/day"
+        },
+        "recharge_mm_per_year": {
+          "type": "number",
+          "format": "double",
+          "title": "Rain that seeps down to the groundwater in a year",
+          "minimum": 0.0,
+          "maximum": 20000.0,
+          "x-unit": "mm"
+        },
+        "wells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Wells, with the water each one pumps in a day",
+          "minItems": 1,
+          "maxItems": 1000,
+          "x-unit": "m³"
+        },
+        "bottom_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Heights of the bottom, used in place of the thickness",
+          "x-values": "elevation"
+        },
+        "conductivity_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Conductivity in m/day, used in place of the number",
+          "x-values": "raster"
+        },
+        "recharge_raster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Rain that seeps down in mm a year, used in place of the number",
+          "x-values": "raster"
+        }
+      },
+      "required": [
+        "pollutant",
+        "days",
+        "dispersivity_metres",
+        "fixed_levels",
+        "thickness_metres",
+        "conductivity_metres_per_day",
+        "recharge_mm_per_year"
+      ]
+    },
+    {
       "kind": "ls_factor",
       "title": "Slope length and steepness",
       "description": "The LS factor of the soil loss equation RUSLE. Ground steeper than 60 percent has no value.",
@@ -585,6 +1569,76 @@
           "maximum": 304.8,
           "default": 121.92,
           "x-unit": "m"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "wetness_index",
+      "title": "Wetness",
+      "description": "Where the ground stays wet: high where much ground drains through a gentle slope, low on ridges and steep slopes. Most values are from 4 to 20, and flat ground and lakes are among the highest. Water from outside the area is not counted. Compare values only on maps with the same cell size.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {},
+      "required": []
+    },
+    {
+      "kind": "landslide_rain",
+      "title": "Rain that starts landslides",
+      "description": "The steady rain, in mm a day, at which thin soil slides on each slope. The lower it is, the more likely a landslide. A second band has the state of each slope: 1 slides even when dry, 2 slides in rain, 3 never slides, not even when soaked. The rain is 0 in state 1 and empty in state 3. Where the heights have a gap or end, both bands are empty. The rain is one that lasts for days, less what plants and deep ground take up. It is a first map of where to look, not a check of a building site.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "soil_depth_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Depth of the soil",
+          "minimum": 0.1,
+          "maximum": 10.0,
+          "default": 1.0,
+          "x-unit": "m"
+        },
+        "soil_kilograms_per_cubic_metre": {
+          "type": "number",
+          "format": "double",
+          "title": "Weight of the wet soil",
+          "minimum": 1100.0,
+          "maximum": 2700.0,
+          "default": 1600.0,
+          "x-unit": "kg/m³"
+        },
+        "friction_angle_degrees": {
+          "type": "number",
+          "format": "double",
+          "title": "Friction angle, the steepest slope of the dry soil: 45 without a cohesion, else 30 to 40",
+          "minimum": 10.0,
+          "maximum": 60.0,
+          "default": 45.0,
+          "x-unit": "°"
+        },
+        "cohesion_kilopascals": {
+          "type": "number",
+          "format": "double",
+          "title": "Hold of roots and clay (cohesion)",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 0.0,
+          "x-unit": "kPa"
+        },
+        "conductivity_metres_per_day": {
+          "type": "number",
+          "format": "double",
+          "title": "Speed of water in the soaked soil",
+          "minimum": 0.001,
+          "maximum": 1000.0,
+          "default": 65.0,
+          "x-unit": "m/day"
         }
       },
       "required": []
@@ -767,6 +1821,500 @@
       "required": [
         "starts",
         "destination"
+      ]
+    },
+    {
+      "kind": "fire_spread_rate",
+      "title": "Fire spread rate",
+      "description": "How fast a fire in grass, shrubs and litter spreads where it is fastest, in metres a minute, and the direction it heads to in a second band. It reads the heights, a map of fuel and the weather. It leaves out fire in tree crowns, flying sparks, changing weather and firefighting. An estimate for planning, not for decisions during a fire.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "fuel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Map of fuel",
+          "x-values": "classes"
+        },
+        "wind_kmh": {
+          "type": "number",
+          "format": "double",
+          "title": "Wind 10 m above open ground",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "x-unit": "km/h"
+        },
+        "wind_from": {
+          "type": "number",
+          "format": "double",
+          "title": "Direction the wind comes from",
+          "minimum": 0.0,
+          "maximum": 360.0,
+          "x-unit": "°"
+        },
+        "wind_at_flames_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Share of that wind at the flames, for all classes alike. Leave empty where grass or shrubs are part of the area",
+          "minimum": 1.0,
+          "maximum": 100.0,
+          "x-unit": "%"
+        },
+        "wind_at_flames_of_classes": {
+          "type": "array",
+          "items": {
+            "title": "Class",
+            "type": "object",
+            "properties": {
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "percent": {
+                "title": "Share of the wind",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 100.0,
+                "x-unit": "%"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "percent"
+            ]
+          },
+          "title": "Share of that wind at the flames of single classes, such as forest",
+          "maxItems": 256
+        },
+        "dead_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of dead grass, leaves and thin twigs",
+          "minimum": 1.0,
+          "maximum": 60.0,
+          "x-unit": "%"
+        },
+        "grass_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of living grass, 30 when all of it is dry",
+          "minimum": 30.0,
+          "maximum": 300.0,
+          "default": 60.0,
+          "x-unit": "%"
+        },
+        "shrub_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of living shrubs",
+          "minimum": 30.0,
+          "maximum": 300.0,
+          "default": 90.0,
+          "x-unit": "%"
+        },
+        "fuel_models": {
+          "type": "array",
+          "items": {
+            "title": "Class",
+            "type": "object",
+            "properties": {
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "fuel_model": {
+                "title": "Number of the fuel model",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 204.0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "fuel_model"
+            ]
+          },
+          "title": "Fuel model of each class that burns, other classes stop the fire. Leave empty for a map of fuel models",
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "fuel",
+        "wind_kmh",
+        "wind_from",
+        "dead_moisture_percent"
+      ]
+    },
+    {
+      "kind": "fire_arrival_time",
+      "title": "Fire spread over time",
+      "description": "The hours a fire in grass, shrubs and litter needs to each cell, from the places where it starts, in one steady wind. It leaves out fire in tree crowns, flying sparks, changing weather and firefighting. An estimate for planning, not for decisions during a fire.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "fuel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Map of fuel",
+          "x-values": "classes"
+        },
+        "starts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-pick": "point"
+          },
+          "title": "Places where the fire starts",
+          "maxItems": 100
+        },
+        "burning_area": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "x-pick": "polygons",
+          "title": "Area that burns already",
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "hours": {
+          "type": "number",
+          "format": "double",
+          "title": "How long the fire spreads",
+          "minimum": 0.1,
+          "maximum": 24.0,
+          "x-unit": "h"
+        },
+        "wind_kmh": {
+          "type": "number",
+          "format": "double",
+          "title": "Wind 10 m above open ground",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "x-unit": "km/h"
+        },
+        "wind_from": {
+          "type": "number",
+          "format": "double",
+          "title": "Direction the wind comes from",
+          "minimum": 0.0,
+          "maximum": 360.0,
+          "x-unit": "°"
+        },
+        "wind_at_flames_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Share of that wind at the flames, for all classes alike. Leave empty where grass or shrubs are part of the area",
+          "minimum": 1.0,
+          "maximum": 100.0,
+          "x-unit": "%"
+        },
+        "wind_at_flames_of_classes": {
+          "type": "array",
+          "items": {
+            "title": "Class",
+            "type": "object",
+            "properties": {
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "percent": {
+                "title": "Share of the wind",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 100.0,
+                "x-unit": "%"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "percent"
+            ]
+          },
+          "title": "Share of that wind at the flames of single classes, such as forest",
+          "maxItems": 256
+        },
+        "dead_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of dead grass, leaves and thin twigs",
+          "minimum": 1.0,
+          "maximum": 60.0,
+          "x-unit": "%"
+        },
+        "grass_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of living grass, 30 when all of it is dry",
+          "minimum": 30.0,
+          "maximum": 300.0,
+          "default": 60.0,
+          "x-unit": "%"
+        },
+        "shrub_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of living shrubs",
+          "minimum": 30.0,
+          "maximum": 300.0,
+          "default": 90.0,
+          "x-unit": "%"
+        },
+        "fuel_models": {
+          "type": "array",
+          "items": {
+            "title": "Class",
+            "type": "object",
+            "properties": {
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "fuel_model": {
+                "title": "Number of the fuel model",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 204.0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "fuel_model"
+            ]
+          },
+          "title": "Fuel model of each class that burns, other classes stop the fire. Leave empty for a map of fuel models",
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "fuel",
+        "hours",
+        "wind_kmh",
+        "wind_from",
+        "dead_moisture_percent"
+      ]
+    },
+    {
+      "kind": "fire_path",
+      "title": "Way of a fire to a place",
+      "description": "The way a fire in grass, shrubs and litter takes to a place first, with its hours, in one steady wind. It leaves out fire in tree crowns, flying sparks, changing weather and firefighting. An estimate for planning, not for decisions during a fire.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "fuel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-pick": "raster",
+          "title": "Map of fuel",
+          "x-values": "classes"
+        },
+        "starts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-pick": "point"
+          },
+          "title": "Places where the fire starts",
+          "maxItems": 100
+        },
+        "burning_area": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "x-pick": "polygons",
+          "title": "Area that burns already",
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "destination": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-pick": "point",
+          "title": "Place the fire comes to"
+        },
+        "wind_kmh": {
+          "type": "number",
+          "format": "double",
+          "title": "Wind 10 m above open ground",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "x-unit": "km/h"
+        },
+        "wind_from": {
+          "type": "number",
+          "format": "double",
+          "title": "Direction the wind comes from",
+          "minimum": 0.0,
+          "maximum": 360.0,
+          "x-unit": "°"
+        },
+        "wind_at_flames_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Share of that wind at the flames, for all classes alike. Leave empty where grass or shrubs are part of the area",
+          "minimum": 1.0,
+          "maximum": 100.0,
+          "x-unit": "%"
+        },
+        "wind_at_flames_of_classes": {
+          "type": "array",
+          "items": {
+            "title": "Class",
+            "type": "object",
+            "properties": {
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "percent": {
+                "title": "Share of the wind",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 100.0,
+                "x-unit": "%"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "percent"
+            ]
+          },
+          "title": "Share of that wind at the flames of single classes, such as forest",
+          "maxItems": 256
+        },
+        "dead_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of dead grass, leaves and thin twigs",
+          "minimum": 1.0,
+          "maximum": 60.0,
+          "x-unit": "%"
+        },
+        "grass_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of living grass, 30 when all of it is dry",
+          "minimum": 30.0,
+          "maximum": 300.0,
+          "default": 60.0,
+          "x-unit": "%"
+        },
+        "shrub_moisture_percent": {
+          "type": "number",
+          "format": "double",
+          "title": "Moisture of living shrubs",
+          "minimum": 30.0,
+          "maximum": 300.0,
+          "default": 90.0,
+          "x-unit": "%"
+        },
+        "fuel_models": {
+          "type": "array",
+          "items": {
+            "title": "Class",
+            "type": "object",
+            "properties": {
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "fuel_model": {
+                "title": "Number of the fuel model",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 204.0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "fuel_model"
+            ]
+          },
+          "title": "Fuel model of each class that burns, other classes stop the fire. Leave empty for a map of fuel models",
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "fuel",
+        "destination",
+        "wind_kmh",
+        "wind_from",
+        "dead_moisture_percent"
       ]
     },
     {
@@ -953,8 +2501,8 @@
     },
     {
       "kind": "mean_shift",
-      "title": "Smoothing that keeps edges",
-      "description": "Moves each cell to the mean of the near cells with a similar value, so that fields and roofs become even and their edges stay.",
+      "title": "Smooth an image, keep edges",
+      "description": "Moves each cell to the mean of the near cells with a similar value, so that fields and roofs become even and their edges stay. For images. On a height model it leaves steps, and Smooth terrain does not.",
       "x-input": "raster",
       "x-one-band": false,
       "x-metres": false,
@@ -974,7 +2522,7 @@
           "type": "number",
           "format": "double",
           "title": "Largest difference of a similar value",
-          "minimum": 1e-6
+          "minimum": 1e-06
         }
       },
       "required": [
@@ -1091,6 +2639,204 @@
       },
       "required": [
         "expr"
+      ]
+    },
+    {
+      "kind": "water_map",
+      "title": "Water map",
+      "description": "Open water in a satellite image: 1 for water, 0 for land. It reads the water index NDWI, or an image whose green and infrared bands you set. The limit between water and land is found from the image after Otsu 1979, and an image without clear water is refused. Snow, cloud and deep shadow can look like water.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "green_band": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 1000,
+          "title": "Green band of an image, 0 for the first, empty for an index"
+        },
+        "infrared_band": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 1000,
+          "title": "Near infrared band of an image, or shortwave infrared for brown water, 0 for the first, empty for an index"
+        },
+        "lowest_index": {
+          "type": "number",
+          "format": "double",
+          "title": "Lowest index of water, found from the image when empty",
+          "minimum": -1.0,
+          "maximum": 1.0
+        },
+        "smallest_area": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest area, a smaller one takes the class around it",
+          "minimum": 0.0,
+          "maximum": 100000000.0,
+          "default": 1000.0,
+          "x-unit": "m²"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "water_areas",
+      "title": "Water areas",
+      "description": "The lakes, ponds and rivers in a satellite image as polygons, each with its area. It reads the water index NDWI, or an image whose green and infrared bands you set. The limit between water and land is found from the image, and an image without clear water is refused. Snow, cloud and deep shadow can look like water.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "green_band": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 1000,
+          "title": "Green band of an image, 0 for the first, empty for an index"
+        },
+        "infrared_band": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 1000,
+          "title": "Near infrared band of an image, or shortwave infrared for brown water, 0 for the first, empty for an index"
+        },
+        "lowest_index": {
+          "type": "number",
+          "format": "double",
+          "title": "Lowest index of water, found from the image when empty",
+          "minimum": -1.0,
+          "maximum": 1.0
+        },
+        "smallest_area": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest area, a smaller one takes the class around it",
+          "minimum": 0.0,
+          "maximum": 100000000.0,
+          "default": 1000.0,
+          "x-unit": "m²"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "automatic_threshold",
+      "title": "Split into low and high",
+      "description": "Finds the value that separates the cells of a raster into two groups, after Otsu 1979, and gives 0 below it and 1 from it on. A raster whose values form one group is refused. Calm water is low in a radar image, so it is 0 there.",
+      "x-input": "raster",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {},
+      "required": []
+    },
+    {
+      "kind": "tasseled_cap",
+      "title": "Brightness, greenness and wetness",
+      "description": "The tasseled cap: three bands from six, how bright the ground is, how green, and how wet its soil and plants are. The raster needs reflectance from 0 to 1 in the order blue, green, red, near infrared, shortwave infrared 1.6 and 2.2 µm. The tool for bands of several rasters in one puts them in order.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "reflectance": {
+          "type": "string",
+          "enum": [
+            "landsat_surface",
+            "landsat_at_satellite",
+            "sentinel2_at_satellite"
+          ],
+          "title": "Kind of image: Landsat 8 and 9 on the ground (level 2) or at the satellite (level 1), or Sentinel-2 at the satellite (level 1C)"
+        }
+      },
+      "required": [
+        "reflectance"
+      ]
+    },
+    {
+      "kind": "plant_water_use",
+      "title": "Water that plants use",
+      "description": "The water a field of short grass with enough water uses in one day, in mm, after Penman and Monteith (FAO 56). Times the crop coefficient it is the need of a crop. The raster has six bands: highest and lowest temperature in °C, mean relative humidity in %, wind at 2 m in m/s (0.75 times that at 10 m), solar radiation of the day in MJ/m² and height above the sea in m.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "year": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1800,
+          "maximum": 2200,
+          "title": "Year",
+          "default": 2026
+        },
+        "month": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 12,
+          "title": "Month"
+        },
+        "day": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 31,
+          "title": "Day"
+        }
+      },
+      "required": [
+        "month",
+        "day"
+      ]
+    },
+    {
+      "kind": "plant_water_from_temperatures",
+      "title": "Water that plants use, from temperatures",
+      "description": "The water a field of short grass with enough water uses in one day, in mm, from the highest and the lowest temperature of the day alone, two bands in °C, after Hargreaves (FAO 56). It is rougher than the tool that reads all weather, too low where it is windy and too high where the air is humid.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "year": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1800,
+          "maximum": 2200,
+          "title": "Year",
+          "default": 2026
+        },
+        "month": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 12,
+          "title": "Month"
+        },
+        "day": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 31,
+          "title": "Day"
+        }
+      },
+      "required": [
+        "month",
+        "day"
       ]
     },
     {
@@ -1390,7 +3136,7 @@
           "type": "number",
           "format": "double",
           "title": "Largest difference of a similar value",
-          "minimum": 1e-6
+          "minimum": 1e-06
         },
         "smallest": {
           "type": "integer",
@@ -1480,6 +3226,56 @@
       },
       "required": [
         "checks"
+      ]
+    },
+    {
+      "kind": "height_accuracy",
+      "title": "Accuracy of a terrain model",
+      "description": "Compares the heights of a terrain model with points you measured, such as those of a survey with GPS. The report has the mean error, the root mean square error and the error that 95 % of the points stay within, and each point gets its own error. The heights of both have to be above the same level.",
+      "x-input": "elevation",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Survey points and the column with their height",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "points_unit": {
+          "type": "string",
+          "enum": [
+            "metres",
+            "feet",
+            "us_survey_feet"
+          ],
+          "title": "Unit of the survey heights",
+          "default": "metres"
+        }
+      },
+      "required": [
+        "points"
       ]
     },
     {
@@ -1727,6 +3523,124 @@
       "required": []
     },
     {
+      "kind": "patches",
+      "title": "Patches of land cover",
+      "description": "How broken up a map of classes is. The map has each patch with its size, its shape and the distance to the nearest patch of its class. The report has the number and size of the patches, the length of their edges and the diversity, for the whole map and for each class. A map with too many corners to draw gives the report alone. Land cover with cells of 10 m has a map up to about 20 by 20 km.",
+      "x-input": "classes",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "connectedness": {
+          "type": "string",
+          "enum": [
+            "sides",
+            "sides_and_corners"
+          ],
+          "title": "Cells of a patch touch at",
+          "default": "sides"
+        },
+        "smallest_drawn_square_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest patch on the map, which leaves out corners. The report has all",
+          "minimum": 0.0,
+          "maximum": 1000000000000.0,
+          "default": 0.0,
+          "x-unit": "m²"
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "forest_fragmentation",
+      "title": "Breakup of forest",
+      "description": "How whole the forest is around each forest cell: 1 interior, 2 perforated by holes, 3 at an edge, 4 transitional, with 40 to 60 percent of forest around it, 5 a patch, with less than that, 6 undetermined. Other cells have no value. A larger radius finds less interior. Set a cell size in metres for a raster in degrees, or the window is higher than it is wide.",
+      "x-input": "classes",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "forest_classes": {
+          "type": "array",
+          "items": {
+            "title": "Value",
+            "type": "object",
+            "properties": {
+              "value": {
+                "title": "Value",
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value"
+            ]
+          },
+          "title": "Classes that are forest, 10 for ESA WorldCover",
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "radius": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "Radius",
+          "maximum": 50,
+          "default": 4,
+          "x-unit": "cells"
+        }
+      },
+      "required": [
+        "forest_classes"
+      ]
+    },
+    {
+      "kind": "class_diversity",
+      "title": "Diversity of classes nearby",
+      "description": "How mixed the classes around each cell are. Shannon and Simpson are 0 for one class and grow with their number and with even shares. Pielou goes up to 1 for even shares, whatever the number, and is 0 for one class. Richness is the number of classes. Set a cell size in metres for a raster in degrees, or the window is higher than it is wide.",
+      "x-input": "classes",
+      "x-one-band": true,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "measure": {
+          "type": "string",
+          "enum": [
+            "shannon",
+            "simpson",
+            "pielou",
+            "richness"
+          ],
+          "title": "Measure",
+          "default": "shannon"
+        },
+        "radius": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "title": "Radius",
+          "maximum": 50,
+          "default": 5,
+          "x-unit": "cells"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "square",
+            "circle"
+          ],
+          "title": "Window",
+          "default": "square"
+        }
+      },
+      "required": []
+    },
+    {
       "kind": "reproject",
       "title": "Change the coordinate system",
       "description": "The raster in another coordinate system, with a cell size of your choice. For classes such as land cover take nearest or most common, which keep the codes.",
@@ -1747,7 +3661,7 @@
           "type": "number",
           "format": "double",
           "title": "Cell size, in the unit of the system",
-          "minimum": 1e-9
+          "minimum": 1e-09
         },
         "resampling": {
           "type": "string",
@@ -1910,6 +3824,310 @@
       ]
     },
     {
+      "kind": "suitability",
+      "title": "Suitability map",
+      "description": "How suitable each place is for something, from 0 to 1. Each raster gets a score from 0 to 1, and the scores are added up by their weights. The tables name a raster by its number: 0 is the first one, then the other rasters of numbers in the order you pick them, then the rasters of classes. A raster with several bands takes one number for each band. Messages write b1 for number 1. Type the weights, or compare the rasters in pairs and they are worked out. Ground that is ruled out has no score, however good the rest is.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": false,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-pick": "raster"
+          },
+          "title": "Other rasters of numbers, in order",
+          "maxItems": 15,
+          "x-values": "raster"
+        },
+        "class_rasters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-pick": "raster"
+          },
+          "title": "Rasters of classes, in order",
+          "maxItems": 15,
+          "x-values": "classes"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "band": {
+                "title": "Raster number",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "worst": {
+                "title": "Value with score 0",
+                "type": "number",
+                "format": "double"
+              },
+              "best": {
+                "title": "Value with score 1",
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "band",
+              "worst",
+              "best"
+            ]
+          },
+          "title": "Straight line: more is better, or less is better",
+          "maxItems": 64
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "band": {
+                "title": "Raster number",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "zero_below": {
+                "title": "Score 0 below",
+                "type": "number",
+                "format": "double"
+              },
+              "best_from": {
+                "title": "Score 1 from",
+                "type": "number",
+                "format": "double"
+              },
+              "best_to": {
+                "title": "Score 1 up to",
+                "type": "number",
+                "format": "double"
+              },
+              "zero_above": {
+                "title": "Score 0 above",
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "band",
+              "zero_below",
+              "best_from",
+              "best_to",
+              "zero_above"
+            ]
+          },
+          "title": "Good range: best between two values",
+          "maxItems": 64
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "band": {
+                "title": "Raster number",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "class": {
+                "title": "Class",
+                "type": "number",
+                "format": "double"
+              },
+              "score": {
+                "title": "Score",
+                "type": "number",
+                "format": "double",
+                "minimum": 0.0,
+                "maximum": 1.0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "band",
+              "class",
+              "score"
+            ]
+          },
+          "title": "Scores of classes",
+          "maxItems": 1000
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "band": {
+                "title": "Raster number",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "weight": {
+                "title": "Weight",
+                "type": "number",
+                "format": "double",
+                "minimum": 1e-06
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "band",
+              "weight"
+            ]
+          },
+          "title": "Weights, in any unit",
+          "maxItems": 64
+        },
+        "comparisons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "more_important": {
+                "title": "Raster that matters more",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "less_important": {
+                "title": "Raster that matters less",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "times": {
+                "title": "How many times more",
+                "type": "number",
+                "format": "double",
+                "minimum": 1.0,
+                "maximum": 9.0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "more_important",
+              "less_important",
+              "times"
+            ]
+          },
+          "title": "Or compare every two that have a score",
+          "maxItems": 45
+        },
+        "ruled_out": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "band": {
+                "title": "Raster number",
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "from": {
+                "title": "From",
+                "type": "number",
+                "format": "double"
+              },
+              "to": {
+                "title": "Up to, included",
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "band",
+              "from",
+              "to"
+            ]
+          },
+          "title": "Values that are ruled out, classes only from the rasters of classes",
+          "maxItems": 64
+        },
+        "ruled_out_areas": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "x-pick": "polygons",
+          "title": "Areas that are ruled out",
+          "minItems": 1,
+          "maxItems": 1000
+        }
+      },
+      "required": []
+    },
+    {
+      "kind": "best_areas",
+      "title": "Best areas",
+      "description": "The best connected areas of a suitability map, or of any raster where more is better, as polygons. The one with the highest mean score is number 1, and each has its mean score and its size. Give the lowest score a cell may have, or the total area you need, and the limit that gives it is found. Where many cells have the same score, the areas can be larger than that total. Cells that touch only at a corner are not connected.",
+      "x-input": "raster",
+      "x-one-band": true,
+      "x-metres": true,
+      "x-output": "features",
+      "x-sets-cells": false,
+      "properties": {
+        "smallest_square_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Smallest area",
+          "minimum": 1e-06,
+          "x-unit": "m²"
+        },
+        "lowest_score": {
+          "type": "number",
+          "format": "double",
+          "title": "Lowest score, or give the total"
+        },
+        "total_square_metres": {
+          "type": "number",
+          "format": "double",
+          "title": "Total area you need, or give the lowest score",
+          "minimum": 1e-06,
+          "x-unit": "m²"
+        }
+      },
+      "required": [
+        "smallest_square_metres"
+      ]
+    },
+    {
       "kind": "mosaic",
       "title": "Join map sheets",
       "description": "One raster from several that lie side by side, on the cells of the first. Where two overlap, the one named first is used.",
@@ -1975,6 +4193,81 @@
       },
       "required": [
         "features"
+      ]
+    },
+    {
+      "kind": "heights_from_contours",
+      "title": "Heights from contour lines",
+      "description": "A terrain model from the contour lines of a plan, and from measured heights of single points if there are any. How high a hilltop rises above its last line is a guess from the slope around it, so add its height as a point if you know it. The raster gives the place and the cell size, not the heights, so any map of the site will do.",
+      "x-input": "raster",
+      "x-one-band": false,
+      "x-metres": true,
+      "x-output": "raster",
+      "x-sets-cells": false,
+      "properties": {
+        "contours": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Contour lines and the column with their height",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "spot_heights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "format": "double"
+              },
+              "geometry": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "geometry"
+            ]
+          },
+          "x-pick": "features",
+          "title": "Points with a height, such as hilltops",
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "height_unit": {
+          "type": "string",
+          "enum": [
+            "metres",
+            "feet",
+            "us_survey_feet"
+          ],
+          "title": "Unit of the heights",
+          "default": "metres"
+        }
+      },
+      "required": [
+        "contours"
       ]
     },
     {

@@ -1,5 +1,6 @@
+import { outlineOfLayer } from '../rasterTools/layerShapes';
 import type { NumberText } from '../rasterTools/settings';
-import type { CellStatistic, GroundSettings, ScanProduct } from './scanOps';
+import type { CellStatistic, GroundSettings, KeptSide, ScanProduct } from './scanOps';
 
 export const RESULTS = {
   terrain_model: { label: 'Terrain model', text: 'Heights of the ground, without buildings and trees.' },
@@ -10,8 +11,17 @@ export const RESULTS = {
   },
   heights: { label: 'Statistic per cell', text: 'Number of points in each cell, or a statistic of their heights.' },
   cleaned_scan: { label: 'Cleaned scan', text: 'A new point cloud, after the steps you choose.' },
+  cut_scan: {
+    label: 'Cut or joined scan',
+    text: 'The points inside or outside an outline, or several scans together, as one LAZ file.',
+  },
 };
 export type ResultKind = keyof typeof RESULTS;
+
+export const KEPT_SIDES: Record<KeptSide, string> = {
+  inside: 'Points inside the outline',
+  outside: 'Points outside the outline',
+};
 
 export const STATISTICS = {
   highest: 'Highest',
@@ -49,6 +59,10 @@ export interface ScanSettings {
   keptClasses: string[];
   spacing: NumberText;
   photo: string | null;
+  joinedWith: string[];
+  // empty without an outline
+  outlineLayer: string;
+  keep: KeptSide;
 }
 
 export const FIRST_SETTINGS: ScanSettings = {
@@ -63,6 +77,9 @@ export const FIRST_SETTINGS: ScanSettings = {
   keptClasses: [],
   spacing: '',
   photo: null,
+  joinedWith: [],
+  outlineLayer: '',
+  keep: 'inside',
 };
 
 export function usesGroundFilter(result: ResultKind, settings: ScanSettings): boolean {
@@ -85,6 +102,9 @@ export function settingsProblem(result: ResultKind, settings: ScanSettings): str
   const hasPercentile = result === 'heights' || result === 'above_ground';
   if (hasPercentile && settings.statistic === 'percentile' && !isWithin(settings.percentile, 0, 100)) {
     return 'The percentile takes 0 to 100.';
+  }
+  if (result === 'cut_scan' && !settings.outlineLayer && settings.joinedWith.length === 0) {
+    return 'Pick an outline, or scans to join.';
   }
   if (result !== 'cleaned_scan') return null;
   if (settings.removesStrayPoints && !isWithin(settings.strayDeviations, 0.5, 20)) {
@@ -116,6 +136,14 @@ export function productOf(result: ResultKind, settings: ScanSettings): ScanProdu
       kept_classes: settings.keptClasses.map(Number),
       spacing: settings.spacing === '' ? null : Number(settings.spacing),
       colors_from: settings.photo,
+    };
+  }
+  if (result === 'cut_scan') {
+    return {
+      kind: result,
+      joined_with: settings.joinedWith,
+      outline: settings.outlineLayer ? outlineOfLayer(settings.outlineLayer) : null,
+      keep: settings.keep,
     };
   }
   const statistic: CellStatistic =

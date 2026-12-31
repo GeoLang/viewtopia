@@ -21,6 +21,7 @@ const CLEANED = {
   stray_points: 556_566,
   ground_points: 5_163_991,
   colored_points: null,
+  notes: [],
 };
 
 const json = (route, body, status = 200) =>

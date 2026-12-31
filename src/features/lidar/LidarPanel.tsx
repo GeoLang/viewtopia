@@ -16,11 +16,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
 import { distanceLabel } from '../../components/tools/distanceLabel';
+import { useGeoJsonSources } from '../../lib/geojsonSources';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { readAccount } from '../auth/accountApi';
 import { useAccountDialogStore } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
 import { RunStatus } from '../rasterTools/RunStatus';
+import { OutlineField } from '../rasterTools/InputFields';
+import { hasPolygons } from '../rasterTools/layerShapes';
 import { followRun, useRasterOpRunStore } from '../rasterTools/runStore';
 import type { NumberText } from '../rasterTools/settings';
 import {
@@ -28,6 +31,7 @@ import {
   listScans,
   startScanOp,
   uploadScan,
+  type KeptSide,
   type ScanDescription,
   type ScanOpRequest,
   type StoredScan,
@@ -35,6 +39,7 @@ import {
 import {
   CLASSES,
   FIRST_SETTINGS,
+  KEPT_SIDES,
   productOf,
   RESULTS,
   settingsProblem,
@@ -73,10 +78,11 @@ interface SettingsProps {
   result: ResultKind;
   settings: ScanSettings;
   photos: ReadyAsset[];
+  otherScans: StoredScan[];
   onChange: (changed: Partial<ScanSettings>) => void;
 }
 
-function CleaningSteps({ settings, photos, onChange }: Omit<SettingsProps, 'result'>) {
+function CleaningSteps({ settings, photos, onChange }: Omit<SettingsProps, 'result' | 'otherScans'>) {
   return (
     <>
       <Checkbox
@@ -131,7 +137,44 @@ function CleaningSteps({ settings, photos, onChange }: Omit<SettingsProps, 'resu
   );
 }
 
-function ResultSettings({ result, settings, photos, onChange }: SettingsProps) {
+// tiletopia joins no more than 50 scans
+const MOST_OTHER_SCANS = 49;
+
+function CuttingSettings({ settings, otherScans, onChange }: Omit<SettingsProps, 'result' | 'photos'>) {
+  return (
+    <>
+      <MultiSelect
+        size="xs"
+        label="Join with"
+        description="Points that are in two scans stay twice."
+        placeholder={settings.joinedWith.length === 0 ? 'No other scan' : undefined}
+        searchable
+        maxValues={MOST_OTHER_SCANS}
+        data={otherScans.map(({ id, name }) => ({ value: id, label: name }))}
+        value={settings.joinedWith}
+        onChange={(joinedWith) => onChange({ joinedWith })}
+      />
+      <OutlineField
+        setting={{ title: 'Outline' }}
+        isRequired={false}
+        value={settings.outlineLayer}
+        onChange={(outlineLayer) => onChange({ outlineLayer })}
+      />
+      {settings.outlineLayer && (
+        <Select
+          size="xs"
+          label="Keep"
+          allowDeselect={false}
+          data={options(KEPT_SIDES)}
+          value={settings.keep}
+          onChange={(keep) => onChange({ keep: keep as KeptSide })}
+        />
+      )}
+    </>
+  );
+}
+
+function ResultSettings({ result, settings, photos, otherScans, onChange }: SettingsProps) {
   const hasStatistic = result === 'heights' || result === 'above_ground';
   return (
     <>
@@ -155,6 +198,7 @@ function ResultSettings({ result, settings, photos, onChange }: SettingsProps) {
         />
       )}
       {result === 'cleaned_scan' && <CleaningSteps settings={settings} photos={photos} onChange={onChange} />}
+      {result === 'cut_scan' && <CuttingSettings settings={settings} otherScans={otherScans} onChange={onChange} />}
       {usesGroundFilter(result, settings) && (
         <>
           {result !== 'cleaned_scan' && (
@@ -203,7 +247,9 @@ function LidarForm({ isViewer }: { isViewer: boolean }) {
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [result, setResult] = useState<ResultKind>('terrain_model');
-  const [settings, setSettings] = useState(FIRST_SETTINGS);
+  const [enteredSettings, setSettings] = useState(FIRST_SETTINGS);
+  const hasOutline = useGeoJsonSources().some((layer) => layer.id === enteredSettings.outlineLayer && hasPolygons(layer));
+  const settings = hasOutline ? enteredSettings : { ...enteredSettings, outlineLayer: '' };
   const [cellSize, setCellSize] = useState<NumberText>('');
   const [name, setName] = useState('');
   const resetUpload = useRef<() => void>(null);
@@ -245,6 +291,7 @@ function LidarForm({ isViewer }: { isViewer: boolean }) {
     setCellSize('');
     setProblem(null);
     setInput(chosen);
+    setSettings((current) => ({ ...current, joinedWith: current.joinedWith.filter((id) => id !== chosen.id) }));
   };
 
   const upload = async (file: File | null) => {
@@ -264,7 +311,7 @@ function LidarForm({ isViewer }: { isViewer: boolean }) {
     }
   };
 
-  const isRaster = result !== 'cleaned_scan';
+  const isRaster = result !== 'cleaned_scan' && result !== 'cut_scan';
   const suggestedName = input ? `${RESULTS[result].label} of ${input.name}`.slice(0, LONGEST_NAME) : '';
   const missing = () => {
     if (isViewer) return null;
@@ -278,13 +325,15 @@ function LidarForm({ isViewer }: { isViewer: boolean }) {
 
   const start = () => {
     if (!input) return;
-    const request: ScanOpRequest = {
-      input: input.id,
-      product: productOf(result, settings),
-      ...(isRaster && cellSize !== '' ? { cell_size: Number(cellSize) } : {}),
-      name: name.trim() || suggestedName,
-    };
-    void followRun(() => startScanOp(request));
+    void followRun(async () => {
+      const request: ScanOpRequest = {
+        input: input.id,
+        product: productOf(result, settings),
+        ...(isRaster && cellSize !== '' ? { cell_size: Number(cellSize) } : {}),
+        name: name.trim() || suggestedName,
+      };
+      return startScanOp(request);
+    });
   };
 
   return (
@@ -353,6 +402,7 @@ function LidarForm({ isViewer }: { isViewer: boolean }) {
         result={result}
         settings={settings}
         photos={photos}
+        otherScans={scans.filter(({ id }) => id !== inputId)}
         onChange={(changed) => setSettings((current) => ({ ...current, ...changed }))}
       />
       {isRaster && (

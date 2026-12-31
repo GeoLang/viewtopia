@@ -14,6 +14,8 @@ export type CellStatistic =
   | 'standard_deviation'
   | { percentile: number };
 
+export type KeptSide = 'inside' | 'outside';
+
 export type ScanProduct =
   | { kind: 'terrain_model'; ground: GroundSettings; largest_gap: number }
   | { kind: 'surface_model'; largest_gap: number }
@@ -31,6 +33,12 @@ export type ScanProduct =
       kept_classes: number[];
       spacing: number | null;
       colors_from: string | null;
+    }
+  | {
+      kind: 'cut_scan';
+      joined_with: string[];
+      outline: GeoJSON.MultiPolygon['coordinates'] | null;
+      keep: KeptSide;
     };
 
 export interface ScanOpRequest {

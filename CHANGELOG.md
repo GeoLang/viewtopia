@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- 2026-12-30: Raster tools has 35 more tools of the server. Water: streams as lines and their basins, the path of a raindrop, hollows that hold water, wet ground, rain that starts a slide, the level of the groundwater and the spread of a pollutant in it. Terrain: heights from contour lines, the accuracy of heights at survey points, culverts and streams cut into the ground, roads that dam a stream, dikes and walls, flat valley floors, slope position, smoother terrain, the horizon and the sun around a point, solar energy over a year. Land: the spread of a surface fire, patches of land cover, the breakup of forest, the diversity of classes, open water in satellite images, the water plants use, suitability maps and the best areas in them.
+- 2026-12-30: The Lidar panel cuts a scan to an outline and joins scans into one LAZ file. A scan with too many points to be drawn can still be downloaded.
+- 2026-12-30: A report without features no longer shows a drawing error.
 - 2026-12-30: Raster tools replaces the panels Terrain, Flood, Solar, Viewshed and Raster Analysis. It loads a raster from a web address, writes index formulas, makes equal classes and draws a result in a chosen colour scale. Data Sources lists the live layers of the server. The chat's viewshed and flood run as raster tools.
 - 2026-12-30: The Assets panel shows the used storage, and uploads and tools say when the storage is full. Finished exports can be deleted.
 - 2026-12-29: The interface uses Mantine 9. Switches have a dot in the thumb, and a dropdown that can be cleared keeps its arrow beside the X.

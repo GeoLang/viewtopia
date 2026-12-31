@@ -4,6 +4,8 @@ Read on 2026-12-27 from the GRASS 8.5.0 source, the manual page of the add-ons, 
 
 Paused by an owner call of 2026-12-28: batch A still has to be completed, with B1, B4, B6, C2, C3, D2 and E1 below, then the work moves to areas other than GRASS. The statuses are those of 2026-12-27, before batch A, so "Reach" is out of date for the raster ops, line tools, networks, surfaces, table tools and image periods. What is open, and in which order, is in `DESIGN_TODO.md` under "Algorithms from GRASS".
 
+Done since then, with rows below that still have the old status: B2, B3, B5, C4, C5, C7, E2, E3, E4, E6, batch F without `r3.gwflow`, `r.horizon`, `r.sun.daily`, `r.topidx`, `r.li.*` and `r.object.geometry`.
+
 ## Counts
 
 | Directory | have | partly | in progress | planned | missing | not needed | all |

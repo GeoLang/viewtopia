@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   cancelRasterOpJob,
+  hasFeatures,
   RasterToolError,
   readFeatureSummary,
   readRasterOpJob,
@@ -65,8 +66,24 @@ async function shownResult(started: StartedRasterOp): Promise<RasterOpRun> {
   if ((summary.kind === 'features' || summary.kind === 'buildings') && summary.count === 0) {
     return { phase: 'done', started, summary, drawingProblem: null };
   }
+  if (summary.kind === 'report' && !(await hasFeatures(started))) {
+    return { phase: 'done', started, summary, drawingProblem: null };
+  }
   const drawingProblem = await drawFeatureResult(started, summary).then(() => null, reasonOf);
   return { phase: 'done', started, summary, drawingProblem };
+}
+
+// null when the run ended before the scan was stored
+async function scanWithoutTiles(started: StartedRasterOp, reason: string): Promise<RasterOpRun | null> {
+  if (started.asset_type !== 'pointcloud') return null;
+  try {
+    const summary = await readCleanedScan(started.id);
+    const drawingProblem = `The scan is stored and can be downloaded, but it cannot be drawn: ${reason}`;
+    return { phase: 'done', started, summary, drawingProblem };
+  } catch (failure) {
+    if (failure instanceof RasterToolError) return null;
+    throw failure;
+  }
 }
 
 export async function followRun(start: () => Promise<StartedRasterOp>): Promise<void> {
@@ -77,7 +94,11 @@ export async function followRun(start: () => Promise<StartedRasterOp>): Promise<
     const { status, error } = await endedJob(started);
     if (status === 'cancelled') setRun({ phase: 'cancelled' });
     else if (status === 'done') setRun(await shownResult(started));
-    else setRun({ phase: 'failed', reason: error ?? 'The server gave no reason.', finestCellSize: null });
+    else {
+      const reason = error ?? 'The server gave no reason.';
+      const failed: RasterOpRun = { phase: 'failed', reason, finestCellSize: null };
+      setRun((await scanWithoutTiles(started, reason)) ?? failed);
+    }
   } catch (failure) {
     const finestCellSize = failure instanceof RasterToolError ? failure.finestCellSize : null;
     setRun({ phase: 'failed', reason: reasonOf(failure), finestCellSize });

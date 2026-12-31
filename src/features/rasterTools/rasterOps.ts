@@ -241,6 +241,7 @@ export type RasterOpSummary =
       stray_points: number | null;
       ground_points: number | null;
       colored_points: number | null;
+      notes: string[];
     };
 
 export class RasterToolError extends Error {
@@ -335,6 +336,11 @@ export function rasterTilesUrl({ id, tile_key: tileKey }: StartedRasterOp): stri
 
 export function featuresUrl({ id, tile_key: tileKey }: StartedRasterOp): string {
   return withTileKey(`${API}/assets/${id}/documents/doc.geojson`, tileKey);
+}
+
+export async function hasFeatures(started: StartedRasterOp): Promise<boolean> {
+  const { features } = await (await request(`/assets/${started.id}/documents/doc.geojson`)).json();
+  return features.length > 0;
 }
 
 const RESULT_FILES = {

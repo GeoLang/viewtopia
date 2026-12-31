@@ -47,6 +47,7 @@ let cancelledJobs: string[];
 let summary: unknown;
 let tileJsonOfDem: { bounds: number[]; summary?: unknown };
 let featureSummary: unknown;
+let featureResult: unknown;
 
 function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/raster-ops' && init?.method === 'POST') {
@@ -83,7 +84,7 @@ function answer(path: string, init?: RequestInit): Response {
   if (path === '/tiles/v1/assets/result/documents/summary.json') {
     return Response.json(featureSummary);
   }
-  if (path === '/tiles/v1/assets/result/documents/doc.geojson?tile_key=key') return Response.json(LINES);
+  if (path.startsWith('/tiles/v1/assets/result/documents/doc.geojson')) return Response.json(featureResult);
   return new Response(null, { status: 404 });
 }
 
@@ -116,6 +117,7 @@ beforeEach(() => {
   cancelledJobs = [];
   tileJsonOfDem = { bounds: [7, 46, 8, 47] };
   summary = { kind: 'values', bands: [{ lowest: 0, highest: 61.25, mean: 14.5 }] };
+  featureResult = LINES;
   featureSummary = { kind: 'features', count: 1, length_metres: 2031, cost: null, walking_seconds: null };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init));
   useAuthStore.setState({ token: 'jwt-token', loggedIn: true });
@@ -213,6 +215,24 @@ it('runs on the terrain inside the view, and draws features', async () => {
     resultUrl: '/tiles/v1/assets/result/documents/doc.geojson?tile_key=key',
   });
   expect(layer.geojson.features).toHaveLength(1);
+});
+
+it('shows a report whose map is empty without a drawing problem', async () => {
+  featureResult = { type: 'FeatureCollection', features: [] };
+  featureSummary = {
+    kind: 'report',
+    values: [{ name: 'Whole map: patches', value: 360_000, unit: '' }],
+    notes: ['The outlines are not on the map, because they have too many points.'],
+  };
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Contour lines');
+  fireEvent.change(screen.getByRole('textbox', { name: /^Height between two lines/ }), { target: { value: '50' } });
+  await act(async () => fireEvent.click(runButton()));
+
+  expect(await screen.findByTestId('raster-tools-summary')).toHaveTextContent('Whole map: patches360,000');
+  expect(screen.queryByText(/no features found/)).toBeNull();
+  expect(useAgentLayerStore.getState().layers).toHaveLength(0);
 });
 
 it('finds buildings, with the share that is done and the notes of the result', async () => {

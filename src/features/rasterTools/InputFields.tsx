@@ -37,7 +37,12 @@ export function RasterField({ setting, isRequired, value, onChange, rasters }: I
   );
 }
 
-export function OutlineField({ setting, isRequired, value, onChange }: InputFieldProps) {
+export function OutlineField({
+  setting,
+  isRequired,
+  value,
+  onChange,
+}: Omit<InputFieldProps, 'setting'> & { setting: Pick<RasterOpSetting, 'title'> }) {
   const layers = useGeoJsonSources().filter(hasPolygons);
   return (
     <Select
@@ -47,6 +52,7 @@ export function OutlineField({ setting, isRequired, value, onChange }: InputFiel
       disabled={layers.length === 0}
       withAsterisk={isRequired}
       allowDeselect={false}
+      clearable={!isRequired}
       data={layers.map(({ id, name }) => ({ value: id, label: name }))}
       value={layers.some(({ id }) => id === value) ? value : null}
       onChange={(id) => onChange(id ?? '')}

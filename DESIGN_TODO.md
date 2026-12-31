@@ -856,22 +856,14 @@ An item is deleted when its track is pushed.
 - Owner call 2026-12-26: each track is pushed once its audits and the full gate pass. A part an auditor holds back stays out.
 - Owner calls for Raster tools: an account with the editor role is needed, API keys have no terrain analysis, and results stay until the
   user deletes them. One request never holds up other users.
-- Next batch, approved on 2026-12-27, starts once all ops can be run from the panel and chat. Same rules, one agent per track:
-  - [ ] Wetness map: where the ground stays wet, from slope and upstream area, compared with `r.topidx`. It uses the flow
-    accumulation of the `drainage` track.
-  - [ ] Horizon and hours of sun at one point, compared with `r.horizon`. It uses the shadow search of the `solar` track.
-  - [ ] Landscape measures: size, shape and spacing of land cover patches, compared with `r.li` and `r.object.geometry`.
 - [ ] WhiteboxTools (MIT), approved on 2026-12-26, starts once that batch is pushed. First compare its tools with ours and
   list the ones worth having. Its code may be reused with its copyright notice.
+- Owner call 2026-12-30: no new algorithms are started. The rest of the batches and the three items after them are paused.
 - Batches after WhiteboxTools, approved on 2026-12-27, in this order, tracks listed in `docs/grass-gap-plan.md`. Same rules, audits and gates.
-  - [ ] B, water reports: stream lines, culverts cut into a DEM, storm erosion.
-  - [ ] C, building sites: DEM from contour lines, viewshed with earth curvature.
+  - [ ] B, water reports: storm erosion.
   - [ ] D, roads, plans and CAD: cross sections every x metres, DXF export, networks.
-  - [ ] E, environmental reports: water maps, plant water use, landslide risk, links between habitats.
-  - [ ] F, wildfire and groundwater, owner call 2026-12-27, no longer waiting for a customer: rate of spread, spread and its
-    path (`r.ros`, `r.spread`, `r.spreadpath`), groundwater level and flow and the spread of a pollutant (`r.gwflow`,
-    `r.solute.transport`). `r3.gwflow` needs voxels, which are left out.
-- After these tracks are pushed, owner call 2026-12-30:
+  - [ ] E, environmental reports: links between habitats.
+- Later, owner call 2026-12-30:
   - [ ] Suitability: a form with one row for each criterion, holding its raster, kind of score and weight. Today a raster is named by
     its band number. It needs changes in geoplumb, the viewer and the chat.
   - [ ] Plant water use for one place: a small form in the viewer and the chat that takes weather values. Today it needs rasters.
@@ -882,7 +874,10 @@ An item is deleted when its track is pushed.
     recommends the command that makes such overviews.
   - [ ] The shadow search lets some sun through a wall one cell thick that is oblique to the grid. `solar_energy` uses it too.
   - [ ] The memory estimates of `focal` and `most_common_class` are too low.
-  - [ ] Errors for a user start with "graph is not a valid pull dag".
+  - [ ] `basin_report`, `ls_factor` and maybe other ops accept World Mercator, where distances are 1.45 times too long at 46.5
+    degrees. `check_ground_scale` in geoplumb refuses it, one line for each op.
+  - [ ] The memory estimates of `smooth_terrain` and `slope` are too low at 16000 x 16000 cells, 547 MiB for 724 and 421 for 462.
+  - [ ] 28 of 10,000 damaged LAZ files make the `laz` crate panic, which answers 500 or fails the job.
   - [ ] `outflow_weights` in terrano sends the water of a missing neighbour to the others, so flow is too high in the first rows
     inside the edge. `ls_factor`, `flow_accumulation`, the wetness map and the landslide map use it.
   - [ ] `flow_direction` keeps the DEM's nodata value, so 0 or 4 gives wrong streams. GeoTIFFs are not affected.

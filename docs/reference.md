@@ -280,7 +280,7 @@ projicio's, in the browser.
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |
 
 ### Raster tools
-The Raster tools panel runs over 60 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
+The Raster tools panel runs over 90 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,
 the basin above a point, runoff, cheapest path, band math and the change between two surveys. tiletopia runs them as jobs and
 stores each result in the account.
 
@@ -295,6 +295,9 @@ stores each result in the account.
 - An outline, or shapes with a number, are a layer on the map or what you drew.
 - "Change between two surveys" subtracts older heights from newer ones and lists cut, fill and net volume. Both have to be
   above the same level. A change under the error limit counts as none.
+- "Groundwater level" and "Spread of a pollutant in groundwater" take rivers, lakes, wells and polluted places as layers with a
+  number, such as the water level or the concentration. They are first estimates, and the notes under a result say where a clean
+  well cannot be trusted. Run the spread with a small and a large dispersivity.
 - "Land cover from examples" learns a map of classes from places on the map: a layer with a column of classes, or points and
   areas you draw and give a class in the panel. Ten places of each class in different parts of the image are a good start. The
   result says how often it was right on examples it had not seen. Names and colours are in the Legend.
@@ -341,12 +344,15 @@ The panel is under Analysis and needs an account with the editor role. It comput
 | **Images used** | Their number and days, how many were too cloudy, and the area without a clear image, which stays empty |
 
 ### Lidar
-The Lidar panel makes rasters and cleaned scans from a LAS or LAZ file, stored in the account.
+The Lidar panel makes rasters and new scans from LAS or LAZ files, stored in the account.
 
-- Results: a terrain model, a surface model, the height of trees and buildings above the ground, a statistic per cell, or a cleaned
-  scan. A raster result is an input for the Raster tools panel.
+- Results: a terrain model, a surface model, the height of trees and buildings above the ground, a statistic per cell, a cleaned
+  scan, or a cut or joined scan. A raster result is an input for the Raster tools panel.
 - A cleaned scan has stray points removed, the ground found, only the classes you pick, fewer points, or the colours of a photo.
   It is drawn on the CesiumJS globe and downloads as LAZ.
+- A cut scan has the points inside or outside the areas of a map layer or of your drawing, with all their values. Up to 49 other
+  scans can be joined with it into one LAZ file. They need the same coordinate system and unit of height, and points that are in
+  two scans stay twice. The summary has notes about what to check, for example black points of a scan without colours.
 - If the file has no coordinate system, type its EPSG code before the upload.
 - It needs an account with the editor or admin role.
 
