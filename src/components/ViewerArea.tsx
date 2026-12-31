@@ -24,6 +24,7 @@ import { useAgentLayersMapLibre } from '../hooks/useAgentLayersMapLibre';
 import { useAssetColorsCesium } from '../hooks/useAssetColorsCesium';
 import { BimModeBadge } from '../features/bim/BimModeBadge';
 import { useBimNavigationCesium } from '../features/bim/useBimNavigationCesium';
+import { WalkOnGlobe } from '../features/walk/WalkOnGlobe';
 import { useElementStyleCesium } from '../features/elements/useElementStyleCesium';
 import { ElementEditPreviews } from '../features/scene/ElementEditPreviews';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
@@ -102,7 +103,7 @@ function paneBox(index: number, columns: number, rows: number): CSSProperties {
 }
 
 export function ViewerArea() {
-  const { activeTab, renderer } = useAppStore();
+  const { activeTab, renderer, activePanel } = useAppStore();
   const splitActive = useSplitViewStore((s) => s.active);
   const swipeAt = useSplitViewStore((s) => s.swipeAt);
   const comparePanes = useSplitViewStore((s) => s.comparePanes);
@@ -122,7 +123,8 @@ export function ViewerArea() {
   const drawModeActive = useDrawStore((s) => s.mode !== null);
   const measureModeActive = useMeasureStore((s) => s.mode !== null);
   const pointPickActive = useMapPointPickStore((s) => s.mode !== null);
-  const toolCursorActive = drawModeActive || measureModeActive || pointPickActive;
+  const toolCursorActive =
+    drawModeActive || measureModeActive || pointPickActive || activePanel === 'walk';
 
   // Initialize all viewer engines (they mount into DOM containers below)
   const cesiumRef = useCesium({ containerId: 'cesium-container' });
@@ -340,6 +342,7 @@ export function ViewerArea() {
         {/* cesium has no built-in zoom/compass, so match maplibre's control */}
         {activeTab === 'globe' && renderer === 'cesium' && <CesiumNavControl />}
         {activeTab === 'globe' && renderer === 'cesium' && <BimModeBadge />}
+        {activePanel === 'walk' && <WalkOnGlobe />}
         {activeTab === 'globe' && renderer === 'cesium' && <SectionCapsOnGlobe />}
         {activeTab === 'globe' && renderer === 'cesium' && <ElementEditPreviews />}
 

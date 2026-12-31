@@ -39,7 +39,8 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    The files of the humanitarian portal (HDX) refuse browsers. An ArcGIS file geodatabase of a portal is not listed.
 3. [ ] **Layers of a service address:** paste a WMS, WFS, WMTS or ArcGIS Server address in the Services tab, get the list of its
    layers and add them by name. Today the tab needs the layer in the address, and WMTS needs a tile template.
-4. [ ] **Walking on the globe** in Cesium: eye height above the ground, keys to move, mouse to look, Escape to leave.
+4. [ ] **Walking on the globe,** what is left: a touch screen can stand and look but not walk. Walking on a photogrammetry mesh
+   and inside a model on the globe was not tried. The public Frankfurt I3S mesh opens with no sublayers and no error.
 5. [ ] **Clipping box** for any 3D layer: six planes that can be dragged, saved with the map. `tilesetSection.ts` has one plane
    along an axis and planes set on faces, the box extends it.
 6. [ ] **SDMX statistics:** choose a table of a statistics office, join it to areas by their code, colour the areas by a value

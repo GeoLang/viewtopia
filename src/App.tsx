@@ -127,9 +127,9 @@ export function App() {
 
   const keyboardShortcuts = (): Record<string, () => void> => {
     if (embed) return {};
-    // the rest either open a panel or need the cursor, so chat mode keeps only
-    // the one that hides the chrome
-    if (chatMode) return { 'ctrl+.': toggleUiHidden };
+    // the rest either open a panel or need the cursor, so chat mode and walking
+    // keep only the one that hides the chrome
+    if (chatMode || activePanel === 'walk') return { 'ctrl+.': toggleUiHidden };
     if (viewOnly) {
       return { 't': toggleSpaceTime, 'ctrl+.': toggleUiHidden, ...MEASURE_SHORTCUTS };
     }

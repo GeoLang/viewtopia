@@ -66,6 +66,7 @@ export type ToolPanel =
   | 'accessibility'
   | 'export3d'
   | 'flythrough'
+  | 'walk'
   | 'shadows'
   | 'viewshed'
   | 'volume'

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { IconListDetails, IconStack2 } from '@tabler/icons-react';
+import { editingText } from '../live/LiveUndo';
 import { useViewOnlyLive } from '../live/liveStore';
 import { useAppStore } from '../store/app';
 import { useSpaceTimeStore } from '../features/spacetime/store';
@@ -108,6 +109,7 @@ export function ToolPanels() {
     if (!activePanel && !spaceTimeOpen && !tourOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (activePanel === 'walk' && editingText(e.target)) return;
       // an armed draw or measure tool goes first, the panel on the next press
       const draw = useDrawStore.getState();
       const measure = useMeasureStore.getState();
@@ -236,6 +238,8 @@ export function ToolPanels() {
       return <AccessibilityPanel onClose={close} />;
     case 'export3d':
       return <Export3DPanel onClose={close} />;
+    case 'walk':
+      return null;
     case 'flythrough':
       return <FlythroughPanel onClose={close} />;
     case 'shadows':

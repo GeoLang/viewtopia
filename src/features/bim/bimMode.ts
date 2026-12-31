@@ -1,18 +1,26 @@
 import {
-  Cartesian2,
   Cartesian3,
   Cartographic,
   Cesium3DTileFeature,
-  Ellipsoid,
   HeadingPitchRange,
-  Math as CesiumMath,
   Matrix4,
   Ray,
   SceneMode,
   Transforms,
 } from 'cesium';
-import type { Camera, Cesium3DTileset, Viewer } from 'cesium';
+import type { Cartesian2, Cesium3DTileset, Viewer } from 'cesium';
+import {
+  EYE_HEIGHT_METRES,
+  WALK_METRES_PER_SECOND,
+  WALK_NEAR_METRES,
+  eastNorthStep,
+  readCameraSettings,
+  restoreCameraSettings,
+  surfaceTiltFromUp,
+  type RayPick,
+} from '../../viewer/walkControls';
 import { useElementStore, type ElementModel } from '../elements/store';
+import { stopWalking } from '../walk/globeWalk';
 import { leavePlanView, planViewIsOn } from './planView';
 import {
   BIM_MODE_OFF,
@@ -23,39 +31,11 @@ import {
   type BimSession,
 } from './store';
 
-interface RayPick {
-  object: { primitive: unknown } | undefined;
-  position: Cartesian3 | undefined;
-}
-
-declare module 'cesium' {
-  interface Scene {
-    // Scene.drillPickFromRay is marked @private in cesium 1.147 and missing from its typings
-    drillPickFromRay(ray: Ray, limit?: number, objectsToExclude?: object[], width?: number): RayPick[];
-  }
-}
-
-const INTERIOR_NEAR_METRES = 0.1;
 const INTERIOR_MINIMUM_ZOOM_METRES = 0.1;
 const NO_INERTIA = 0;
 // rotate3D turns at the distance from the orbit point minus one metre, so a closer orbit hardly moves
 const SHORTEST_ORBIT_RANGE_METRES = 2;
-const EYE_HEIGHT_METRES = 1.6;
-const WALK_METRES_PER_SECOND = 2;
-const LOOK_RADIANS_PER_PIXEL = 0.003;
-const STEEPEST_LOOK_RADIANS = 1.5;
 const BODY_RADIUS_METRES = 0.3;
-
-export const WALK_KEYS: Record<string, { forward: number; right: number }> = {
-  KeyW: { forward: 1, right: 0 },
-  ArrowUp: { forward: 1, right: 0 },
-  KeyS: { forward: -1, right: 0 },
-  ArrowDown: { forward: -1, right: 0 },
-  KeyD: { forward: 0, right: 1 },
-  ArrowRight: { forward: 0, right: 1 },
-  KeyA: { forward: 0, right: -1 },
-  ArrowLeft: { forward: 0, right: -1 },
-};
 
 function releaseOrbitPoint({ viewer, settingsBefore }: BimSession): void {
   viewer.camera.lookAtTransform(Matrix4.IDENTITY);
@@ -101,6 +81,7 @@ export function enterBimMode({
     throw new Error('BIM mode needs the 3D view of the globe.');
   }
   leaveBimMode();
+  stopWalking();
   const controller = scene.screenSpaceCameraController;
   const session: BimSession = {
     viewer,
@@ -108,23 +89,13 @@ export function enterBimMode({
     model,
     storeyContents: new Map(),
     settingsBefore: {
-      near: camera.frustum.near,
-      logarithmicDepthBuffer: scene.logarithmicDepthBuffer,
-      depthTestAgainstTerrain: scene.globe.depthTestAgainstTerrain,
-      enableCollisionDetection: controller.enableCollisionDetection,
-      minimumZoomDistance: controller.minimumZoomDistance,
-      inertiaSpin: controller.inertiaSpin,
-      inertiaZoom: controller.inertiaZoom,
-      enableRotate: controller.enableRotate,
-      enableZoom: controller.enableZoom,
-      enableTilt: controller.enableTilt,
-      enableLook: controller.enableLook,
+      ...readCameraSettings(viewer),
       constrainedAxis: camera.constrainedAxis,
       edgeDisplayMode: tileset.edgeDisplayMode,
     },
   };
   // cesium never draws closer than frustum.near, whose default of one metre cuts a wall beside the camera
-  camera.frustum.near = INTERIOR_NEAR_METRES;
+  camera.frustum.near = WALK_NEAR_METRES;
   // cesium's linear depth buffer splits the scene into frustums at a far to near ratio of 1000, where logarithmic depth allows 1e9
   scene.logarithmicDepthBuffer = true;
   // cesium clears terrain depth before drawing tiles while this is false, so terrain does not hide a floor below its surface
@@ -155,21 +126,9 @@ export function leaveBimMode(): void {
   if (!tileset.isDestroyed()) tileset.edgeDisplayMode = settingsBefore.edgeDisplayMode;
   // destroyed viewers take these settings with them, and the replacement starts on cesium's defaults
   if (!viewer.isDestroyed()) {
-    const { scene, camera } = viewer;
-    const controller = scene.screenSpaceCameraController;
     if (planViewIsOn(viewer)) leavePlanView(viewer);
     releaseOrbitPoint(session);
-    camera.frustum.near = settingsBefore.near;
-    scene.logarithmicDepthBuffer = settingsBefore.logarithmicDepthBuffer;
-    scene.globe.depthTestAgainstTerrain = settingsBefore.depthTestAgainstTerrain;
-    controller.enableCollisionDetection = settingsBefore.enableCollisionDetection;
-    controller.minimumZoomDistance = settingsBefore.minimumZoomDistance;
-    controller.inertiaSpin = settingsBefore.inertiaSpin;
-    controller.inertiaZoom = settingsBefore.inertiaZoom;
-    controller.enableRotate = settingsBefore.enableRotate;
-    controller.enableZoom = settingsBefore.enableZoom;
-    controller.enableTilt = settingsBefore.enableTilt;
-    controller.enableLook = settingsBefore.enableLook;
+    restoreCameraSettings(viewer, settingsBefore);
   }
   useBimModeStore.setState(BIM_MODE_OFF);
 }
@@ -206,39 +165,13 @@ export function orbitAroundPick(windowPosition: Cartesian2): void {
   useBimModeStore.setState({ notice: null });
 }
 
-const FLOOR_SLOPE_SAMPLE_PIXELS = 2;
-
-function surfaceTiltFromUp(
-  { viewer }: BimSession,
-  windowPosition: Cartesian2,
-  point: Cartesian3,
-): number | undefined {
-  const { scene, camera } = viewer;
-  const besideRight = scene.pickPosition(
-    new Cartesian2(windowPosition.x + FLOOR_SLOPE_SAMPLE_PIXELS, windowPosition.y),
-  );
-  const besideBelow = scene.pickPosition(
-    new Cartesian2(windowPosition.x, windowPosition.y + FLOOR_SLOPE_SAMPLE_PIXELS),
-  );
-  if (!besideRight || !besideBelow) return undefined;
-  const normal = Cartesian3.cross(
-    Cartesian3.subtract(besideRight, point, new Cartesian3()),
-    Cartesian3.subtract(besideBelow, point, new Cartesian3()),
-    new Cartesian3(),
-  );
-  if (Cartesian3.equals(normal, Cartesian3.ZERO)) return undefined;
-  const towardCamera = Cartesian3.subtract(camera.positionWC, point, new Cartesian3());
-  if (Cartesian3.dot(normal, towardCamera) < 0) Cartesian3.negate(normal, normal);
-  return Cartesian3.angleBetween(normal, Ellipsoid.default.geodeticSurfaceNormal(point, new Cartesian3()));
-}
-
 const STEEPEST_FLOOR_RADIANS = (20 * Math.PI) / 180;
 
 export function standOnPick(windowPosition: Cartesian2): void {
   const session = requireBimSession();
   const point = pickedPointOnModel(session, windowPosition);
   if (!point) return;
-  const tilt = surfaceTiltFromUp(session, windowPosition, point);
+  const tilt = surfaceTiltFromUp(session.viewer, windowPosition, point);
   if (tilt === undefined) {
     useBimModeStore.setState({
       notice: `That click is too near an edge of ${session.model.name} to tell which way the surface faces.`,
@@ -352,22 +285,10 @@ export function stepWalk(
   seconds: number,
   floorHeight: number,
 ): number {
-  let forward = 0;
-  let right = 0;
-  for (const key of pressedKeys) {
-    forward += WALK_KEYS[key].forward;
-    right += WALK_KEYS[key].right;
-  }
-  const length = Math.hypot(forward, right);
-  if (length === 0 || seconds === 0) return floorHeight;
-  const metres = (WALK_METRES_PER_SECOND * seconds) / length;
   const { camera } = session.viewer;
   const { heading, pitch } = camera;
-  const step = new Cartesian3(
-    metres * (forward * Math.sin(heading) + right * Math.cos(heading)),
-    metres * (forward * Math.cos(heading) - right * Math.sin(heading)),
-    0,
-  );
+  const step = eastNorthStep(pressedKeys, heading, WALK_METRES_PER_SECOND * seconds);
+  if (Cartesian3.equals(step, Cartesian3.ZERO)) return floorHeight;
   const { longitude, latitude } = Cartographic.fromCartesian(camera.positionWC);
   const toWorld = Transforms.eastNorthUpToFixedFrame(Cartesian3.fromRadians(longitude, latitude, floorHeight));
   const feet = { session, toWorld, toLocal: Matrix4.inverseTransformation(toWorld, new Matrix4()) };
@@ -388,18 +309,4 @@ export function stepWalk(
     orientation: { heading, pitch, roll: 0 },
   });
   return movedFloorHeight;
-}
-
-export function lookBy(camera: Camera, rightPixels: number, downPixels: number): void {
-  camera.setView({
-    orientation: {
-      heading: camera.heading + rightPixels * LOOK_RADIANS_PER_PIXEL,
-      pitch: CesiumMath.clamp(
-        camera.pitch - downPixels * LOOK_RADIANS_PER_PIXEL,
-        -STEEPEST_LOOK_RADIANS,
-        STEEPEST_LOOK_RADIANS,
-      ),
-      roll: 0,
-    },
-  });
 }

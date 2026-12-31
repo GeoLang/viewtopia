@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { NavigationBadge } from '../../components/NavigationBadge';
 import { leaveBimMode } from './bimMode';
 import { useBimModeStore, type BimNavigation } from './store';
 
@@ -17,30 +17,12 @@ export function BimModeBadge() {
   const notice = useBimModeStore((state) => state.notice);
   if (!session) return null;
   return (
-    <Paper
-      data-testid="bim-mode-badge"
-      p="xs"
-      shadow="sm"
-      style={{ position: 'absolute', top: 8, left: 'calc(50% + var(--map-card-space, 0px) / 2)', transform: 'translateX(-50%)', zIndex: 5, maxWidth: 'min(420px, calc(100% - var(--map-card-space, 0px) - 16px))' }}
-    >
-      <Group gap="xs" wrap="nowrap" align="flex-start">
-        <Stack gap={2}>
-          <Text size="xs" fw={600}>
-            BIM mode: {session.model.name}
-          </Text>
-          <Text size="xs" c="dimmed" data-testid="bim-navigation-hint">
-            {navigationHint(navigation, floorHeight)}
-          </Text>
-          {notice && (
-            <Text size="xs" c="yellow" data-testid="bim-notice">
-              {notice}
-            </Text>
-          )}
-        </Stack>
-        <Button size="compact-xs" variant="light" color="violet" onClick={leaveBimMode}>
-          Leave
-        </Button>
-      </Group>
-    </Paper>
+    <NavigationBadge
+      testIds={{ badge: 'bim-mode-badge', hint: 'bim-navigation-hint', notice: 'bim-notice' }}
+      title={`BIM mode: ${session.model.name}`}
+      hint={navigationHint(navigation, floorHeight)}
+      notice={notice}
+      onLeave={leaveBimMode}
+    />
   );
 }

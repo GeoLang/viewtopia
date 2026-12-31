@@ -67,6 +67,7 @@ import {
   IconTransform,
   IconUsers,
   IconVectorTriangle,
+  IconWalk,
   IconWind,
   IconWorldSearch,
 } from '@tabler/icons-react';
@@ -170,6 +171,7 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
     { panel: 'accessibility', label: 'A11y', icon: IconAccessible },
     { panel: 'export3d', label: 'Export', icon: IconPackageExport },
     { panel: 'flythrough', label: 'Flythrough', icon: IconMovie },
+    { panel: 'walk', label: 'Walk', icon: IconWalk, keywords: ['first person', 'street level', 'eye height', 'pedestrian', 'run'] },
   ],
   [
     { panel: 'charts', label: 'Charts', icon: IconChartBar },

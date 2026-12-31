@@ -14,6 +14,7 @@ const SHIPPED_PANELS = [
   'google3d',
   'modelImport',
   'flythrough',
+  'walk',
   'drone',
   'volume',
   'assets',

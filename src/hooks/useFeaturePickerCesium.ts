@@ -153,6 +153,7 @@ export function useFeaturePickerCesium(
         if (useMeasureStore.getState().mode !== null) return;
         // walking takes every left click as a floor to stand on
         if (useBimModeStore.getState().navigation === 'walk') return;
+        if (useAppStore.getState().activePanel === 'walk') return;
         clearHighlight();
         useFeaturePickerStore.getState().setPlace(groundAt(v, position));
         const picked = v.scene.pick(position);

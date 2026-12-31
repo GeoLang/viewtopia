@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Cartesian3, Cesium3DTileset, EdgeDisplayMode, Viewer } from 'cesium';
+import type { CameraSettings } from '../../viewer/walkControls';
 import type { ElementModel } from '../elements/store';
 import type { Storey } from './storeys';
 
@@ -9,18 +10,7 @@ export type BimNavigation = (typeof BIM_NAVIGATIONS)[number];
 export const STOREY_SCOPES = ['only', 'and_below'] as const;
 export type StoreyScope = (typeof STOREY_SCOPES)[number];
 
-export interface ViewerSettingsBeforeBim {
-  near: number;
-  logarithmicDepthBuffer: boolean;
-  depthTestAgainstTerrain: boolean;
-  enableCollisionDetection: boolean;
-  minimumZoomDistance: number;
-  inertiaSpin: number;
-  inertiaZoom: number;
-  enableRotate: boolean;
-  enableZoom: boolean;
-  enableTilt: boolean;
-  enableLook: boolean;
+export interface ViewerSettingsBeforeBim extends CameraSettings {
   constrainedAxis: Cartesian3 | undefined;
   edgeDisplayMode: EdgeDisplayMode;
 }

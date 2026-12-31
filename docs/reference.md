@@ -250,6 +250,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 ### UX
 | Feature | Description |
 |---------|-------------|
+| **Walk** | Tools tab, on the Cesium globe. Click where to stand, then move at 1.6 m above the terrain or the 3D tiles with W A S D or the arrow keys, at 2 m/s, or 6 m/s with Shift. Drag to look, click to stand somewhere else. Surfaces below eye height are climbed, walls do not stop you. Escape, Leave or another tool returns to the view from before. On a touch screen a tap stands and a drag looks, without keys to walk |
 | **Keyboard Shortcuts** | one-letter draw and measure tools, see [Keyboard Shortcuts](#keyboard-shortcuts) |
 | **Dark/Light Theme** | Toggle with persistence |
 | **Geocoding** | Place search through geokode |
@@ -1253,7 +1254,7 @@ ptolemy at `PTOLEMY_URL` (default `http://localhost:3000`), and
 
 Bare letters open the tool's panel and arm that mode. The same letter again
 disarms it. None of them fire while a text field has focus. Embeds have no
-shortcuts, chat mode keeps only `Ctrl+.`, and view-only links drop the draw
+shortcuts, chat mode and Walk keep only `Ctrl+.`, and view-only links drop the draw
 keys and `Ctrl+B`. A view-only link also has no chat and imports no dropped file.
 
 | Key | Action |
