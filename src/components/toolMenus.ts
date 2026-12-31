@@ -58,6 +58,7 @@ import {
   IconSlice,
   IconSolarPanel,
   IconStack2,
+  IconStackBack,
   IconSun,
   IconTable,
   IconDatabaseEdit,
@@ -114,6 +115,12 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
   ],
   [
     { panel: 'shadows', label: 'Shadows', icon: IconMoon },
+    {
+      panel: 'underground',
+      label: 'Underground',
+      icon: IconStackBack,
+      keywords: ['below ground', 'see-through ground', 'transparent terrain', 'pipes', 'sewer', 'tunnel', 'depth', 'subsurface'],
+    },
     { panel: 'viewshed', label: 'Viewshed', icon: IconEye },
     { panel: 'volume', label: 'Volume', icon: IconCube },
     {

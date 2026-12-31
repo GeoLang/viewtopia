@@ -132,6 +132,10 @@ const cesium = vi.hoisted(() => {
       setView: () => undefined,
     };
 
+    scene = {
+      terrainProviderChanged: { addEventListener: () => undefined, removeEventListener: () => undefined },
+    };
+
     isDestroyed = () => this.destroyed;
     destroy = () => {
       this.destroyed = true;

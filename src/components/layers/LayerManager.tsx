@@ -38,6 +38,7 @@ import { useViewOnlyLive } from '../../live/liveStore';
 import { FeatureDisplayEditor } from '../../features/featureDisplay/FeatureDisplayEditor';
 import { shownFeatures } from '../../features/featureDisplay/featureFilter';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
+import { LineHeightsEditor } from '../../features/lineHeights/LineHeightsEditor';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
@@ -315,6 +316,7 @@ function AgentLayerRow({
           {/* a click in here would collapse the row, and the selects need their own */}
           <Box onClick={(e) => e.stopPropagation()}>
             <SymbologyEditor layer={layer} />
+            <LineHeightsEditor layer={layer} />
             <FeatureDisplayEditor layer={layer} />
           </Box>
           <Group gap="xs">

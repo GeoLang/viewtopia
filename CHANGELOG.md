@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-31: **Underground view on the Cesium globe.** Analysis > Underground makes the ground see-through and lets the camera go below it. An expanded line layer can be drawn at a depth or height from a column.
 - 2026-12-31: **Point sizes and line widths.** Imported QGIS and ArcGIS projects keep them, also by class, and both can be set in the layer's style. The legend, the PDF legend, live maps and style exports have them.
 - 2026-12-31: **The layer list is in drawing order.** Services, images and features are one list with the top layer first, and any of them can be dragged. Saved projects and live maps keep the order.
 - 2026-12-31: Removing, moving and restyling a layer can be undone with Ctrl+Z or the arrows in the header.

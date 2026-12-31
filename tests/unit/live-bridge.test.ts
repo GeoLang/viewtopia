@@ -333,6 +333,18 @@ describe('live document bridge', () => {
     expect(server.connection.editsSent).toHaveLength(sent);
   });
 
+  it('moves the lines of a layer to a depth when a peer picks a column, and back', () => {
+    goLive();
+    useAgentLayerStore.getState().addLayer(agentLayer('pipes'), false);
+    const entry = server.document.layers.pipes;
+    const lineHeights = { from: 'depth', field: 'depth' } as const;
+    server.applyFromPeer('ada', 'layers/pipes', { ...entry, styleOverrides: { style: { lineHeights } } });
+    expect(useAgentLayerStore.getState().layers[0].style?.lineHeights).toEqual(lineHeights);
+
+    server.applyFromPeer('ada', 'layers/pipes', { ...entry, styleOverrides: { style: {} } });
+    expect(useAgentLayerStore.getState().layers[0].style?.lineHeights).toBeUndefined();
+  });
+
   it('sends no colour for a peer layer the publisher left uncoloured', () => {
     goLive();
     server.applyFromPeer(

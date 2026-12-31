@@ -30,6 +30,7 @@ import { ElementEditPreviews } from '../features/scene/ElementEditPreviews';
 import { ClippingBoxesOnGlobe } from '../features/scene/ClippingBoxes';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
 import { useAssetColorsMapLibre } from '../hooks/useAssetColorsMapLibre';
+import { UndergroundView } from '../features/scene/UndergroundView';
 import { useAgentLayersLeaflet } from '../hooks/useAgentLayersLeaflet';
 import { useOgcLayersCesium } from '../hooks/useOgcLayersCesium';
 import { useTilesets3dCesium } from '../hooks/useTilesets3dCesium';
@@ -344,6 +345,7 @@ export function ViewerArea() {
         {activeTab === 'globe' && renderer === 'cesium' && <CesiumNavControl />}
         {activeTab === 'globe' && renderer === 'cesium' && <BimModeBadge />}
         {activePanel === 'walk' && <WalkOnGlobe />}
+        <UndergroundView viewer={cesiumRef.current} />
         {activeTab === 'globe' && renderer === 'cesium' && <SectionCapsOnGlobe />}
         {activeTab === 'globe' && renderer === 'cesium' && <ClippingBoxesOnGlobe />}
         {activeTab === 'globe' && renderer === 'cesium' && <ElementEditPreviews />}

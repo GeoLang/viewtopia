@@ -10,6 +10,7 @@ import {
   withDrawnFeatures,
 } from '../features/symbology/symbology';
 import { asColor } from '../lib/color';
+import type { LineHeights } from '../features/lineHeights/lineHeights';
 import type { Corners } from '../overlay/georeference';
 import { randomUuid } from '../lib/randomUuid';
 
@@ -29,6 +30,8 @@ export interface AgentLayerStyle extends SymbolSize {
   stroked?: boolean;
   markerNumberField?: string;
   markerTitleField?: string;
+  /** Unset draws the lines at the heights of the file, or at zero. */
+  lineHeights?: LineHeights;
 }
 
 type AgentLayerPaint = Required<
@@ -197,6 +200,7 @@ interface AgentLayerState {
   /** Single colour of one layer, which any symbology class overrides per feature. */
   setLayerColor: (id: string, color: string) => void;
   setLayerSize: (id: string, size: SymbolSize) => void;
+  setLineHeights: (id: string, lineHeights: LineHeights | undefined) => void;
   setLayerFeatures: (id: string, geojson: GeoJSON.FeatureCollection) => void;
   /** Style one layer by its data, or null to go back to one colour. */
   setSymbology: (id: string, symbology: Symbology | null) => void;
@@ -362,6 +366,10 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
   setLayerSize: (id, size) =>
     set((s) => ({
       layers: s.layers.map((l) => (l.id === id ? { ...l, style: { ...l.style, ...size } } : l)),
+    })),
+  setLineHeights: (id, lineHeights) =>
+    set((s) => ({
+      layers: s.layers.map((l) => (l.id === id ? { ...l, style: { ...l.style, lineHeights } } : l)),
     })),
   setLayerFeatures: (id, geojson) =>
     set((s) => ({

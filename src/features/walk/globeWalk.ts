@@ -2,6 +2,7 @@ import { Cartesian3, Cartographic, Cesium3DTileset, Ellipsoid, Matrix4, Ray, Tra
 import type { Cartesian2, Viewer } from 'cesium';
 import { create } from 'zustand';
 import { useAppStore } from '../../store/app';
+import { overrideGroundSettings, restoreGroundSettings } from '../../viewer/groundSettings';
 import {
   EYE_HEIGHT_METRES,
   WALK_METRES_PER_SECOND,
@@ -18,6 +19,7 @@ interface Walk {
   viewer: Viewer;
   settingsBefore: CameraSettings;
   secondsStanding: number;
+  isBelowGround: boolean;
   viewBefore: { destination: Cartesian3; orientation: { direction: Cartesian3; up: Cartesian3 } };
 }
 
@@ -37,6 +39,7 @@ function beginWalk(viewer: Viewer): Walk {
     viewer,
     settingsBefore: readCameraSettings(viewer),
     secondsStanding: 0,
+    isBelowGround: false,
     viewBefore: {
       destination: Cartesian3.clone(camera.positionWC),
       orientation: {
@@ -47,9 +50,11 @@ function beginWalk(viewer: Viewer): Walk {
   };
   camera.frustum.near = WALK_NEAR_METRES;
   scene.logarithmicDepthBuffer = true;
-  // cesium draws models over the hills in front of them while this is false
-  scene.globe.depthTestAgainstTerrain = true;
-  controller.enableCollisionDetection = false;
+  overrideGroundSettings(viewer, 'walk', {
+    // cesium draws models over the hills in front of them while this is false
+    depthTestAgainstTerrain: true,
+    enableCollisionDetection: false,
+  });
   controller.enableRotate = false;
   controller.enableZoom = false;
   controller.enableTilt = false;
@@ -61,6 +66,7 @@ export function endWalk(): void {
   const { walk } = useGlobeWalkStore.getState();
   if (walk && !walk.viewer.isDestroyed()) {
     restoreCameraSettings(walk.viewer, walk.settingsBefore);
+    restoreGroundSettings(walk.viewer, 'walk');
     walk.viewer.camera.setView(walk.viewBefore);
   }
   useGlobeWalkStore.setState(GLOBE_WALK_OFF);
@@ -75,16 +81,25 @@ export function stopWalking(): void {
 // cesium's drillPickFromRay draws the scene once per hit
 const HITS_PER_CAST = 3;
 
-export function groundHeightBelow({ scene }: Viewer, eye: Cartographic): number | undefined {
+function floorHeightBelow({ scene }: Viewer, eye: Cartographic): number | undefined {
   const origin = Cartographic.toCartesian(eye);
   const down = Cartesian3.negate(Ellipsoid.default.geodeticSurfaceNormal(origin), new Cartesian3());
   const floor = scene
     .drillPickFromRay(new Ray(origin, down), HITS_PER_CAST)
     .find((hit) => hit.object?.primitive instanceof Cesium3DTileset)?.position;
-  const heights = [
-    scene.globe.show ? scene.globe.getHeight(eye) : undefined,
-    floor && Cartographic.fromCartesian(floor).height,
-  ].filter((height) => height !== undefined);
+  return floor && Cartographic.fromCartesian(floor).height;
+}
+
+function terrainHeightAt({ scene }: Viewer, place: Cartographic): number | undefined {
+  return scene.globe.show ? scene.globe.getHeight(place) : undefined;
+}
+
+function heightToStandOn(walk: Walk, eye: Cartographic): number | undefined {
+  const terrainHeight = terrainHeightAt(walk.viewer, eye);
+  const floorHeight = floorHeightBelow(walk.viewer, eye);
+  walk.isBelowGround &&= terrainHeight !== undefined && terrainHeight > eye.height;
+  if (walk.isBelowGround) return floorHeight;
+  const heights = [terrainHeight, floorHeight].filter((height) => height !== undefined);
   return heights.length === 0 ? undefined : Math.max(...heights);
 }
 
@@ -111,7 +126,10 @@ export function standOnGround(viewer: Viewer, windowPosition: Cartesian2): void 
     return;
   }
   const walk = useGlobeWalkStore.getState().walk ?? beginWalk(viewer);
-  const { longitude, latitude, height } = Cartographic.fromCartesian(ground);
+  const standingPlace = Cartographic.fromCartesian(ground);
+  const { longitude, latitude, height } = standingPlace;
+  const terrainHeight = terrainHeightAt(viewer, standingPlace);
+  walk.isBelowGround = terrainHeight !== undefined && terrainHeight > height + EYE_HEIGHT_METRES;
   viewer.camera.setView({
     destination: Cartesian3.fromRadians(longitude, latitude, height + EYE_HEIGHT_METRES),
     orientation: { heading: viewer.camera.heading, pitch: 0, roll: 0 },
@@ -137,7 +155,7 @@ export function walkOnGround({ pressedKeys, shiftPressed, seconds }: WalkTick): 
   const moved = Cartographic.fromCartesian(
     Matrix4.multiplyByPoint(Transforms.eastNorthUpToFixedFrame(camera.positionWC), step, new Cartesian3()),
   );
-  const groundHeight = groundHeightBelow(walk.viewer, moved);
+  const groundHeight = heightToStandOn(walk, moved);
   if (groundHeight === undefined) return;
   const eyeHeight = groundHeight + EYE_HEIGHT_METRES;
   if (standing && Math.abs(eyeHeight - moved.height) < SMALLEST_HEIGHT_CHANGE_METRES) return;

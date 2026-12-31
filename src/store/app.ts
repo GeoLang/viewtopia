@@ -68,6 +68,7 @@ export type ToolPanel =
   | 'flythrough'
   | 'walk'
   | 'shadows'
+  | 'underground'
   | 'viewshed'
   | 'volume'
   | 'rasterTools'

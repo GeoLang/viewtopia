@@ -202,6 +202,7 @@ function fakeViewer(zoom: number) {
       },
     },
     flyTo: async () => true,
+    scene: { terrainProviderChanged: new CesiumEvent() },
     camera,
     /** move the camera to a zoom and tell the hook, as Cesium's own events do */
     moveTo: (next: number) => {

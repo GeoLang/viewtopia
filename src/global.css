@@ -210,7 +210,16 @@ main:has(.map-card) {
   --map-card-space: 308px;
 }
 
+/* the width badges at the top of the map leave free on the right */
+main:has(.panel-dock > *) {
+  --panel-dock-space: 408px;
+}
+
 @media (max-width: 48em) {
+  main:has(.panel-dock > *) {
+    --panel-dock-space: 0px;
+  }
+
   .panel-dock {
     left: 8px;
     width: auto;

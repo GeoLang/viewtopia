@@ -22,6 +22,7 @@ import {
   Rectangle,
   SceneTransforms,
   SingleTileImageryProvider,
+  type TerrainProvider,
   VerticalOrigin,
   type Viewer,
 } from 'cesium';
@@ -53,6 +54,8 @@ import {
 import { useLayerOrder } from '../store/layerOrder';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { measuredLabels, type MeasuredLabel } from '../features/featureDisplay/featureLabels';
+import { placeLines, readLines, type LineHeights, type LineOnGlobe } from '../features/lineHeights/lineHeights';
+import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { cameraZoom } from './cameraSync';
 import { addOrderedImagery, stackCesiumImagery } from './layerStackCesium';
 import { AGENT_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
@@ -135,6 +138,25 @@ const TITLE_PLACEMENT: Record<
   below: { horizontal: HorizontalOrigin.CENTER, vertical: VerticalOrigin.TOP, offset: new Cartesian2(0, TITLE_OFFSET) },
   above: { horizontal: HorizontalOrigin.CENTER, vertical: VerticalOrigin.BOTTOM, offset: new Cartesian2(0, -TITLE_OFFSET) },
 };
+
+async function drawLineHeights(
+  viewer: Viewer,
+  layerId: string,
+  lines: LineOnGlobe[],
+  lineHeights: LineHeights,
+): Promise<void> {
+  const { setError, clearError } = useLayerLoadErrorStore.getState();
+  try {
+    let terrain: TerrainProvider;
+    do {
+      terrain = viewer.terrainProvider;
+      await placeLines(lines, lineHeights, terrain);
+    } while (!viewer.isDestroyed() && viewer.terrainProvider !== terrain);
+    clearError(layerId);
+  } catch (failure) {
+    setError(layerId, failure instanceof Error ? failure.message : String(failure));
+  }
+}
 
 function numberDisc(number: string, color: string): HTMLCanvasElement {
   const ring = 3;
@@ -397,6 +419,12 @@ export function useAgentLayersCesium(
     const drawn: { layer: AgentLayer; source: GeoJsonDataSource }[] = [];
     const numbered: NumberedSite[] = [];
     const labelled: LabelledFeature[] = [];
+    const linesAtDepth: { layerId: string; lines: LineOnGlobe[]; lineHeights: LineHeights }[] = [];
+    const followTerrain = () => {
+      for (const { layerId, lines, lineHeights } of linesAtDepth) {
+        void drawLineHeights(viewer, layerId, lines, lineHeights);
+      }
+    };
 
     // Cesium has no scale range, so the camera height stands in for a zoom the
     // same way the shared camera reads it, and a layer outside its range is
@@ -429,6 +457,13 @@ export function useAgentLayersCesium(
         });
         if (cancelled || viewer.isDestroyed()) return;
         ds.name = `${PREFIX}${layer.id}`;
+        const lineHeights = layer.style?.lineHeights;
+        if (lineHeights) {
+          const lines = readLines(ds);
+          if (lineHeights.from === 'depth') linesAtDepth.push({ layerId: layer.id, lines, lineHeights });
+          await drawLineHeights(viewer, layer.id, lines, lineHeights);
+          if (cancelled || viewer.isDestroyed()) return;
+        }
         await viewer.dataSources.add(ds);
         drawn.push({ layer, source: ds });
         drawSizes(viewer, ds, layer);
@@ -456,6 +491,7 @@ export function useAgentLayersCesium(
 
     viewer.camera.changed.addEventListener(showForZoom);
     viewer.camera.moveEnd.addEventListener(showForZoom);
+    viewer.scene.terrainProviderChanged.addEventListener(followTerrain);
 
     void apply();
     return () => {
@@ -463,6 +499,7 @@ export function useAgentLayersCesium(
       if (viewer.isDestroyed()) return;
       viewer.camera.changed.removeEventListener(showForZoom);
       viewer.camera.moveEnd.removeEventListener(showForZoom);
+      viewer.scene.terrainProviderChanged.removeEventListener(followTerrain);
     };
   }, [paneLayers, generation, frame, viewer]);
 }

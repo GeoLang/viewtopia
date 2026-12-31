@@ -664,7 +664,7 @@ function featureDisplayOf({ filter, labelField, clickFields }: FeatureDisplay): 
 
 function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
   const overrides = entry.styleOverrides ?? {};
-  const { layers, setFeatureDisplay, setLayerColor, setLayerOpacity, setLayerSize, setResultUrl, setSymbology, setZoomRange } =
+  const { layers, setFeatureDisplay, setLayerColor, setLayerOpacity, setLayerSize, setLineHeights, setResultUrl, setSymbology, setZoomRange } =
     useAgentLayerStore.getState();
   const layer = layers.find((candidate) => candidate.id === entry.layerId);
   if (!layer) return;
@@ -677,9 +677,12 @@ function applyEntryStyleOverrides(entry: LiveLayerEntry): void {
     applyFromDocument(() => setLayerOpacity(layer.id, opacity));
   }
   if (overrides.style) {
-    const { radius, lineWidth } = overrides.style;
+    const { radius, lineWidth, lineHeights } = overrides.style;
     if (radius !== layer.style?.radius || lineWidth !== layer.style?.lineWidth) {
       applyFromDocument(() => setLayerSize(layer.id, { radius, lineWidth }));
+    }
+    if (!sameJson(lineHeights, layer.style?.lineHeights)) {
+      applyFromDocument(() => setLineHeights(layer.id, lineHeights));
     }
   }
   const keepsLocalSymbology =

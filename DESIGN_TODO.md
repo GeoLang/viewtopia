@@ -75,7 +75,9 @@ order of its slices.
 4. [ ] **Live feeds in standard formats:** vehicle positions (GTFS-Realtime) and SensorThings sensors. Today a sensor sends its
    readings to an agora feed address.
 5. [ ] **Catalogue servers (CSW)** in the search of the Open data tab.
-6. [ ] **Underground view** on the globe: see-through ground for pipes and tunnels.
+6. [ ] **Underground view**, what is left: a depth for points and areas, pipes with a different depth at each end, and a chat
+   action. Not tried in a real browser: sections and BIM mode with see-through ground, split panes, phones. Feature labels
+   are probably hidden while the camera is underground.
 
 A hosted service with support is part of what Terria sells. The hosted preview is paused since 2026-10-01, and starting it again
 is the owner's decision.

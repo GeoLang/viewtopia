@@ -9,6 +9,7 @@ import {
   Transforms,
 } from 'cesium';
 import type { Cartesian2, Cesium3DTileset, Viewer } from 'cesium';
+import { overrideGroundSettings, restoreGroundSettings } from '../../viewer/groundSettings';
 import {
   EYE_HEIGHT_METRES,
   WALK_METRES_PER_SECOND,
@@ -98,10 +99,12 @@ export function enterBimMode({
   camera.frustum.near = WALK_NEAR_METRES;
   // cesium's linear depth buffer splits the scene into frustums at a far to near ratio of 1000, where logarithmic depth allows 1e9
   scene.logarithmicDepthBuffer = true;
-  // cesium clears terrain depth before drawing tiles while this is false, so terrain does not hide a floor below its surface
-  scene.globe.depthTestAgainstTerrain = false;
-  // adjustHeightForTerrain lifts the camera to the terrain surface while this is true, which pushes it out of a basement
-  controller.enableCollisionDetection = false;
+  overrideGroundSettings(viewer, 'bim', {
+    // cesium clears terrain depth before drawing tiles while this is false, so terrain does not hide a floor below its surface
+    depthTestAgainstTerrain: false,
+    // adjustHeightForTerrain lifts the camera to the terrain surface while this is true, which pushes it out of a basement
+    enableCollisionDetection: false,
+  });
   controller.minimumZoomDistance = INTERIOR_MINIMUM_ZOOM_METRES;
   // cesium inertia keeps the camera moving after the mouse is released, through the wall of a small room
   controller.inertiaSpin = NO_INERTIA;
@@ -129,6 +132,7 @@ export function leaveBimMode(): void {
     if (planViewIsOn(viewer)) leavePlanView(viewer);
     releaseOrbitPoint(session);
     restoreCameraSettings(viewer, settingsBefore);
+    restoreGroundSettings(viewer, 'bim');
   }
   useBimModeStore.setState(BIM_MODE_OFF);
 }

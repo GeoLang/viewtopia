@@ -36,6 +36,7 @@ import { opensInViewOnly } from './viewOnlyPanels';
 import { LegendPanel } from '../features/symbology/LegendPanel';
 import { ClippingPanel } from './tools/ClippingPanel';
 import { TilesetSectionPanel } from '../features/scene/TilesetSectionPanel';
+import { UndergroundPanel } from '../features/scene/UndergroundPanel';
 import { ElementPanel } from '../features/elements/ElementPanel';
 import { CrossSectionPanel } from './tools/CrossSectionPanel';
 import { HeatmapPanel } from './tools/HeatmapPanel';
@@ -244,6 +245,8 @@ export function ToolPanels() {
       return <FlythroughPanel onClose={close} />;
     case 'shadows':
       return <ShadowsPanel onClose={close} />;
+    case 'underground':
+      return <UndergroundPanel onClose={close} />;
     case 'viewshed':
       return <RasterToolsPanel key="viewshed" firstOp="viewshed" onClose={close} />;
     case 'volume':

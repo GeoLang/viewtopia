@@ -9,6 +9,7 @@ const SHIPPED_PANELS = [
   'dataTable',
   'timeline',
   'shadows',
+  'underground',
   'offline',
   'cesiumIon',
   'google3d',

@@ -41,8 +41,6 @@ export function readCameraSettings({ scene, camera }: Viewer) {
   return {
     near: camera.frustum.near,
     logarithmicDepthBuffer: scene.logarithmicDepthBuffer,
-    depthTestAgainstTerrain: scene.globe.depthTestAgainstTerrain,
-    enableCollisionDetection: controller.enableCollisionDetection,
     minimumZoomDistance: controller.minimumZoomDistance,
     inertiaSpin: controller.inertiaSpin,
     inertiaZoom: controller.inertiaZoom,
@@ -59,8 +57,6 @@ export function restoreCameraSettings({ scene, camera }: Viewer, settings: Camer
   const controller = scene.screenSpaceCameraController;
   camera.frustum.near = settings.near;
   scene.logarithmicDepthBuffer = settings.logarithmicDepthBuffer;
-  scene.globe.depthTestAgainstTerrain = settings.depthTestAgainstTerrain;
-  controller.enableCollisionDetection = settings.enableCollisionDetection;
   controller.minimumZoomDistance = settings.minimumZoomDistance;
   controller.inertiaSpin = settings.inertiaSpin;
   controller.inertiaZoom = settings.inertiaZoom;

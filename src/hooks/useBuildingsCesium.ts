@@ -8,6 +8,7 @@ import {
 } from 'cesium';
 import { useBuildingStore } from '../store/buildings';
 import { useAppStore } from '../store/app';
+import { overrideGroundSettings, restoreGroundSettings } from '../viewer/groundSettings';
 
 function parseColor(css: string): Color {
   try {
@@ -36,9 +37,12 @@ export function useBuildingsCesium(
     }
     entityRefs.current = [];
 
-    if (!enabled || buildings.length === 0) return;
+    if (!enabled || buildings.length === 0) {
+      restoreGroundSettings(viewer, 'buildings');
+      return;
+    }
 
-    viewer.scene.globe.depthTestAgainstTerrain = true;
+    overrideGroundSettings(viewer, 'buildings', { depthTestAgainstTerrain: true });
 
     for (const b of buildings) {
       const material = parseColor(b.color);

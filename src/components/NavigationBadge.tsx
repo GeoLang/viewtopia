@@ -5,12 +5,14 @@ export function NavigationBadge({
   title,
   hint,
   notice,
+  leaveLabel = 'Leave',
   onLeave,
 }: {
   testIds: { badge: string; hint: string; notice: string };
   title: string;
   hint: string;
   notice: string | null;
+  leaveLabel?: string;
   onLeave: () => void;
 }) {
   return (
@@ -18,7 +20,7 @@ export function NavigationBadge({
       data-testid={testIds.badge}
       p="xs"
       shadow="sm"
-      style={{ position: 'absolute', top: 8, left: 'calc(50% + var(--map-card-space, 0px) / 2)', transform: 'translateX(-50%)', zIndex: 5, maxWidth: 'min(420px, calc(100% - var(--map-card-space, 0px) - 16px))' }}
+      style={{ position: 'absolute', top: 8, left: 'calc(50% + (var(--map-card-space, 0px) - var(--panel-dock-space, 0px)) / 2)', transform: 'translateX(-50%)', zIndex: 5, maxWidth: 'min(420px, calc(100% - var(--map-card-space, 0px) - var(--panel-dock-space, 0px) - 16px))' }}
     >
       <Group gap="xs" wrap="nowrap" align="flex-start">
         <Stack gap={2}>
@@ -35,7 +37,7 @@ export function NavigationBadge({
           )}
         </Stack>
         <Button size="compact-xs" variant="light" color="violet" onClick={onLeave} style={{ flexShrink: 0 }}>
-          Leave
+          {leaveLabel}
         </Button>
       </Group>
     </Paper>
