@@ -15,13 +15,13 @@ services:
 
   tiletopia:
     build: !reset null
-    image: ghcr.io/geolang/tiletopia:v0.10.0
+    image: ghcr.io/geolang/tiletopia:v0.11.0
     restart: unless-stopped
     ports: !reset []
 
   ids-check:
     build: !reset null
-    image: ghcr.io/geolang/tiletopia-ids-check:v0.10.0
+    image: ghcr.io/geolang/tiletopia-ids-check:v0.11.0
     restart: unless-stopped
 
   fenestra:
@@ -112,7 +112,7 @@ services:
 
   viewtopia:
     build: !reset null
-    image: ghcr.io/geolang/viewtopia:v0.7.0
+    image: ghcr.io/geolang/viewtopia:v0.8.0
     restart: unless-stopped
     ports: !override
       - "${VIEWER_BIND:-127.0.0.1}:5174:5174"
@@ -123,7 +123,7 @@ services:
 
   # the image has bash, curl and md5sum
   setup-script:
-    image: ghcr.io/geolang/tiletopia:v0.10.0
+    image: ghcr.io/geolang/tiletopia:v0.11.0
     profiles: [setup]
     entrypoint: [bash]
     volumes:

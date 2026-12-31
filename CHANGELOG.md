@@ -4,9 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
 ### Added
 
-- 2026-12-31: **Projects of QGIS and ArcGIS open in the viewer.** Drop a `.qgz`, `.qgs`, `.qlr`, `.aprx` (ArcGIS Pro 3), `.mapx` or `.lyrx` file or the JSON of an ArcGIS web map, with its data files or as one zip. Layers have their order, visibility, colours, classes, one-column labels, zoom range and opacity. A report lists what is not carried over and takes missing files later. Raster files are uploaded to Assets and drawn in the colours of the project. File geodatabases and rasters need an account and the tiletopia release after 0.10.0.
+- 2026-12-31: **Projects of QGIS and ArcGIS open in the viewer.** Drop a `.qgz`, `.qgs`, `.qlr`, `.aprx` (ArcGIS Pro 3), `.mapx` or `.lyrx` file or the JSON of an ArcGIS web map, with its data files or as one zip. Layers have their order, visibility, colours, classes, one-column labels, zoom range and opacity. A report lists what is not carried over and takes missing files later. Raster files are uploaded to Assets and drawn in the colours of the project. File geodatabases and rasters need an account and tiletopia 0.11.0.
 
 ### Fixed
 
