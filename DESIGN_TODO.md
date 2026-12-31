@@ -48,8 +48,11 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
    Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.
 8. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
-9. [ ] **Viewer without an install,** on GitHub Pages, for files and QGIS projects. Tools that need the server are hidden or
-   say so. Check the size, the basemap terms and what the viewer requests without a server.
+9. [ ] **As much as possible in the browser alone,** owner 2026-12-31: whatever can be computed locally is computed locally, and
+   the server is for what the browser cannot do, such as accounts, sharing, large files and long jobs. First list every tool
+   that needs the server today and why, then move over those that fit in a browser, the most used first.
+   The viewer without an install is part of it: on GitHub Pages, for files and QGIS projects. Tools that need the server are
+   hidden or say so. Check the size, the basemap terms and what the viewer requests without a server.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
 11. [ ] **Symbol sizes and line widths** of imported projects, see the next section. Needs a size for each class in the
    layer style, which has none.
