@@ -1,6 +1,6 @@
 import type { Cesium3DTileset } from 'cesium';
 import { useLayerLoadErrorStore } from '../../store/layerLoadErrors';
-import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { enterBimMode, leaveBimMode } from '../bim/bimMode';
 import {
@@ -114,7 +114,7 @@ function savedKeyOf({ url }: Tiles3dLayer): string {
 export function captureModelStates(): Record<string, SavedModelState> {
   const { layers, loaded } = useTiles3dLayerStore.getState();
   const statesByAsset: Record<string, SavedModelState> = {};
-  for (const layer of layers) {
+  for (const layer of layers.filter((known) => !isLocalIfcLayer(known))) {
     const savedKey = savedKeyOf(layer);
     // addTilesetToGlobe can put a second layer on the globe for an asset already there
     if (savedKey in statesByAsset) continue;

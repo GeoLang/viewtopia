@@ -1,16 +1,17 @@
 # IFC files in the main viewer
 
 Part of "As much as possible in the browser alone" in `DESIGN_TODO.md`. The IFC page (`src/ifcPage`) reads, checks, edits and
-compares a model without a server. The main viewer opens models from Assets only, and calls a dropped `.ifc` an unsupported file.
+compares a model without a server. Slices 1 and 2 are built: the main viewer opens, places and inspects a dropped `.ifc`.
 
 ## What is there
 
-- `src/features/elements/store.ts` takes a model from memory (`browserModel`). Section fill, storeys and BIM mode use it.
-- `ModelPanel` and `ElementDetails` of the IFC page get everything as props. Opening, edits, issues and the older model are
-  component state of `IfcPage.tsx`.
-- `savedModels.ts` keeps files, edits and issues in the browser's storage, for the page and the viewer on the same host.
-- tiletopia's wasm reader puts every model at longitude 0 and latitude 0 (`crates/tiletopia-wasm/src/lib.rs`), also a model
-  with coordinates. `tiletopia-ingest` reads the coordinates (`read_declared_georeference`), the wasm does not return them.
+- `src/ifcPage/openIfcModels.ts` has the open models of the IFC page and the viewer, each with its edits, issues and IDS file.
+  The older model of Compare is still component state of `IfcPage.tsx`.
+- `src/features/localIfc` opens, places and lists them in the main viewer.
+- `savedModels.ts` keeps files, edits, issues and places in the browser's storage, for the page and the viewer on the same host.
+- tiletopia's wasm reader puts every model at longitude 0 and latitude 0, and the viewer moves it with the layer's placement.
+  `issueViews.ts` and Compare do not use the placement yet, so their camera positions are wrong for a placed model.
+- Model Elements is 340 px wide, which is tight for six tabs.
 
 ## Behaviour
 

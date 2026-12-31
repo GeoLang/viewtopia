@@ -8,9 +8,11 @@ import { NO_ELEMENT_SETS, useElementStore, type ModelAppearance, type ModelEleme
 interface OtherModelStyle {
   sets: ModelElementSets;
   appearance: ModelAppearance | undefined;
+  suppressed: ReadonlySet<string> | undefined;
 }
 
-function isPlain({ sets, appearance }: OtherModelStyle): boolean {
+function isPlain({ sets, appearance, suppressed }: OtherModelStyle): boolean {
+  if (suppressed && suppressed.size > 0) return false;
   const isUntouched = sets.selected.size === 0 && sets.hidden.size === 0 && sets.isolated === null;
   return isUntouched && (!appearance || (appearance.colorById === null && appearance.notBuilt.size === 0));
 }
@@ -27,6 +29,7 @@ export function useElementStyleCesium() {
   const loaded = useTiles3dLayerStore((state) => state.loaded);
   const setsOfOtherModels = useElementStore((state) => state.setsOfOtherModels);
   const appearanceOfOtherModels = useElementStore((state) => state.appearanceOfOtherModels);
+  const browserModels = useElementStore((state) => state.browserModels);
   const styledRef = useRef<Cesium3DTileset | null>(null);
   const otherStyledRef = useRef(new Map<Cesium3DTileset, OtherModelStyle>());
 
@@ -55,12 +58,19 @@ export function useElementStyleCesium() {
 
   useEffect(() => {
     const styled = new Map<Cesium3DTileset, OtherModelStyle>();
-    for (const otherLayerId of new Set([...setsOfOtherModels.keys(), ...appearanceOfOtherModels.keys()])) {
+    const otherLayerIds = new Set([
+      ...setsOfOtherModels.keys(),
+      ...appearanceOfOtherModels.keys(),
+      ...browserModels.keys(),
+    ]);
+    for (const otherLayerId of otherLayerIds) {
+      if (otherLayerId === layerId) continue;
       const tileset = loaded[otherLayerId];
       if (!tileset || tileset.isDestroyed()) continue;
       const style = {
         sets: setsOfOtherModels.get(otherLayerId) ?? NO_ELEMENT_SETS,
         appearance: appearanceOfOtherModels.get(otherLayerId),
+        suppressed: browserModels.get(otherLayerId)?.hiddenRooms,
       };
       if (!isPlain(style)) styled.set(tileset, style);
     }
@@ -68,15 +78,16 @@ export function useElementStyleCesium() {
       if (styled.has(tileset) || tileset.isDestroyed() || tileset === styledRef.current) continue;
       setTilesetStyleInputs(tileset, { elements: undefined });
     }
-    for (const [tileset, { sets, appearance }] of styled) {
+    for (const [tileset, { sets, appearance, suppressed: hiddenRooms }] of styled) {
       const drawn = otherStyledRef.current.get(tileset);
       const isDrawn =
         drawn?.sets.selected === sets.selected &&
         drawn.sets.hidden === sets.hidden &&
         drawn.sets.isolated === sets.isolated &&
-        drawn.appearance === appearance;
-      if (!isDrawn) setTilesetStyleInputs(tileset, { elements: { ...sets, ...appearance } });
+        drawn.appearance === appearance &&
+        drawn.suppressed === hiddenRooms;
+      if (!isDrawn) setTilesetStyleInputs(tileset, { elements: { ...sets, ...appearance, suppressed: hiddenRooms } });
     }
     otherStyledRef.current = styled;
-  }, [setsOfOtherModels, appearanceOfOtherModels, loaded]);
+  }, [setsOfOtherModels, appearanceOfOtherModels, browserModels, layerId, loaded]);
 }

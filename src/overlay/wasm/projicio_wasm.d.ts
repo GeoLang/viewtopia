@@ -59,6 +59,8 @@ export class SkippedOperation {
     step_codes: string[];
 }
 
+export function adjustNetwork(input: string): string;
+
 export function compute_traverse(input: string): string;
 
 export function courses_between_points(input: string): string;
@@ -68,6 +70,8 @@ export function courses_from_cogo_fields(input: string): string;
 export function explain_operation(from: string, to: string, x: number, y: number): OperationChoice;
 
 export function intersect_loci(input: string): string;
+
+export function metres_per_projected_unit(crs: string): number | undefined;
 
 export function missing_grids_at(spec: string, coordinates: Float64Array | number[]): string[];
 
@@ -127,6 +131,7 @@ export interface InitOutput {
     readonly __wbg_set_skippedoperation_name: (a: number, b: number, c: number) => void;
     readonly __wbg_set_skippedoperation_step_codes: (a: number, b: number, c: number) => void;
     readonly __wbg_skippedoperation_free: (a: number, b: number) => void;
+    readonly adjustNetwork: (a: number, b: number) => [number, number, number, number];
     readonly approximationgrid_cell_count: (a: number) => number;
     readonly approximationgrid_convert_coordinates: (a: number, b: number, c: number) => [number, number, number, number];
     readonly approximationgrid_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
@@ -135,6 +140,7 @@ export interface InitOutput {
     readonly courses_from_cogo_fields: (a: number, b: number) => [number, number, number, number];
     readonly explain_operation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly intersect_loci: (a: number, b: number) => [number, number, number, number];
+    readonly metres_per_projected_unit: (a: number, b: number) => [number, number, number, number];
     readonly missing_grids_at: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly read_description: (a: number, b: number) => [number, number, number, number];
     readonly register_grid: (a: number, b: number, c: number, d: number) => [number, number];

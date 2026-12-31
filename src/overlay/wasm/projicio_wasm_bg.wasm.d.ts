@@ -35,6 +35,7 @@ export const __wbg_set_skippedoperation_missing_grids: (a: number, b: number, c:
 export const __wbg_set_skippedoperation_name: (a: number, b: number, c: number) => void;
 export const __wbg_set_skippedoperation_step_codes: (a: number, b: number, c: number) => void;
 export const __wbg_skippedoperation_free: (a: number, b: number) => void;
+export const adjustNetwork: (a: number, b: number) => [number, number, number, number];
 export const approximationgrid_cell_count: (a: number) => number;
 export const approximationgrid_convert_coordinates: (a: number, b: number, c: number) => [number, number, number, number];
 export const approximationgrid_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
@@ -43,6 +44,7 @@ export const courses_between_points: (a: number, b: number) => [number, number, 
 export const courses_from_cogo_fields: (a: number, b: number) => [number, number, number, number];
 export const explain_operation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
 export const intersect_loci: (a: number, b: number) => [number, number, number, number];
+export const metres_per_projected_unit: (a: number, b: number) => [number, number, number, number];
 export const missing_grids_at: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const read_description: (a: number, b: number) => [number, number, number, number];
 export const register_grid: (a: number, b: number, c: number, d: number) => [number, number];

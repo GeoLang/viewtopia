@@ -1,5 +1,6 @@
 import { IfcElements } from './ifcElements';
 import { SolidCuts } from './solidCuts';
+import type { FilePlace } from './wasm/tiletopia_wasm';
 import type { PropertyEdit, ReadAnswer, ReadingStep, WorkerAnswer, WorkerRequest } from './worker';
 
 export interface ReadIfc {
@@ -7,6 +8,7 @@ export interface ReadIfc {
   elements: IfcElements;
   solidCuts: SolidCuts;
   center: number[];
+  place: FilePlace | undefined;
   missingGeometry: string | null;
   release: () => void;
 }
@@ -45,6 +47,7 @@ export function readIfcFrom(answer: ReadAnswer): ReadIfc {
     tilesetUrl,
     solidCuts,
     center: answer.center,
+    place: answer.place,
     elements: new IfcElements(JSON.parse(answer.elements)),
     missingGeometry: answer.missingGeometry ?? null,
     release: () => {

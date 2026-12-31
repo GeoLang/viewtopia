@@ -47,7 +47,7 @@ import { localRaster } from '../../features/localRasters/localRasters';
 import { offerUpload } from '../../features/localRasters/uploadOffer';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
-import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { VoxelStyleEditor } from '../../features/voxels/VoxelStyleEditor';
 
 /** Tile and download the layer's features as a .pmtiles archive. */
@@ -506,6 +506,7 @@ function Tiles3dLayerRow({
   onRemove: () => void;
 }) {
   const voxels = useTiles3dLayerStore((s) => s.loadedVoxels[layer.id]);
+  const drawnFrom = isLocalIfcLayer(layer) ? 'Local IFC' : '3D tiles';
   return (
     <Paper
       p="xs"
@@ -543,7 +544,7 @@ function Tiles3dLayerRow({
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
           <Badge size="xs" variant="light" color="gray" tt="none">
-            {voxels ? 'Voxels' : '3D tiles'}
+            {voxels ? 'Voxels' : drawnFrom}
           </Badge>
         </Group>
       </Group>

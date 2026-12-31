@@ -1,4 +1,3 @@
-import { useCallback, useState } from 'react';
 import type { BCFTopic } from '@ifc-lite/bcf';
 import { Box, Stack, Tabs, Text } from '@mantine/core';
 import { IconHierarchy2 } from '@tabler/icons-react';
@@ -6,47 +5,24 @@ import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { navigationHint } from '../features/bim/BimModeBadge';
 import { BimViewControls } from '../features/bim/BimModeControls';
 import { useBimModeStore } from '../features/bim/store';
-import { meshedContentsOf, type ElementTreeNode } from '../features/elements/elementService';
-import { ElementTree } from '../features/elements/ElementTree';
-import { flyToElements } from '../features/elements/flyToElements';
-import { useElementStore } from '../features/elements/store';
 import type { AddProperty } from './AddPropertyForm';
 import { CheckTab } from './CheckTab';
 import { CompareTab, type OlderModelState } from './CompareTab';
 import { CountTab } from './CountTab';
 import { CLASS_KEY } from './elementGroups';
 import { FindTab } from './FindTab';
-import { isRoom, type IfcElement, type IfcElements } from './ifcElements';
+import type { IfcElement, IfcElements } from './ifcElements';
+import { IfcTree } from './IfcTree';
 import { IssuesTab } from './IssuesTab';
 import { SAMPLE_WALL_AREAS, type GuidedStart } from './sampleModels';
 import type { IdsCheckState } from './useIdsCheck';
+import { useModelTab } from './useModelTab';
 
 function TreeTab({ elements }: { elements: IfcElements }) {
   const session = useBimModeStore((state) => state.session);
   const navigation = useBimModeStore((state) => state.navigation);
   const floorHeight = useBimModeStore((state) => state.floorHeight);
   const notice = useBimModeStore((state) => state.notice);
-  const selected = useElementStore((state) => state.selected);
-  const hidden = useElementStore((state) => state.hidden);
-  const focused = useElementStore((state) => state.focused);
-  const [failure, setFailure] = useState<string | null>(null);
-  const showFailure = useCallback(
-    (reason: unknown) => setFailure(reason instanceof Error ? reason.message : String(reason)),
-    [],
-  );
-
-  const selectNode = async (node: ElementTreeNode, additive: boolean) => {
-    const meshed = await meshedContentsOf(elements, node);
-    const contents = node.kind === 'element' ? meshed : meshed.filter((row) => !isRoom(row));
-    if (contents.length === 0) {
-      useElementStore.getState().focusElement(node.id);
-      return;
-    }
-    useElementStore
-      .getState()
-      .selectElement(node.id, { additive, fromScene: false, contents: contents.map((row) => row.id) });
-    flyToElements(contents);
-  };
 
   return (
     <Stack gap="xs">
@@ -54,22 +30,7 @@ function TreeTab({ elements }: { elements: IfcElements }) {
       <Text size="xs" c={notice ? 'yellow' : 'dimmed'}>
         {notice ?? navigationHint(navigation, floorHeight)}
       </Text>
-      <ElementTree
-        service={elements}
-        selected={selected}
-        hidden={hidden}
-        focusedId={focused?.id ?? null}
-        revealId={focused?.fromScene ? focused.id : null}
-        onSelectNode={(node, additive) => {
-          selectNode(node, additive).catch(showFailure);
-        }}
-        onError={showFailure}
-      />
-      {failure && (
-        <Text size="xs" c="red">
-          {failure}
-        </Text>
-      )}
+      <IfcTree elements={elements} />
     </Stack>
   );
 }
@@ -116,13 +77,7 @@ export function ModelPanel({
   onAddProperty: AddProperty;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<string | null>(guidedStart ? FIRST_TAB[guidedStart] : 'tree');
-
-  const openTab = (next: string | null) => {
-    useElementStore.getState().setColorById(null);
-    useElementStore.getState().clearSelection();
-    setTab(next);
-  };
+  const { tab, openTab } = useModelTab(guidedStart ? FIRST_TAB[guidedStart] : 'tree');
 
   return (
     <PanelCard width={380} anchor="left" maxHeight="calc(100vh - 80px)" testId="ifc-model">

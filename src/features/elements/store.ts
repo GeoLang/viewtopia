@@ -34,6 +34,7 @@ export function elementIdOf(feature: { getProperty: (name: string) => unknown })
 export interface BrowserModel {
   elements: ElementQueries;
   readSectionCut: (cut: CutPlane, signal: AbortSignal) => Promise<SectionCut>;
+  hiddenRooms?: ReadonlySet<string>;
 }
 
 export interface ElementModel {
@@ -67,6 +68,7 @@ export interface ModelAppearance {
 
 interface ElementState {
   model: ElementModel | null;
+  browserModels: ReadonlyMap<string, BrowserModel>;
   showsAllModels: boolean;
   setsOfOtherModels: ReadonlyMap<string, ModelElementSets>;
   appearanceOfOtherModels: ReadonlyMap<string, ModelAppearance>;
@@ -80,6 +82,7 @@ interface ElementState {
   notBuilt: ReadonlySet<string>;
   focused: FocusedElement | null;
   openModel: (layer: Tiles3dLayer, browserModel?: BrowserModel) => ElementModel;
+  closeModel: (layerId: string) => void;
   setShowsAllModels: (showsAllModels: boolean) => void;
   setElementSets: (layerId: string, sets: ModelElementSets) => void;
   setAppearances: (appearanceByLayer: ReadonlyMap<string, ModelAppearance>) => void;
@@ -146,6 +149,7 @@ function withSetsChanged(
 
 export const useElementStore = create<ElementState>((set, get) => ({
   model: null,
+  browserModels: new Map(),
   showsAllModels: false,
   setsOfOtherModels: new Map(),
   appearanceOfOtherModels: new Map(),
@@ -173,14 +177,16 @@ export const useElementStore = create<ElementState>((set, get) => ({
       setsOfOtherModels.set(open.layerId, elementSetsOf(state, open.layerId));
       appearanceOfOtherModels.set(open.layerId, appearanceOf(state, open.layerId));
     }
+    const browserModels = browserModel ? new Map(state.browserModels).set(layer.id, browserModel) : state.browserModels;
     const model = {
       layerId: layer.id,
       name: layer.name,
       assetId: tiletopiaAssetId(layer.url),
-      browserModel: browserModel ?? null,
+      browserModel: browserModels.get(layer.id) ?? null,
     };
     set({
       model,
+      browserModels,
       setsOfOtherModels,
       appearanceOfOtherModels,
       selected,
@@ -193,6 +199,26 @@ export const useElementStore = create<ElementState>((set, get) => ({
       focused: null,
     });
     return model;
+  },
+
+  closeModel: (layerId) => {
+    const { model, browserModels, setsOfOtherModels, appearanceOfOtherModels } = get();
+    const withoutModel = <Value>(byLayer: ReadonlyMap<string, Value>) =>
+      new Map([...byLayer].filter(([known]) => known !== layerId));
+    set({
+      browserModels: withoutModel(browserModels),
+      setsOfOtherModels: withoutModel(setsOfOtherModels),
+      appearanceOfOtherModels: withoutModel(appearanceOfOtherModels),
+    });
+    if (model?.layerId !== layerId) return;
+    set({
+      model: null,
+      ...NO_ELEMENT_SETS,
+      ...PLAIN_APPEARANCE,
+      failed: new Set(),
+      suppressed: new Set(),
+      focused: null,
+    });
   },
 
   setShowsAllModels: (showsAllModels) =>

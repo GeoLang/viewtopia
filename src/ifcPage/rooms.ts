@@ -18,11 +18,15 @@ function hiddenRooms(
   });
 }
 
-export function keepRoomsHidden(elements: IfcElements): () => void {
+export function roomsAmongOtherElements(elements: IfcElements): ReadonlySet<string> {
   const drawn = withMesh([...elements.byId.values()]);
   const rooms = drawn.filter(isRoom);
-  if (rooms.length === 0 || rooms.length === drawn.length) return () => {};
-  const roomIds = new Set(rooms.map(({ id }) => id));
+  return new Set(rooms.length === drawn.length ? [] : rooms.map(({ id }) => id));
+}
+
+export function keepRoomsHidden(elements: IfcElements): () => void {
+  const roomIds = roomsAmongOtherElements(elements);
+  if (roomIds.size === 0) return () => {};
   const hideRooms = () => {
     const state = useElementStore.getState();
     state.setSuppressed(hiddenRooms(roomIds, state));

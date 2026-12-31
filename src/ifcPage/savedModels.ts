@@ -1,10 +1,11 @@
 import type { BCFTopic } from '@ifc-lite/bcf';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { ModelPlacement } from '../store/tiles3dLayers';
 import type { PropertyEdit, ReadAnswer } from './worker';
 
 const DATABASE_NAME = 'viewtopia-ifc-page';
 const DATABASE_VERSION = 1;
-export const READ_ANSWER_VERSION = 3;
+export const READ_ANSWER_VERSION = 4;
 
 export interface SavedModel {
   key: string;
@@ -12,6 +13,8 @@ export interface SavedModel {
   bytes: number;
   savedAt: number;
   edits: PropertyEdit[];
+  // absent while the model stands where the file puts it
+  placement?: ModelPlacement;
 }
 
 interface SavedContents {
@@ -46,14 +49,18 @@ export async function listSavedModels(): Promise<SavedModel[]> {
   return models.sort((first, second) => second.savedAt - first.savedAt);
 }
 
-export async function saveModel(file: File, answer: ReadAnswer, edits: PropertyEdit[]): Promise<void> {
+export async function saveModel(
+  file: File,
+  answer: ReadAnswer,
+  changes: Pick<SavedModel, 'edits' | 'placement'>,
+): Promise<void> {
   const key = savedKeyOf(file);
   const transaction = (await database()).transaction(['models', 'contents'], 'readwrite');
   try {
     await Promise.all([
       transaction
         .objectStore('models')
-        .put({ key, name: file.name, bytes: file.size, savedAt: Date.now(), edits }),
+        .put({ key, name: file.name, bytes: file.size, savedAt: Date.now(), ...changes }),
       transaction
         .objectStore('contents')
         .put({ original: file, answer, answerVersion: READ_ANSWER_VERSION }, key),
@@ -65,20 +72,29 @@ export async function saveModel(file: File, answer: ReadAnswer, edits: PropertyE
   }
 }
 
-export async function saveEdits(key: string, edits: PropertyEdit[]): Promise<void> {
+async function changeSavedModel(key: string, changes: Partial<SavedModel>): Promise<void> {
   const transaction = (await database()).transaction('models', 'readwrite');
   const saved = await transaction.store.get(key);
-  if (saved) await transaction.store.put({ ...saved, edits, savedAt: Date.now() });
+  if (saved) await transaction.store.put({ ...saved, ...changes, savedAt: Date.now() });
   await transaction.done;
 }
 
-export async function loadSavedModel(key: string): Promise<(SavedContents & { edits: PropertyEdit[] }) | null> {
+export const saveEdits = (key: string, edits: PropertyEdit[]) => changeSavedModel(key, { edits });
+export const savePlacement = (key: string, placement: ModelPlacement) => changeSavedModel(key, { placement });
+
+export async function loadSavedModel(key: string): Promise<(SavedContents & Pick<SavedModel, 'edits' | 'placement'>) | null> {
   const transaction = (await database()).transaction(['models', 'contents']);
   const [model, contents] = await Promise.all([
     transaction.objectStore('models').get(key),
     transaction.objectStore('contents').get(key),
   ]);
-  return model && contents ? { ...contents, edits: model.edits } : null;
+  return model && contents ? { ...contents, edits: model.edits, placement: model.placement } : null;
+}
+
+export async function loadSavedFile(key: string): Promise<File> {
+  const contents = await (await database()).get('contents', key);
+  if (!contents) throw new Error('The saved file is gone from this browser.');
+  return contents.original;
 }
 
 interface IssueDatabase extends DBSchema {

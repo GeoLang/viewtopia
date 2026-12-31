@@ -11,6 +11,7 @@ export const deleteElement: (a: number, b: number, c: number) => [number, number
 export const ifcmodel_center: (a: number) => [number, number];
 export const ifcmodel_elements: (a: number) => [number, number];
 export const ifcmodel_missingGeometry: (a: number) => [number, number];
+export const ifcmodel_place: (a: number) => [number, number, number];
 export const ifcmodel_solidSizes: (a: number) => [number, number, number, number];
 export const ifcmodel_takeGlb: (a: number, b: number, c: number) => [number, number];
 export const ifcmodel_takeSolidIndices: (a: number) => [number, number];
@@ -24,10 +25,10 @@ export const moveElement: (a: number, b: number, c: number, d: number, e: number
 export const openIfc: (a: number, b: number, c: any, d: number, e: number) => [number, number, number];
 export const __wbindgen_malloc: (a: number, b: number) => number;
 export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
 export const __wbindgen_exn_store: (a: number) => void;
 export const __externref_table_alloc: () => number;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __externref_table_dealloc: (a: number) => void;
-export const __wbindgen_free: (a: number, b: number, c: number) => void;
 export const __externref_drop_slice: (a: number, b: number) => void;
 export const __wbindgen_start: () => void;

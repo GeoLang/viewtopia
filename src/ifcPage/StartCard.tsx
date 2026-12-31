@@ -12,7 +12,7 @@ function savedDescription({ bytes, savedAt, edits }: SavedModel): string {
   return [size, ...edited, new Date(savedAt).toLocaleString()].join(', ');
 }
 
-function SavedModels({ onOpen }: { onOpen: (saved: SavedModel) => void }) {
+export function SavedModels({ onOpen }: { onOpen: (saved: SavedModel) => void }) {
   const [models, setModels] = useState<SavedModel[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
 

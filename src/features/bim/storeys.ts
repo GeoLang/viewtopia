@@ -199,7 +199,10 @@ function horizontalSection(tileset: Cesium3DTileset, height: number): TilesetSec
 
 export function cutStoreyAt(height: number, description: string): void {
   const { viewer, tileset, model } = requireBimSession();
-  applyTilesetSection(tileset, horizontalSection(tileset, height), () => viewer.scene.requestRender());
+  const section: TilesetSection = model.browserModel
+    ? { axis: 'z', position: height, flip: false, enabled: true }
+    : horizontalSection(tileset, height);
+  applyTilesetSection(tileset, section, () => viewer.scene.requestRender());
   const heightText = `${height.toFixed(2)} m`;
   useBimModeStore.setState({
     storeyCutDescription: `${description}, ${model.browserModel ? `at height ${heightText}` : `${heightText} above the ellipsoid`}.`,

@@ -257,7 +257,6 @@ export const DATA_MENU: ToolMenuItem[][] = [
       panel: 'modelElements',
       label: 'Model Elements',
       icon: IconHierarchy2,
-      service: 'tiletopia',
       keywords: ['bim', 'ifc', 'storey', 'property set', 'isolate', 'hide', 'walk', 'interior'],
     },
     {

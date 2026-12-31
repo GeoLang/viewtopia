@@ -47,6 +47,8 @@ import { useMeasureCesium } from '../hooks/useMeasureCesium';
 import { useFeaturePickerCesium } from '../hooks/useFeaturePickerCesium';
 import { useFeaturePickerMapLibre } from '../hooks/useFeaturePickerMapLibre';
 import { useMeasureMapLibre } from '../hooks/useMeasureMapLibre';
+import { LocalIfcPlacePrompt, usePlaceLocalIfcCesium } from '../features/localIfc/LocalIfcPlacePrompt';
+import { useLocalIfcRooms } from '../features/localIfc/useLocalIfcRooms';
 import { useMapPointPickStore } from '../features/rasterTools/mapPointPick';
 import { usePlacesOnMap } from '../features/rasterTools/usePlacesOnMap';
 import { useShareLinkHash } from '../hooks/useShareLinkHash';
@@ -167,6 +169,7 @@ export function ViewerArea() {
   useAssetColorsCesium();
   useElementStyleCesium();
   useBimNavigationCesium();
+  useLocalIfcRooms();
 
   // OGC/XYZ services the user added (raster imagery; no deck.gl equivalent)
   useOgcLayersCesium(cesiumRef);
@@ -193,6 +196,7 @@ export function ViewerArea() {
   useMeasureMapLibre(maplibreRef);
 
   usePlacesOnMap(cesiumRef, maplibreRef);
+  usePlaceLocalIfcCesium(cesiumRef);
 
   // Feature picker — inspect clicked features (the MapLibre binding also picks
   // the deck overlay's layers)
@@ -346,6 +350,7 @@ export function ViewerArea() {
         {/* cesium has no built-in zoom/compass, so match maplibre's control */}
         {activeTab === 'globe' && renderer === 'cesium' && <CesiumNavControl />}
         {activeTab === 'globe' && renderer === 'cesium' && <BimModeBadge />}
+        {activeTab === 'globe' && renderer === 'cesium' && <LocalIfcPlacePrompt />}
         {activePanel === 'walk' && <WalkOnGlobe />}
         <UndergroundView viewer={cesiumRef.current} />
         {activeTab === 'globe' && renderer === 'cesium' && <SectionCapsOnGlobe />}

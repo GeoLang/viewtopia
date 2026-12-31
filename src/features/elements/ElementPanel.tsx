@@ -4,8 +4,9 @@ import { IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { useAppStore } from '../../store/app';
 import { useFeaturePickerStore } from '../../store/featurePicker';
-import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
+import { isLocalIfcLayer, useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { elementIdColumn } from '../../viewer/tilesetStyle';
+import { HAS_SERVER } from '../../lib/deployment';
 import { useMapVisitor } from '../../live/visitor';
 import { useAuthStore } from '../auth/store';
 import { BimModeControls } from '../bim/BimModeControls';
@@ -19,6 +20,8 @@ import { CombinedClashes } from '../combinedModels/CombinedClashes';
 import { CombinedQuantities } from '../combinedModels/CombinedQuantities';
 import { CombinedSchedule } from '../combinedModels/CombinedSchedule';
 import { ModelSchedule } from '../schedule/ModelSchedule';
+import { useOpenIfcStore } from '../../ifcPage/openIfcModels';
+import { LocalIfcElements } from '../localIfc/LocalIfcElements';
 import { readTilingWarning } from './assetJobs';
 import {
   TiletopiaElementService,
@@ -440,15 +443,17 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
     () => layers.filter((layer) => tiletopiaAssetId(layer.url) !== null),
     [layers],
   );
+  const modelLayers = useMemo(() => [...assetLayers, ...layers.filter(isLocalIfcLayer)], [assetLayers, layers]);
   const model = useElementStore((s) => s.model);
+  const localIfc = useOpenIfcStore(({ models }) => models.find(({ layerId }) => layerId === model?.layerId));
   const showsAllModels = useElementStore((s) => s.showsAllModels) && assetLayers.length > 1;
   const loaded = useTiles3dLayerStore((s) => s.loaded);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<(ElementSource & { assetId: string }) | null>(null);
 
   useEffect(() => {
-    if (!model && assetLayers.length === 1) useElementStore.getState().openModel(assetLayers[0]);
-  }, [model, assetLayers]);
+    if (!model && modelLayers.length === 1) useElementStore.getState().openModel(modelLayers[0]);
+  }, [model, modelLayers]);
 
   // useFeaturePickerCesium binds clicks only while enabled, and the Feature Info panel needs it enabled too
   useEffect(() => {
@@ -476,6 +481,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
     if (layer) useElementStore.getState().openModel(layer);
   };
 
+  const assetsHint = signedIn ? 'add a ready IFC asset in the Assets panel' : 'sign in to add one from Assets';
   const onCesium = activeTab === 'globe' && renderer === 'cesium';
   const assetId = model?.assetId ?? null;
   const tileset = model ? loaded[model.layerId] : undefined;
@@ -526,21 +532,19 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
           onError={onError}
           clearError={clearError}
         />
-        {assetLayers.length === 0 && (
+        {modelLayers.length === 0 && (
           <Text size="xs" c="dimmed" data-testid="elements-empty">
-            {signedIn
-              ? 'No model from the Assets panel is on the globe. Add a ready IFC asset there first.'
-              : 'No model is on the globe. Sign in to add one.'}
+            No model is on the globe. Drop an IFC file on it{HAS_SERVER ? `, or ${assetsHint}` : ''}.
           </Text>
         )}
-        {assetLayers.length > 0 && (
+        {modelLayers.length > 0 && (
           <Select
             size="xs"
             label="Model"
             allowDeselect={false}
             data={[
               ...(assetLayers.length > 1 ? [{ value: ALL_MODELS, label: 'All models' }] : []),
-              ...assetLayers.map((layer) => ({ value: layer.id, label: layer.name })),
+              ...modelLayers.map((layer) => ({ value: layer.id, label: layer.name })),
             ]}
             value={showsAllModels ? ALL_MODELS : (model?.layerId ?? null)}
             onChange={chooseModel}
@@ -604,7 +608,8 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             )}
           </Tabs>
         )}
-        {model && !showsAllModels && assetId === null && (
+        {localIfc && !showsAllModels && <LocalIfcElements key={localIfc.layerId} open={localIfc} />}
+        {model && !localIfc && !showsAllModels && assetId === null && (
           <Text size="xs" c="dimmed" data-testid="elements-not-tiletopia">
             {model.name} is not a tiletopia asset, so it has no element tree or properties.
           </Text>

@@ -516,6 +516,7 @@
             ".pmtiles",
             ".tif",
             ".tiff",
+            ".ifc",
             ".qgz",
             ".qgs",
             ".qlr",

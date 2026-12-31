@@ -9,7 +9,7 @@ import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLaye
 import { VECTOR_EXTENSION } from '../../hooks/useTilesets3dCesium';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { DEFAULT_CLIP_AXIS, type ClipAxis } from './clipping';
-import { isIfcFileName, isLandXmlFileName, tiletopiaAssetId, useElementStore } from '../elements/store';
+import { isIfcFileName, isLandXmlFileName, tiletopiaAssetId } from '../elements/store';
 import { AlignmentScrub } from './AlignmentScrub';
 import { ClippingBoxControls } from './ClippingBoxControls';
 import { DrawingView } from './DrawingView';
@@ -173,15 +173,14 @@ function ModelSectionControls({ layer, tileset }: { layer: Tiles3dLayer; tileset
   );
 }
 
-export function TilesetSectionPanel({ onClose }: { onClose: () => void }) {
+export function TilesetSectionPanel({ onlyLayerId = null, onClose }: { onlyLayerId?: string | null; onClose: () => void }) {
   useSyncExternalStore(subscribeTilesetSections, tilesetSectionChangeCount);
   const renderer = useAppStore((s) => s.renderer);
   const activeTab = useAppStore((s) => s.activeTab);
   const layers = useTiles3dLayerStore((s) => s.layers);
   const loaded = useTiles3dLayerStore((s) => s.loaded);
-  const browserLayerId = useElementStore(({ model }) => (model?.browserModel ? model.layerId : null));
   const models = layers.filter(
-    (layer) => loaded[layer.id] && (browserLayerId === null || layer.id === browserLayerId),
+    (layer) => loaded[layer.id] && (onlyLayerId === null || layer.id === onlyLayerId),
   );
   const [layerId, setLayerId] = useState<string | null>(null);
   const chosenId = layerId ?? models[0]?.id ?? null;
@@ -206,7 +205,7 @@ export function TilesetSectionPanel({ onClose }: { onClose: () => void }) {
       )}
       {onCesium && chosenLayer && tileset && (
         <Stack gap="xs">
-          {browserLayerId === null && (
+          {onlyLayerId === null && (
             <Select
               size="xs"
               label="Model"

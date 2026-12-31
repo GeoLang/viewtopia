@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FolderButton } from '../../components/FolderButton';
 import { droppedFiles } from '../../lib/folderFiles';
-import { Text, Button, Group, Stack, FileButton } from '@mantine/core';
+import { Box, Text, Button, Group, Stack, FileButton } from '@mantine/core';
 import { IconFile } from '@tabler/icons-react';
 import { HAS_SERVER } from '../../lib/deployment';
 import { ACCEPT_FORMATS, importFiles, type ImportStatus } from '../../lib/importFiles';
@@ -11,6 +11,8 @@ import {
   formatBytes,
   tilesetFormat,
 } from '../tilesets/api';
+import { SavedModels } from '../../ifcPage/StartCard';
+import { openSavedIfc } from '../localIfc/localIfc';
 import { useTilesetStore } from '../tilesets/store';
 
 interface FileImportTabProps {
@@ -105,6 +107,9 @@ export function FileImportTab({ onImport }: FileImportTabProps) {
           {status.text}
         </Text>
       )}
+      <Box mt="xs">
+        <SavedModels onOpen={(saved) => void openSavedIfc(saved).then(setStatus)} />
+      </Box>
     </>
   );
 }

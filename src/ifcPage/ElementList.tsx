@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Button, Stack, Text } from '@mantine/core';
 import { ElementRowButton } from '../features/elements/ElementTree';
 import { withMesh } from '../features/elements/elementService';
-import { flyToElements } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
+import { flyToIfcElements } from './flyToIfcElements';
 import type { IfcElement } from './ifcElements';
 
 const ROWS_PER_PAGE = 100;
@@ -21,7 +21,7 @@ export function ElementList({
 
   const select = (element: IfcElement, additive: boolean) => {
     useElementStore.getState().selectElement(element.id, { additive, fromScene: false });
-    if (withMesh([element]).length > 0) flyToElements([element]);
+    if (withMesh([element]).length > 0) flyToIfcElements([element]);
   };
 
   return (

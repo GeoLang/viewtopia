@@ -1,4 +1,4 @@
-import { BoundingSphere, IonAssetElementService } from 'cesium';
+import { BoundingSphere, IonAssetElementService, type Matrix4 } from 'cesium';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import type { ElementRow } from './elementService';
 
@@ -9,6 +9,8 @@ export function boundingSphereOf(rows: ElementRow[]): BoundingSphere {
   return BoundingSphere.fromBoundingSpheres(spheres);
 }
 
-export function flyToElements(rows: ElementRow[]): void {
-  getActiveCesiumViewer()?.camera.flyToBoundingSphere(boundingSphereOf(rows), { duration: FLY_SECONDS });
+export function flyToElements(rows: ElementRow[], modelMatrix?: Matrix4): void {
+  const sphere = boundingSphereOf(rows);
+  if (modelMatrix) BoundingSphere.transform(sphere, modelMatrix, sphere);
+  getActiveCesiumViewer()?.camera.flyToBoundingSphere(sphere, { duration: FLY_SECONDS });
 }

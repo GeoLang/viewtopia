@@ -23,6 +23,7 @@ import { WindowDropZone } from './components/WindowDropZone';
 import { GisProjectReport } from './features/gisProject/GisProjectReport';
 import { AreaTableDialog } from './features/areaTable/AreaTableDialog';
 import { LayerChoiceDialog } from './features/geodatabase/LayerChoiceDialog';
+import { LocalIfcReading } from './features/localIfc/LocalIfcReading';
 import { RasterUploadOffer } from './features/localRasters/RasterUploadOffer';
 import { TilesetOffer } from './features/tilesets/TilesetOffer';
 import { FirstRunOverlay } from './onboarding/FirstRunOverlay';
@@ -327,6 +328,7 @@ export function App() {
             <MapPresence />
             <OpenOnlyReportForVisitors />
             {!embed && <WindowDropZone />}
+            <LocalIfcReading />
             {!embed && !viewOnly && <TilesetOffer />}
             {!viewOnly && <AreaTableDialog />}
             {!viewOnly && <LayerChoiceDialog />}

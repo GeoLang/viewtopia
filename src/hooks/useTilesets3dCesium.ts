@@ -10,11 +10,12 @@ import {
   type Viewer,
   type VoxelPrimitive,
 } from 'cesium';
-import { joinTilesets } from '../features/scene/tilesetSection';
+import { joinTilesets, moveTileset } from '../features/scene/tilesetSection';
 import { applyVoxelStyle, isVoxelTileset, loadVoxelPrimitive } from '../features/voxels/voxelPrimitive';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { matrixToPlacement } from '../viewer/modelPlacement';
 import {
   REPLACE_TILE_COLOR_UNIFORM,
   setTilesetStyleInputs,
@@ -138,6 +139,10 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     const drawn = drawnRef.current;
     if (!viewer || viewer.isDestroyed()) return;
 
+    const placeTileset = ({ placement }: Tiles3dLayer, tileset: Cesium3DTileset) => {
+      if (placement) moveTileset(tileset, matrixToPlacement(placement), () => viewer.scene.requestRender());
+    };
+
     const isListed = (id: string) =>
       layers.some((layer) => layer.id === id && layer.url === drawn.urls.get(id));
     for (const [id, tileset] of [...drawn.tilesets]) {
@@ -214,6 +219,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
           setLoadedVoxels(layer.id, loaded.voxels);
         } else {
           clearError(layer.id);
+          placeTileset(current, loaded.tileset);
           drawn.tilesets.set(layer.id, loaded.tileset);
           setLoaded(layer.id, loaded.tileset);
         }
@@ -245,6 +251,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       const known = drawn.tilesets.get(layer.id);
       if (known) {
         known.show = layer.visible;
+        placeTileset(layer, known);
         // removeLayer drops the loaded entry, and applyProject puts a layer back under its id before this runs
         if (useTiles3dLayerStore.getState().loaded[layer.id] !== known) setLoaded(layer.id, known);
         continue;

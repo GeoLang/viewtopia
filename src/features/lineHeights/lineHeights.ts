@@ -15,10 +15,10 @@ export type LineHeights =
   | { from: 'height'; field: string; addedMetres: number }
   | { from: 'depth'; field: string };
 
-async function groundHeights(terrain: TerrainProvider, places: Cartographic[]): Promise<(number | undefined)[]> {
+export async function groundHeights(terrain: TerrainProvider, places: Cartographic[]): Promise<(number | undefined)[]> {
   if (terrain instanceof EllipsoidTerrainProvider) return places.map(() => 0);
   if (!terrain.availability) {
-    throw new Error('This terrain does not list its tiles, so depths below it cannot be drawn.');
+    throw new Error('This terrain does not list its tiles, so the height of the ground is unknown.');
   }
   const sampled = await sampleTerrainMostDetailed(terrain, places.map((place) => Cartographic.clone(place)));
   // cesium sets the height to undefined where the terrain has no tile

@@ -296,6 +296,17 @@ Drop a GeoTIFF on the map or pick it under Data Sources > Files. It is drawn fro
 - With Inspect on, a click shows the cells of the file.
 - The layer is gone after a reload, and projects and live maps leave it out. Upload in its row in the Layers panel stores the file under Assets and keeps its place in the list.
 
+### IFC files on your computer
+
+Drop an `.ifc` file on the map or pick it under Data Sources > Files. The browser reads it, without an account or an upload, and draws it on the CesiumJS globe as a 3D layer. Several can be open at once.
+
+- A file with map coordinates (`IfcMapConversion`) or with a longitude and latitude on its site stands there. For a file without coordinates, or with ones that cannot be used, click the map where the middle of the model belongs.
+- The middle of the model is placed exactly and the rest rigidly. On a building of 600 m the ends are 0.16 m off, on a bridge of 25 km 16.5 m.
+- Heights in an IFC are usually above sea level and those of the globe above the ellipsoid, so a model can stand too low or too high. Put on the ground, in Model Elements, moves its lowest point to the ground. Change the place sets longitude, latitude, height and rotation, or picks another place on the map.
+- Model Elements has the tabs Tree, Find and Count for it, and a click on an element shows its properties. BIM mode, storeys, floor plans and Model Section with filled cuts work as for a model from Assets.
+- The file and the chosen place stay in this browser. After a reload, open it again from the list under Data Sources > Files, which it shares with the IFC page.
+- Projects and live maps leave the layer out. Undo does not bring back a removed one, open it from the list instead.
+
 ### File geodatabases
 
 Drop the `.gdb` folder of an ArcGIS file geodatabase, or a zip of it, on the map or pick it under Data Sources > Files. The browser reads it, without an account or an upload, and draws each feature class as a layer.

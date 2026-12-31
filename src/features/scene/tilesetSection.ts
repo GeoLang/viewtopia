@@ -325,6 +325,16 @@ function sectionChanged(requestRender: () => void): void {
   for (const listener of sectionListeners) listener();
 }
 
+export function moveTileset(tileset: Cesium3DTileset, modelMatrix: Matrix4, requestRender: () => void): void {
+  if (Matrix4.equals(tileset.modelMatrix, modelMatrix)) return;
+  tileset.modelMatrix = modelMatrix;
+  // cesium moves the root tile when the bounding sphere of its tileset is read
+  tileset.boundingSphere;
+  const state = heldSections.get(tileset);
+  if (state?.box) state.box = { ...state.box };
+  sectionChanged(requestRender);
+}
+
 export function applyTilesetSection(
   tileset: Cesium3DTileset,
   section: TilesetSection,

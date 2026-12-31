@@ -67,9 +67,9 @@ function removedSide(plane: CapPlane): CutHalfSpace {
 }
 
 function useBrowserModel(layerId: string): BrowserModel | null {
-  return useElementStore(({ model, olderVersion }) => {
-    if (model?.layerId === layerId) return model.browserModel;
-    return olderVersion?.layerId === layerId ? olderVersion.browserModel : null;
+  return useElementStore(({ browserModels, olderVersion }) => {
+    const older = olderVersion?.layerId === layerId ? olderVersion.browserModel : null;
+    return browserModels.get(layerId) ?? older;
   });
 }
 
@@ -95,10 +95,11 @@ function ModelSectionCaps({
   }, [browserModel, assetId]);
   const request = useCapRequestStore((state) => state.requestsByKey[requestKey]);
   const selected = useElementStore((state) => elementSetsOf(state, layerId).selected);
-  const modelIsOpen = useElementStore((state) => state.model?.layerId === layerId);
   const hidden = useElementStore((state) => elementSetsOf(state, layerId).hidden);
   const isolated = useElementStore((state) => elementSetsOf(state, layerId).isolated);
-  const suppressed = useElementStore((state) => state.suppressed);
+  const suppressed = useElementStore((state) =>
+    state.model?.layerId === layerId ? state.suppressed : browserModel?.hiddenRooms,
+  );
   const notBuilt = useElementStore((state) => appearanceOf(state, layerId).notBuilt);
   const colorById = useElementStore((state) =>
     state.olderVersion?.layerId === layerId ? state.olderVersion.shownColorById : appearanceOf(state, layerId).colorById,
@@ -147,7 +148,7 @@ function ModelSectionCaps({
     if (!answer || !viewer || !visible) return;
     const polygons = answer.cut.polygons.filter(({ elementId }) => {
       if (onlyColoredAreShown) return colorById?.has(elementId);
-      return elementIsShown(elementId, { hidden, isolated, notBuilt, ...(modelIsOpen ? { suppressed } : {}) });
+      return elementIsShown(elementId, { hidden, isolated, notBuilt, suppressed });
     });
     const primitives = sectionCapPrimitives({
       tileset: answer.tileset,
@@ -170,7 +171,6 @@ function ModelSectionCaps({
     flip,
     visible,
     selected,
-    modelIsOpen,
     hidden,
     isolated,
     suppressed,
@@ -205,7 +205,7 @@ export function SectionCapsOnGlobe() {
         if (planes.length === 0) return null;
         return planes.map((plane) => (
           <ModelSectionCaps
-            key={`${layer.id}:${plane.id}`}
+            key={`${layer.id}:${plane.id}:${JSON.stringify(layer.placement)}`}
             layer={layer}
             tileset={tileset}
             plane={plane}

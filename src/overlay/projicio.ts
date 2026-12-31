@@ -4,6 +4,7 @@ import init, {
   courses_between_points,
   courses_from_cogo_fields,
   intersect_loci,
+  metres_per_projected_unit,
   missing_grids_at,
   read_description,
   register_grid,
@@ -54,6 +55,11 @@ async function convertPreferringGrids(
 export async function coordinatesToLonLat(crs: string, flat: Float64Array): Promise<Float64Array> {
   await projicioReady();
   return convertPreferringGrids(crs, 'EPSG:4326', flat, () => missing_grids_at(crs, flat));
+}
+
+export async function metresPerProjectedUnit(crs: string): Promise<number | undefined> {
+  await projicioReady();
+  return metres_per_projected_unit(crs);
 }
 
 export async function firstKnownCrs(candidates: string[]): Promise<string | null> {

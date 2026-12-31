@@ -2,6 +2,14 @@ import { create } from 'zustand';
 import type { Cesium3DTileset, VoxelPrimitive } from 'cesium';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 
+export interface ModelPlacement {
+  longitude: number;
+  latitude: number;
+  height: number;
+  // counter-clockwise from east to the x axis of the model
+  rotationDegrees: number;
+}
+
 /**
  * 3D Tiles tilesets on the globe: an uploaded model the Assets panel added, or
  * one an agent command or a live document named. Only the url travels, so every
@@ -17,7 +25,11 @@ export interface Tiles3dLayer {
   attribution?: string;
   /** set once someone changes how a voxel tileset is drawn */
   voxelStyle?: VoxelStyle;
+  placement?: ModelPlacement;
 }
+
+// other browsers cannot load a blob url, and it is gone after a reload
+export const isLocalIfcLayer = ({ url }: Tiles3dLayer) => url.startsWith('blob:');
 
 interface Tiles3dLayerState {
   layers: Tiles3dLayer[];

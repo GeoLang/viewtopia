@@ -73,7 +73,7 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
   // the values in the rows are those at the time of the click
   const rows = sensorReadings ? selected?.filter(({ id }) => SENSOR_NAME_COLUMNS.includes(id)) : selected;
   const isModelElement = useElementStore(
-    ({ model, focused }) => !!model?.assetId && assetId !== null && focused?.id === assetId,
+    ({ model, focused }) => !!(model?.assetId || model?.browserModel) && assetId !== null && focused?.id === assetId,
   );
 
   return (

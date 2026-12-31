@@ -1,5 +1,25 @@
 /* tslint:disable */
 /* eslint-disable */
+export type FilePlace =
+| {
+    kind: 'site';
+    longitudeDegrees: number;
+    latitudeDegrees: number;
+    heightMetres: number;
+    xAxisFromEastRadians: number;
+}
+| {
+    kind: 'mapConversion';
+    crs: string;
+    eastings: number;
+    northings: number;
+    mapUnit: 'degree' | { metres: number };
+    orthogonalHeightMetres: number;
+    xAxisFromGridEastRadians: number;
+}
+| { kind: 'unusable'; reason: string };
+
+
 
 export class IfcModel {
     private constructor();
@@ -12,6 +32,7 @@ export class IfcModel {
     readonly center: Float64Array;
     readonly elements: string;
     readonly missingGeometry: string | undefined;
+    readonly place: FilePlace | undefined;
     readonly solidSizes: string;
     readonly tileset: string;
 }
@@ -20,19 +41,19 @@ export class ModelSolids {
     free(): void;
     [Symbol.dispose](): void;
     cutAcrossAxis(axis: string, position: number): string;
-    cutOnPlane(normal: Float64Array, offset: number): string;
-    constructor(sizes: string, positions: Float32Array, indices: Uint32Array);
+    cutOnPlane(normal: Float64Array | number[], offset: number): string;
+    constructor(sizes: string, positions: Float32Array | number[], indices: Uint32Array | number[]);
 }
 
-export function addProperty(source: Uint8Array, express_ids: Uint32Array, set_name: string, name: string, value: any): Uint8Array;
+export function addProperty(source: Uint8Array | number[], express_ids: Uint32Array | number[], set_name: string, name: string, value: any): Uint8Array;
 
-export function changeProperty(source: Uint8Array, express_id: number, key: string, value: any): Uint8Array;
+export function changeProperty(source: Uint8Array | number[], express_id: number, key: string, value: any): Uint8Array;
 
-export function deleteElement(source: Uint8Array, express_id: number): Uint8Array;
+export function deleteElement(source: Uint8Array | number[], express_id: number): Uint8Array;
 
-export function moveElement(source: Uint8Array, express_id: number, x_metres: number, y_metres: number, z_metres: number): Uint8Array;
+export function moveElement(source: Uint8Array | number[], express_id: number, x_metres: number, y_metres: number, z_metres: number): Uint8Array;
 
-export function openIfc(source: Uint8Array, on_progress: Function, center_of_other_model?: Float64Array | null): IfcModel;
+export function openIfc(source: Uint8Array | number[], on_progress: Function, center_of_other_model?: Float64Array | number[] | null): IfcModel;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -48,6 +69,7 @@ export interface InitOutput {
     readonly ifcmodel_center: (a: number) => [number, number];
     readonly ifcmodel_elements: (a: number) => [number, number];
     readonly ifcmodel_missingGeometry: (a: number) => [number, number];
+    readonly ifcmodel_place: (a: number) => [number, number, number];
     readonly ifcmodel_solidSizes: (a: number) => [number, number, number, number];
     readonly ifcmodel_takeGlb: (a: number, b: number, c: number) => [number, number];
     readonly ifcmodel_takeSolidIndices: (a: number) => [number, number];
@@ -61,11 +83,11 @@ export interface InitOutput {
     readonly openIfc: (a: number, b: number, c: any, d: number, e: number) => [number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __externref_table_dealloc: (a: number) => void;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __externref_drop_slice: (a: number, b: number) => void;
     readonly __wbindgen_start: () => void;
 }

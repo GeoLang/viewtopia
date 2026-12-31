@@ -1,4 +1,4 @@
-import init, { addProperty, changeProperty, openIfc } from './wasm/tiletopia_wasm';
+import init, { addProperty, changeProperty, openIfc, type FilePlace } from './wasm/tiletopia_wasm';
 import { splitPropertyKey } from './propertySets';
 
 export type ReadingStep = 'shapes' | 'properties' | 'tiles';
@@ -26,6 +26,7 @@ export interface ReadAnswer {
   elements: string;
   missingGeometry: string | undefined;
   center: number[];
+  place: FilePlace | undefined;
   solids: PackedSolids;
   glbByUri: Map<string, Uint8Array<ArrayBuffer>>;
 }
@@ -70,6 +71,7 @@ function read(source: Uint8Array, centerOfOtherModel: number[] | undefined): voi
       elements: model.elements,
       missingGeometry: model.missingGeometry,
       center: [...model.center],
+      place: model.place,
       solids,
       glbByUri,
     },
