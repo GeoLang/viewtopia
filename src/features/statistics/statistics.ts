@@ -1,3 +1,4 @@
+import { readOnce } from '../../lib/readOnce';
 import type { OpenDataPage, OpenDataPortal } from '../openData/openData';
 import type { AreaLevel } from './areas';
 
@@ -59,14 +60,7 @@ function tablesWithWords(tables: TableEntry[], words: string): TableEntry[] {
 }
 
 export function statisticsPortal({ name, readTables, pageUrl, openTable }: StatisticsOffice): OpenDataPortal {
-  let tables: Promise<TableEntry[]> | null = null;
-  const tablesOnce = () => {
-    tables ??= readTables().catch((failure) => {
-      tables = null;
-      throw failure;
-    });
-    return tables;
-  };
+  const tablesOnce = readOnce(readTables);
   const search = async (words: string, page: number): Promise<OpenDataPage> => {
     const found = tablesWithWords(await tablesOnce(), words);
     const end = (page + 1) * PAGE_SIZE;
@@ -118,7 +112,7 @@ export function seriesWithValues(sample: SampleValue[]): Series[] {
 }
 
 // tables of the labour force have no total age, these codes are the widest ones
-const TOTAL_CODES = ['_T', 'T', 'TOTAL', '_Z', 'Y_GE15', 'Y15-74'];
+export const TOTAL_CODES = ['_T', 'T', 'TOTAL', '_Z', 'Y_GE15', 'Y15-74'];
 const RATE_CODE = /^(PC|PT)_?|HAB$|KM2$/;
 
 function preference(code: string, { id }: Dimension): number {
@@ -153,10 +147,10 @@ export interface Period {
   areaCount: number;
 }
 
-export function periodsOf(values: StatisticsValue[]): Period[] {
-  const counts = new Map<string, number>();
-  for (const { period } of values) counts.set(period, (counts.get(period) ?? 0) + 1);
-  return [...counts].map(([name, areaCount]) => ({ name, areaCount })).sort((left, right) => right.name.localeCompare(left.name));
+export function periodsOf(values: Pick<StatisticsValue, 'areaCode' | 'period'>[]): Period[] {
+  const areas = new Map<string, Set<string>>();
+  for (const { areaCode, period } of values) areas.set(period, (areas.get(period) ?? new Set()).add(areaCode));
+  return [...areas].map(([name, codes]) => ({ name, areaCount: codes.size })).sort((left, right) => right.name.localeCompare(left.name));
 }
 
 const MOST_AREAS = 0.8;

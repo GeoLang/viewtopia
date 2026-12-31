@@ -70,8 +70,9 @@ order of its slices.
    and visitors browse them and add them to the map. Today there is a search of Ptolemy datasets and a tab for each source.
 2. [ ] **Public twin page.** One address with the organisation's name, logo, start view, catalogue and stories, open without
    an account.
-3. [ ] **CSV coloured by area.** A table with postcodes or region codes becomes a coloured map. It uses the join by area code of
-   the SDMX statistics.
+3. [ ] **CSV coloured by area**, what is left: files separated by semicolons and with decimal commas, World Bank downloads with
+   lines above the header, and state and county codes in two columns. Small counts can be mistaken for US state numbers when
+   nothing matches better.
 4. [ ] **Live feeds in standard formats:** vehicle positions (GTFS-Realtime) and SensorThings sensors. Today a sensor sends its
    readings to an agora feed address.
 5. [ ] **Catalogue servers (CSW)** in the search of the Open data tab.

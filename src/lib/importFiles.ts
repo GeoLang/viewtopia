@@ -5,8 +5,8 @@ import {
   parseImport,
 } from './importGeoJson';
 import { isInFolder } from './folderFiles';
-import { skippedRowsNote } from './csv';
-import { placeCsvRows, placedRowsNote } from './placeCsvRows';
+import { parseCsv, skippedRowsNote } from './csv';
+import { hasPlaceColumns, placeCsvRows, placedRowsNote } from './placeCsvRows';
 import { leftOutNote, lonLatFeatures } from './lonLatFeatures';
 import { importVectorFiles } from '../duckdb/importVector';
 import { timedImport, loadTimedImport } from './importTime';
@@ -19,6 +19,8 @@ import { tilesetFormat, tooLargeForBrowser } from '../features/tilesets/api';
 import { useTilesetStore } from '../features/tilesets/store';
 import { PROJECT_FORMATS, projectAmong } from '../features/gisProject/projectFiles';
 import { useGisProjectStore } from '../features/gisProject/store';
+import { areaTable } from '../features/areaTable/areaTable';
+import { useAreaTableStore } from '../features/areaTable/store';
 import { uploadFileToAgent } from '../features/dataSources/uploadToAgent';
 
 const extOf = (name: string) => '.' + name.split('.').pop()?.toLowerCase();
@@ -221,6 +223,14 @@ async function runImport(files: File[], onImport: ImportHandler, onStatus: Statu
           color: 'green',
         });
         continue;
+      }
+      if (ext === '.csv') {
+        const csv = parseCsv(text);
+        if (!hasPlaceColumns(csv.columns)) {
+          useAreaTableStore.getState().offer(areaTable(file.name, csv));
+          onStatus({ text: `${file.name}: no coordinates, choose its areas in the dialog`, failed: false });
+          continue;
+        }
       }
       const placed = ext === '.csv' ? await placeCsvRows(text) : null;
       const { skippedRowCount, ...parsed } = parseImport(file.name, placed?.text ?? text);

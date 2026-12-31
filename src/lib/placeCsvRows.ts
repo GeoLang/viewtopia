@@ -7,6 +7,12 @@ const ADDRESS_COLUMNS = ['address', 'street address', 'street_address', 'full ad
 const LOCALITY_COLUMNS = ['city', 'municipality', 'town'];
 const REGION_COLUMNS = ['province', 'state'];
 
+export function hasPlaceColumns(columns: string[]): boolean {
+  const header = columns.map((column) => column.toLowerCase());
+  const hasOneOf = (names: string[]) => names.some((name) => header.includes(name));
+  return hasOneOf(ADDRESS_COLUMNS) || (hasOneOf(LONGITUDE_COLUMNS) && hasOneOf(LATITUDE_COLUMNS));
+}
+
 export interface PlacedCsv {
   text: string;
   placedAddresses: string[];

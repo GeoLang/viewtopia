@@ -1,9 +1,11 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
+import { readOnce } from '../../lib/readOnce';
 import { portalJson } from '../openData/openData';
 
 export interface Outline {
   code: string;
   geometry: GeoJSON.Geometry;
+  properties?: GeoJSON.GeoJsonProperties;
 }
 
 export interface OutlineEdition {
@@ -26,20 +28,23 @@ export const WORLD: LayerBounds = [-55, 0, 75, 65];
 const COUNTRIES_URL =
   'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson';
 
+export const readCountries = readOnce(async () => ((await portalJson(COUNTRIES_URL)) as GeoJSON.FeatureCollection).features);
+
+export const COUNTRIES_CREDIT = 'Made with Natural Earth';
+
 type CountryCodeColumn = 'ISO_A2_EH' | 'ISO_A3_EH';
 
-const EUROSTAT_CODES: Record<string, string> = { GR: 'EL', GB: 'UK' };
+export const EUROSTAT_CODES: Record<string, string> = { GR: 'EL', GB: 'UK' };
 
-const OECD_KOSOVO = 'XKV';
+export const OECD_KOSOVO = 'XKV';
 
 async function countryOutlines(column: CountryCodeColumn): Promise<OutlineEdition> {
-  const { features } = (await portalJson(COUNTRIES_URL)) as GeoJSON.FeatureCollection;
-  const outlines = features.map(({ properties, geometry }) => {
+  const outlines = (await readCountries()).map(({ properties, geometry }) => {
     const isKosovo = column === 'ISO_A3_EH' && properties?.ISO_A2_EH === 'XK';
     const code = isKosovo ? OECD_KOSOVO : String(properties?.[column]);
     return { code: EUROSTAT_CODES[code] ?? code, geometry };
   });
-  return { outlines, credit: 'Made with Natural Earth' };
+  return { outlines, credit: COUNTRIES_CREDIT };
 }
 
 export async function countryLevels(codes: string[], column: CountryCodeColumn, view: LayerBounds): Promise<AreaLevel[]> {
@@ -51,7 +56,7 @@ export async function countryLevels(codes: string[], column: CountryCodeColumn, 
 }
 
 const NUTS_EDITIONS = [2024, 2021];
-const NUTS_LEVELS = [
+export const NUTS_LEVELS = [
   { level: 3, label: 'Small regions (NUTS 3)' },
   { level: 2, label: 'Regions (NUTS 2)' },
   { level: 1, label: 'Large regions (NUTS 1)' },
@@ -59,19 +64,26 @@ const NUTS_LEVELS = [
 // codes like EU28 and EA19 are groups of countries
 const COUNTRY_GROUP = /^(EU|EA)/;
 
+export const NUTS_NOTICE = 'Eurostat allows the use of these region outlines for non-commercial purposes only.';
+
+export const nutsPattern = (level: number) => new RegExp(`^[A-Z]{2}[0-9A-Z]{${level}}$`);
+
 async function nutsOutlines(edition: number, level: number): Promise<OutlineEdition> {
   const { features } = (await portalJson(
     `https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_${edition}_4326_LEVL_${level}.geojson`,
   )) as GeoJSON.FeatureCollection;
   return {
-    outlines: features.map(({ properties, geometry }) => ({ code: String(properties?.NUTS_ID), geometry })),
+    outlines: features.map(({ properties, geometry }) => ({ code: String(properties?.NUTS_ID), geometry, properties: { area: properties?.NAME_LATN } })),
     credit: '© EuroGeographics for the administrative boundaries',
   };
 }
 
+export const nutsEditions = (level: number): Promise<OutlineEdition[]> =>
+  Promise.all(NUTS_EDITIONS.map((edition) => nutsOutlines(edition, level)));
+
 export function nutsLevels(codes: string[]): AreaLevel[] {
   return NUTS_LEVELS.flatMap(({ level, label }) => {
-    const pattern = new RegExp(`^[A-Z]{2}[0-9A-Z]{${level}}$`);
+    const pattern = nutsPattern(level);
     const regions = codes.filter((code) => pattern.test(code) && !COUNTRY_GROUP.test(code));
     if (regions.length < 2) return [];
     return [
@@ -79,9 +91,9 @@ export function nutsLevels(codes: string[]): AreaLevel[] {
         id: `nuts${level}`,
         label,
         codes: regions,
-        notice: 'Eurostat allows the use of these region outlines for non-commercial purposes only.',
+        notice: NUTS_NOTICE,
         view: EUROPE,
-        editions: () => Promise.all(NUTS_EDITIONS.map((edition) => nutsOutlines(edition, level))),
+        editions: () => nutsEditions(level),
       },
     ];
   });
