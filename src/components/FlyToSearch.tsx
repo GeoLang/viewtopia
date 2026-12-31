@@ -3,6 +3,7 @@ import { TextInput, ActionIcon, Loader, Popover } from '@mantine/core';
 import { IconPlaneTilt } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { useSpaceTimeStore } from '../features/spacetime/store';
+import { HAS_SERVER } from '../lib/deployment';
 import { geocode, type GeoHit } from '../services/geocode';
 import { MAXIMUM_PLACE_CHOICES, PlaceChoices } from './PlaceChoices';
 
@@ -15,17 +16,6 @@ export function FlyToSearch() {
   const go = async () => {
     const q = query.trim();
     if (!q) return;
-
-    // Direct "lat, lng" (or "lat lng") coordinates.
-    const m = q.match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/);
-    if (m) {
-      const lat = parseFloat(m[1]);
-      const lng = parseFloat(m[2]);
-      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-        flyTo(lng, lat, 12);
-        return;
-      }
-    }
 
     setLoading(true);
     try {
@@ -69,7 +59,7 @@ export function FlyToSearch() {
           size="xs"
           w={140}
           aria-label="Fly to place"
-          placeholder="Fly to place…"
+          placeholder={HAS_SERVER ? 'Fly to place…' : 'Fly to lat, lng…'}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
           onKeyDown={(e) => {

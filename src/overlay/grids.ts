@@ -6,7 +6,7 @@ import { register_grid } from './wasm/projicio_wasm';
  * Registration lasts for the life of the page.
  */
 
-const GRID_URL_PREFIX = '/grids/';
+const GRID_URL_PREFIX = `${import.meta.env.BASE_URL}grids/`;
 
 export class GridsUnavailableError extends Error {
   readonly gridsTried: string[];

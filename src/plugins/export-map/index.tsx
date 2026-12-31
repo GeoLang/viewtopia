@@ -144,7 +144,7 @@ function ExportMapPanel(_props: { ctx: PluginContext }) {
 
   const generateEmbedCode = (): string => {
     return `<iframe
-  src="${window.location.origin}/?embed=true"
+  src="${window.location.origin}${window.location.pathname}?embed=true"
   width="${width}"
   height="${height}"
   frameborder="0"

@@ -4,6 +4,7 @@ import {
   VECTOR_IMPORT_FORMATS,
   parseImport,
 } from './importGeoJson';
+import { HAS_SERVER } from './deployment';
 import { isInFolder } from './folderFiles';
 import { parseCsv, skippedRowsNote } from './csv';
 import { hasPlaceColumns, placeCsvRows, placedRowsNote } from './placeCsvRows';
@@ -30,7 +31,7 @@ const extOf = (name: string) => '.' + name.split('.').pop()?.toLowerCase();
 // no reader here at all and goes to the tileset builder
 export const ACCEPT_FORMATS = [
   ...ALL_IMPORT_FORMATS,
-  '.geojson.gz',
+  ...(HAS_SERVER ? ['.geojson.gz'] : []),
   '.pmtiles',
   ...PROJECT_FORMATS,
   ...OVERLAY_ACCEPT,
@@ -166,6 +167,7 @@ export async function importFiles(
   // whatever its size
   const forServer = readable.filter(
     (f) =>
+      HAS_SERVER &&
       tilesetFormat(f.name) &&
       (tooLargeForBrowser(f) || !ALL_IMPORT_FORMATS.includes(extOf(f.name))),
   );

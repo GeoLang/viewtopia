@@ -10,7 +10,7 @@ import { notifications } from '@mantine/notifications';
 import { MOBILE_QUERY } from '../theme';
 import { isOnline } from './network';
 
-const WORKER_URL = '/sw.js';
+const WORKER_URL = `${import.meta.env.BASE_URL}sw.js`;
 const UPDATE_NOTIFICATION_ID = 'app-shell-update';
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 

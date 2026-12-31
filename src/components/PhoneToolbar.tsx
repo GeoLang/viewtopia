@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Tabs, Group, Button, Menu, ActionIcon, Tooltip } from '@mantine/core';
 import {
   IconGlobe,
@@ -19,15 +20,8 @@ import { toggleInspectPanel } from '../store/featurePicker';
 import { useViewOnlyLive } from '../live/liveStore';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
-import {
-  ACTIONS_MENU,
-  ANALYSIS_MENU,
-  SIMULATE_MENU,
-  TOOLS_MENU,
-  DATA_MENU,
-  MORE_MENU,
-  type ToolMenuItem,
-} from './toolMenus';
+import { AVAILABLE_TOOL_GROUPS } from './availableTools';
+import type { ToolMenuItem } from './toolMenus';
 import { siteShortlist } from '../features/siteRanking/siteRanking';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { exportMapPng } from './mapExport';
@@ -150,28 +144,23 @@ export function PhoneToolbar() {
               <Menu.Item leftSection={<IconListDetails size={14} />} onClick={() => togglePanel('legend')}>
                 Legend
               </Menu.Item>
-              <Menu.Label>Actions</Menu.Label>
-              {renderMenuItems(ACTIONS_MENU[0])}
-              <Menu.Item leftSection={<IconDownload size={14} />} onClick={exportMapPng}>
-                Export PNG
-              </Menu.Item>
-              <Menu.Label>Analysis</Menu.Label>
-              {renderMenuItems(ANALYSIS_MENU[0])}
-              <Menu.Item leftSection={<IconClockHour4 size={14} />} onClick={toggleSpaceTime}>
-                Space-Time
-              </Menu.Item>
-              {renderMenuItems(ANALYSIS_MENU[1])}
-              <Menu.Label>Simulate</Menu.Label>
-              {renderMenuItems(SIMULATE_MENU[0])}
-              <Menu.Label>Tools</Menu.Label>
-              {renderMenuItems(TOOLS_MENU[0])}
-              {renderMenuItems(TOOLS_MENU[1])}
-              <Menu.Label>Data</Menu.Label>
-              {renderMenuItems(DATA_MENU[0])}
-              {renderMenuItems(DATA_MENU[1])}
-              {renderMenuItems(DATA_MENU[2])}
-              <Menu.Label>More</Menu.Label>
-              {renderMenuItems(MORE_MENU[0])}
+              {AVAILABLE_TOOL_GROUPS.map(({ group, sections: [first, ...rest] }) => (
+                <Fragment key={group}>
+                  <Menu.Label>{group}</Menu.Label>
+                  {renderMenuItems(first)}
+                  {group === 'Actions' && (
+                    <Menu.Item leftSection={<IconDownload size={14} />} onClick={exportMapPng}>
+                      Export PNG
+                    </Menu.Item>
+                  )}
+                  {group === 'Analysis' && (
+                    <Menu.Item leftSection={<IconClockHour4 size={14} />} onClick={toggleSpaceTime}>
+                      Space-Time
+                    </Menu.Item>
+                  )}
+                  {renderMenuItems(rest.flat())}
+                </Fragment>
+              ))}
               {plugins.length > 0 && <Menu.Label>Plugins</Menu.Label>}
               {plugins.map((p) => (
                 <Menu.Item

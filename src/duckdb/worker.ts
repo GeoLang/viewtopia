@@ -12,7 +12,7 @@ export const BUNDLES: duckdb.DuckDBBundles = {
 
 /** where scripts/fetch-duckdb-extensions.mjs vendors the extension binaries.
  *  duckdb appends /<duckdb version>/<wasm platform>/<name>.duckdb_extension.wasm */
-export const EXTENSION_REPOSITORY = '/duckdb-extensions';
+export const EXTENSION_REPOSITORY = `${import.meta.env.BASE_URL}duckdb-extensions`;
 const UPSTREAM_EXTENSION_REPOSITORY = 'https://extensions.duckdb.org';
 
 let dbPromise: Promise<duckdb.AsyncDuckDB> | null = null;
@@ -37,7 +37,7 @@ export function getDb(): Promise<duckdb.AsyncDuckDB> {
  *  deploy that skipped the fetch script. Both failing leaves non-spatial SQL working. */
 export async function loadSpatial(conn: { query(sql: string): Promise<unknown> }): Promise<void> {
   const repositories = [
-    new URL(EXTENSION_REPOSITORY, location.origin).href,
+    new URL(EXTENSION_REPOSITORY, document.baseURI).href,
     UPSTREAM_EXTENSION_REPOSITORY,
   ];
   for (const repository of repositories) {

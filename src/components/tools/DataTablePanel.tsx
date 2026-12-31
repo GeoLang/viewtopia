@@ -45,6 +45,7 @@ import { AGENT_LAYER_SOURCE_PREFIX, agentLayerId } from '../../store/agentLayerN
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
+import { HAS_SERVER } from '../../lib/deployment';
 import { randomUuid } from '../../lib/randomUuid';
 
 const MAX_ROWS = 500;
@@ -58,6 +59,8 @@ const TOOL_LABELS: Record<Tool, string> = {
   rasters: 'Rasters',
   stats: 'Stats',
 };
+
+const AVAILABLE_TABLE_TOOLS = (Object.keys(TOOL_LABELS) as Tool[]).filter((tool) => HAS_SERVER || tool !== 'rasters');
 
 /** A right-hand column name that collides gets this in front of it. */
 function joinPrefix(name: string): string {
@@ -223,7 +226,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
           )}
         </Group>
         <Group gap="xs">
-          {(Object.keys(TOOL_LABELS) as Tool[]).map((name) => (
+          {AVAILABLE_TABLE_TOOLS.map((name) => (
             <Button
               key={name}
               size="xs"
@@ -340,7 +343,7 @@ export function DataTablePanel({ onClose }: { onClose: () => void }) {
         ) : (
           <Text size="xs" c="dimmed" ta="center" py="xl">
             {layers.length === 0
-              ? 'No layers loaded on the map. Import data or ask the agent to add a layer.'
+              ? `No layers loaded on the map. Import data${HAS_SERVER ? ' or ask the agent to add a layer' : ''}.`
               : 'Select a layer to view its features. Click a row to fly to the feature.'}
           </Text>
         )}

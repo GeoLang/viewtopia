@@ -21,7 +21,8 @@ const ION_CLIENT_PREFIXES = ['/v1', '/tiletopia_ion_uploads'];
 // with cesium's "rendering has stopped" panel while 2d keeps working
 const APP_SHELL_GLOBS = [
   'index.html',
-  'assets/*.{js,css,woff,woff2}',
+  // @panoramax/web-viewer fetches its svg files while it loads, and the app does not start without them
+  'assets/*.{js,css,svg,woff,woff2}',
   'cesium/Cesium.js',
   'cesium/Assets/**/*',
   'cesium/ThirdParty/**/*',
@@ -57,6 +58,8 @@ function cssModuleScripts() {
   };
 }
 
+const STATIC_VIEWER_MODE = 'static';
+
 const APP_ROOT = '<div id="react-root">';
 
 function drawSpinnerFirst() {
@@ -70,14 +73,16 @@ function drawSpinnerFirst() {
         const stylesheets = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
         return stylesheets
           .reduce((page, stylesheet) => page.replace(stylesheet, ''), html)
-          .replace('<script src="/cesium/Cesium.js">', '<script defer src="/cesium/Cesium.js">')
+          .replace(/<script (?=src="[^"]*cesium\/Cesium\.js")/, '<script defer ')
           .replace(APP_ROOT, `${stylesheets.join('\n')}\n${APP_ROOT}`);
       },
     },
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // relative addresses, github pages serves the static viewer under /viewtopia/app/
+  base: mode === STATIC_VIEWER_MODE ? './' : '/',
   plugins: [
     cssModuleScripts(),
     react(),
@@ -94,7 +99,7 @@ export default defineConfig({
         globPatterns: APP_SHELL_GLOBS,
         globIgnores: PRECACHE_IGNORED_GLOBS,
         maximumFileSizeToCacheInBytes: MAX_PRECACHED_FILE_BYTES,
-        navigateFallback: '/index.html',
+        navigateFallback: 'index.html',
         navigateFallbackDenylist: [...BACKEND_PREFIXES, DEMO_LANDING_PAGE_PREFIX, ...ION_CLIENT_PREFIXES].map(
           (prefix) => new RegExp(`^${prefix}(/|$)`),
         ),
@@ -126,6 +131,7 @@ export default defineConfig({
     ),
   },
   build: {
+    outDir: mode === STATIC_VIEWER_MODE ? 'dist-static' : 'dist',
     // es2022 for top-level await in @panoramax/web-viewer
     target: 'es2022',
     chunkSizeWarningLimit: 800,
@@ -138,4 +144,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

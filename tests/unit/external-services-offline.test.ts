@@ -149,7 +149,7 @@ describe('geocoding', () => {
   it('raises where geokode is not deployed without asking anyone else', async () => {
     servePlatform({});
 
-    await expect(geocode('Eiffel Tower', 1)).rejects.toThrow('HTTP 404');
+    await expect(geocode('Eiffel Tower', 1)).rejects.toThrow('place search is not on this server');
     expect(fetchedUrls()).toHaveLength(1);
     expectSameOriginOnly();
   });

@@ -5,6 +5,7 @@
  */
 
 import { create } from 'zustand';
+import { isUnreachableStatus } from './backends';
 
 interface NetworkState {
   online: boolean;
@@ -59,11 +60,12 @@ async function verifyConnectivity(): Promise<boolean> {
   useNetworkStore.setState({ checking: true });
   try {
     // Try to reach the app itself (a small static resource)
-    const resp = await fetch('/manifest.json', {
+    const resp = await fetch(`${import.meta.env.BASE_URL}manifest.json`, {
       method: 'HEAD',
       cache: 'no-store',
     });
-    const online = resp.ok;
+    // a file server without the file answers 404, which is still an answer
+    const online = !isUnreachableStatus(resp.status);
     setOnlineStatus(online);
     return online;
   } catch {

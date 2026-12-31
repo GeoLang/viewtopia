@@ -3,6 +3,7 @@
 // anything else is a third-party server that has no business seeing it.
 
 import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { HAS_SERVER } from '../../lib/deployment';
 
 /** Catalogs the panel offers before anyone types a URL. */
 export const STAC_CATALOGS: { url: string; label: string }[] = [
@@ -460,7 +461,7 @@ export function assetAction(asset: StacAsset): AssetAction {
   if (href.includes('{z}')) return 'tiles';
   if (media.includes('geo+json') || href.endsWith('.geojson')) return 'geojson';
   if (media.includes('pmtiles') || href.split('?')[0].endsWith('.pmtiles')) return 'pmtiles';
-  if (media.includes(RASTER_MEDIA) || /\.tiff?($|\?)/.test(href)) return 'raster';
+  if (HAS_SERVER && (media.includes(RASTER_MEDIA) || /\.tiff?($|\?)/.test(href))) return 'raster';
   return null;
 }
 

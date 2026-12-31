@@ -3,6 +3,7 @@ import { FolderButton } from '../../components/FolderButton';
 import { droppedFiles } from '../../lib/folderFiles';
 import { Text, Button, Group, Stack, FileButton } from '@mantine/core';
 import { IconFile } from '@tabler/icons-react';
+import { HAS_SERVER } from '../../lib/deployment';
 import { ACCEPT_FORMATS, importFiles, type ImportStatus } from '../../lib/importFiles';
 import {
   BROWSER_IMPORT_LIMIT_BYTES,
@@ -74,7 +75,7 @@ export function FileImportTab({ onImport }: FileImportTabProps) {
         </Group>
       </Stack>
 
-      {candidate && (
+      {HAS_SERVER && candidate && (
         <Stack gap={4} mt="xs" align="center">
           <Button
             size="xs"

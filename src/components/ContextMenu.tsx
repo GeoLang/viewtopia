@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import { canEditLiveDocument, useViewOnlyLive } from '../live/liveStore';
 import { useMapCommentsStore } from '../live/mapCommentsStore';
+import { HAS_SERVER } from '../lib/deployment';
 import { useAppStore } from '../store/app';
 import { useChatStore } from '../store/chat';
 import { randomUuid } from '../lib/randomUuid';
@@ -22,6 +23,7 @@ interface MenuAction {
   label: string;
   onClick: () => void;
   allowedInViewOnly?: boolean;
+  needsServer?: boolean;
 }
 
 export function ContextMenu() {
@@ -109,6 +111,7 @@ export function ContextMenu() {
     {
       icon: <IconClock size={14} />,
       label: 'Isochrone from here',
+      needsServer: true,
       onClick: () => {
         togglePanel('routing');
         hideContextMenu();
@@ -132,6 +135,7 @@ export function ContextMenu() {
     {
       icon: <IconInfoCircle size={14} />,
       label: 'What\'s here?',
+      needsServer: true,
       onClick: () => {
         togglePanel('geocoding');
         hideContextMenu();
@@ -140,6 +144,7 @@ export function ContextMenu() {
     {
       icon: <IconMessageQuestion size={14} />,
       label: 'Ask the chat about this place',
+      needsServer: true,
       onClick: () => {
         useChatStore
           .getState()
@@ -148,6 +153,10 @@ export function ContextMenu() {
       },
     },
   ];
+
+  const shownActions = actions.filter(
+    ({ allowedInViewOnly, needsServer }) => (!viewOnly || allowedInViewOnly) && (HAS_SERVER || !needsServer),
+  );
 
   return (
     <Paper
@@ -170,7 +179,7 @@ export function ContextMenu() {
       </Text>
       <Divider color="dark.5" my={2} />
       <Stack gap={0}>
-        {actions.filter((action) => !viewOnly || action.allowedInViewOnly).map((action, i) => (
+        {shownActions.map((action, i) => (
           <Text
             key={i}
             size="xs"

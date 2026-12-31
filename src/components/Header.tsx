@@ -39,6 +39,7 @@ import {
 import { useElementSize, useLocalStorage, useMediaQuery } from '@mantine/hooks';
 import { useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { useFullscreen } from '../hooks/useFullscreen';
+import { HAS_SERVER } from '../lib/deployment';
 import { useAppStore, type ToolPanel } from '../store/app';
 import { toggleInspectPanel } from '../store/featurePicker';
 import { useSpaceTimeStore } from '../features/spacetime/store';
@@ -55,7 +56,8 @@ import { NotificationsBell } from '../live/NotificationsBell';
 import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
 import { FlyToSearch } from './FlyToSearch';
 import { exportMapPng } from './mapExport';
-import { TOOL_MENU_GROUPS, type ToolMenuItem } from './toolMenus';
+import { AVAILABLE_TOOL_GROUPS } from './availableTools';
+import type { ToolMenuItem } from './toolMenus';
 import { UndoRedo } from './UndoRedo';
 import { RendererTabs, SiteRankingButton } from './PhoneToolbar';
 
@@ -109,7 +111,7 @@ function useHeaderTools() {
     Actions: tool('export-png', 'Export PNG', <IconDownload size={18} />, exportMapPng),
     Analysis: tool('space-time', 'Space-Time', <IconClockHour4 size={18} />, toggleSpaceTime),
   };
-  const groups = TOOL_MENU_GROUPS.filter(({ group }) => group !== 'More').map(
+  const groups = AVAILABLE_TOOL_GROUPS.filter(({ group }) => group !== 'More').map(
     ({ group, sections }): HeaderToolGroup => ({
       name: group,
       tools: [...sections.flat().map(menuTool), ...(group in extraTools ? [extraTools[group]] : [])],
@@ -127,6 +129,18 @@ function useHeaderTools() {
     groups.push({ name: 'Plugins', tools: plugins });
   }
   return { map, groups };
+}
+
+function ViewerName() {
+  return (
+    <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+      <IconGlobe size={20} style={{ color: 'var(--mantine-color-violet-4)', flexShrink: 0 }} />
+      <Text size="sm" fw={600}>
+        ViewTopia
+      </Text>
+      <UndoRedo />
+    </Group>
+  );
 }
 
 function PlaceInWork() {
@@ -197,9 +211,11 @@ function PreferencesMenu() {
         </Menu.Item>
         {!viewOnly && (
           <>
-            <Menu.Item leftSection={<IconMessageChatbot size={14} />} onClick={() => setChatMode(true)}>
-              Chat-only mode
-            </Menu.Item>
+            {HAS_SERVER && (
+              <Menu.Item leftSection={<IconMessageChatbot size={14} />} onClick={() => setChatMode(true)}>
+                Chat-only mode
+              </Menu.Item>
+            )}
             <Menu.Divider />
             <Menu.Item leftSection={<IconPlug size={14} />} onClick={() => togglePanel('pluginManager')}>
               Plugin Manager
@@ -228,9 +244,9 @@ function PeopleAndAccount() {
     <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" ml="auto" style={{ flexShrink: 0 }}>
       {documentId && <LivePeers />}
       {documentId && <LiveComments />}
-      <NotificationsBell />
-      <OfflineIndicator />
-      {!guest && (
+      {HAS_SERVER && <NotificationsBell />}
+      {HAS_SERVER && <OfflineIndicator />}
+      {HAS_SERVER && !guest && (
         <Button
           size="xs"
           color="violet"
@@ -244,7 +260,7 @@ function PeopleAndAccount() {
       {documentId && (
         <LiveShareDialog documentId={documentId} opened={shareOpen} onClose={() => setShareOpen(false)} />
       )}
-      {!viewOnly && (
+      {HAS_SERVER && !viewOnly && (
         <Tooltip label={`${chatLabel} (Ctrl+B)`}>
           <Button
             size="xs"
@@ -267,7 +283,7 @@ function PeopleAndAccount() {
         </Tooltip>
       )}
       <PreferencesMenu />
-      <AuthControl />
+      {HAS_SERVER && <AuthControl />}
     </Group>
   );
 }
@@ -370,7 +386,7 @@ function RibbonHeader() {
       <Box px="md">
         <Group ref={row.ref} style={{ columnGap: HEADER_GAP, rowGap: 0 }}>
           <Box ref={place.ref} style={{ flexShrink: 0 }}>
-            <PlaceInWork />
+            {HAS_SERVER ? <PlaceInWork /> : <ViewerName />}
           </Box>
           <Box style={{ order: tabsFit ? 0 : 1, flexBasis: tabsFit ? 'auto' : '100%' }}>
             <Group ref={tabs.ref} gap={4} wrap="nowrap" w="max-content">
@@ -423,15 +439,19 @@ function RibbonHeader() {
 function PhoneHeader() {
   return (
     <Group px="xs" style={{ columnGap: HEADER_GAP, rowGap: 0 }}>
-      <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
-        <IconGlobe size={20} style={{ color: 'var(--mantine-color-violet-4)' }} />
-        <ProjectSwitcher />
-        <LiveSessionControl />
-        <NotificationsBell />
-      </Group>
+      {HAS_SERVER ? (
+        <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+          <IconGlobe size={20} style={{ color: 'var(--mantine-color-violet-4)' }} />
+          <ProjectSwitcher />
+          <LiveSessionControl />
+          <NotificationsBell />
+        </Group>
+      ) : (
+        <ViewerName />
+      )}
       <Group h={HEADER_ROW_HEIGHT} gap="xs" wrap="nowrap" ml="auto" style={{ flexShrink: 0 }}>
         <PreferencesMenu />
-        <AuthControl />
+        {HAS_SERVER && <AuthControl />}
       </Group>
     </Group>
   );

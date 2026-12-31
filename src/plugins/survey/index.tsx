@@ -38,6 +38,7 @@ import {
 } from './deed';
 import { DescriptionFields } from './DescriptionFields';
 import { IntersectFields } from './IntersectFields';
+import { HAS_SERVER } from '../../lib/deployment';
 import { ParcelFields } from './ParcelFields';
 import { SettingsFields } from './SettingsFields';
 import { errorText, useAction } from './useAction';
@@ -548,19 +549,21 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
               </Stack>
             </Accordion.Panel>
           </Accordion.Item>
-          <Accordion.Item value="parcels">
-            <Accordion.Control>
-              <Text size="xs">Saved parcels</Text>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="xs">
-                <ParcelFields
-                  plotted={parcel && plotted.deed === deed ? plotted : null}
-                  onOpen={setDeed}
-                />
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
+          {HAS_SERVER && (
+            <Accordion.Item value="parcels">
+              <Accordion.Control>
+                <Text size="xs">Saved parcels</Text>
+              </Accordion.Control>
+              <Accordion.Panel>
+                <Stack gap="xs">
+                  <ParcelFields
+                    plotted={parcel && plotted.deed === deed ? plotted : null}
+                    onOpen={setDeed}
+                  />
+                </Stack>
+              </Accordion.Panel>
+            </Accordion.Item>
+          )}
         </Accordion>
       </Stack>
     </Paper>

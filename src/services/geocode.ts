@@ -1,3 +1,5 @@
+import { HAS_SERVER } from '../lib/deployment';
+import { refusalText } from '../offline/backends';
 import { offlineFetch } from '../offline/cache';
 import { requireOnline } from '../offline/network';
 
@@ -52,13 +54,26 @@ function geokodeLabel(a: GeokodeAddress, fallback: string): string {
   return parts.length ? parts.join(', ') : fallback;
 }
 
+const TYPED_COORDINATES = /^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/;
+
+function typedCoordinates(text: string): GeoHit | null {
+  const match = TYPED_COORDINATES.exec(text);
+  if (!match) return null;
+  const [lat, lng] = [Number(match[1]), Number(match[2])];
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng, label: text, type: 'coordinates', matchType: 'exact' };
+}
+
 export async function geocode(query: string, limit = 1): Promise<GeoHit[]> {
   const q = query.trim();
   if (!q) return [];
+  const coordinates = typedCoordinates(q);
+  if (coordinates) return [coordinates];
+  if (!HAS_SERVER) throw new Error('This page has no place search. Type a latitude and a longitude, like 48.85, 2.35.');
   const res = await offlineFetch(`/api/geocode/forward?q=${encodeURIComponent(q)}&limit=${limit}`);
   if (!res.ok) {
     requireOnline('place search');
-    throw new Error(`place search answered HTTP ${res.status}`);
+    throw new Error(refusalText('place search', res.status));
   }
   const data = (await res.json()) as { results?: GeokodeResult[] };
   return (data.results ?? [])
@@ -82,6 +97,7 @@ export interface AddressPosition {
 
 /** One position per address, null where geokode has no exact match for it. */
 export async function geocodeAddresses(addresses: string[]): Promise<(AddressPosition | null)[]> {
+  if (!HAS_SERVER) throw new Error('this page has no address lookup, add columns with latitude and longitude');
   const positions: (AddressPosition | null)[] = [];
   for (let start = 0; start < addresses.length; start += MAXIMUM_BATCH_QUERIES) {
     const response = await fetch('/api/geocode/batch', {
@@ -92,7 +108,7 @@ export async function geocodeAddresses(addresses: string[]): Promise<(AddressPos
         limit: 1,
       }),
     });
-    if (!response.ok) throw new Error(`address lookup answered HTTP ${response.status}`);
+    if (!response.ok) throw new Error(refusalText('address lookup', response.status));
     const { results } = (await response.json()) as { results: GeokodeResult[][] };
     for (const [hit] of results) {
       // a fuzzy match is another house number, and a street or a city is not the site

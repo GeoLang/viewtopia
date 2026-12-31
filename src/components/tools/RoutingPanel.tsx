@@ -18,6 +18,7 @@ import { notifications } from '@mantine/notifications';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { PanelSkeleton } from '../PanelStates';
 import { MAXIMUM_PLACE_CHOICES, PlaceChoices } from '../PlaceChoices';
+import { HAS_SERVER } from '../../lib/deployment';
 import { geocode, type GeoHit } from '../../services/geocode';
 import { route, type RouteResult } from '../../services/route';
 import {
@@ -229,7 +230,7 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
         )}
         <TextInput
           size="xs"
-          placeholder="Origin (address or place)"
+          placeholder={HAS_SERVER ? 'Origin (address or place)' : 'Origin, like 48.85, 2.35'}
           value={origin.text}
           readOnly={loading}
           onChange={(e) => setOrigin(typed(e.currentTarget.value))}
@@ -240,7 +241,7 @@ export function RoutingPanel({ onClose }: { onClose: () => void }) {
         )}
         <TextInput
           size="xs"
-          placeholder="Destination"
+          placeholder={HAS_SERVER ? 'Destination' : 'Destination, like 48.86, 2.29'}
           value={destination.text}
           readOnly={loading}
           onChange={(e) => setDestination(typed(e.currentTarget.value))}

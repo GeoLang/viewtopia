@@ -8,6 +8,7 @@
  * offline cache, so a route asked for before still answers with no network. The
  * OSRM fallback never can, so offline it raises rather than reporting no route.
  */
+import { HAS_SERVER } from '../lib/deployment';
 import { offlineFetch } from '../offline/cache';
 import { requireOnline } from '../offline/network';
 
@@ -134,9 +135,11 @@ export async function route(
   to: { lat: number; lng: number },
   profile = 'car',
 ): Promise<RouteResult | null> {
-  // an unreachable itinera answers 503 from offlineFetch, so only a bad reply throws
-  const r = await itineraRoute(from, to, profile);
-  if (r) return r;
+  if (HAS_SERVER) {
+    // an unreachable itinera answers 503 from offlineFetch, so only a bad reply throws
+    const r = await itineraRoute(from, to, profile);
+    if (r) return r;
+  }
   requireOnline('routing');
   try {
     return await osrmRoute(from, to);

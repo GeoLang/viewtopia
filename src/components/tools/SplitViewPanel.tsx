@@ -7,6 +7,7 @@ import {
 } from '@mantine/core';
 import { IconColumns } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { HAS_SERVER } from '../../lib/deployment';
 import { useAppStore, type Basemap } from '../../store/app';
 import { basemapSelectGroups } from '../../hooks/basemapTiles';
 import {
@@ -105,7 +106,7 @@ export function SplitViewPanel({ onClose }: { onClose: () => void }) {
         })}
 
         <Text size="xs" c="dimmed">
-          The panes share the camera and the agent's layers. Tools that act on
+          The panes share the camera and the {HAS_SERVER ? "agent's layers" : 'layers'}. Tools that act on
           one viewer — Ion tilesets, terrain, OGC layers, draw and measure —
           stay in the top left pane.
         </Text>

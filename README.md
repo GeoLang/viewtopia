@@ -61,6 +61,11 @@ Its wasm comes from tiletopia's `scripts/build-wasm.sh`. Raise `READ_ANSWER_VERS
 `pnpm dev:scan` serves the browser-only lidar scan page in `src/scanPage/`, and `pnpm build:scan` builds it into
 `dist-scan`. Its wasm is tiletopia's `tiletopia-scan-wasm` crate, built by the same `scripts/build-wasm.sh`.
 
+## Static viewer
+
+`pnpm build:static` builds the viewer without a server into `dist-static`, for files and QGIS or ArcGIS projects.
+Any file server can serve it under any path, see the [reference](docs/reference.md#static-viewer).
+
 ## Documentation
 
 - [Features and status](docs/FEATURES.md)

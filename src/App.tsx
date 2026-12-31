@@ -30,6 +30,7 @@ import { SpaceTimePanel } from './features/spacetime/SpaceTimePanel';
 import { ToolPanels } from './components/ToolPanels';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useBackendDiscovery } from './hooks/useBackendDiscovery';
+import { HAS_SERVER } from './lib/deployment';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { MEASURE_SHORTCUTS, TOOL_SHORTCUTS } from './hooks/toolShortcuts';
 import { useViewOnlyLive } from './live/liveStore';
@@ -66,7 +67,8 @@ export function App() {
   const toggleUiHidden = useAppStore((s) => s.toggleUiHidden);
   // a view-role share link renders view-only chrome: no chat, no draw
   const viewOnly = useViewOnlyLive();
-  const chatMode = useAppStore((s) => s.chatMode) && !viewOnly;
+  const hasChat = HAS_SERVER && !viewOnly;
+  const chatMode = useAppStore((s) => s.chatMode) && hasChat;
   const activePanel = useAppStore((s) => s.activePanel);
   const setChatMode = useAppStore((s) => s.setChatMode);
   const toggleSpaceTime = useSpaceTimeStore((s) => s.togglePanel);
@@ -126,7 +128,7 @@ export function App() {
   // the header, the panel dock and the toolbars are all gone in chat mode, so
   // the map has the window to itself the way map only leaves it
   const chromeHidden = uiHidden || embed || chatMode;
-  const mobileSheetOpen = (mobileChatOpen && !viewOnly) || chatMode;
+  const mobileSheetOpen = (mobileChatOpen && hasChat) || chatMode;
 
   const keyboardShortcuts = (): Record<string, () => void> => {
     if (embed) return {};
@@ -137,7 +139,7 @@ export function App() {
       return { 't': toggleSpaceTime, 'ctrl+.': toggleUiHidden, ...MEASURE_SHORTCUTS };
     }
     return {
-      'ctrl+b': toggleChat,
+      ...(hasChat ? { 'ctrl+b': toggleChat } : {}),
       't': toggleSpaceTime,
       'ctrl+.': toggleUiHidden,
       ...TOOL_SHORTCUTS,
@@ -186,8 +188,8 @@ export function App() {
             breakpoint: 'sm',
             // chat mode leaves the chat as the only control, so it is always open
             collapsed: {
-              mobile: !chatMode && (!mobileChatOpen || uiHidden || viewOnly || embed),
-              desktop: !chatMode && (!navOpened || uiHidden || viewOnly || embed),
+              mobile: !chatMode && (!mobileChatOpen || uiHidden || !hasChat || embed),
+              desktop: !chatMode && (!navOpened || uiHidden || !hasChat || embed),
             },
           }}
           padding={0}
@@ -233,11 +235,11 @@ export function App() {
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               />
             )}
-            {!viewOnly && <ChatPanel initialInput={linkedPrompt} />}
+            {hasChat && <ChatPanel initialInput={linkedPrompt} />}
           </AppShell.Aside>
 
           {/* Floating chat toggle: phones only, desktop has the header icon */}
-          {isMobile && !chromeHidden && !viewOnly && !accountDialogOpen && (
+          {isMobile && !chromeHidden && hasChat && !accountDialogOpen && (
             <Tooltip label={chatOpen ? 'Hide chat (Ctrl+B)' : 'Show chat (Ctrl+B)'} position="left">
               <ActionIcon
                 aria-label={chatOpen ? 'Hide chat' : 'Show chat'}

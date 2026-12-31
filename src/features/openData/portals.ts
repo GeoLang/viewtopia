@@ -3,23 +3,28 @@ import { searchCkan, type CkanPortal } from './ckan';
 import { searchCsw, type CswServer } from './csw';
 import type { OpenDataPage, OpenDataPortal, OpenDataset } from './openData';
 import { searchSocrata } from './socrata';
+import { HAS_SERVER } from '../../lib/deployment';
 import { EUROSTAT } from '../statistics/eurostat';
 import { OECD } from '../statistics/oecd';
 import { statisticsPortal } from '../statistics/statistics';
 
 // open.canada.ca answers browsers on https sites only
-const CANADA_ADDRESS = window.location.protocol === 'https:' ? 'https://open.canada.ca/data' : '/open-data/canada';
+const CANADA_ADDRESS = !HAS_SERVER || window.location.protocol === 'https:' ? 'https://open.canada.ca/data' : '/open-data/canada';
 
 const CKAN_PORTALS: CkanPortal[] = [
   { name: 'Canada', address: CANADA_ADDRESS, website: 'https://open.canada.ca/data' },
   { name: 'Ontario', address: 'https://data.ontario.ca' },
   // toronto's portal answers no browser on another site
-  {
-    name: 'Toronto',
-    address: '/open-data/toronto',
-    website: 'https://open.toronto.ca',
-    forwardedHost: 'https://ckan0.cf.opendata.inter.prod-toronto.ca',
-  },
+  ...(HAS_SERVER
+    ? [
+        {
+          name: 'Toronto',
+          address: '/open-data/toronto',
+          website: 'https://open.toronto.ca',
+          forwardedHost: 'https://ckan0.cf.opendata.inter.prod-toronto.ca',
+        },
+      ]
+    : []),
   { name: 'Quebec', address: 'https://www.donneesquebec.ca/recherche' },
   { name: 'British Columbia', address: 'https://catalogue.data.gov.bc.ca' },
   { name: 'California', address: 'https://data.ca.gov' },

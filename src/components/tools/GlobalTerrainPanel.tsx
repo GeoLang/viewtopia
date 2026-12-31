@@ -18,6 +18,7 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
 import { useAppStore, type Renderer } from '../../store/app';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { HAS_SERVER } from '../../lib/deployment';
 import { addMapTerrain, PLATFORM_RELIEF, PUBLIC_RELIEF, TERRAIN_RGB_URL, type MapTerrain } from '../../lib/mapTerrain';
 import { publicTerrainProvider } from '../../features/terrain/publicTerrainProvider';
 import { TerrainCredit } from '../../features/terrain/TerrainCredit';
@@ -67,6 +68,7 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
   // a viewtopia deployed without tiletopia answers 404 here, and a tiletopia with
   // no bundles on disk answers [], so no bundles at all is the ordinary case
   useEffect(() => {
+    if (!HAS_SERVER) return;
     let cancelled = false;
     const loadBundles = async () => {
       try {
@@ -121,11 +123,12 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
   };
 
   const enableMapRelief = async () => {
-    const problem = await checkPlatformTerrain().then(() => null, firstLine);
+    const problem = HAS_SERVER ? await checkPlatformTerrain().then(() => null, firstLine) : null;
     if (openRendererRef.current !== 'maplibre') return;
+    const hasPlatformTerrain = HAS_SERVER && problem === null;
     mapTerrainRef.current?.remove();
     mapTerrainRef.current = addMapTerrain(
-      problem === null ? PLATFORM_RELIEF : PUBLIC_RELIEF,
+      hasPlatformTerrain ? PLATFORM_RELIEF : PUBLIC_RELIEF,
       exaggeration,
       showTileFailure,
     );
@@ -136,7 +139,7 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
     }
     setPlatformProblem(problem);
     setFailed(false);
-    setStatus(problem === null ? PLATFORM_ENABLED : PUBLIC_ENABLED);
+    setStatus(hasPlatformTerrain ? PLATFORM_ENABLED : PUBLIC_ENABLED);
   };
 
   const enableGlobeTerrain = async () => {
@@ -154,6 +157,10 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
       setFailed(false);
       setStatus(enabled);
     };
+    if (provider === 'stack' && !HAS_SERVER) {
+      show(publicTerrainProvider(), PUBLIC_ENABLED);
+      return;
+    }
     try {
       let terrain: TerrainProvider;
       if (selectedBundle) terrain = await terrainBundleProvider(selectedBundle);
@@ -218,17 +225,19 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
         {onMap ? (
           // MapLibre reads terrain-RGB tiles, so the quantized-mesh providers the
           // select offers have nothing to say here
-          <Text size="xs" c="dimmed">
-            {TERRAIN_RGB_URL}
-          </Text>
+          HAS_SERVER && (
+            <Text size="xs" c="dimmed">
+              {TERRAIN_RGB_URL}
+            </Text>
+          )
         ) : (
           <>
             <Select
               size="xs"
               label="Provider"
               data={[
-                { value: 'stack', label: 'Platform terrain' },
-                { value: 'global', label: 'Global terrain' },
+                { value: 'stack', label: HAS_SERVER ? 'Platform terrain' : 'Public terrain tiles' },
+                ...(HAS_SERVER ? [{ value: 'global', label: 'Global terrain' }] : []),
                 { value: 'cesium', label: 'Cesium World Terrain' },
                 { value: 'custom', label: 'Custom URL' },
                 ...(bundles.length
@@ -247,7 +256,7 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
               onChange={setProvider}
             />
 
-            {provider === 'stack' && (
+            {HAS_SERVER && provider === 'stack' && (
               <Text size="xs" c="dimmed">
                 {PLATFORM_TERRAIN_URL}
               </Text>
@@ -315,6 +324,7 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
             <TerrainCredit />
           </>
         )}
+        {!HAS_SERVER && <TerrainCredit />}
       </Stack>
     </PanelCard>
   );

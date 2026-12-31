@@ -57,7 +57,8 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    rasters of local files, raster tools on terrano wasm, IFC in the main viewer and file geodatabases. Terrain heights are
    done. Open in them: profiles read no finer terrain of the server, relief in MapLibre is not corrected for the Arctic, and
    heights can be off by up to 70 m where a tile mixes ArcticDEM with another source.
-   The viewer without an install, as plain files on GitHub Pages, is part of it, see section 4 there.
+   The viewer without an install is built by `pnpm build:static`. Open in it: publishing it on GitHub Pages, its test in CI,
+   and a try in Safari, on phones and with an ArcGIS project.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
 
 ## Digital twin platform, owner 2026-12-31

@@ -9,6 +9,8 @@
  */
 
 import { useSyncExternalStore } from 'react';
+import { PLUGIN_SERVICES } from '../components/toolMenus';
+import { HAS_SERVER } from '../lib/deployment';
 import type { PluginDefinition } from './sdk';
 
 // Auto-import all plugin index files (eager for fast startup)
@@ -20,12 +22,15 @@ const pluginModules = import.meta.glob<{ default: PluginDefinition }>(
 /** All registered plugins, keyed by plugin ID */
 export const pluginRegistry: Map<string, PluginDefinition> = new Map();
 
+const PLUGIN_WITH_UNCHECKED_TILE_TERMS = 'basemap-catalog';
+
 // Register each discovered plugin
 for (const [path, module] of Object.entries(pluginModules)) {
   // Skip the sdk.ts and registry.ts files
   if (path.includes('/sdk') || path.includes('/registry')) continue;
 
   const plugin = module.default;
+  if (!HAS_SERVER && (plugin.id in PLUGIN_SERVICES || plugin.id === PLUGIN_WITH_UNCHECKED_TILE_TERMS)) continue;
   if (plugin && plugin.id && plugin.Panel) {
     pluginRegistry.set(plugin.id, plugin);
   } else {

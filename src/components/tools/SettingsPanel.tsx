@@ -18,6 +18,7 @@ import { IconSettings, IconPlus, IconPencil, IconTrash } from '@tabler/icons-rea
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { useAppStore, type Renderer, type Basemap } from '../../store/app';
 import { BASEMAP_SELECT_GROUPS, isPmtilesUrl } from '../../hooks/basemapTiles';
+import { HAS_SERVER } from '../../lib/deployment';
 import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { PluginSettingsPanel } from '../../plugins/PluginSettings';
 
@@ -86,39 +87,43 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           onChange={(e) => updateSettings({ selfHostedBasemapUrl: e.currentTarget.value })}
         />
 
-        <Divider color="var(--mantine-color-dark-5)" />
-        <Text size="xs" c="dimmed" fw={600}>Backend</Text>
+        {HAS_SERVER && (
+          <>
+            <Divider color="var(--mantine-color-dark-5)" />
+            <Text size="xs" c="dimmed" fw={600}>Backend</Text>
 
-        <TextInput
-          size="xs"
-          label="TileTopia URL"
-          placeholder="/api/v1"
-          value={settings.tiletopiaUrl}
-          onChange={(e) => updateSettings({ tiletopiaUrl: e.currentTarget.value })}
-        />
+            <TextInput
+              size="xs"
+              label="TileTopia URL"
+              placeholder="/api/v1"
+              value={settings.tiletopiaUrl}
+              onChange={(e) => updateSettings({ tiletopiaUrl: e.currentTarget.value })}
+            />
 
-        <TextInput
-          size="xs"
-          label="GeoLang URL"
-          placeholder="/agent"
-          value={settings.geolangUrl}
-          onChange={(e) => updateSettings({ geolangUrl: e.currentTarget.value })}
-        />
+            <TextInput
+              size="xs"
+              label="GeoLang URL"
+              placeholder="/agent"
+              value={settings.geolangUrl}
+              onChange={(e) => updateSettings({ geolangUrl: e.currentTarget.value })}
+            />
 
-        <Text size="xs" c="dimmed">Probe Interval: {settings.probeIntervalSec}s</Text>
-        <Slider
-          size="xs"
-          min={5}
-          max={120}
-          step={5}
-          value={settings.probeIntervalSec}
-          onChange={(v) => updateSettings({ probeIntervalSec: v })}
-          color="violet"
-        />
+            <Text size="xs" c="dimmed">Probe Interval: {settings.probeIntervalSec}s</Text>
+            <Slider
+              size="xs"
+              min={5}
+              max={120}
+              step={5}
+              value={settings.probeIntervalSec}
+              onChange={(v) => updateSettings({ probeIntervalSec: v })}
+              color="violet"
+            />
 
-        <Divider color="var(--mantine-color-dark-5)" />
-        <Text size="xs" c="dimmed" fw={600}>AI Model</Text>
-        <AiModelSelect />
+            <Divider color="var(--mantine-color-dark-5)" />
+            <Text size="xs" c="dimmed" fw={600}>AI Model</Text>
+            <AiModelSelect />
+          </>
+        )}
 
         <Divider color="var(--mantine-color-dark-5)" />
         <Text size="xs" c="dimmed" fw={600}>Plugin Settings</Text>

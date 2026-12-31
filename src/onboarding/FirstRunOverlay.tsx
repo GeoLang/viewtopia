@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Button, Group, Paper, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { Anchor, Button, Group, Paper, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconBroadcast, IconFileImport, IconFolders } from '@tabler/icons-react';
+import { type Icon, IconBroadcast, IconFileImport, IconFolders } from '@tabler/icons-react';
 import { PANEL_Z_INDEX } from '../components/PanelCard';
 import { useAuthStore } from '../features/auth/store';
+import { HAS_SERVER, QUICK_START_URL } from '../lib/deployment';
 import { useLiveStore } from '../live/liveStore';
 import { useProjectsStore } from '../projects/projectsStore';
 import { useAgentLayerStore } from '../store/agentLayers';
@@ -14,15 +15,25 @@ import { useEntryPointStore } from './entryPoints';
 import { dismissFirstRun, firstRunDismissed, firstRunVisible, returningVisitor } from './firstRun';
 import { randomUuid } from '../lib/randomUuid';
 
-const DEMO_DATASET_URL = '/demo/sf-landmarks.geojson';
+const DEMO_DATASET_URL = `${import.meta.env.BASE_URL}demo/sf-landmarks.geojson`;
 
-const ENTRY_ACTIONS = [
+interface EntryAction {
+  icon: Icon;
+  title: string;
+  detail: string;
+  testId: string;
+  act: () => void;
+}
+
+const openImportPanel = () => useAppStore.getState().setActivePanel('import');
+
+const SERVER_ENTRY_ACTIONS: EntryAction[] = [
   {
     icon: IconFileImport,
     title: 'Import data',
     detail: 'Drop a GeoJSON, shapefile, FlatGeobuf, CSV or image anywhere on the map.',
     testId: 'first-run-import',
-    act: () => useAppStore.getState().setActivePanel('import'),
+    act: openImportPanel,
   },
   {
     icon: IconFolders,
@@ -38,7 +49,24 @@ const ENTRY_ACTIONS = [
     testId: 'first-run-live',
     act: () => useEntryPointStore.getState().request('live-session'),
   },
-] as const;
+];
+
+const SERVERLESS_ENTRY_ACTIONS: EntryAction[] = [
+  {
+    icon: IconFileImport,
+    title: 'Import data',
+    detail: 'Drop a shapefile, GeoPackage, GeoJSON, CSV or image, or a QGIS or ArcGIS project with its files.',
+    testId: 'first-run-import',
+    act: openImportPanel,
+  },
+  {
+    icon: IconFolders,
+    title: 'Open a saved map',
+    detail: 'Data > Project saves the map as a file and opens it again.',
+    testId: 'first-run-project',
+    act: () => useAppStore.getState().setActivePanel('project'),
+  },
+];
 
 /** Where to start on an empty map, shown once and never again, with the demo
     dataset and tour as the hands-on alternative. */
@@ -114,7 +142,17 @@ export function FirstRunOverlay() {
       }}
     >
       <Stack gap="md">
-        {!signedIn && (
+        {!HAS_SERVER && (
+          <Text size="sm" c="white">
+            This page has no server: your files stay in this browser. Chat, sharing and the
+            tools that need a server come with{' '}
+            <Anchor href={QUICK_START_URL} target="_blank" size="sm">
+              your own server
+            </Anchor>
+            .
+          </Text>
+        )}
+        {HAS_SERVER && !signedIn && (
           <Paper p="sm" withBorder data-testid="first-run-account">
             <Text size="sm" c="white">Uploads and chat need an account.</Text>
             <Text size="xs" c="dimmed" mb="xs">
@@ -130,8 +168,8 @@ export function FirstRunOverlay() {
             </Group>
           </Paper>
         )}
-        <Text fw={600} c="white">Three ways to start</Text>
-        {ENTRY_ACTIONS.map((action) => (
+        <Text fw={600} c="white">{HAS_SERVER ? 'Three' : 'Two'} ways to start</Text>
+        {(HAS_SERVER ? SERVER_ENTRY_ACTIONS : SERVERLESS_ENTRY_ACTIONS).map((action) => (
           <UnstyledButton
             key={action.title}
             aria-label={action.title}

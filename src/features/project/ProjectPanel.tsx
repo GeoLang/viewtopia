@@ -9,6 +9,7 @@ import {
 } from '@mantine/core';
 import { IconDeviceFloppy, IconFolderOpen } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
+import { HAS_SERVER } from '../../lib/deployment';
 import { applyProject, parseProject, saveProjectFile } from './projectFile';
 
 export function ProjectPanel({ onClose }: { onClose: () => void }) {
@@ -38,7 +39,7 @@ export function ProjectPanel({ onClose }: { onClose: () => void }) {
 
       <Stack gap="xs">
         <Text size="xs" c="dimmed">
-          A project holds the renderer, basemap, camera, split view, agent layers,
+          A project holds the renderer, basemap, camera, split view, {HAS_SERVER && 'agent '}layers,
           markers, OGC services, image overlays, the deal, and 3D models with their selected,
           hidden and isolated elements, model section and BIM mode. Overlay pictures stay in this
           browser, so a project opened elsewhere comes back without them.

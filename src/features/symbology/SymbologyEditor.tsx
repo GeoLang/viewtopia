@@ -3,6 +3,7 @@ import { IconPlus, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ColorRamp } from '../../raster/types';
 import { changeLayers } from '../../store/layerHistory';
+import { HAS_SERVER } from '../../lib/deployment';
 import { propertyKeys } from '../../lib/geojsonSources';
 import {
   useAgentLayerStore,
@@ -238,7 +239,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
           Nothing to style by: no field varies across these features.
         </Text>
         <LayerSizeInputs layer={layer} />
-        <SldImport layer={layer} />
+        {HAS_SERVER && <SldImport layer={layer} />}
         <MapboxStyleImport layer={layer} />
         <QmlImport layer={layer} />
         <SymbologyExport layer={layer} />
@@ -481,7 +482,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
 
       <LayerSizeInputs layer={layer} />
 
-      <SldImport layer={layer} />
+      {HAS_SERVER && <SldImport layer={layer} />}
       <MapboxStyleImport layer={layer} />
       <QmlImport layer={layer} />
       <SymbologyExport layer={layer} />

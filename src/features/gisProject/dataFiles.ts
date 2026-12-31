@@ -1,5 +1,6 @@
 import { unzipSync, zipSync } from 'fflate';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { HAS_SERVER } from '../../lib/deployment';
 import { parseImport, IMPORT_FORMATS, VECTOR_IMPORT_FORMATS } from '../../lib/importGeoJson';
 import { lonLatFeatures, leftOutNote } from '../../lib/lonLatFeatures';
 import { filePath } from '../../lib/folderFiles';
@@ -116,6 +117,7 @@ export function projectData(files: DataFile[], sources: LayerSource[]): ProjectD
 async function convertGeodatabase({ files, geodatabaseLayers }: ProjectData, folder: string): Promise<File | null> {
   const inside = files.filter(({ path }) => stepsOf(path).slice(0, -1).includes(folder));
   if (inside.length === 0) return null;
+  if (!HAS_SERVER) throw new Error('A file geodatabase is converted by a server, and this page has none. Save the layer as a GeoPackage.');
   const headers = authHeaders();
   if (!headers.Authorization) throw new Error('Sign in to read a file geodatabase, the server converts it.');
   const entries: Record<string, Uint8Array> = {};

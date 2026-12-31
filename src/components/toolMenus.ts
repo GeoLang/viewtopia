@@ -75,12 +75,30 @@ import {
 } from '@tabler/icons-react';
 import type { ToolPanel } from '../store/app';
 
+export type Service =
+  | 'agora'
+  | 'collecta'
+  | 'geodukt'
+  | 'geokode'
+  | 'geoplumb'
+  | 'interiora'
+  | 'itinera'
+  | 'ptolemy'
+  | 'tiletopia';
+
 export interface ToolMenuItem {
   panel: NonNullable<ToolPanel>;
   label: string;
   icon: Icon;
   /** extra terms the command palette searches, for names the label drops */
   keywords?: string[];
+  /** the service of the platform without which the tool cannot work */
+  service?: Service;
+}
+
+export interface ToolMenuGroup {
+  group: string;
+  sections: ToolMenuItem[][];
 }
 
 /** each menu is a list of sections; the toolbar renders a divider between them */
@@ -90,29 +108,30 @@ export const ACTIONS_MENU: ToolMenuItem[][] = [
     { panel: 'annotate', label: 'Annotate', icon: IconMapPin },
     { panel: 'routing', label: 'Route', icon: IconRoute },
     { panel: 'bookmark', label: 'Bookmarks', icon: IconBookmark },
-    { panel: 'geocoding', label: 'Search', icon: IconSearch },
+    { panel: 'geocoding', label: 'Search', icon: IconSearch, service: 'geokode' },
     { panel: 'buildings', label: 'Buildings', icon: IconBuildingSkyscraper },
     { panel: 'geojsonEditor', label: 'GeoJSON Editor', icon: IconVectorTriangle },
-    { panel: 'datasetEditor', label: 'Dataset Editor', icon: IconDatabaseEdit, keywords: ['ptolemy', 'branch', 'features', 'attributes', 'check', 'overlaps', 'gaps', 'repair'] },
-    { panel: 'scenario', label: 'Scenario', icon: IconArrowsSplit2, keywords: ['ptolemy', 'branch', 'compare', 'coverage', 'merge'] },
+    { panel: 'datasetEditor', label: 'Dataset Editor', icon: IconDatabaseEdit, service: 'ptolemy', keywords: ['ptolemy', 'branch', 'features', 'attributes', 'check', 'overlaps', 'gaps', 'repair'] },
+    { panel: 'scenario', label: 'Scenario', icon: IconArrowsSplit2, service: 'ptolemy', keywords: ['ptolemy', 'branch', 'compare', 'coverage', 'merge'] },
     { panel: 'styleEditor', label: 'Style Editor', icon: IconPalette },
   ],
 ];
 
 export const ANALYSIS_MENU: ToolMenuItem[][] = [
   [
-    { panel: 'travelTime', label: 'Travel Time', icon: IconClockHour4 },
+    { panel: 'travelTime', label: 'Travel Time', icon: IconClockHour4, service: 'itinera' },
     {
       panel: 'networks',
       label: 'Networks',
       icon: IconAffiliate,
+      service: 'ptolemy',
       keywords: ['trace', 'pipes', 'mains', 'power lines', 'shortest path', 'km', 'chainage', 'station', 'nearest facility', 'busiest roads', 'cut off roads'],
     },
     { panel: 'clipping', label: 'Clip', icon: IconScissors },
     { panel: 'modelSection', label: 'Model Section', icon: IconSlice, keywords: ['bim', 'ifc', 'clip', 'cut'] },
     { panel: 'crossSection', label: 'Section', icon: IconRuler2 },
     { panel: 'heatmap', label: 'Heatmap', icon: IconFlame },
-    { panel: 'timelapse', label: 'Timelapse', icon: IconClock },
+    { panel: 'timelapse', label: 'Timelapse', icon: IconClock, service: 'geoplumb' },
   ],
   [
     { panel: 'shadows', label: 'Shadows', icon: IconMoon },
@@ -122,36 +141,41 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       icon: IconStackBack,
       keywords: ['below ground', 'see-through ground', 'transparent terrain', 'pipes', 'sewer', 'tunnel', 'depth', 'subsurface'],
     },
-    { panel: 'viewshed', label: 'Viewshed', icon: IconEye },
+    { panel: 'viewshed', label: 'Viewshed', icon: IconEye, service: 'tiletopia' },
     { panel: 'volume', label: 'Volume', icon: IconCube },
     {
       panel: 'rasterTools',
       label: 'Raster tools',
       icon: IconGrid4x4,
+      service: 'tiletopia',
       keywords: ['terrain', 'raster analysis', 'slope', 'aspect', 'hillshade', 'contours', 'viewshed', 'flood', 'solar', 'streams', 'watershed', 'runoff', 'ndvi', 'band math', 'reclassify', 'geotiff', 'cog', 'dem'],
     },
     {
       panel: 'surfaces',
       label: 'Surface from points',
       icon: IconGrain,
+      service: 'tiletopia',
       keywords: ['kriging', 'variogram', 'interpolate', 'inverse distance', 'idw', 'spline', 'samples', 'soil', 'groundwater'],
     },
     {
       panel: 'satelliteImages',
       label: 'Satellite images',
       icon: IconSatellite,
+      service: 'tiletopia',
       keywords: ['sentinel', 'landsat', 'ndvi', 'vegetation', 'burn', 'fire', 'water', 'moisture', 'built-up', 'temperature', 'change'],
     },
     {
       panel: 'lidar',
       label: 'Lidar',
       icon: IconScan,
+      service: 'tiletopia',
       keywords: ['las', 'laz', 'point cloud', 'scan', 'terrain model', 'dtm', 'dsm', 'canopy', 'ground', 'thin'],
     },
     {
       panel: 'rawScenes',
       label: 'Raw satellite scene',
       icon: IconSatellite,
+      service: 'tiletopia',
       keywords: ['orthorectify', 'rpc', 'pleiades', 'spot', 'worldview', 'dimap', 'ortho', 'radar', 'sar', 'sentinel-1', 'grd'],
     },
     { panel: 'terrainProfile', label: 'Profile', icon: IconChartAreaLine },
@@ -162,10 +186,10 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
 export const SIMULATE_MENU: ToolMenuItem[][] = [
   [
     { panel: 'weather', label: 'Weather', icon: IconCloud },
-    { panel: 'flood', label: 'Flood', icon: IconDroplet },
+    { panel: 'flood', label: 'Flood', icon: IconDroplet, service: 'tiletopia' },
     { panel: 'wind', label: 'Wind', icon: IconWind },
     { panel: 'lighting', label: 'Lighting', icon: IconSun },
-    { panel: 'solar', label: 'Solar', icon: IconSolarPanel },
+    { panel: 'solar', label: 'Solar', icon: IconSolarPanel, service: 'tiletopia' },
     { panel: 'traffic', label: 'Traffic', icon: IconCar },
   ],
 ];
@@ -174,16 +198,16 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
   [
     { panel: 'photo', label: 'Photo', icon: IconCamera },
     { panel: 'offline', label: 'Offline', icon: IconDeviceFloppy },
-    { panel: 'indoor', label: 'Indoor', icon: IconBuildingBank },
+    { panel: 'indoor', label: 'Indoor', icon: IconBuildingBank, service: 'interiora' },
     { panel: 'drone', label: 'Drone', icon: IconDrone },
     { panel: 'accessibility', label: 'A11y', icon: IconAccessible },
-    { panel: 'export3d', label: 'Export', icon: IconPackageExport },
+    { panel: 'export3d', label: 'Export', icon: IconPackageExport, service: 'tiletopia' },
     { panel: 'flythrough', label: 'Flythrough', icon: IconMovie },
     { panel: 'walk', label: 'Walk', icon: IconWalk, keywords: ['first person', 'street level', 'eye height', 'pedestrian', 'run'] },
   ],
   [
     { panel: 'charts', label: 'Charts', icon: IconChartBar },
-    { panel: 'dashboards', label: 'Dashboards', icon: IconLayoutDashboard },
+    { panel: 'dashboards', label: 'Dashboards', icon: IconLayoutDashboard, service: 'ptolemy' },
     { panel: 'splitView', label: 'Split View', icon: IconLayoutColumns },
     { panel: 'stories', label: 'Stories', icon: IconBook },
     { panel: 'timeline', label: 'Timeline', icon: IconTimeline },
@@ -193,11 +217,12 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
       icon: IconTable,
       keywords: ['attributes', 'raster values', 'zonal statistics', 'sample points', 'join'],
     },
-    { panel: 'collaboration', label: 'Collaborate', icon: IconUsers },
+    { panel: 'collaboration', label: 'Collaborate', icon: IconUsers, service: 'agora' },
     {
       panel: 'regionWatch',
       label: 'Region Watch',
       icon: IconEyeCheck,
+      service: 'geoplumb',
       keywords: ['watch', 'alert', 'threshold', 'zonal', 'geoplumb', 'webhook'],
     },
     {
@@ -221,17 +246,19 @@ export const DATA_MENU: ToolMenuItem[][] = [
       panel: 'listings',
       label: 'Datasets',
       icon: IconDatabaseSearch,
+      service: 'ptolemy',
       keywords: ['parcels', 'zoning', 'census', 'licence', 'ptolemy'],
     },
-    { panel: 'projectCatalogue', label: 'Catalogue', icon: IconBooks, keywords: ['project', 'layers', 'folders', 'public page'] },
+    { panel: 'projectCatalogue', label: 'Catalogue', icon: IconBooks, service: 'ptolemy', keywords: ['project', 'layers', 'folders', 'public page'] },
     { panel: 'stacBrowser', label: 'STAC Browser', icon: IconWorldSearch },
   ],
   [
-    { panel: 'assets', label: 'Assets', icon: IconPackage },
+    { panel: 'assets', label: 'Assets', icon: IconPackage, service: 'tiletopia' },
     {
       panel: 'modelElements',
       label: 'Model Elements',
       icon: IconHierarchy2,
+      service: 'tiletopia',
       keywords: ['bim', 'ifc', 'storey', 'property set', 'isolate', 'hide', 'walk', 'interior'],
     },
     {
@@ -247,12 +274,13 @@ export const DATA_MENU: ToolMenuItem[][] = [
       panel: 'collecta',
       label: 'Field Data',
       icon: IconClipboardList,
+      service: 'collecta',
       keywords: ['collecta', 'odk', 'openrosa', 'submissions', 'forms'],
     },
     { panel: 'vectorTiles', label: 'Vector Tiles', icon: IconVectorTriangle },
     { panel: 'imageOverlay', label: 'Image Overlay', icon: IconPhotoPlus },
     { panel: 'toolbox', label: 'Geoprocessing', icon: IconTools },
-    { panel: 'runHistory', label: 'Run History', icon: IconHistory },
+    { panel: 'runHistory', label: 'Run History', icon: IconHistory, service: 'geodukt' },
     { panel: 'convert', label: 'Convert', icon: IconTransform },
   ],
   [
@@ -271,7 +299,7 @@ export const MORE_MENU: ToolMenuItem[][] = [
 ];
 
 /** menus in toolbar order, with the group label the command palette shows */
-export const TOOL_MENU_GROUPS: { group: string; sections: ToolMenuItem[][] }[] = [
+export const TOOL_MENU_GROUPS: ToolMenuGroup[] = [
   { group: 'Actions', sections: ACTIONS_MENU },
   { group: 'Analysis', sections: ANALYSIS_MENU },
   { group: 'Simulate', sections: SIMULATE_MENU },
@@ -289,3 +317,15 @@ export const TOOLBAR_PANEL_ITEMS: ToolMenuItem[] = [
   { panel: 'legend', label: 'Legend', icon: IconListDetails },
   { panel: 'settings', label: 'Settings', icon: IconSettings },
 ];
+
+/** the plugins that cannot work without a service, by plugin id */
+export const PLUGIN_SERVICES: Record<string, Service> = {
+  agriculture: 'ptolemy',
+  construction: 'ptolemy',
+  emergency: 'ptolemy',
+  environmental: 'ptolemy',
+  'example-plugin': 'ptolemy',
+  logistics: 'itinera',
+  'real-estate': 'ptolemy',
+  telecom: 'ptolemy',
+};

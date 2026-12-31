@@ -8,10 +8,13 @@
  */
 import type { StyleSpecification } from 'maplibre-gl';
 import { layers, namedFlavor } from '@protomaps/basemaps';
+import { HAS_SERVER } from '../lib/deployment';
 import { cachedTileUrl } from '../offline/tileProtocol';
 
 // carto draws "API KEY REQUIRED" over keyless tiles from about zoom 13
 export function cartoTiles(style: string): string | null {
+  // the bundle of a public page can be read by anyone
+  if (!HAS_SERVER) return null;
   const key = import.meta.env.VITE_CARTO_API_KEY;
   return key ? `https://basemaps.cartocdn.com/${style}/{z}/{x}/{y}.png?key=${key}` : null;
 }
@@ -51,13 +54,16 @@ export const BASEMAP_TILES: Record<string, BasemapTiles> = {
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attr: '© OpenStreetMap',
   },
-  satellite: {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attr: '© Esri',
-  },
+  // the terms of Esri for a page without a key are not checked
+  ...(HAS_SERVER && {
+    satellite: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      attr: '© Esri',
+    },
+  }),
   topo: {
     url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
-    attr: '© OpenTopoMap',
+    attr: 'Map data: © OpenStreetMap contributors, SRTM. Map style: © OpenTopoMap (CC-BY-SA)',
   },
 };
 
@@ -112,7 +118,7 @@ export const BASEMAP_OPTIONS: BasemapOption[] = [
   { value: 'dark', label: 'Dark', kind: 'vector' },
   { value: 'selfhosted', label: 'Self-hosted', kind: 'vector' },
   { value: 'osm', label: 'OSM', kind: 'raster' },
-  { value: 'satellite', label: 'Satellite', kind: 'raster' },
+  ...(HAS_SERVER ? [{ value: 'satellite', label: 'Satellite', kind: 'raster' } as const] : []),
   { value: 'topo', label: 'Topo', kind: 'raster' },
 ];
 
@@ -215,7 +221,7 @@ export function standaloneRasterStyle(tile: BasemapTiles): StyleSpecification {
 }
 
 /** protomaps/basemaps-assets vendored into public/, see scripts/fetch-basemap-assets.sh */
-const BASEMAP_ASSETS = '/basemaps-assets';
+const BASEMAP_ASSETS = `${import.meta.env.BASE_URL}basemaps-assets`;
 
 /**
  * Style for a basemap served from a static .pmtiles archive, using the

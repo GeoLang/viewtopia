@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HAS_SERVER } from '../../lib/deployment';
 import { localTimeIn, transitService, type TransitService } from '../../lib/transit';
 
 export function useTransitTime() {
@@ -7,7 +8,7 @@ export function useTransitTime() {
   const timeZone = transit?.timeZone;
 
   useEffect(() => {
-    void transitService().then(setTransit);
+    if (HAS_SERVER) void transitService().then(setTransit);
   }, []);
 
   useEffect(() => {

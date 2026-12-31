@@ -21,7 +21,9 @@ import { toggleInspectPanel } from '../store/featurePicker';
 import { useViewOnlyLive } from '../live/liveStore';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
-import { TOOL_MENU_GROUPS, type ToolMenuItem } from './toolMenus';
+import { AVAILABLE_TOOL_GROUPS } from './availableTools';
+import { HAS_SERVER } from '../lib/deployment';
+import type { ToolMenuItem } from './toolMenus';
 import { exportMapPng } from './mapExport';
 
 /** Cmd/Ctrl+K palette over the same registries the toolbar menus render. */
@@ -73,12 +75,16 @@ export function CommandPalette() {
             leftSection: <IconPresentation size={18} />,
             onClick: toggleUiHidden,
           },
-          {
-            id: 'view-chat-only',
-            label: 'Chat-only Mode',
-            leftSection: <IconMessageChatbot size={18} />,
-            onClick: () => setChatMode(true),
-          },
+          ...(HAS_SERVER
+            ? [
+                {
+                  id: 'view-chat-only',
+                  label: 'Chat-only Mode',
+                  leftSection: <IconMessageChatbot size={18} />,
+                  onClick: () => setChatMode(true),
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -116,7 +122,7 @@ export function CommandPalette() {
           },
         ],
       },
-      ...TOOL_MENU_GROUPS.map((menu) => ({
+      ...AVAILABLE_TOOL_GROUPS.map((menu) => ({
         group: menu.group,
         actions: menu.sections.flat().map(toolAction),
       })),

@@ -8,6 +8,7 @@
  * `unsupported` and the caller has to show it.
  */
 import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { refusalText } from '../../offline/backends';
 import type { ColorRamp } from '../../raster/types';
 import {
   BREAK_METHODS,
@@ -155,6 +156,7 @@ export async function convertSld(xml: string): Promise<SldConversion> {
   });
   if (!response.ok) {
     noticeRefusal(response.status);
+    if (response.status === 404) throw new Error(refusalText('SLD conversion', response.status));
     const reason = (await response.text()).trim();
     throw new Error(reason || `SLD conversion failed: ${response.status}`);
   }

@@ -4,6 +4,7 @@ import type { OGCLayer } from '../../store/ogcLayers';
 import { LayerLoadError } from '../../components/layers/LayerLoadError';
 import { ShareLayerButton } from '../../components/layers/ShareLayerButton';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../datasetAccess/unreadableLayers';
+import { HAS_SERVER } from '../../lib/deployment';
 import type { ServiceToOpen } from '../openData/openData';
 import { LiveLayerSelect } from './LiveLayerSelect';
 import { addOgcService } from './ogcService';
@@ -21,7 +22,7 @@ export function OgcServicesTab({ layers, onRemove, serviceToOpen }: OgcServicesT
   return (
     <>
       <Stack gap="xs" mb="xs" p="xs" style={{ background: 'var(--mantine-color-dark-6)', borderRadius: 4 }}>
-        <LiveLayerSelect />
+        {HAS_SERVER && <LiveLayerSelect />}
         <ServiceAddressForm
           serviceToOpen={serviceToOpen}
           addAddress={addOgcService}

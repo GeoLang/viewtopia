@@ -5,6 +5,8 @@
 // collection advertises a temporal extent, and this turns that into the
 // discrete steps an A/B compare can pick from.
 
+import { refusalText } from '../offline/backends';
+
 const API = '/plumb';
 
 /** How wide one step of the sequence is. */
@@ -87,7 +89,7 @@ export function timedLayers(layers: PlumbLayer[]): PlumbLayer[] {
 export async function listLayers(): Promise<PlumbLayer[]> {
   const res = await fetch(layersUrl()).catch(() => null);
   if (!res) throw new Error('The geoplumb tile service is unreachable.');
-  if (!res.ok) throw new Error(`the layer list came back HTTP ${res.status}`);
+  if (!res.ok) throw new Error(refusalText('the geoplumb tile service', res.status));
   return parseLayers(await res.json());
 }
 

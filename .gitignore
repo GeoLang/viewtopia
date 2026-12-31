@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-react/
+dist-static/
 dist-ifc/
 dist-scan/
 test-results/

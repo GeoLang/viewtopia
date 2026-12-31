@@ -1154,6 +1154,26 @@ the JWT `sub` on every frame it relays. The frames this client sends and reads:
 
 ---
 
+## Static viewer
+
+`pnpm build:static` builds the viewer without a server into `dist-static/`. Any file server can
+serve that folder, under any path. It opens files, QGIS and ArcGIS projects and services on other
+hosts, and saves the map as a project file.
+
+- `src/lib/deployment.ts` has the switch, `HAS_SERVER`. It is false in Vite's `static` mode.
+- `service` of a tool in `src/components/toolMenus.ts` names the service the tool needs, and
+  `PLUGIN_SERVICES` there does the same for plugins. The static viewer leaves these out of the
+  menus, the command palette and `panel.open`.
+- There are no health requests, chat, live maps, accounts, server projects, place search or uploads.
+  Fly to place and Route take a latitude and a longitude. Route asks the public OSRM server.
+- The basemaps are OpenFreeMap, OpenStreetMap and OpenTopoMap. A Carto key in the environment is
+  not put into the build.
+- Rasters and file geodatabases of a project are listed as left out.
+- `pnpm test:e2e:static` serves `dist-static/` under `/viewtopia/app/`, opens every tool, and fails
+  on a request that leaves this path.
+
+---
+
 ## Embedding
 
 `?embed=1` renders the viewer with no app chrome, just the map, a legend that
@@ -1311,6 +1331,7 @@ plugins installed from a registry.
 ```bash
 pnpm run dev                 # dev server on 5173
 pnpm run build               # production build, fetches the DuckDB spatial extension first
+pnpm run build:static        # the viewer without a server, see Static viewer
 pnpm run preview             # serve the build
 pnpm run lint                # biome
 pnpm run lint:fix            # biome, applying safe fixes
@@ -1321,6 +1342,7 @@ pnpm run test:e2e:react      # React suites on a Vite server on 5175
 pnpm run test:e2e:platform   # against the live platform stack on 5174, golden path included
 pnpm run test:e2e:sweep      # panel and plugin sweeps
 pnpm run test:e2e:panels     # per-panel suites
+pnpm run test:e2e:static     # the build of build:static on a plain file server
 pnpm run test:all            # unit, then E2E
 ```
 

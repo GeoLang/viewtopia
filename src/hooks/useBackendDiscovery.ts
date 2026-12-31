@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { HAS_SERVER } from '../lib/deployment';
 import { BACKENDS, type BackendName } from '../offline/backends';
 import { useAppStore } from '../store/app';
 
@@ -13,6 +14,7 @@ export function useBackendDiscovery() {
   const setBackendStatus = useAppStore((s) => s.setBackendStatus);
 
   useEffect(() => {
+    if (!HAS_SERVER) return;
     let mounted = true;
 
     const probeAll = async () => {

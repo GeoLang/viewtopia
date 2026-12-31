@@ -1,5 +1,5 @@
 import { apiHeaders, noticeRefusal } from '../lib/apiAuth';
-import { isUnreachableStatus, unreachableMessage } from '../offline/backends';
+import { BACKENDS, isUnreachableStatus, refusalText, unreachableMessage } from '../offline/backends';
 import type { Member, Project, Role, ShareInvite, Workspace } from './types';
 
 const API_BASE = '/api/v1';
@@ -56,16 +56,21 @@ export interface InvitationAcceptance {
   id: string;
 }
 
+// ptolemy answers these routes with a list, so a 404 comes from a server without ptolemy
+const LIST_ROUTES = /^\/(catalog\/search|datasets)(\?|$)/;
+
+function ptolemyFailureText(status: number, responseText: string, method: string, path: string): string {
+  if (isUnreachableStatus(status)) return unreachableMessage('ptolemy', status);
+  if (status === 404 && LIST_ROUTES.test(path)) return refusalText(BACKENDS.ptolemy.label, status);
+  return `ptolemy ${method} ${path} failed with ${status}: ${responseText || 'no response body'}`;
+}
+
 export class PtolemyRequestError extends Error {
   status: number;
   responseText: string;
 
   constructor(status: number, responseText: string, method: string, path: string) {
-    super(
-      isUnreachableStatus(status)
-        ? unreachableMessage('ptolemy', status)
-        : `ptolemy ${method} ${path} failed with ${status}: ${responseText || 'no response body'}`,
-    );
+    super(ptolemyFailureText(status, responseText, method, path));
     this.status = status;
     this.responseText = responseText;
   }

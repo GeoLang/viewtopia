@@ -14,6 +14,7 @@ import {
 import { IconPencil, IconCloudUpload } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { useDrawStore, drawnFeatureGeometry, type DrawMode, type DrawnFeature } from '../../store/draw';
+import { HAS_SERVER } from '../../lib/deployment';
 import { DRAW_TOOL_KEYS } from '../../hooks/toolShortcuts';
 import {
   commitFeatureInserts,
@@ -219,7 +220,7 @@ export function DrawPanel({ onClose }: { onClose: () => void }) {
           Clear All ({features.length})
         </Button>
 
-        {!saveOpen && (
+        {HAS_SERVER && !saveOpen && (
           <Button
             size="xs"
             variant="light"

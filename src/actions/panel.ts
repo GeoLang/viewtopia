@@ -1,9 +1,10 @@
-import { ALL_TOOL_MENU_ITEMS, TOOLBAR_PANEL_ITEMS } from '../components/toolMenus';
+import { AVAILABLE_TOOLS } from '../components/availableTools';
+import { TOOLBAR_PANEL_ITEMS } from '../components/toolMenus';
 import { getPlugin } from '../plugins/registry';
 import { opensInMapCard, useAppStore, type ToolPanel } from '../store/app';
 import { ActionError, registerAction } from './registry';
 
-const PANEL_ITEMS = [...TOOLBAR_PANEL_ITEMS, ...ALL_TOOL_MENU_ITEMS];
+const PANEL_ITEMS = [...TOOLBAR_PANEL_ITEMS, ...AVAILABLE_TOOLS];
 const PANEL_IDS = PANEL_ITEMS.map((item) => item.panel);
 const PANEL_GUIDE = PANEL_ITEMS.map((item) => `${item.panel} is ${item.label}`).join(', ');
 

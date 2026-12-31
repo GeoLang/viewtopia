@@ -16,6 +16,7 @@ import { fetchDatasetStyle, PTOLEMY_SOURCE_LAYER } from '../../lib/datasetStyle'
 import { fetchDatasetFields } from '../../lib/datasetSchema';
 import { useDatasetSchemaStore } from '../../store/datasetSchemas';
 import { decodeStyleImage, decodeStyleImages } from '../../lib/styleImages';
+import { HAS_SERVER } from '../../lib/deployment';
 import { randomUuid } from '../../lib/randomUuid';
 import { fetchDatasetAttribution } from '../../lib/branchFeatures';
 import {
@@ -30,7 +31,9 @@ import {
 } from '../../store/vectorTileSources';
 
 // ptolemy MVT endpoint shape, works when the platform stack runs
-const URL_PLACEHOLDER = '/api/v1/branches/{id}/tiles/{z}/{x}/{y}';
+const URL_PLACEHOLDER = HAS_SERVER
+  ? '/api/v1/branches/{id}/tiles/{z}/{x}/{y}'
+  : 'https://example.com/{z}/{x}/{y}.pbf';
 
 /**
  * MapLibre builds tile requests in a worker, where a root-relative template has
@@ -159,14 +162,16 @@ export function VectorTilesPanel({ onClose }: { onClose: () => void }) {
           value={url}
           onChange={(e) => setUrl(e.currentTarget.value)}
         />
-        <TextInput
-          size="xs"
-          label="Dataset ID"
-          description="ptolemy dataset, styles the source from its Esri style"
-          placeholder="optional"
-          value={datasetId}
-          onChange={(e) => setDatasetId(e.currentTarget.value)}
-        />
+        {HAS_SERVER && (
+          <TextInput
+            size="xs"
+            label="Dataset ID"
+            description="ptolemy dataset, styles the source from its Esri style"
+            placeholder="optional"
+            value={datasetId}
+            onChange={(e) => setDatasetId(e.currentTarget.value)}
+          />
+        )}
         <TextInput
           size="xs"
           label="Source layer"

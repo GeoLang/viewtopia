@@ -38,6 +38,7 @@ import {
 } from '@tabler/icons-react';
 import { Table as MantineTable } from '@mantine/core';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
+import { HAS_SERVER } from '../lib/deployment';
 import { useProjectsStore } from '../projects/projectsStore';
 import { notebooksInProject, useNotebookStore } from './notebookStore';
 import type { NotebookCell } from './types';
@@ -359,9 +360,11 @@ export function NotebookPanel({ onClose }: { onClose: () => void }) {
 
       {/* Add cell buttons */}
       <Group justify="center" gap={8}>
-        <Button size="xs" variant="light" color="yellow" leftSection={<IconBrandPython size={14} />} onClick={() => addCell(activeNotebook.id, 'python')}>
-          + Python
-        </Button>
+        {HAS_SERVER && (
+          <Button size="xs" variant="light" color="yellow" leftSection={<IconBrandPython size={14} />} onClick={() => addCell(activeNotebook.id, 'python')}>
+            + Python
+          </Button>
+        )}
         <Button size="xs" variant="light" color="cyan" leftSection={<IconDatabase size={14} />} onClick={() => addCell(activeNotebook.id, 'sql')}>
           + SQL
         </Button>

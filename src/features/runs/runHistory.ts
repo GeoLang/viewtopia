@@ -7,6 +7,7 @@
  */
 
 import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
+import { refusalText } from '../../offline/backends';
 import type { RunStep, StepOutcome } from '../workflow/plan';
 
 const RUNS_URL = '/api/pipeline/runs';
@@ -107,7 +108,7 @@ export async function fetchRunHistory(): Promise<PipelineRun[]> {
   if (!response) throw new Error('The pipeline runner is unreachable.');
   noticeRefusal(response.status);
   if (response.status === UNAUTHORIZED) throw new Error('Sign in to read run history.');
-  if (!response.ok) throw new Error(`The pipeline runner answered HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(`${refusalText('The pipeline runner', response.status)}.`);
   const records = (await response.json()) as RunRecordJson[];
   return newestFirst(records.map(toRun));
 }

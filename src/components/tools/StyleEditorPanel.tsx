@@ -10,6 +10,7 @@ import {
 } from '@mantine/core';
 import { IconPalette } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
+import { HAS_SERVER } from '../../lib/deployment';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import {
   colorByProperty,
@@ -31,7 +32,7 @@ export function StyleEditorPanel({ onClose }: { onClose: () => void }) {
     if (n === 0) {
       notifications.show({
         title: 'No 3D tilesets',
-        message: 'Load a 3D Tiles layer first (e.g. via the agent or a tileset URL).',
+        message: `Load a 3D Tiles layer first (e.g. via ${HAS_SERVER ? 'the agent or ' : ''}a tileset URL).`,
         color: 'yellow',
       });
     }

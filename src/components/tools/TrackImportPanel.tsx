@@ -20,6 +20,7 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { skippedRowsNote } from '../../lib/csv';
 import { parseTrack, type ParsedTrack } from '../../lib/trackParsers';
+import { HAS_SERVER } from '../../lib/deployment';
 import { randomUuid } from '../../lib/randomUuid';
 import { removeTrackLayers, TrackOnRoads } from '../../features/roads/TrackOnRoads';
 
@@ -152,7 +153,7 @@ export function TrackImportPanel({ onClose }: { onClose: () => void }) {
                   </ActionIcon>
                 </Group>
               </Group>
-              <TrackOnRoads track={t} />
+              {HAS_SERVER && <TrackOnRoads track={t} />}
             </Stack>
           ))}
         </Stack>

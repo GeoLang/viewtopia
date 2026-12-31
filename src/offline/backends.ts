@@ -17,6 +17,10 @@ export const BACKENDS: Record<BackendName, Backend> = {
 /** status 0 is a fetch that never got a response */
 const UNREACHABLE_STATUSES = new Set([0, 502, 503, 504]);
 
+export function refusalText(service: string, status: number): string {
+  return status === 404 ? `${service} is not on this server` : `${service} answered HTTP ${status}`;
+}
+
 export function isUnreachableStatus(status: number): boolean {
   return UNREACHABLE_STATUSES.has(status);
 }

@@ -35,6 +35,8 @@
     "fetch:duckdb-extensions": "node scripts/fetch-duckdb-extensions.mjs",
     "prebuild": "node scripts/fetch-duckdb-extensions.mjs",
     "build": "vite build",
+    "prebuild:static": "node scripts/fetch-duckdb-extensions.mjs",
+    "build:static": "vite build --mode static",
     "preview": "vite preview",
     "fetch:ifc-sample": "node scripts/fetch-ifc-sample.mjs && node scripts/make-older-ifc-sample.mjs",
     "predev:ifc": "pnpm fetch:ifc-sample",
@@ -54,6 +56,7 @@
     "test:e2e:react": "playwright test --config=playwright.react.config.js",
     "test:e2e:sweep": "playwright test --config=playwright.sweep.config.js",
     "test:e2e:panels": "playwright test --config=playwright.panels.config.js",
+    "test:e2e:static": "playwright test --config=playwright.static.config.js",
     "test:all": "vitest run && playwright test"
   },
   "dependencies": {

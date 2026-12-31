@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ActionIcon, Badge, Button, Group, Paper, Text } from '@mantine/core';
 import { IconArrowRight, IconInfoCircle, IconX } from '@tabler/icons-react';
 import { spotlight } from '@mantine/spotlight';
+import { HAS_SERVER } from '../lib/deployment';
 import { useAppStore, type ToolPanel } from '../store/app';
 import { useDrawStore } from '../store/draw';
 import { useMeasureStore } from '../store/measure';
@@ -27,7 +28,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     title: 'Welcome to ViewTopia',
     content:
-      'This is your collaborative map studio. This tour drives the app for real: each step opens the tool it talks about.',
+      `This is your ${HAS_SERVER ? 'collaborative ' : ''}map studio. This tour drives the app for real: each step opens the tool it talks about.`,
     target: '.mantine-AppShell-header',
     enter: () => openPanel(null),
   },
@@ -62,8 +63,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Layers',
-    content:
-      'Everything you import or the agent builds is listed here. Drop a file anywhere on the window to add your own data: GeoJSON, KML, CSV, GeoPackage, Shapefile and more.',
+    content: `Everything you import ${HAS_SERVER ? 'or the agent builds ' : ''}is listed here. Drop a file anywhere on the window to add your own data: GeoJSON, KML, CSV, GeoPackage, Shapefile and more.`,
     target: '[data-map-card], .panel-dock',
     enter: () => {
       openPanel(null);
@@ -83,8 +83,9 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Make It Yours',
-    content:
-      'Start a Live session from the header to edit the same map with your team, and share view-only links when it is ready. That is the tour — Ctrl+K whenever you need anything.',
+    content: HAS_SERVER
+      ? 'Start a Live session from the header to edit the same map with your team, and share view-only links when it is ready. That is the tour — Ctrl+K whenever you need anything.'
+      : 'Data > Project saves the map as a file and opens it again. That is the tour, press Ctrl+K whenever you need anything.',
     target: '.mantine-AppShell-header',
     enter: () => openPanel(null),
   },

@@ -5,6 +5,7 @@ node_modules
 .wt
 dist
 dist-react
+dist-static
 .git
 test-results
 playwright-report
