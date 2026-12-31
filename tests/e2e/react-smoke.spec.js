@@ -1,4 +1,4 @@
-import { test, expect } from './console-guard';
+import { allowConsoleError, test, expect } from './console-guard';
 import { PANEL, openTool, openPreference } from './panel-helpers';
 
 /**
@@ -33,6 +33,34 @@ async function openShell(page) {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('viewtopia-first-run', 'dismissed'));
 });
+
+test('a spinner shows until the app has loaded', async ({ page }) => {
+  let sendApp;
+  const appIsWanted = new Promise((resolve) => {
+    sendApp = resolve;
+  });
+  await page.route('**/src/App.tsx*', async (route) => {
+    await appIsWanted;
+    await route.continue();
+  });
+  await page.goto(REACT_URL, { waitUntil: 'commit' });
+  const loading = page.getByRole('status').filter({ hasText: 'ViewTopia' });
+  await expect(loading.locator('.page-loading-spinner')).toBeVisible();
+  await expect(loading.getByText('could not be loaded')).toBeHidden();
+  sendApp();
+  await expect(page.getByRole('tab', { name: 'Layers' })).toBeVisible({ timeout: BOOT_TIMEOUT });
+  await expect(page.locator('.page-loading')).toBeHidden();
+});
+
+for (const file of ['main', 'App']) {
+  test(`the page says so when ${file}.tsx cannot be loaded`, async ({ page }) => {
+    allowConsoleError(page, /Failed to load resource|Failed to fetch dynamically imported module/);
+    await page.route(`**/src/${file}.tsx*`, (route) => route.abort());
+    await page.goto(REACT_URL);
+    await expect(page.getByText('ViewTopia could not be loaded, reload the page')).toBeVisible({ timeout: BOOT_TIMEOUT });
+    await expect(page.locator('.page-loading-spinner')).toBeHidden();
+  });
+}
 
 test.describe('React shell smoke', () => {
   test('app mounts and renders the shell without runtime errors', async ({ page }) => {

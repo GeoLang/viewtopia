@@ -6,9 +6,30 @@
 <title>ViewTopia</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7c3aed">
-<style>html { background: #0d1117; }</style>
+<style>
+  html { background: #0d1117; }
+  .page-loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; color: #c9d1d9; font: 16px system-ui, sans-serif; }
+  .page-loading:has(~ #react-root > *) { display: none; }
+  .page-loading-spinner { width: 40px; height: 40px; border: 4px solid #30363d; border-top-color: #7c3aed; border-radius: 50%; animation: page-loading-turn 1s linear infinite; }
+  .page-loading-slow { color: #8b949e; font-size: 14px; opacity: 0; animation: page-loading-appear 0s 10s forwards; }
+  .page-loading-failed, [data-failed] .page-loading-spinner, [data-failed] .page-loading-slow { display: none; }
+  [data-failed] .page-loading-failed { display: block; }
+  @keyframes page-loading-turn { to { transform: rotate(360deg); } }
+  @keyframes page-loading-appear { to { opacity: 1; } }
+</style>
+<script>
+  window.addEventListener('error', ({ target }) => {
+    if (target instanceof HTMLScriptElement) document.documentElement.dataset.failed = '';
+  }, true);
+</script>
 </head>
 <body>
+<div class="page-loading" role="status">
+  <div class="page-loading-spinner"></div>
+  <div>ViewTopia</div>
+  <div class="page-loading-slow">Still loading, the first visit takes longest</div>
+  <div class="page-loading-failed">ViewTopia could not be loaded, reload the page</div>
+</div>
 <div id="react-root"></div>
 <!-- the img.leaflet-tile filter rule points here -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

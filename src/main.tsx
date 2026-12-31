@@ -26,5 +26,10 @@ if (container) {
         await openAccountLink(accountLink, startedSignOn);
         return <m.App />;
       });
-  view.then((element) => root.render(<StrictMode>{element}</StrictMode>));
+  view
+    .then((element) => root.render(<StrictMode>{element}</StrictMode>))
+    .catch((failure: unknown) => {
+      document.documentElement.dataset.failed = '';
+      throw failure;
+    });
 }

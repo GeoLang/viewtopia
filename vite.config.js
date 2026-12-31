@@ -57,11 +57,32 @@ function cssModuleScripts() {
   };
 }
 
+const APP_ROOT = '<div id="react-root">';
+
+function drawSpinnerFirst() {
+  return {
+    name: 'draw-spinner-first',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        // browsers draw nothing below a plain script or a stylesheet until it has arrived
+        // mantine's stylesheet replaces the colours of the theme when it comes after the app
+        const stylesheets = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
+        return stylesheets
+          .reduce((page, stylesheet) => page.replace(stylesheet, ''), html)
+          .replace('<script src="/cesium/Cesium.js">', '<script defer src="/cesium/Cesium.js">')
+          .replace(APP_ROOT, `${stylesheets.join('\n')}\n${APP_ROOT}`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     cssModuleScripts(),
     react(),
     cesium(),
+    drawSpinnerFirst(),
     // precaches the app shell only. api responses and map tiles are already
     // cached in IndexedDB by offlineFetch and the cached:// tile protocol, so
     // this worker registers no runtime routes and lets those requests through.
