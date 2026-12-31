@@ -159,7 +159,7 @@ test('a search of open data portals adds a dataset of a city', async ({ page }) 
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
   await openTool(page, 'Data', 'Data Sources');
   await page.getByRole('tab', { name: 'Open data' }).click();
-  await page.getByLabel('Portal').first().click();
+  await page.getByRole('combobox', { name: 'Portal' }).click();
   await page.getByRole('option', { name: 'Cities and states, US and Canada' }).click();
   await page.getByLabel('Search the open data of governments').fill('buoys');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
