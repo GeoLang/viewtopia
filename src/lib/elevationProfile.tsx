@@ -1,12 +1,4 @@
-/**
- * Shared elevation-profile helpers: sample points along a line, fetch DEM
- * elevations, build a distance/gain/loss profile, and render an SVG chart.
- * Used by the Terrain Profile plugin and the Cross Section tool panel.
- */
 import * as turf from '@turf/turf';
-import { getAuthToken } from '../features/auth/store';
-import { requireOnline } from '../offline/network';
-import { authHeaders, noticeRefusal } from './apiAuth';
 
 export interface ProfilePoint {
   distance: number; // meters from start
@@ -23,45 +15,6 @@ export interface ProfileStats {
   loss: number; // meters
 }
 
-const POINTS_PER_REQUEST = 300;
-// tiletopia downloads the terrain of a place that nobody asked for before
-const REQUEST_TIMEOUT_MS = 60_000;
-
-const REFUSALS: Record<number, string> = {
-  401: 'Sign in to read heights from the terrain.',
-  404: 'This server has no terrain for part of that line.',
-  503: 'The terrain for that line could not be downloaded. Try again in a moment.',
-};
-
-async function readHeights(coords: [number, number][]): Promise<number[]> {
-  // nginx refuses a request line over 8 kB, and six decimals are 0.1 m
-  const path = coords.map((point) => point.map((degrees) => degrees.toFixed(6)).join(',')).join(';');
-  const response = await fetch(`/tiles/v1/elevation/profile?path=${path}`, {
-    headers: authHeaders(),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  noticeRefusal(response.status);
-  if (response.status === 400) throw new Error(await response.text());
-  if (!response.ok) {
-    throw new Error(
-      REFUSALS[response.status] ?? `The terrain service answered HTTP ${response.status}.`,
-    );
-  }
-  const { points } = (await response.json()) as { points: { elevation_m: number }[] };
-  return points.map((point) => point.elevation_m);
-}
-
-/** Throws when the terrain has no height for a point, so that no caller draws invented ground. */
-export async function fetchElevations(coords: [number, number][]): Promise<number[]> {
-  requireOnline('the terrain');
-  if (!getAuthToken()) throw new Error(REFUSALS[401]);
-  const heights: number[] = [];
-  for (let start = 0; start < coords.length; start += POINTS_PER_REQUEST) {
-    heights.push(...(await readHeights(coords.slice(start, start + POINTS_PER_REQUEST))));
-  }
-  return heights;
-}
-
 export function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -73,7 +26,7 @@ export function haversineDistance(lat1: number, lng1: number, lat2: number, lng2
 }
 
 /** Linear interpolation between two endpoints (numPoints segments). */
-export function interpolatePoints(
+function interpolatePoints(
   start: [number, number],
   end: [number, number],
   numPoints: number,

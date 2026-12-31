@@ -60,7 +60,7 @@ calls. Several surfaces are local-only or depend on configured services:
 | Feature | Description |
 |---------|-------------|
 | **Measurement** | Distance, area, and elevation measurement |
-| **Terrain Profile** | Cross-section elevation profiles |
+| **Terrain Profile** | Cross-section elevation profiles, see [Terrain heights](#terrain-heights) |
 | **Model Section** | Cuts a 3D layer on the Cesium globe with a plane along an axis, planes set on clicked faces and a clipping box, alone or together. The box is drawn in yellow, and only what is inside it is shown. While the panel is open, an orange dot moves a face and the blue dot moves the box: along the ground when seen from above, and also up and down when seen from the side. The panel also turns the box, sets it around the whole layer or puts it in the middle of the view. Cuts are saved in projects, and a BCF viewpoint stores the box as six planes. It works on 3D Tiles, point clouds and Esri scene layers. Vector tilesets, voxel grids and the Google 3D tiles panel have no cuts |
 | **Underground** | Analysis tab, on the Cesium globe. Makes the ground see-through, everywhere or within a distance of the camera, and lets the camera go below it. Below the ground, a badge has the depth of the camera and a button to return to the surface. The basemap, images and services on the ground become see-through with it, a rotated image overlay does not. Walk stays on the floor of a tunnel when you click that floor. Like shadows and terrain, the setting is not saved with a project |
 | **Shadow Analysis** | Cesium shadow display with time controls. This is not a sun-position analysis engine |
@@ -132,7 +132,7 @@ Ten widely used QGIS plugins have an equivalent here:
 | **OSM Downloader** | QuickOSM | Overpass API, 12 presets, custom Overpass QL |
 | **Raster Classification** | Semi-Auto Classification | K-means in the browser. The ISODATA option runs the same k-means with twice the iterations, it has no split or merge step |
 | **Coordinate Tools** | Lat Lon Tools | DD, DMS, DDM, UTM and Geohash, WKT and GeoJSON output |
-| **Terrain Profile** | Profile tool | Heights from tiletopia's terrain, SVG chart |
+| **Terrain Profile** | Profile tool | Heights from public terrain tiles, without an account, SVG chart |
 | **Export Map** | qgis2web | PNG, JPEG or standalone HTML, plus embed code |
 | **Street View** | Street View | Google Street View and Mapillary |
 | **KML Tools** | KML Tools | Import KML, KMZ and GPX, export KML |
@@ -391,6 +391,21 @@ Editors fill it in under **Public page** in the project menu. Members open it un
 - When two editors save at the same time, both changes are kept and a message says so. A text that both changed is not saved until the second editor confirms it.
 - Descriptions, the introduction and licences take Markdown: paragraphs, bold, lists and `http` or `https` links. HTML and images are not drawn.
 - Limits: 500 entries, 5 levels of folders, 1 MB.
+
+### Terrain heights
+Profile, Section, the Terrain Profile plugin and the chat read heights in the browser from the public terrain tiles of the
+`elevation-tiles-prod` bucket on Amazon S3. They need internet, no account and no server.
+
+- All heights of a line come from these tiles, never from the server's terrain. A line takes at most 40 tiles, so a short line
+  has cells of 5 m or less and a line of 3,000 km cells of 400 m.
+- Heights are metres above sea level. Tiles with ArcticDEM have heights above the ellipsoid, which are corrected with EGM96.
+  In a tile that mixes ArcticDEM with another source, the heights of the other source are then wrong by up to 70 m.
+- Over the sea a height is the depth of the sea floor, or 0 where the source has none. A few islands on the 180th meridian,
+  such as part of Taveuni, are 0 too.
+- A long line over the ice of Greenland or Antarctica is refused, because coarse tiles have the rock below the ice.
+- Data > Terrain draws the server's terrain when it answers, else these tiles. On the CesiumJS globe they are raised from sea
+  level to the ellipsoid with `src/features/terrain/egm96-half-degree-centimetres.tif`, every second point of
+  `us_nga_egm96_15.tif` of cdn.proj.org, which is in the public domain. Against that file the error is 0.13 m (root mean square) and 4 m at most.
 
 ### Raster tools
 The Raster tools panel runs over 90 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,

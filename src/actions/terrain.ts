@@ -12,6 +12,7 @@ import {
   sampleTerrainProfile,
   type TerrainProfile,
 } from '../features/terrain/profile';
+import { PUBLIC_TERRAIN_ATTRIBUTION } from '../features/terrain/TerrainCredit';
 import { setTerrainBundle } from '../features/terrain/bundles';
 import { startRasterOp, type RasterOpRequest } from '../features/rasterTools/rasterOps';
 import {
@@ -115,7 +116,7 @@ function profileText({ stats }: TerrainProfile): string {
   return (
     `${formatKilometers(stats.totalDist)} of ground: ` +
     `lowest ${formatMeters(stats.minElev)}, highest ${formatMeters(stats.maxElev)}, ` +
-    `${formatMeters(stats.gain)} of climb and ${formatMeters(stats.loss)} of descent.`
+    `${formatMeters(stats.gain)} of climb and ${formatMeters(stats.loss)} of descent. ${PUBLIC_TERRAIN_ATTRIBUTION}.`
   );
 }
 

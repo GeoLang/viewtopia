@@ -1,17 +1,12 @@
-/**
- * One elevation profile: sample the line, look up the elevation at every
- * sample, and draw the sampled line on the map. The Terrain Profile and Cross
- * Section panels and the chat actions all run this.
- */
-
 import {
   buildProfile,
-  fetchElevations,
   sampleAlongLine,
   type ProfilePoint,
   type ProfileStats,
 } from '../../lib/elevationProfile';
 import { addGeoJsonLayer } from '../../lib/mapLayers';
+import { heightsAlongLine } from './publicHeights';
+import { PUBLIC_TERRAIN_ATTRIBUTION } from './TerrainCredit';
 
 export const MIN_PROFILE_SAMPLES = 10;
 export const MAX_PROFILE_SAMPLES = 200;
@@ -49,7 +44,7 @@ export async function sampleTerrainProfile(
   sampleCount: number,
 ): Promise<TerrainProfile> {
   const coordinates = sampleAlongLine(line, sampleCount);
-  const elevations = await fetchElevations(coordinates);
+  const elevations = await heightsAlongLine(coordinates);
   const { points, stats } = buildProfile(coordinates, elevations);
   return { coordinates, points, stats };
 }
@@ -69,6 +64,11 @@ export function drawProfileLine(
     },
     // the line runs between points the caller already chose, so framing it
     // would move the view those points were picked in
-    { name: style.name, color: style.color, fit: false },
+    {
+      name: style.name,
+      color: style.color,
+      fit: false,
+      attribution: PUBLIC_TERRAIN_ATTRIBUTION,
+    },
   );
 }

@@ -18,19 +18,17 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
 import { useAppStore, type Renderer } from '../../store/app';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
-import { addMapTerrain, TERRAIN_RGB_URL, type MapTerrain } from '../../lib/mapTerrain';
+import { addMapTerrain, PLATFORM_RELIEF, PUBLIC_RELIEF, TERRAIN_RGB_URL, type MapTerrain } from '../../lib/mapTerrain';
+import { publicTerrainProvider } from '../../features/terrain/publicTerrainProvider';
+import { TerrainCredit } from '../../features/terrain/TerrainCredit';
 import {
+  checkPlatformTerrain,
+  PLATFORM_TERRAIN_URL,
   TERRAIN_BUNDLE_LIST_URL,
   terrainBundleProvider,
   terrainBundleUrl,
   terrainProviderFromLayerJson,
 } from '../../features/terrain/bundles';
-
-/**
- * The stack's own quantized-mesh terrain, served by tiletopia through the viewer's
- * /tiles proxy. Relative so it follows whatever host the viewer is served from.
- */
-const STACK_TERRAIN_URL = '/tiles/v1/terrain/';
 
 const GLOBAL_TERRAIN_URL = '/tiles/v1/terrain/global/';
 
@@ -39,8 +37,13 @@ const BUNDLE_PREFIX = 'bundle:';
 const bundleName = (value: string | null) =>
   value?.startsWith(BUNDLE_PREFIX) ? value.slice(BUNDLE_PREFIX.length) : null;
 
-const NO_SOURCE =
-  'No terrain source: the platform terrain service did not answer, terrain stays off';
+const TILES_FAILED = 'Terrain tiles did not load, so relief is missing in part or everywhere';
+const PLATFORM_ENABLED = 'Platform terrain enabled';
+const PUBLIC_ENABLED = 'Public terrain tiles enabled';
+
+// cesium's rejections carry the inner error on later lines, often as a bare "undefined"
+const firstLine = (failure: unknown) =>
+  (failure instanceof Error ? failure.message : String(failure)).split('\n')[0];
 
 /** What the renderer shows with terrain off; only Cesium has an ellipsoid. */
 const offStatus = (renderer: Renderer) =>
@@ -55,10 +58,10 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(() => offStatus(renderer));
   const [failed, setFailed] = useState(false);
-  // NO_SOURCE names no cause, so the rejection behind it is kept and shown
-  const [detail, setDetail] = useState<string | null>(null);
+  const [platformProblem, setPlatformProblem] = useState<string | null>(null);
   const [bundles, setBundles] = useState<string[]>([]);
   const mapTerrainRef = useRef<MapTerrain | null>(null);
+  const openRendererRef = useRef<Renderer | null>(null);
   const selectedBundle = bundleName(provider);
 
   // a viewtopia deployed without tiletopia answers 404 here, and a tiletopia with
@@ -95,8 +98,10 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     setStatus(offStatus(renderer));
     setFailed(false);
-    setDetail(null);
+    setPlatformProblem(null);
+    openRendererRef.current = renderer;
     return () => {
+      openRendererRef.current = null;
       mapTerrainRef.current?.remove();
       mapTerrainRef.current = null;
     };
@@ -104,69 +109,80 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
 
   const enabledStatus = () => {
     if (selectedBundle) return `Terrain bundle ${selectedBundle} enabled`;
-    if (provider === 'stack') return 'Platform terrain enabled';
+    if (provider === 'stack') return PLATFORM_ENABLED;
     if (provider === 'global') return 'Global terrain enabled';
     if (provider === 'custom') return 'Custom terrain enabled';
     return 'Cesium World Terrain enabled';
   };
 
-  const enableMapRelief = () => {
+  const showTileFailure = () => {
+    setFailed(true);
+    setStatus(TILES_FAILED);
+  };
+
+  const enableMapRelief = async () => {
+    const problem = await checkPlatformTerrain().then(() => null, firstLine);
+    if (openRendererRef.current !== 'maplibre') return;
     mapTerrainRef.current?.remove();
-    mapTerrainRef.current = addMapTerrain(exaggeration, () => {
-      // a tile that will not load lands here, well after Enable returned
-      setFailed(true);
-      setStatus(NO_SOURCE);
-    });
+    mapTerrainRef.current = addMapTerrain(
+      problem === null ? PLATFORM_RELIEF : PUBLIC_RELIEF,
+      exaggeration,
+      showTileFailure,
+    );
     if (!mapTerrainRef.current) {
       setFailed(true);
       setStatus('No active viewer');
       return;
     }
+    setPlatformProblem(problem);
     setFailed(false);
-    setStatus('Platform terrain enabled');
+    setStatus(problem === null ? PLATFORM_ENABLED : PUBLIC_ENABLED);
   };
 
-  const enableTerrain = async () => {
-    setDetail(null);
-    if (onMap) {
-      enableMapRelief();
-      return;
-    }
+  const enableGlobeTerrain = async () => {
     const viewer = getActiveCesiumViewer();
     if (!viewer) {
       setStatus('No active viewer');
       setFailed(true);
       return;
     }
-    setLoading(true);
-    try {
-      let tp: TerrainProvider;
-      if (selectedBundle) tp = await terrainBundleProvider(selectedBundle);
-      else if (provider === 'stack') tp = await terrainProviderFromLayerJson(STACK_TERRAIN_URL);
-      else if (provider === 'global') tp = await terrainProviderFromLayerJson(GLOBAL_TERRAIN_URL);
-      else if (provider === 'custom') tp = await CesiumTerrainProvider.fromUrl(url);
-      else tp = await createWorldTerrainAsync();
-      viewer.terrainProvider = tp;
+    const show = (terrain: TerrainProvider, enabled: string) => {
+      viewer.terrainProvider = terrain;
+      terrain.errorEvent.addEventListener(() => {
+        if (viewer.terrainProvider === terrain) showTileFailure();
+      });
       setFailed(false);
-      setStatus(enabledStatus());
-    } catch (e) {
-      // the platform service may be unreachable or still require a token, a typed
-      // URL may be wrong, and world terrain needs an Ion token: all land here
-      // cesium's rejections carry the inner error on later lines, often as a bare
-      // "undefined", so only the first line is fit to show
-      const message = (e instanceof Error ? e.message : String(e)).split('\n')[0];
-      console.error('Terrain provider failed', e);
+      setStatus(enabled);
+    };
+    try {
+      let terrain: TerrainProvider;
+      if (selectedBundle) terrain = await terrainBundleProvider(selectedBundle);
+      else if (provider === 'stack') terrain = await terrainProviderFromLayerJson(PLATFORM_TERRAIN_URL);
+      else if (provider === 'global') terrain = await terrainProviderFromLayerJson(GLOBAL_TERRAIN_URL);
+      else if (provider === 'custom') terrain = await CesiumTerrainProvider.fromUrl(url);
+      else terrain = await createWorldTerrainAsync();
+      show(terrain, enabledStatus());
+    } catch (failure) {
+      if (provider === 'stack') {
+        show(publicTerrainProvider(), PUBLIC_ENABLED);
+        setPlatformProblem(firstLine(failure));
+        return;
+      }
+      console.error('Terrain provider failed', failure);
       setFailed(true);
-      setStatus(provider === 'stack' ? NO_SOURCE : `Terrain failed: ${message}`);
-      // the other statuses already carry the message
-      if (provider === 'stack') setDetail(message);
-    } finally {
-      setLoading(false);
+      setStatus(`Terrain failed: ${firstLine(failure)}`);
     }
   };
 
+  const enableTerrain = async () => {
+    setPlatformProblem(null);
+    setLoading(true);
+    await (onMap ? enableMapRelief() : enableGlobeTerrain());
+    setLoading(false);
+  };
+
   const resetTerrain = () => {
-    setDetail(null);
+    setPlatformProblem(null);
     if (onMap) {
       if (!getActiveMapLibre()) {
         setStatus('No active viewer');
@@ -233,7 +249,7 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
 
             {provider === 'stack' && (
               <Text size="xs" c="dimmed">
-                {STACK_TERRAIN_URL}
+                {PLATFORM_TERRAIN_URL}
               </Text>
             )}
 
@@ -291,10 +307,13 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
         </Button>
 
         <Text size="xs" c={failed ? 'red' : 'green'} data-testid="terrain-status">{status}</Text>
-        {detail && (
-          <Text size="xs" c="dimmed" data-testid="terrain-error">
-            {detail}
-          </Text>
+        {platformProblem && (
+          <>
+            <Text size="xs" c="dimmed" data-testid="platform-terrain-problem">
+              The platform terrain did not answer: {platformProblem}
+            </Text>
+            <TerrainCredit />
+          </>
         )}
       </Stack>
     </PanelCard>

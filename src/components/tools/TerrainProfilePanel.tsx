@@ -19,6 +19,7 @@ import {
   drawProfileLine,
   sampleTerrainProfile,
 } from '../../features/terrain/profile';
+import { TerrainCredit } from '../../features/terrain/TerrainCredit';
 import {
   ElevationChart,
   type ProfilePoint,
@@ -174,6 +175,8 @@ export function TerrainProfilePanel({ onClose }: { onClose: () => void }) {
             Draw a line on the map, then generate its elevation profile.
           </Text>
         )}
+
+        <TerrainCredit />
       </Stack>
     </Paper>
   );

@@ -4,7 +4,7 @@ import { useAppStore, type Renderer } from '../../store/app';
 import { isDrawnOnCesium, useOgcLayerStore, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useVectorTileSourceStore, type VectorTileSource } from '../../store/vectorTileSources';
-import { getActiveMapLibre } from '../../viewer/registry';
+import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
 
 interface CreditedLayer {
   attribution?: string;
@@ -57,8 +57,12 @@ function basemapAttributions(): string[] {
       .map((id) => attributionText(map.getSource(id)?.attribution ?? ''))
       .filter((text) => text !== '');
   }
-  const attribution = rasterTiles(basemap, customBasemap)?.attr;
-  return attribution ? [attribution] : [];
+  const isGlobe = activeTab === 'globe' && renderer === 'cesium';
+  const terrainCredit = isGlobe ? getActiveCesiumViewer()?.terrainProvider.credit?.html : '';
+  return [
+    rasterTiles(basemap, customBasemap)?.attr ?? '',
+    attributionText(terrainCredit ?? ''),
+  ].filter((text) => text !== '');
 }
 
 export function mapImageAttributions(): string[] {

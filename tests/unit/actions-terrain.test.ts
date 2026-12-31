@@ -12,6 +12,7 @@ import { forgetRasterOpRun } from '../../src/features/rasterTools/runStore';
 import { useAppStore } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { useChatStore } from '../../src/store/chat';
+import { terrariumPath, terrariumPng, TILE_SOURCES_HEADER } from '../terrariumPng';
 
 /** The view every default-bbox request is expected to carry. */
 const VIEW = { west: -0.2, south: 51.4, east: -0.05, north: 51.6 };
@@ -75,9 +76,11 @@ function fakeBackend(input: RequestInfo | URL, init?: RequestInit) {
   if (url === '/tiles/v1/raster-ops') return jsonResponse(VIEWSHED_RUN);
   if (url === '/tiles/v1/jobs/viewshed-job') return jsonResponse(viewshedJob);
   if (url === '/tiles/v1/assets/viewshed-raster/imagery/tilejson.json') return jsonResponse(VIEWSHED_TILE_JSON);
-  if (url.startsWith('/tiles/v1/elevation/profile?path=')) {
-    const points = url.split(';').map((_, index) => ({ elevation_m: sampleElevation(index) }));
-    return jsonResponse({ points });
+  const terrainTile = terrariumPath(url);
+  if (terrainTile) {
+    const png = terrariumPng(terrainTile, (longitude) => sampleElevation(Math.round(longitude * 100)));
+    const headers = { [TILE_SOURCES_HEADER]: 'srtm/N00E000.tif' };
+    return Promise.resolve(new Response(new Uint8Array(png), { headers }));
   }
   throw new Error(`nothing stubbed for ${url}`);
 }
@@ -114,7 +117,7 @@ const TWO_POINTS = { start_lon: 0, start_lat: 0, end_lon: 0.1, end_lat: 0, sampl
 
 /** the notch is the only descent, and the rest is 20 m a sample: added up from the DEM above. */
 const PROFILE_TEXT =
-  '11.12 km of ground: lowest 0 m, highest 300 m, 380 m of climb and 180 m of descent.';
+  '11.12 km of ground: lowest 0 m, highest 300 m, 380 m of climb and 180 m of descent. Terrain: Mapzen and its data providers.';
 
 beforeEach(() => {
   requests = [];
@@ -245,8 +248,6 @@ describe('analysis.flood', () => {
 });
 
 describe('analysis.terrain_profile', () => {
-  signedIn();
-
   it('reads the ground between two points and answers how it rises and falls', async () => {
     const result = await runAction('analysis.terrain_profile', TWO_POINTS);
 
@@ -333,8 +334,6 @@ describe('analysis.terrain_profile', () => {
 });
 
 describe('analysis.cross_section', () => {
-  signedIn();
-
   it('answers the same numbers and draws the line it sampled', async () => {
     const result = await runAction('analysis.cross_section', TWO_POINTS);
 

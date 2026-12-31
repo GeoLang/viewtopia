@@ -10,6 +10,7 @@ import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers
 import { useAppStore, type Renderer } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { VIEWER_PANE, useSplitViewStore } from '../../src/store/splitView';
+import { setActiveCesiumViewer } from '../../src/viewer/registry';
 
 window.matchMedia = vi.fn().mockReturnValue({
   matches: false,
@@ -123,6 +124,15 @@ describe('dataset credits in exports', () => {
 
     expect(await mapImageDataUrl(capture, 'png', { width: 400, height: 200 })).toBe(credit);
     expect(written.length).toBeGreaterThan(1);
+  });
+
+  it('include the terrain of the globe', async () => {
+    useAppStore.setState({ renderer: 'cesium', basemap: 'satellite' });
+    const credit = { html: '<a href="https://example.org">Terrain: Mapzen</a>' };
+    setActiveCesiumViewer({ terrainProvider: { credit }, isDestroyed: () => false } as never);
+
+    expect(await mapImageDataUrl(capture, 'png', { width: 400, height: 200 })).toContain('Terrain: Mapzen');
+    setActiveCesiumViewer(null);
   });
 
   it('are drawn into the map of a PDF page', async () => {

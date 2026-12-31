@@ -907,7 +907,7 @@ service, reached at one prefix (§2.2 says what each service is):
 | WMS, WFS and WMTS the platform serves | fenestra | `/ogc/*`, which the viewer asks itself only for SLD conversion (`/ogc/sld/symbology`) |
 | a WMS, WFS, WMTS, XYZ or PMTiles URL the user typed | whichever host that URL names | as typed |
 | basemaps | the configured tile host (`src/hooks/basemapTiles.ts`) | as configured |
-| elevation profiles and cross sections | tiletopia | `/tiles/v1/elevation/profile`, with an account |
+| elevation profiles and cross sections | the public terrain tiles of the `elevation-tiles-prod` bucket | `src/features/terrain/publicHeights.ts`, no account |
 
 A layer that cannot load says which of those failed. Every client names the service on
 status 0, 502, 503 and 504 ("<service> is unreachable"), a layer that failed carries the
@@ -1001,11 +1001,12 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   for a stack without it. Both go through the offline API cache, so a query asked before
   still answers with no network, and offline the OSRM fallback is not attempted at all:
   `services/geocode.ts` and `services/route.ts` raise instead, so the panel says the user is
-  offline rather than reporting an empty result. Open-elevation, open-meteo and Overpass are
+  offline rather than reporting an empty result. The terrain tiles, open-meteo and Overpass are
   online only, because every one of them is keyed by a fresh line, view or camera bbox that no
   second call repeats, and they refuse through `requireOnline()` with the same message rather
   than through whatever the browser's failed fetch throws.
-- The terrain panel defaults to the platform service with a graceful no-source state. tiletopia
+- The terrain panel draws the platform terrain when `/tiles/v1/terrain/layer.json` answers, else the
+  public terrain tiles, and shows a tile that fails to load as a failure. tiletopia
   serves quantized mesh for Cesium and a terrain-RGB endpoint (mercator XYZ, mapbox encoding,
   anonymous) for MapLibre relief. It also serves prebuilt quantized-mesh bundles, listed
   anonymously at `/tiles/v1/terrain/bundles`, and the panel offers one provider option per name

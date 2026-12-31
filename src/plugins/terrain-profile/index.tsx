@@ -7,10 +7,9 @@ import { useState } from 'react';
 import { Paper, Text, Stack, Button, Group, Badge, NumberInput, Code, TextInput } from '@mantine/core';
 import { IconChartLine, IconRoute } from '@tabler/icons-react';
 import type { PluginDefinition, PluginContext } from '../sdk';
+import { sampleTerrainProfile } from '../../features/terrain/profile';
+import { PUBLIC_TERRAIN_ATTRIBUTION, TerrainCredit } from '../../features/terrain/TerrainCredit';
 import {
-  fetchElevations,
-  interpolatePoints,
-  buildProfile,
   ElevationChart,
   type ProfilePoint,
   type ProfileStats,
@@ -35,9 +34,10 @@ function TerrainProfilePanel({ ctx }: { ctx: PluginContext }) {
         throw new Error('Enter start and end as "lat,lng"');
       }
 
-      const coords = interpolatePoints([startLng, startLat], [endLng, endLat], numSamples);
-      const elevations = await fetchElevations(coords);
-      const { points, stats: builtStats } = buildProfile(coords, elevations);
+      const { coordinates, points, stats: builtStats } = await sampleTerrainProfile(
+        [[startLng, startLat], [endLng, endLat]],
+        numSamples,
+      );
 
       setProfile(points);
       setStats(builtStats);
@@ -47,10 +47,10 @@ function TerrainProfilePanel({ ctx }: { ctx: PluginContext }) {
         type: 'FeatureCollection',
         features: [{
           type: 'Feature',
-          geometry: { type: 'LineString', coordinates: coords },
+          geometry: { type: 'LineString', coordinates },
           properties: { name: 'Profile Line' },
         }],
-      }, { name: 'Terrain profile', color: '#e74c3c', lineWidth: 3 });
+      }, { name: 'Terrain profile', color: '#e74c3c', lineWidth: 3, attribution: PUBLIC_TERRAIN_ATTRIBUTION });
     } catch (e) {
       // the DEM lookup can fail, and an empty chart is better than invented terrain
       setProfile(null);
@@ -109,6 +109,8 @@ Elev Gain:   +${stats.gain.toFixed(0)} m
 Elev Loss:   -${stats.loss.toFixed(0)} m`}
           </Code>
         )}
+
+        <TerrainCredit />
       </Stack>
     </Paper>
   );

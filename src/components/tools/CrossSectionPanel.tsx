@@ -19,6 +19,7 @@ import {
   drawProfileLine,
   sampleTerrainProfile,
 } from '../../features/terrain/profile';
+import { TerrainCredit } from '../../features/terrain/TerrainCredit';
 import {
   ElevationChart,
   type ProfilePoint,
@@ -157,6 +158,8 @@ Loss:     -${stats.loss.toFixed(0)} m`}
             No section generated yet
           </Text>
         )}
+
+        <TerrainCredit />
       </Stack>
     </PanelCard>
   );

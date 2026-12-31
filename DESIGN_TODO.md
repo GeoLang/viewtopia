@@ -53,8 +53,10 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    screen and a live map in two browsers were not tried. By reading only, a basemap change on the globe drops draped images.
 9. [ ] **As much as possible in the browser alone,** owner 2026-12-31: whatever can be computed locally is computed locally, and
    the server is for what the browser cannot do, such as accounts, sharing, large files and long jobs. The list of every tool
-   that needs a server, why, and the order to move them is in [docs/browser-only-plan.md](docs/browser-only-plan.md). First
-   terrain heights, rasters of local files, raster tools on terrano wasm, IFC in the main viewer and file geodatabases.
+   that needs a server, why, and the order to move them is in [docs/browser-only-plan.md](docs/browser-only-plan.md). Next
+   rasters of local files, raster tools on terrano wasm, IFC in the main viewer and file geodatabases. Terrain heights are
+   done. Open in them: profiles read no finer terrain of the server, relief in MapLibre is not corrected for the Arctic, and
+   heights can be off by up to 70 m where a tile mixes ArcticDEM with another source.
    The viewer without an install, as plain files on GitHub Pages, is part of it, see section 4 there.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
 

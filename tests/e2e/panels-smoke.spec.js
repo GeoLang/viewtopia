@@ -1,6 +1,6 @@
 import { allowConsoleError, test, expect } from './console-guard';
 import { openTool, openMoreTool } from './panel-helpers';
-import { serveEmptyServices, serveHeights, signIn } from './terrain-heights';
+import { flatQuantizedMesh, serveEmptyServices, serveHeights } from './terrain-heights';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -47,7 +47,7 @@ const SAMPLE_POINTS = JSON.stringify({
   ],
 });
 
-/** Quantized-mesh terrain metadata with an empty availability list. */
+/** Quantized-mesh terrain metadata with only the two root tiles. */
 const LAYER_JSON = {
   tilejson: '2.1.0',
   format: 'quantized-mesh-1.0',
@@ -56,20 +56,15 @@ const LAYER_JSON = {
   tiles: ['{z}/{x}/{y}.terrain?v={version}'],
   projection: 'EPSG:4326',
   bounds: [-180, -90, 180, 90],
-  available: [],
+  available: [[{ startX: 0, startY: 0, endX: 1, endY: 0 }]],
 };
 
-/**
- * Cross Section reads its DEM from tiletopia, which this suite runs without, so serve one
- * instead: a 7 m climb per sample with one deep notch in the middle. Nothing
- * about those numbers resembles the Thames valley the line actually crosses, so
- * a profile carrying them can only have come from this response.
- */
+/** The panel's line runs from 0.1 to 0.05 degrees west: 500 m up to its middle, then 250 m down. */
 const CROSS_SECTION_SAMPLES = 50;
-const NOTCH_SAMPLE = 25;
-const sampleElevation = (index) => (index === NOTCH_SAMPLE ? 500 : 1000 + index * 7);
-
-const UNSIGNED_TOKEN = `header.${btoa(JSON.stringify({ sub: 'ada' }))}.signature`;
+const heightAt = (longitude) => {
+  const fraction = (longitude + 0.1) / 0.05;
+  return fraction < 0.5 ? 1000 + fraction * 1000 : 1750 - fraction * 500;
+};
 
 /** Read the live Cesium viewer handle exposed by the renderer registry, if any. */
 async function readViewer(page, expr) {
@@ -119,10 +114,11 @@ test.describe('tool panels', () => {
   test('global terrain: enable runs the provider path and reset returns ellipsoid', async ({ page }) => {
     // Cesium World Terrain needs an Ion token the stack does not have, so the
     // enable path runs against a mocked custom endpoint instead: a real layer.json
-    // with no tiles in it, which builds a real CesiumTerrainProvider and then
-    // fetches nothing.
+    // and flat root tiles.
     await page.route('https://terrain.test/**', (route) =>
-      route.fulfill({ contentType: 'application/json', body: JSON.stringify(LAYER_JSON) }),
+      route.request().url().includes('layer.json')
+        ? route.fulfill({ contentType: 'application/json', body: JSON.stringify(LAYER_JSON) })
+        : route.fulfill({ contentType: 'application/vnd.quantized-mesh', body: flatQuantizedMesh() }),
     );
     await page.goto(REACT_URL);
     await openTool(page, 'Data', 'Terrain');
@@ -207,9 +203,8 @@ test.describe('tool panels', () => {
   });
 
   test('cross section: samples a two-point line into an elevation profile', async ({ page }) => {
-    await signIn(page, UNSIGNED_TOKEN);
     await serveEmptyServices(page);
-    await serveHeights(page, sampleElevation);
+    await serveHeights(page, heightAt);
     await page.goto(REACT_URL);
     await openTool(page, 'Analysis', 'Section');
     await expect(page.getByText('Cross Section')).toBeVisible();
@@ -217,18 +212,14 @@ test.describe('tool panels', () => {
     await page.getByLabel('Sample Points').fill(String(CROSS_SECTION_SAMPLES));
     await page.getByRole('button', { name: 'Generate Profile' }).click();
 
-    // 51 samples off the DEM above: 1000 m climbing by 7, dropping to 500 at the
-    // notch and climbing back. Distance is the real line from 51.5,-0.1.
     const stats = page.getByTestId('crosssection-stats');
-    await expect(stats).toContainText(/Min Elev:\s+500 m/, { timeout: 15000 });
-    await expect(stats).toContainText(/Max Elev:\s+1350 m/);
-    await expect(stats).toContainText(/Gain:\s+\+1018 m/);
-    await expect(stats).toContainText(/Loss:\s+-668 m/);
+    await expect(stats).toContainText(/Min Elev:\s+1000 m/, { timeout: 15000 });
+    await expect(stats).toContainText(/Max Elev:\s+1500 m/);
+    await expect(stats).toContainText(/Gain:\s+\+500 m/);
+    await expect(stats).toContainText(/Loss:\s+-250 m/);
     await expect(stats).toContainText(/Distance:\s+11\.64 km/);
+    await expect(page.getByTestId('dataset-attributions')).toContainText('Mapzen');
 
-    // and the chart plots those same numbers. The chart normalises y against the
-    // profile's own min and max, so rescaling the drawn ys back to 0..1 has to
-    // reproduce the served DEM rescaled the same way, whatever size it drew at.
     const line = page.locator('svg[aria-label="elevation profile"] path[fill="none"]');
     await expect(line).toBeVisible();
     const ys = (await line.getAttribute('d')).split(' ').map((cmd) => Number(cmd.split(',')[1]));
@@ -236,21 +227,18 @@ test.describe('tool panels', () => {
 
     const bottom = Math.max(...ys);
     const top = Math.min(...ys);
-    const drawn = ys.map((y) => ((bottom - y) / (bottom - top)).toFixed(4));
-    const served = Array.from({ length: CROSS_SECTION_SAMPLES + 1 }, (_, i) => sampleElevation(i));
-    const lowest = Math.min(...served);
-    const span = Math.max(...served) - lowest;
-    expect(drawn).toEqual(served.map((e) => ((e - lowest) / span).toFixed(4)));
+    ys.forEach((y, sample) => {
+      const longitude = -0.1 + (0.05 * sample) / CROSS_SECTION_SAMPLES;
+      expect((bottom - y) / (bottom - top)).toBeCloseTo((heightAt(longitude) - 1000) / 500, 2);
+    });
   });
 
   test('cross section: refused heights are explained and plot nothing', async ({ page }) => {
-    let status = 503;
-    await signIn(page, UNSIGNED_TOKEN);
     await serveEmptyServices(page);
-    await page.route('**/tiles/v1/elevation/profile?**', (route) =>
-      route.fulfill({ status, contentType: 'text/plain', body: 'refused' }),
+    await page.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) =>
+      route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }),
     );
-    allowConsoleError(page, /Failed to load resource.*(503|404).*elevation\/profile/);
+    allowConsoleError(page, /Failed to load resource.*503.*elevation-tiles-prod/);
 
     await page.goto(REACT_URL);
     await openTool(page, 'Analysis', 'Section');
@@ -258,14 +246,7 @@ test.describe('tool panels', () => {
 
     await page.getByRole('button', { name: 'Generate Profile' }).click();
 
-    await expect(page.getByText('could not be downloaded. Try again in a moment.')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('svg[aria-label="elevation profile"]')).toHaveCount(0);
-    await expect(page.getByTestId('crosssection-stats')).toHaveCount(0);
-
-    status = 404;
-    await page.getByRole('button', { name: 'Generate Profile' }).click();
-
-    await expect(page.getByText('This server has no terrain for part of that line.')).toBeVisible();
+    await expect(page.getByText('The public terrain tiles answered HTTP 503.')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('svg[aria-label="elevation profile"]')).toHaveCount(0);
     await expect(page.getByTestId('crosssection-stats')).toHaveCount(0);
   });

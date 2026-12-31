@@ -20,7 +20,7 @@ vi.mock('../../src/offline/db', () => ({
 
 import { geocode } from '../../src/services/geocode';
 import { route } from '../../src/services/route';
-import { fetchElevations } from '../../src/lib/elevationProfile';
+import { heightsAlongLine } from '../../src/features/terrain/publicHeights';
 import { fetchCurrentWeather, fetchWeatherGrid } from '../../src/lib/weatherData';
 import { fetchOsmBuildings } from '../../src/store/buildings';
 import { useNetworkStore } from '../../src/offline/network';
@@ -291,7 +291,7 @@ describe('the services with no in-tree replacement', () => {
   });
 
   it('refuses heights along a line with a message naming the network', async () => {
-    await expect(fetchElevations([[10, 45]])).rejects.toThrow(
+    await expect(heightsAlongLine([[10, 45]])).rejects.toThrow(
       'You are offline, and the terrain needs a network connection.',
     );
     expect(fetchMock).not.toHaveBeenCalled();

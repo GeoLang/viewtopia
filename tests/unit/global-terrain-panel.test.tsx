@@ -1,15 +1,28 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 
 // only the provider plumbing is under test, so the WebGL bundle stays out
+const terrain = vi.hoisted(() => {
+  const listeners: (() => void)[] = [];
+  const errorEvent = { addEventListener: (listener: () => void) => listeners.push(listener) };
+  return {
+    from: (url: string) => ({ url, errorEvent }),
+    failTile: () => {
+      for (const listener of listeners) listener();
+    },
+  };
+});
+
 vi.mock('cesium', () => ({
-  createWorldTerrainAsync: vi.fn(async () => ({ world: true })),
-  CesiumTerrainProvider: {
-    fromUrl: vi.fn(async (url: string) => ({ url })),
-  },
+  createWorldTerrainAsync: vi.fn(async () => terrain.from('world')),
+  CesiumTerrainProvider: { fromUrl: vi.fn(async (url: string) => terrain.from(url)) },
   EllipsoidTerrainProvider: class {},
+}));
+
+vi.mock('../../src/features/terrain/publicTerrainProvider', () => ({
+  publicTerrainProvider: () => terrain.from('public tiles'),
 }));
 
 vi.mock('../../src/viewer/registry', () => ({
@@ -20,7 +33,7 @@ vi.mock('../../src/viewer/registry', () => ({
 
 import { CesiumTerrainProvider } from 'cesium';
 import { GlobalTerrainPanel } from '../../src/components/tools/GlobalTerrainPanel';
-import { getActiveCesiumViewer } from '../../src/viewer/registry';
+import { getActiveCesiumViewer, getActiveMapLibre } from '../../src/viewer/registry';
 import { useAppStore } from '../../src/store/app';
 import { useAuthStore } from '../../src/features/auth/store';
 
@@ -138,7 +151,7 @@ describe('GlobalTerrainPanel terrain bundles', () => {
       'Terrain bundle alps enabled',
     );
     expect(CesiumTerrainProvider.fromUrl).toHaveBeenCalledWith('/tiles/v1/terrain/bundles/alps/');
-    expect(viewer.terrainProvider).toEqual({ url: '/tiles/v1/terrain/bundles/alps/' });
+    expect(viewer.terrainProvider).toMatchObject({ url: '/tiles/v1/terrain/bundles/alps/' });
     expect(screen.getByText('/tiles/v1/terrain/bundles/alps/')).toBeInTheDocument();
   });
 
@@ -208,7 +221,7 @@ describe('GlobalTerrainPanel terrain bundles', () => {
 });
 
 describe('GlobalTerrainPanel platform terrain', () => {
-  it('names the status under no source when the service answers 404', async () => {
+  it('gives way to the public tiles when the service does not answer, and shows why', async () => {
     const viewer = fakeViewer();
     useViewer(viewer);
     vi.stubGlobal('fetch', serveTerrain([], new Response(null, { status: 404 })));
@@ -216,14 +229,104 @@ describe('GlobalTerrainPanel platform terrain', () => {
 
     enableTerrain();
 
-    await waitFor(() =>
-      expect(screen.getByTestId('terrain-error')).toHaveTextContent(
-        '/tiles/v1/terrain/layer.json answered HTTP 404',
-      ),
+    expect(await screen.findByText('Public terrain tiles enabled')).toBeInTheDocument();
+    expect(screen.getByTestId('platform-terrain-problem')).toHaveTextContent(
+      '/tiles/v1/terrain/layer.json answered HTTP 404',
     );
-    expect(screen.getByTestId('terrain-status')).toHaveTextContent(/^No terrain source/);
-    expect(CesiumTerrainProvider.fromUrl).not.toHaveBeenCalled();
-    expect(viewer.terrainProvider).toBeNull();
+    expect(screen.getByTestId('terrain-credit')).toHaveTextContent('U.S. Geological Survey');
+    expect(viewer.terrainProvider).toMatchObject({ url: 'public tiles' });
+  });
+
+  it('gives way when the service answers with the html of a single page app', async () => {
+    const viewer = fakeViewer();
+    useViewer(viewer);
+    vi.stubGlobal('fetch', serveTerrain([], new Response('<!doctype html>')));
+    renderPanel();
+
+    enableTerrain();
+
+    expect(await screen.findByText('Public terrain tiles enabled')).toBeInTheDocument();
+    expect(viewer.terrainProvider).toMatchObject({ url: 'public tiles' });
+  });
+
+  it('shows that tiles fail after the terrain was enabled', async () => {
+    vi.stubGlobal('fetch', serveTerrain([], new Response('{}')));
+    renderPanel();
+    enableTerrain();
+    expect(await screen.findByText('Platform terrain enabled')).toBeInTheDocument();
+
+    act(() => terrain.failTile());
+
+    expect(screen.getByTestId('terrain-status')).toHaveTextContent('Terrain tiles did not load');
+  });
+});
+
+function fakeMap() {
+  const listeners = new Map<string, (event: object) => void>();
+  const sources: Record<string, object> = {};
+  return {
+    sources,
+    fire: (type: string, event: object) => act(() => listeners.get(type)?.(event)),
+    isStyleLoaded: () => true,
+    getTerrain: () => null,
+    setTerrain: vi.fn(),
+    getSource: (id: string) => sources[id],
+    addSource: (id: string, source: object) => {
+      sources[id] = source;
+    },
+    removeSource: (id: string) => {
+      delete sources[id];
+    },
+    on: (type: string, listener: (event: object) => void) => listeners.set(type, listener),
+    off: (type: string) => listeners.delete(type),
+  };
+}
+
+describe('GlobalTerrainPanel on MapLibre', () => {
+  let map: ReturnType<typeof fakeMap>;
+
+  beforeEach(() => {
+    map = fakeMap();
+    vi.mocked(getActiveMapLibre).mockReturnValue(map as never);
+    useAppStore.setState({ renderer: 'maplibre' });
+  });
+
+  it('draws the terrain of the server when it answers', async () => {
+    vi.stubGlobal('fetch', serveTerrain([], new Response('{}')));
+    renderPanel();
+    enableTerrain();
+
+    expect(await screen.findByText('Platform terrain enabled')).toBeInTheDocument();
+    expect(map.sources['stack-terrain-dem']).toMatchObject({
+      tiles: ['/tiles/v1/terrain/rgb/{z}/{x}/{y}.png'],
+      encoding: 'mapbox',
+    });
+  });
+
+  it('draws the public tiles with their credit when no server answers', async () => {
+    vi.stubGlobal('fetch', serveTerrain([], new Response(null, { status: 502 })));
+    renderPanel();
+    enableTerrain();
+
+    expect(await screen.findByText('Public terrain tiles enabled')).toBeInTheDocument();
+    expect(map.sources['stack-terrain-dem']).toMatchObject({
+      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+      encoding: 'terrarium',
+      attribution: expect.stringContaining('Mapzen'),
+    });
+  });
+
+  it('shows a missing tile, which maplibre does not report as an error', async () => {
+    vi.stubGlobal('fetch', serveTerrain([], new Response('{}')));
+    renderPanel();
+    enableTerrain();
+    expect(await screen.findByText('Platform terrain enabled')).toBeInTheDocument();
+
+    map.fire('sourcedata', { sourceId: 'stack-terrain-dem', tile: { state: 'loaded' } });
+    expect(screen.getByTestId('terrain-status')).toHaveTextContent('Platform terrain enabled');
+    map.fire('sourcedata', { sourceId: 'stack-terrain-dem', tile: { state: 'errored' } });
+
+    expect(screen.getByTestId('terrain-status')).toHaveTextContent('Terrain tiles did not load');
   });
 });
 
@@ -239,7 +342,7 @@ describe('GlobalTerrainPanel global terrain', () => {
 
     expect(await screen.findByTestId('terrain-status')).toHaveTextContent('Global terrain enabled');
     expect(CesiumTerrainProvider.fromUrl).toHaveBeenCalledWith('/tiles/v1/terrain/global/');
-    expect(viewer.terrainProvider).toEqual({ url: '/tiles/v1/terrain/global/' });
+    expect(viewer.terrainProvider).toMatchObject({ url: '/tiles/v1/terrain/global/' });
     expect(screen.getByText('/tiles/v1/terrain/global/')).toBeInTheDocument();
     expect(screen.getByText(/Levels 0 to 6 are the geoid surface/)).toBeInTheDocument();
   });

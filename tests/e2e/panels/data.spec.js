@@ -1,6 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib';
-import { allowConsoleError, test, expect } from '../console-guard';
+import { test, expect } from '../console-guard';
 import { PANEL, openApp, openBasemapRendererControl, openTool } from '../panel-helpers';
+import { flatQuantizedMesh, serveHeights } from '../terrain-heights.js';
 import { platformAuthHeaders } from '../../../scripts/platform-token.mjs';
 
 /**
@@ -57,9 +58,8 @@ const TRACK_CENTRE = {
 };
 
 /**
- * layer.json for a quantized-mesh provider that has no tiles: the panel's job is
- * to build the provider and hand it to the scene, and an empty availability keeps
- * the globe from requesting terrain nothing here serves.
+ * layer.json for a quantized-mesh provider with only the two root tiles: the panel's
+ * job is to build the provider and hand it to the scene.
  */
 const TERRAIN_URL = '/panel-e2e-terrain';
 
@@ -122,7 +122,7 @@ const TERRAIN_LAYER_JSON = {
   projection: 'EPSG:4326',
   bounds: [-180, -90, 180, 90],
   tiles: ['{z}/{x}/{y}.terrain'],
-  available: [],
+  available: [[{ startX: 0, startY: 0, endX: 1, endY: 0 }]],
 };
 
 async function openViewer(page) {
@@ -548,11 +548,10 @@ test.describe('Data panels', () => {
   }) => {
     // Cesium World Terrain needs an Ion token this stack has none of, so the
     // custom-provider path is driven against a served layer.json instead.
-    // an empty availability is why only layer.json is served: the globe asks for
-    // no terrain tiles, so a tile request here would be an unrouted 404 the
-    // console guard fails on
-    await page.route(`**${TERRAIN_URL}/layer.json`, (route) =>
-      route.fulfill({ contentType: 'application/json', body: JSON.stringify(TERRAIN_LAYER_JSON) }),
+    await page.route(`**${TERRAIN_URL}/**`, (route) =>
+      route.request().url().includes('layer.json')
+        ? route.fulfill({ contentType: 'application/json', body: JSON.stringify(TERRAIN_LAYER_JSON) })
+        : route.fulfill({ contentType: 'application/vnd.quantized-mesh', body: flatQuantizedMesh() }),
     );
 
     await openViewer(page);
@@ -616,12 +615,12 @@ test.describe('Data panels', () => {
     await closePanel(page, panel);
   });
 
-  test('globalTerrain: the platform provider enables, and says so when it cannot', async ({
+  test('globalTerrain: the platform terrain enables, and gives way to the public tiles when it cannot', async ({
     page,
   }) => {
     // layer.json is answered here, both ways round, so the test says the same
-    // thing whatever the deployment serves: an empty availability keeps the globe
-    // from asking for terrain tiles, and the unreachable case is an answer Cesium
+    // thing whatever the deployment serves: only
+    // the root tiles are available, and the unreachable case is an answer Cesium
     // rejects rather than a 4xx, whose failed load the console guard fails on.
     let answer = 'terrain';
     await page.route(`**${STACK_TERRAIN_URL}**`, (route) => {
@@ -630,7 +629,7 @@ test.describe('Data panels', () => {
         // Cesium asks for the two root tiles whatever the availability says, and
         // this url is a live one: answering them here keeps tiletopia's DEM
         // stores out of a test of the panel
-        return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: '' });
+        return route.fulfill({ contentType: 'application/vnd.quantized-mesh', body: flatQuantizedMesh() });
       }
       if (answer === 'terrain') {
         return route.fulfill({
@@ -661,17 +660,13 @@ test.describe('Data panels', () => {
       }),
     ).toEqual({ quantizedMesh: true, url: expect.stringContaining(STACK_TERRAIN_URL) });
 
-    // and when the service does not answer with terrain, the panel says so
-    // instead of leaving the last status up, and names the rejection under it
     await panel.getByRole('button', { name: 'Reset to Ellipsoid' }).click();
     await expect(status).toHaveText('Ellipsoid (default)');
     answer = 'unusable';
-    allowConsoleError(page, /Terrain provider failed/);
+    await serveHeights(page, () => 500);
     await panel.getByRole('button', { name: 'Enable Terrain' }).click();
-    await expect(status).toHaveText(
-      'No terrain source: the platform terrain service did not answer, terrain stays off',
-    );
-    await expect(panel.getByTestId('terrain-error')).toHaveText(/tile format is not specified/);
+    await expect(status).toHaveText('Public terrain tiles enabled');
+    await expect(panel.getByTestId('platform-terrain-problem')).toHaveText(/tile format is not specified/);
     expect(
       await page.evaluate(() => 'requestVertexNormals' in window.__viewtopiaViewer.terrainProvider),
     ).toBe(false);
@@ -680,13 +675,14 @@ test.describe('Data panels', () => {
     answer = 'terrain';
     await panel.getByRole('button', { name: 'Enable Terrain' }).click();
     await expect(status).toHaveText('Platform terrain enabled');
-    await expect(panel.getByTestId('terrain-error')).toHaveCount(0);
+    await expect(panel.getByTestId('platform-terrain-problem')).toHaveCount(0);
 
     await closePanel(page, panel);
   });
 
   test('globalTerrain on MapLibre: relief comes off the terrain-RGB tiles', async ({ page }) => {
     let tileRequests = 0;
+    await page.route(`**${STACK_TERRAIN_URL}layer.json`, (route) => route.fulfill({ json: TERRAIN_LAYER_JSON }));
     await page.route('**/tiles/v1/terrain/rgb/**', (route) => {
       tileRequests++;
       return route.fulfill({ contentType: 'image/png', body: TERRAIN_RGB_TILE });

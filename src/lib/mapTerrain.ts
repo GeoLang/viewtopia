@@ -1,14 +1,31 @@
-/**
- * 3D relief on the displayed MapLibre map, off tiletopia's terrain-RGB tiles
- * (the same /tiles proxy the Cesium quantized-mesh path uses). MapLibre reads a
- * raster-dem source, Cesium reads quantized mesh, so the two paths share the
- * service but not the endpoint.
- */
-import type { ErrorEvent, Map as MapLibreMap } from 'maplibre-gl';
+import type {
+  ErrorEvent,
+  Map as MapLibreMap,
+  MapSourceDataEvent,
+  RasterDEMSourceSpecification,
+} from 'maplibre-gl';
+import { DEEPEST_PUBLIC_ZOOM, PUBLIC_TERRAIN_TILES } from '../features/terrain/publicHeights';
+import { PUBLIC_TERRAIN_ATTRIBUTION_HTML } from '../features/terrain/TerrainCredit';
 import { getActiveMapLibre } from '../viewer/registry';
 
-/** Mapbox-encoded terrain RGB, web mercator XYZ, 256px, zoom 0-15. */
 export const TERRAIN_RGB_URL = '/tiles/v1/terrain/rgb/{z}/{x}/{y}.png';
+
+export const PLATFORM_RELIEF: RasterDEMSourceSpecification = {
+  type: 'raster-dem',
+  tiles: [TERRAIN_RGB_URL],
+  tileSize: 256,
+  encoding: 'mapbox',
+  maxzoom: 15,
+};
+
+export const PUBLIC_RELIEF: RasterDEMSourceSpecification = {
+  type: 'raster-dem',
+  tiles: [PUBLIC_TERRAIN_TILES],
+  tileSize: 256,
+  encoding: 'terrarium',
+  maxzoom: DEEPEST_PUBLIC_ZOOM,
+  attribution: PUBLIC_TERRAIN_ATTRIBUTION_HTML,
+};
 
 export const TERRAIN_SOURCE_ID = 'stack-terrain-dem';
 
@@ -32,6 +49,7 @@ function dropTerrain(map: MapLibreMap): void {
  * it only logs when nothing listens.
  */
 export function addMapTerrain(
+  source: RasterDEMSourceSpecification,
   exaggeration: number,
   onError: () => void,
 ): MapTerrain | null {
@@ -41,16 +59,15 @@ export function addMapTerrain(
   const handleError = (e: ErrorEvent & { sourceId?: string }) => {
     if (e.sourceId === TERRAIN_SOURCE_ID) onError();
   };
+  // maplibre fires no error for a tile that answers 404
+  const handleMissingTile = (e: MapSourceDataEvent & { sourceId?: string }) => {
+    if (e.sourceId === TERRAIN_SOURCE_ID && e.tile?.state === 'errored') onError();
+  };
   map.on('error', handleError);
+  map.on('sourcedata', handleMissingTile);
 
   dropTerrain(map);
-  map.addSource(TERRAIN_SOURCE_ID, {
-    type: 'raster-dem',
-    tiles: [TERRAIN_RGB_URL],
-    tileSize: 256,
-    encoding: 'mapbox',
-    maxzoom: 15,
-  });
+  map.addSource(TERRAIN_SOURCE_ID, source);
   map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration });
 
   /** The map is destroyed on a renderer switch, taking its terrain with it. */
@@ -64,6 +81,7 @@ export function addMapTerrain(
     },
     remove: () => {
       map.off('error', handleError);
+      map.off('sourcedata', handleMissingTile);
       if (alive()) dropTerrain(map);
     },
   };

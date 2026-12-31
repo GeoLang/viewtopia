@@ -150,8 +150,8 @@ test.describe('Analysis panels', () => {
   test('crossSection: Generate Profile samples the line into a chart and draws it', async ({
     page,
   }) => {
-    // a ramp instead of the stack's terrain, so the profile values are the panel's own work
-    await serveHeights(page, (index) => index * 10);
+    // a ramp of 100 m between the ends of the panel's line, instead of the real terrain
+    await serveHeights(page, (longitude) => ((longitude + 0.1) / 0.05) * 100 + 0.2);
 
     await openViewer(page);
     const panel = await openPanel(page, 'Section');

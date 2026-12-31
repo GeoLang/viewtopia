@@ -11,7 +11,7 @@ export const TERRAIN_BUNDLE_LIST_URL = '/tiles/v1/terrain/bundles';
 // cesium's fromUrl appends layer.json, so the trailing slash is what keeps it inside the bundle
 export const terrainBundleUrl = (name: string) => `${TERRAIN_BUNDLE_LIST_URL}/${name}/`;
 
-export async function terrainProviderFromLayerJson(url: string): Promise<CesiumTerrainProvider> {
+async function checkLayerJson(url: string): Promise<void> {
   const [directory, query] = url.split('?');
   const layerJsonAddress = `${directory}layer.json`;
   const layerJsonUrl = query ? `${layerJsonAddress}?${query}` : layerJsonAddress;
@@ -24,8 +24,18 @@ export async function terrainProviderFromLayerJson(url: string): Promise<CesiumT
     const reason = isPlainText ? (await response.text()).trim() : '';
     throw new Error(reason || `${layerJsonAddress} answered HTTP ${response.status}`);
   }
+  // servers of a single page app answer an unknown path with their html page
+  await response.json();
+}
+
+export async function terrainProviderFromLayerJson(url: string): Promise<CesiumTerrainProvider> {
+  await checkLayerJson(url);
   return CesiumTerrainProvider.fromUrl(url);
 }
+
+export const PLATFORM_TERRAIN_URL = '/tiles/v1/terrain/';
+
+export const checkPlatformTerrain = () => checkLayerJson(PLATFORM_TERRAIN_URL);
 
 const bundleNameOfProvider = new WeakMap<TerrainProvider, string>();
 

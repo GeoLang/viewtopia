@@ -123,6 +123,7 @@ function fakePostRender() {
 
 function fakeViewer() {
   return {
+    terrainProvider: {},
     scene: {
       canvas: document.createElement('canvas'),
       postRender: fakePostRender(),
