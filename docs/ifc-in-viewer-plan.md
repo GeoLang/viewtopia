@@ -25,8 +25,12 @@ compares a model without a server. The main viewer opens models from Assets only
 
 ## Slices
 
-1. **Coordinates** (tiletopia, then the vendored wasm). The reader returns longitude, latitude, height and rotation, or nothing,
-   beside the tileset. `READ_ANSWER_VERSION` goes up. *Proof:* an IFC with `IfcMapConversion`, one with only the `IfcSite`
+1. **Coordinates** (tiletopia, projicio, then the vendored wasm). Converting in tiletopia's wasm adds 10.5 MB to its 8.3 MB,
+   because it brings projicio's coordinate systems along. So the reader returns the coordinates as the file has them: the place of
+   the `IfcSite`, or for an `IfcMapConversion` the code or WKT of the CRS, eastings, northings, height, unit and rotation. The
+   viewer converts them with projicio's wasm, which it has already and which gets an export for the unit of a CRS.
+   `READ_ANSWER_VERSION` goes up. The centre of the model is placed exactly and the rest rigidly: on a bridge of 25 km the ends
+   are 16.5 m off, on a building of 600 m 0.16 m. *Proof:* an IFC with `IfcMapConversion`, one with only the `IfcSite`
    coordinates and one with neither, compared with the place tiletopia's upload gives them.
 2. **Open and inspect** (viewtopia). The state of `IfcPage.tsx` moves to a store that both use, drop and pick, the place, the tabs
    Tree, Find and Count, element details, section and storeys. *Proof:* a real model stands on its site on the globe and a click
