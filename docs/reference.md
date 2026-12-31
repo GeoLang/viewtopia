@@ -222,7 +222,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 |---|---|
 | QGIS | `.qgz`, `.qgs`, `.qlr` |
 | ArcGIS Pro | `.mapx`, `.lyrx`, and `.aprx` saved in version 3 |
-| ArcGIS Online | The JSON of a web map, from `https://www.arcgis.com/sharing/rest/content/items/<item id>/data?f=json`, saved as `.json` |
+| ArcGIS Online | The link of a public web map, pasted under Data Sources > Files. The JSON of a web map saved as `.json` is read too |
 
 - A report lists every layer with what was not carried over. A project has only the paths of its data, so a layer whose file is missing names it, and Add files takes it later. An export with the layer's name does too.
 - Layers have their name, order, visibility, colour, classes, labels of one column, zoom range and opacity, and the map opens at the saved view. Symbol shapes, sizes and line widths are dropped. A filter is applied to ArcGIS services only, and the report shows it for other layers.

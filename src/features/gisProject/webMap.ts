@@ -2,19 +2,21 @@ import { zoomRangeOfScales } from '../symbology/qmlStyle';
 import { asNumber, asObject, asObjects, asText, esriExtent, labelColumn, restStyle, type Json } from './esriRenderer';
 import { plainStyle, type GisProject, type GisProjectLayer, type LayerSource } from './gisProject';
 
-function webMapRoot(text: string): Json | null {
-  let given: unknown;
+function parsed(text: string): unknown {
   try {
-    given = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     return null;
   }
+}
+
+function webMapRoot(given: unknown): Json | null {
   const document = asObject(given);
   const root = asObject(document?.itemData) ?? document;
   return root && Array.isArray(root.operationalLayers) ? root : null;
 }
 
-export const isWebMap = (text: string) => text.includes('"operationalLayers"') && webMapRoot(text) !== null;
+export const isWebMap = (text: string) => text.includes('"operationalLayers"') && webMapRoot(parsed(text)) !== null;
 
 function layerSource(layer: Json): LayerSource {
   const url = asText(layer.url)?.replace(/\/$/, '');
@@ -77,14 +79,16 @@ const topFirst = (layers: unknown, isVisible: boolean) =>
     .reverse()
     .flatMap((layer) => readLayer(layer, isVisible));
 
-export function readWebMap(text: string, fileName: string): GisProject {
-  const root = webMapRoot(text);
+export function webMapProject(document: unknown, name: string): GisProject {
+  const root = webMapRoot(document);
   if (!root) throw new Error('It is not an ArcGIS web map.');
   const viewpoint = asObject(asObject(root.initialState)?.viewpoint);
   const map = {
-    name: fileName,
+    name,
     layers: topFirst(root.operationalLayers, true),
     extent: esriExtent(viewpoint?.targetGeometry),
   };
   return { program: 'ArcGIS Online', maps: [map] };
 }
+
+export const readWebMap = (text: string, fileName: string) => webMapProject(parsed(text), fileName);

@@ -4,7 +4,7 @@ import type { LayerStyle } from './gisProject';
 const MOST_FEATURES = 50_000;
 const DEFAULT_PAGE_SIZE = 1000;
 
-async function readJson(url: string): Promise<Json> {
+export async function arcgisJson(url: string): Promise<Json> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`The service answered HTTP ${response.status}.`);
   const answer = asObject(await response.json());
@@ -23,9 +23,9 @@ export interface ServiceLayer {
 }
 
 export async function arcgisFeatures(url: string, where: string): Promise<ServiceLayer> {
-  const description = await readJson(`${url}?f=json`);
+  const description = await arcgisJson(`${url}?f=json`);
   const query = (parameters: Record<string, string>) =>
-    readJson(`${url}/query?${new URLSearchParams({ where, ...parameters })}`);
+    arcgisJson(`${url}/query?${new URLSearchParams({ where, ...parameters })}`);
   const { count } = await query({ returnCountOnly: 'true', f: 'json' });
   if (typeof count === 'number' && count > MOST_FEATURES) {
     throw new Error(`It has ${count} features, and at most ${MOST_FEATURES} of a service are drawn.`);

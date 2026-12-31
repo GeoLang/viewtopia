@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { test, expect } from './console-guard';
+import { openTool } from './panel-helpers';
 import { serveEmptyServices } from './terrain-heights';
 
 const layer = (id, geometry, symbol) => `<maplayer type="vector" geometry="${geometry}"><id>${id}</id><layername>${id}</layername>
@@ -85,4 +86,28 @@ test('a dropped project folder opens with the data in its subfolders', async ({ 
 
   const report = page.getByRole('dialog', { name: 'Harbour plan' });
   await expect(report.getByText('2 of 2 layers are on the map')).toBeVisible({ timeout: 30000 });
+});
+
+test('a pasted ArcGIS Online link opens the web map', async ({ page }) => {
+  const id = '0123456789abcdef0123456789abcdef';
+  const service = 'https://services.example.com/arcgis/rest/services/Trees/FeatureServer/0';
+  const renderer = { type: 'simple', symbol: { type: 'esriSMS', color: [0, 128, 0, 255] } };
+  const webMap = { operationalLayers: [{ id: 'trees', title: 'Trees', layerType: 'ArcGISFeatureLayer', url: service }] };
+  const item = `https://town.maps.arcgis.com/sharing/rest/content/items/${id}`;
+  await serveEmptyServices(page);
+  await page.route(`${item}?f=json`, (route) => route.fulfill({ json: { type: 'Web Map', title: 'Street trees' } }));
+  await page.route(`${item}/data?f=json`, (route) => route.fulfill({ json: webMap }));
+  await page.route(`${service}?f=json`, (route) => route.fulfill({ json: { maxRecordCount: 100, drawingInfo: { renderer } } }));
+  await page.route(`${service}/query?*`, (route) =>
+    route.fulfill({ json: route.request().url().includes('returnCountOnly') ? { count: 2 } : JSON.parse(BUOYS) }),
+  );
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+  await openTool(page, 'Data', 'Data Sources');
+  await page.getByRole('tab', { name: 'Files' }).click();
+  await page.getByLabel('ArcGIS Online web map').fill(`https://town.maps.arcgis.com/apps/mapviewer/index.html?webmap=${id}`);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+
+  const report = page.getByRole('dialog', { name: 'Street trees' });
+  await expect(report.getByText('1 of 1 layers are on the map')).toBeVisible({ timeout: 30000 });
 });

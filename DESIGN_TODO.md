@@ -36,8 +36,10 @@ Approved, in this order, for the release after 0.8.0. An item is done when a bro
 2. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
    services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
    Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.
-3. [ ] **ArcGIS Online link.** Paste the link of a public web map in place of its saved JSON. First check whether arcgis.com
-   lets a browser on another site read it.
+3. [ ] **3D scenes from ArcGIS Online,** owner 2026-12-31, by the same link field as web maps. The buildings of a public
+   scene such as "Paris 3D" of Esri France are I3S scene layers, which CesiumJS reads with `I3SDataProvider`. Global
+   scenes with meshes first, on the globe only. Not checked: point clouds and local scenes. Read the terms of use before
+   one of Esri's scenes is used as a public demo.
 4. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
 5. [ ] **Viewer without an install,** on GitHub Pages, for files and QGIS projects. Tools that need the server are hidden or
    say so. Check the size, the basemap terms and what the viewer requests without a server.

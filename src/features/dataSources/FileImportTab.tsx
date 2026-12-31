@@ -11,6 +11,7 @@ import {
   tilesetFormat,
 } from '../tilesets/api';
 import { useTilesetStore } from '../tilesets/store';
+import { WebMapLink } from './WebMapLink';
 
 interface FileImportTabProps {
   onImport: (name: string, geojson: GeoJSON.FeatureCollection) => void;
@@ -73,6 +74,8 @@ export function FileImportTab({ onImport }: FileImportTabProps) {
           <FolderButton onFiles={(files) => void handleFiles(files)} />
         </Group>
       </Stack>
+
+      <WebMapLink onStatus={setStatus} />
 
       {candidate && (
         <Stack gap={4} mt="xs" align="center">
