@@ -60,12 +60,91 @@ export class GeodatabaseLayer {
 }
 if (Symbol.dispose) GeodatabaseLayer.prototype[Symbol.dispose] = GeodatabaseLayer.prototype.free;
 
+export class ListedLayer {
+    static __wrap(ptr) {
+        const obj = Object.create(ListedLayer.prototype);
+        obj.__wbg_ptr = ptr;
+        ListedLayerFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        ListedLayerFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_listedlayer_free(ptr, 0);
+    }
+    /**
+     * @returns {boolean}
+     */
+    get isTableWithoutGeometry() {
+        const ret = wasm.__wbg_get_listedlayer_isTableWithoutGeometry(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {string}
+     */
+    get name() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_listedlayer_name(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get tableFile() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_listedlayer_tableFile(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @param {boolean} arg0
+     */
+    set isTableWithoutGeometry(arg0) {
+        wasm.__wbg_set_listedlayer_isTableWithoutGeometry(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {string} arg0
+     */
+    set name(arg0) {
+        const ptr0 = passStringToWasm0(arg0, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_listedlayer_name(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {string} arg0
+     */
+    set tableFile(arg0) {
+        const ptr0 = passStringToWasm0(arg0, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_listedlayer_tableFile(this.__wbg_ptr, ptr0, len0);
+    }
+}
+if (Symbol.dispose) ListedLayer.prototype[Symbol.dispose] = ListedLayer.prototype.free;
+
 /**
  * @param {GeodatabaseFiles} files
- * @returns {string[]}
+ * @returns {ListedLayer[]}
  */
-export function layerNames(files) {
-    const ret = wasm.layerNames(files);
+export function listLayers(files) {
+    const ret = wasm.listLayers(files);
     if (ret[3]) {
         throw takeFromExternrefTable0(ret[2]);
     }
@@ -93,6 +172,10 @@ function __wbg_get_imports() {
         },
         __wbg_contains_b05f3602c3b0cea5: function(arg0, arg1, arg2) {
             const ret = arg0.contains(getStringFromWasm0(arg1, arg2));
+            return ret;
+        },
+        __wbg_listedlayer_new: function(arg0) {
+            const ret = ListedLayer.__wrap(arg0);
             return ret;
         },
         __wbg_message_5f8387f0c32b90a7: function(arg0) {
@@ -130,6 +213,9 @@ function __wbg_get_imports() {
 const GeodatabaseLayerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_geodatabaselayer_free(ptr, 1));
+const ListedLayerFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_listedlayer_free(ptr, 1));
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();

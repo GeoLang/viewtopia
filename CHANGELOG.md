@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - 2026-12-31: **Public page of a project.** An owner publishes the project's catalogue at `/twin/<address>`, with a logo, an introduction and an embed code. Everyone opens it without an account and adds its layers to the map. Publishing lists the private entries first, and Take down ends the page within a minute. It needs a ptolemy with public pages.
-- 2026-12-31: **ArcGIS file geodatabases without an account.** A `.gdb` folder or a zip of it, dropped or in a project, is read in the browser, up to 160 MB per layer.
+- 2026-12-31: **ArcGIS file geodatabases without an account.** A `.gdb` folder or a zip of it, dropped or in a project, is read in the browser, up to 160 MB per layer. When its layers have over 50 MB together, a list with their sizes asks which ones to open.
 - 2026-12-31: **Raster files and 16 raster tools without an account.** GeoTIFFs and the rasters of QGIS and ArcGIS projects are drawn from the file. Slope, hillshade, contour lines, viewshed, flood depth, drainage basins, band math and more are computed on them in the browser.
 - 2026-12-31: **The viewer without a server.** `pnpm build:static` builds it for any file server, for files, QGIS and ArcGIS projects, open data and map services. Tools that need a server are left out.
 - 2026-12-31: **Profiles, sections and 3D relief without an account or a server.** Heights come from public terrain tiles. Data > Terrain still draws the server's terrain where there is one.

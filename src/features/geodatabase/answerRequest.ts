@@ -1,9 +1,6 @@
-import { GeodatabaseLayer, layerNames, type GeodatabaseFiles } from './wasm/geoplumb_filegdb_wasm';
+import { GeodatabaseLayer, listLayers, type GeodatabaseFiles } from './wasm/geoplumb_filegdb_wasm';
 import type { GeodatabaseReply } from './geodatabases';
-
-const MEBIBYTE = 2 ** 20;
-// chromium draws a layer of 151 MiB with 7.8 GB of memory, and one of 201 MiB fills its script memory of 4 GB
-const MOST_TABLE_BYTES = 160 * MEBIBYTE;
+import { MEBIBYTE, MOST_TABLE_BYTES } from './tableSize';
 
 export function filesWithin(files: Map<string, File>, bytesOf: (file: File) => Uint8Array): GeodatabaseFiles {
   return {
@@ -32,8 +29,10 @@ function sendLayer(files: GeodatabaseFiles, name: string, send: SendReply): void
 
 export function answerRequest(files: GeodatabaseFiles, layer: string | null, send: SendReply): void {
   try {
-    if (layer === null) send({ layerNames: layerNames(files) });
-    else sendLayer(files, layer, send);
+    if (layer === null) {
+      const listed = listLayers(files);
+      send({ listed: listed.map(({ name, tableFile, isTableWithoutGeometry }) => ({ name, tableFile, isTableWithoutGeometry })) });
+    } else sendLayer(files, layer, send);
     send({ isComplete: true });
   } catch (failure) {
     send({ problem: failure instanceof Error ? failure.message : String(failure) });

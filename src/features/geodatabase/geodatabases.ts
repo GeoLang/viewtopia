@@ -12,8 +12,20 @@ export interface GeodatabaseRequest {
   layer: string | null;
 }
 
+interface ListedLayer {
+  name: string;
+  tableFile: string;
+  isTableWithoutGeometry: boolean;
+}
+
+export interface StoredLayer {
+  name: string;
+  byteSize: number;
+  isTableWithoutGeometry: boolean;
+}
+
 export type GeodatabaseReply =
-  | { layerNames: string[] }
+  | { listed: ListedLayer[] }
   | { layer: { hasGeometry: boolean; crsCandidates: string[] } }
   | { featuresText: string }
   | { isComplete: true }
@@ -49,12 +61,17 @@ function askWorker(request: GeodatabaseRequest, take: (reply: GeodatabaseReply) 
   }).finally(() => worker.terminate());
 }
 
-export async function geodatabaseLayerNames({ files }: Geodatabase): Promise<string[]> {
-  const names: string[] = [];
+export async function geodatabaseLayers({ files }: Geodatabase): Promise<StoredLayer[]> {
+  const layers: StoredLayer[] = [];
   await askWorker({ files, layer: null }, (reply) => {
-    if ('layerNames' in reply) names.push(...reply.layerNames);
+    if (!('listed' in reply)) return;
+    for (const { name, tableFile, isTableWithoutGeometry } of reply.listed) {
+      const file = files.get(tableFile);
+      if (!file) throw new Error(`${name}: ${tableFile} is missing`);
+      layers.push({ name, byteSize: file.size, isTableWithoutGeometry });
+    }
   });
-  return names;
+  return layers;
 }
 
 export async function geodatabaseFeatures({ files }: Geodatabase, layer: string): Promise<GeoJSON.FeatureCollection | null> {

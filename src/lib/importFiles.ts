@@ -19,7 +19,9 @@ import { importOverlayFiles } from '../overlay/importOverlay';
 import { OVERLAY_ACCEPT, overlayFileKind } from '../overlay/worldFile';
 import { tilesetFormat, tooLargeForBrowser } from '../features/tilesets/api';
 import { useTilesetStore } from '../features/tilesets/store';
+import { geodatabaseLayers, type Geodatabase, type StoredLayer } from '../features/geodatabase/geodatabases';
 import { geodatabasesAmong, importGeodatabase } from '../features/geodatabase/importGeodatabase';
+import { needsLayerChoice, useLayerChoiceStore } from '../features/geodatabase/layerChoice';
 import { PROJECT_FORMATS, projectAmong } from '../features/gisProject/projectFiles';
 import { useGisProjectStore } from '../features/gisProject/store';
 import { useAreaTableStore } from '../features/areaTable/store';
@@ -47,6 +49,12 @@ export interface ImportStatus {
 
 export type ImportHandler = (name: string, geojson: GeoJSON.FeatureCollection) => void;
 export type StatusHandler = (status: ImportStatus) => void;
+
+function reportFailure(names: string, failure: unknown, onStatus: StatusHandler) {
+  const reason = failure instanceof Error ? failure.message : 'import failed';
+  onStatus({ text: `${names}: ${reason}`, failed: true });
+  notifications.show({ title: 'Import failed', message: `${names} — ${reason}`, color: 'red' });
+}
 
 async function drawLayers(
   names: string,
@@ -86,11 +94,30 @@ async function drawLayers(
     onStatus({ text: summary || `${names}: nothing to import`, failed: imported.length === 0 });
     return imported.length > 0 ? problems : null;
   } catch (err) {
-    const reason = err instanceof Error ? err.message : 'import failed';
-    onStatus({ text: `${names}: ${reason}`, failed: true });
-    notifications.show({ title: 'Import failed', message: `${names} — ${reason}`, color: 'red' });
+    reportFailure(names, err, onStatus);
     return null;
   }
+}
+
+async function handleGeodatabase(geodatabase: Geodatabase, onImport: ImportHandler, onStatus: StatusHandler) {
+  const { name } = geodatabase;
+  let layers: StoredLayer[];
+  try {
+    layers = await geodatabaseLayers(geodatabase);
+  } catch (err) {
+    reportFailure(name, err, onStatus);
+    return;
+  }
+  const open = async (chosen: StoredLayer[]) => {
+    await drawLayers(name, () => importGeodatabase(geodatabase, chosen), onImport, onStatus);
+  };
+  const withGeometry = layers.filter(({ isTableWithoutGeometry }) => !isTableWithoutGeometry);
+  if (!needsLayerChoice(withGeometry)) {
+    await open(layers);
+    return;
+  }
+  useLayerChoiceStore.getState().offer({ geodatabaseName: name, layers: withGeometry, open });
+  onStatus({ text: `${name}: choose its layers in the dialog`, failed: false });
 }
 
 // one batch, so shapefile sidecars dropped together stay together
@@ -171,7 +198,7 @@ export async function importFiles(
   if (await handleProject(files, onStatus)) return;
   const { geodatabases, otherFiles } = await geodatabasesAmong(files);
   for (const geodatabase of geodatabases) {
-    await drawLayers(geodatabase.name, () => importGeodatabase(geodatabase), onImport, onStatus);
+    await handleGeodatabase(geodatabase, onImport, onStatus);
   }
   const readable = otherFiles.filter((file) => !isInFolder(file) || ACCEPT_FORMATS.includes(extOf(file.name)));
   if (readable.length === 0) {

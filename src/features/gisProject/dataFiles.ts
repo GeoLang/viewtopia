@@ -3,7 +3,7 @@ import { parseImport, IMPORT_FORMATS, VECTOR_IMPORT_FORMATS } from '../../lib/im
 import { lonLatFeatures, leftOutNote } from '../../lib/lonLatFeatures';
 import { filePath } from '../../lib/folderFiles';
 import { importVectorFiles } from '../../duckdb/importVector';
-import { geodatabaseFeatures, geodatabaseLayerNames, geodatabasesIn } from '../geodatabase/geodatabases';
+import { geodatabaseFeatures, geodatabaseLayers, geodatabasesIn } from '../geodatabase/geodatabases';
 import { baseName, extensionOf, filesBeside, stemOf, type DataFile } from './filePaths';
 import type { LayerSource } from './gisProject';
 
@@ -83,7 +83,7 @@ const firstLayerNote = (fileName: string, layerCount: number) =>
 async function featuresInGeodatabase({ path, layerName }: FileSource, files: DataFile[]): Promise<LoadedFeatures | null> {
   const geodatabase = geodatabasesIn(files).find(({ name }) => name.toLowerCase() === stemOf(path));
   if (!geodatabase) return null;
-  const names = await geodatabaseLayerNames(geodatabase);
+  const names = (await geodatabaseLayers(geodatabase)).map(({ name }) => name);
   const name = layerName === null ? names[0] : names.find((listed) => listed.toLowerCase() === layerName.toLowerCase());
   if (!name) throw new Error(`${baseName(path)} has no layer ${layerName}. It has ${names.join(', ')}.`);
   const stored = await geodatabaseFeatures(geodatabase, name);

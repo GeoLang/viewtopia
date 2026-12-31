@@ -15,18 +15,34 @@ export class GeodatabaseLayer {
     readonly hasGeometry: boolean;
 }
 
-export function layerNames(files: GeodatabaseFiles): string[];
+export class ListedLayer {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    isTableWithoutGeometry: boolean;
+    name: string;
+    tableFile: string;
+}
+
+export function listLayers(files: GeodatabaseFiles): ListedLayer[];
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_geodatabaselayer_free: (a: number, b: number) => void;
+    readonly __wbg_get_listedlayer_isTableWithoutGeometry: (a: number) => number;
+    readonly __wbg_get_listedlayer_name: (a: number) => [number, number];
+    readonly __wbg_get_listedlayer_tableFile: (a: number) => [number, number];
+    readonly __wbg_listedlayer_free: (a: number, b: number) => void;
+    readonly __wbg_set_listedlayer_isTableWithoutGeometry: (a: number, b: number) => void;
+    readonly __wbg_set_listedlayer_name: (a: number, b: number, c: number) => void;
+    readonly __wbg_set_listedlayer_tableFile: (a: number, b: number, c: number) => void;
     readonly geodatabaselayer_crsCandidates: (a: number) => [number, number];
     readonly geodatabaselayer_hasGeometry: (a: number) => number;
     readonly geodatabaselayer_nextFeatures: (a: number) => [number, number, number, number];
     readonly geodatabaselayer_open: (a: any, b: number, c: number) => [number, number, number];
-    readonly layerNames: (a: any) => [number, number, number, number];
+    readonly listLayers: (a: any) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;

@@ -4,7 +4,7 @@ import type { ImportProblem } from '../../duckdb/importVector';
 import { ALL_IMPORT_FORMATS } from '../../lib/importGeoJson';
 import { withZipContents } from '../gisProject/dataFiles';
 import { extensionOf } from '../gisProject/filePaths';
-import { geodatabaseFeatures, geodatabaseLayerNames, geodatabasesIn, isGeodatabaseCatalog, type Geodatabase } from './geodatabases';
+import { geodatabaseFeatures, geodatabasesIn, isGeodatabaseCatalog, type Geodatabase, type StoredLayer } from './geodatabases';
 
 async function hasGeodatabase(zip: File): Promise<boolean> {
   const names: string[] = [];
@@ -44,14 +44,14 @@ export interface GeodatabaseImport {
   problems: ImportProblem[];
 }
 
-export async function importGeodatabase(geodatabase: Geodatabase): Promise<GeodatabaseImport> {
+export async function importGeodatabase(geodatabase: Geodatabase, storedLayers: StoredLayer[]): Promise<GeodatabaseImport> {
   const layers: GeodatabaseImport['layers'] = [];
   const problems: ImportProblem[] = [];
   const tables: string[] = [];
   const emptyLayers: string[] = [];
-  for (const name of await geodatabaseLayerNames(geodatabase)) {
+  for (const { name, isTableWithoutGeometry } of storedLayers) {
     try {
-      const geojson = await geodatabaseFeatures(geodatabase, name);
+      const geojson = isTableWithoutGeometry ? null : await geodatabaseFeatures(geodatabase, name);
       if (!geojson) tables.push(name);
       else if (geojson.features.length === 0) emptyLayers.push(name);
       else layers.push({ name, geojson });

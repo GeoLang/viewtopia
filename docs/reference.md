@@ -300,6 +300,7 @@ Drop a GeoTIFF on the map or pick it under Data Sources > Files. It is drawn fro
 
 Drop the `.gdb` folder of an ArcGIS file geodatabase, or a zip of it, on the map or pick it under Data Sources > Files. The browser reads it, without an account or an upload, and draws each feature class as a layer.
 
+- When the layers have over 50 MB together, a dialog lists them with their sizes, and only the chosen ones are opened. Layers of a project are opened without the dialog.
 - A feature class can have up to 160 MB in its `.gdbtable` file. 300,000 detailed wetland areas have 151 MB, take 17 seconds and need 8 GB of memory. For a larger one, export a part of it.
 - Coordinates are converted from the coordinate system of the layer. Heights stay in the unit of the file.
 - Curves are drawn as segments of 4 degrees. Multipatches are drawn as flat polygons with their heights, without textures.

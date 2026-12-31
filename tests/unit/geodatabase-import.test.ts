@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
 
 import { notifications } from '@mantine/notifications';
+import { useLayerChoiceStore } from '../../src/features/geodatabase/layerChoice';
 import { importFiles, type ImportStatus } from '../../src/lib/importFiles';
 import { initSync as initProjicio } from '../../src/overlay/wasm/projicio_wasm';
 import { geodatabaseZip, stubGeodatabaseWorker } from './geodatabase-setup';
@@ -53,8 +54,8 @@ it('draws every layer of a zipped geodatabase in longitude and latitude', async 
   expect(layers.parcels[0].properties).toMatchObject({ name: 'lake', code: 7, area: 9600, surveyed: '2024-03-09T14:30:05+00:00' });
 });
 
-const folderFiles = () =>
-  Object.entries(unzipSync(geodatabaseZip('fixture')))
+const folderFiles = (name: string) =>
+  Object.entries(unzipSync(geodatabaseZip(name)))
     .filter(([path]) => !path.endsWith('/'))
     .map(([path, bytes]) => {
       const file = new File([bytes as BlobPart], path.split('/').pop() as string);
@@ -64,7 +65,7 @@ const folderFiles = () =>
 it('draws a dropped .gdb folder beside another file', async () => {
   const point = { type: 'Feature', geometry: { type: 'Point', coordinates: [9, 45] }, properties: {} };
   const other = new File([JSON.stringify({ type: 'FeatureCollection', features: [point] })], 'gate.geojson');
-  const { layers } = await imported([...folderFiles(), other]);
+  const { layers } = await imported([...folderFiles('fixture'), other]);
   expect(Object.keys(layers)).toEqual(['parcels', 'roads', 'gate.geojson']);
 });
 
@@ -109,13 +110,41 @@ it('names the tables without geometry and the empty layers', async () => {
   ]);
 });
 
+function filesWithLastTableOf(name: string, megabytes: number): File[] {
+  const files = folderFiles(name);
+  const [last] = files.filter((file) => file.name.endsWith('.gdbtable')).sort((one, other) => other.name.localeCompare(one.name));
+  Object.defineProperty(last, 'size', { value: megabytes * 2 ** 20 });
+  return files;
+}
+
+it('asks which layers of a large geodatabase to open', async () => {
+  const { layers, status } = await imported(filesWithLastTableOf('fixture', 60));
+  expect(layers).toEqual({});
+  expect(status).toEqual({ text: 'fixture: choose its layers in the dialog', failed: false });
+  const { waiting, finishFirst } = useLayerChoiceStore.getState();
+  expect(waiting).toHaveLength(1);
+  const [{ layers: listed, open }] = waiting;
+  expect(listed.map(({ name }) => name)).toEqual(['parcels', 'roads']);
+  expect(Math.max(...listed.map(({ byteSize }) => byteSize))).toBe(60 * 2 ** 20);
+  await open(listed.filter(({ name }) => name === 'parcels'));
+  expect(Object.keys(layers)).toEqual(['parcels']);
+  finishFirst();
+});
+
 it('refuses a layer that does not fit into the memory of a browser', async () => {
-  const files = folderFiles();
-  const [largest] = files.filter(({ name }) => name.endsWith('.gdbtable')).sort((one, other) => other.name.localeCompare(one.name));
-  Object.defineProperty(largest, 'size', { value: 201 * 2 ** 20 });
-  const { layers } = await imported(files);
+  const { layers } = await imported(filesWithLastTableOf('fixture', 201));
+  const { waiting, finishFirst } = useLayerChoiceStore.getState();
+  await waiting[0].open(waiting[0].layers);
+  finishFirst();
   expect(Object.keys(layers)).toHaveLength(1);
   expect(notices().at(-1)).toContain('it has 201 MB, and the browser reads layers of up to 160 MB');
+});
+
+it('neither reads nor counts a large table without geometry', async () => {
+  await imported(filesWithLastTableOf('items', 900));
+  expect(useLayerChoiceStore.getState().waiting).toEqual([]);
+  expect(notices()[0]).toContain('tables without geometry are left out: deeds, owners, surveys, parcels__ATTACH, parcel_surveys');
+  expect(notices()).toHaveLength(2);
 });
 
 it('names a layer that is damaged and draws the others', async () => {
