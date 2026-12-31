@@ -118,10 +118,8 @@ test('a layer whose tiles fail says so on its row and redraws on retry', async (
 
   await openTool(page, 'Data', 'Data Sources');
   const panel = page.getByTestId('data-sources-panel');
-  await panel.getByPlaceholder('Layer name').fill('failing tiles');
   await panel.getByPlaceholder('Service URL').fill(XYZ_TEMPLATE);
-  await panel.locator('input[aria-label="Type"]').click();
-  await page.getByRole('option', { name: 'XYZ Tiles' }).click();
+  await panel.getByPlaceholder('Layer name').fill('failing tiles');
   await panel.getByRole('button', { name: 'Add' }).click();
 
   const badge = panel.getByTestId('layer-load-error');

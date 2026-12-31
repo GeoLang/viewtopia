@@ -29,7 +29,7 @@ import { agentLayersBounds } from '../../hooks/agentLayerBounds';
 import { flyToBounds } from '../../lib/flyToBounds';
 import { isAssetImagery, readAssetImageryBounds } from '../../lib/tiletopiaAssets';
 import { useAppStore, type LayerItem } from '../../store/app';
-import { ogcLayerOpacity, ogcLayerVisible, useOgcLayerStore, type OGCType } from '../../store/ogcLayers';
+import { ogcLayerOpacity, ogcLayerVisible, useOgcLayerStore, type OGCLayer, type OGCType } from '../../store/ogcLayers';
 import { changeLayers } from '../../store/layerHistory';
 import { useLayerOrder } from '../../store/layerOrder';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
@@ -108,6 +108,11 @@ function zoomToAssetImagery(tilesUrl: string): void {
   readAssetImageryBounds(tilesUrl).then(flyToBounds, (failure: Error) =>
     notifications.show({ title: 'Zoom failed', message: failure.message, color: 'red' }),
   );
+}
+
+function zoomToService({ url, bounds }: OGCLayer): (() => void) | undefined {
+  if (isAssetImagery(url)) return () => zoomToAssetImagery(url);
+  return bounds && (() => flyToBounds(bounds));
 }
 
 function ListedLayerRow({
@@ -605,7 +610,7 @@ export function LayerManager() {
           }}
           hasNoAccess={unreadableLayerIds.includes(layer.id)}
           {...expansion(layer.id)}
-          onZoom={isAssetImagery(layer.url) ? () => zoomToAssetImagery(layer.url) : undefined}
+          onZoom={zoomToService(layer)}
           onRemove={() =>
             changeLayers(() => {
               removeServiceLayer(layer.id);

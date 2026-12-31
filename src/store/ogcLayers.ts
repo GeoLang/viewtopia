@@ -4,6 +4,7 @@ import { addRemotePmtiles, type PmtilesInfo } from '../features/pmtiles/source';
 import { branchLayerId, type BranchDataset } from '../lib/branchFeatures';
 import { absolute, fetchWithPlatformToken } from '../lib/platformToken';
 import { randomUuid } from '../lib/randomUuid';
+import type { LayerBounds } from '../hooks/agentLayerBounds';
 
 /**
  * OGC services the user added (OgcServicesTab). Raster services (WMS, WMTS, XYZ)
@@ -30,6 +31,11 @@ export interface TilesetSource {
   maxZoom?: number;
 }
 
+export interface TileZooms {
+  lowest: number;
+  highest: number;
+}
+
 export interface OGCLayer {
   id: string;
   name: string;
@@ -43,6 +49,8 @@ export interface OGCLayer {
    */
   tileset?: TilesetSource;
   attribution?: string;
+  bounds?: LayerBounds;
+  tileZooms?: TileZooms;
   /** The ptolemy dataset a branch layer draws. */
   datasetIds?: string[];
   /** Unset counts as visible. */
@@ -81,7 +89,7 @@ export function ogcLayerOpacity(layer: OGCLayer): number {
 }
 
 /** First value of any of `names` in the url's query, case-insensitively. */
-function urlParam(url: string, names: string[]): string | null {
+export function urlParam(url: string, names: string[]): string | null {
   const query = url.split('?')[1];
   for (const [key, value] of new URLSearchParams(query ?? '')) {
     if (names.includes(key.toLowerCase()) && value) return value;
@@ -103,6 +111,11 @@ export function setParam(params: URLSearchParams, key: string, value: string): v
  */
 export function wmsLayerNames(layer: OGCLayer): string {
   return urlParam(layer.url, ['layers']) ?? layer.name;
+}
+
+/** Whether the url asks for WMS 1.3.0, which some servers need and older ones refuse. */
+export function isWms13(layer: OGCLayer): boolean {
+  return urlParam(layer.url, ['version']) === '1.3.0';
 }
 
 /** WFS feature types to request, same rule as the WMS layer names. */
@@ -139,14 +152,15 @@ export function rasterTileTemplate(layer: OGCLayer): string {
   if (layer.type === 'wmts') return wmtsTileTemplate(layer);
   const [base, query] = absolute(layer.url).split('?');
   const params = new URLSearchParams(query ?? '');
+  const isVersion13 = isWms13(layer);
   setParam(params, 'service', 'WMS');
-  setParam(params, 'version', '1.1.1');
+  setParam(params, 'version', isVersion13 ? '1.3.0' : '1.1.1');
   setParam(params, 'request', 'GetMap');
   setParam(params, 'layers', wmsLayerNames(layer));
   setParam(params, 'styles', '');
   setParam(params, 'format', 'image/png');
   setParam(params, 'transparent', 'true');
-  setParam(params, 'srs', 'EPSG:3857');
+  setParam(params, isVersion13 ? 'crs' : 'srs', 'EPSG:3857');
   setParam(params, 'width', '256');
   setParam(params, 'height', '256');
   // appended raw: the braces must survive for MapLibre to substitute the bbox
@@ -161,7 +175,10 @@ export function wfsFeatureUrl(layer: OGCLayer): string {
   setParam(params, 'version', '2.0.0');
   setParam(params, 'request', 'GetFeature');
   setParam(params, 'typenames', wfsTypeNames(layer));
-  setParam(params, 'outputformat', 'application/json');
+  if (!/4326$/.test(urlParam(layer.url, ['srsname']) ?? '')) setParam(params, 'srsname', 'EPSG:4326');
+  if (!/json/i.test(urlParam(layer.url, ['outputformat']) ?? '')) {
+    setParam(params, 'outputformat', 'application/json');
+  }
   return `${base}?${params}`;
 }
 
@@ -185,16 +202,61 @@ export function wfsAgentLayerId(layer: OGCLayer): string {
   return `ogc-${layer.id}`;
 }
 
+/** How many features a WFS layer matches, or null when the service gives no number. */
+export async function countWfsFeatures(layer: OGCLayer): Promise<number | null> {
+  const [base, query] = wfsFeatureUrl(layer).split('?');
+  const params = new URLSearchParams(query);
+  params.delete('outputformat');
+  // MapServer counts too few features when hits come with a srsname
+  params.delete('srsname');
+  setParam(params, 'resulttype', 'hits');
+  const response = await fetchWithPlatformToken(`${base}?${params}`);
+  if (!response.ok) return null;
+  const matched = /numberMatched="(\d+)"/.exec(await response.text());
+  return matched && Number(matched[1]);
+}
+
+async function wfsPage(url: string): Promise<GeoJSON.Feature[]> {
+  const response = await fetchWithPlatformToken(url);
+  if (!response.ok) throw new Error(`WFS returned ${response.status}`);
+  try {
+    return toFeatureCollection(await response.json())?.features ?? [];
+  } catch (failure) {
+    if (failure instanceof SyntaxError) throw new Error('WFS did not answer with GeoJSON');
+    throw failure;
+  }
+}
+
+const WFS_PAGES_AT_ONCE = 4;
+
+async function laterWfsPages(url: string, firstPage: GeoJSON.Feature[], total: number): Promise<GeoJSON.Feature[]> {
+  const pageSize = firstPage.length;
+  const starts = Array.from({ length: Math.ceil(total / pageSize) - 1 }, (_, index) => (index + 1) * pageSize);
+  const features: GeoJSON.Feature[] = [];
+  for (let done = 0; done < starts.length; done += WFS_PAGES_AT_ONCE) {
+    const pages = await Promise.all(
+      starts.slice(done, done + WFS_PAGES_AT_ONCE).map((start) => wfsPage(`${url}&startindex=${start}`)),
+    );
+    const [first] = pages[0];
+    // some WFS servers ignore startindex and answer the first features again
+    if (first?.id !== undefined && first.id === firstPage[0].id) {
+      throw new Error(`WFS returned only ${pageSize} of its ${total} features`);
+    }
+    features.push(...pages.flat());
+  }
+  return features;
+}
+
 /**
  * Fetch a WFS layer's features into the agent layers. Resolves with the feature
- * count and throws a message the panel can show.
+ * count and throws a message the panel can show. A null total reads one answer.
  */
-export async function loadWfsLayer(layer: OGCLayer): Promise<number> {
-  const response = await fetchWithPlatformToken(wfsFeatureUrl(layer));
-  if (!response.ok) throw new Error(`WFS returned ${response.status}`);
-  const collection = toFeatureCollection(await response.json());
-  if (!collection || collection.features.length === 0) {
-    throw new Error('WFS returned no features');
+export async function loadWfsLayer(layer: OGCLayer, total: number | null = null): Promise<number> {
+  const url = wfsFeatureUrl(layer);
+  const features = await wfsPage(url);
+  if (features.length === 0) throw new Error('WFS returned no features');
+  if (total !== null && features.length < total) {
+    features.push(...(await laterWfsPages(url, features, total)));
   }
   const listed = useOgcLayerStore.getState().layers.find(({ id }) => id === layer.id);
   if (!listed) throw new Error(`${layer.name} was removed while it loaded`);
@@ -204,13 +266,13 @@ export async function loadWfsLayer(layer: OGCLayer): Promise<number> {
       {
         id: wfsAgentLayerId(layer),
         name: layer.name,
-        geojson: collection,
+        geojson: { type: 'FeatureCollection', features },
         visible: ogcLayerVisible(listed),
         ...(layer.attribution ? { attribution: layer.attribution } : {}),
       },
       true,
     );
-  return collection.features.length;
+  return features.length;
 }
 
 export const useOgcLayerStore = create<OGCLayerState>((set, get) => ({

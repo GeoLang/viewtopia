@@ -1,9 +1,10 @@
+import type { LayerBounds } from '../hooks/agentLayerBounds';
 import type { Corners } from '../overlay/georeference';
 import type { Symbology } from '../features/symbology/symbology';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import type { AgentLayerStyle, FeatureDisplay, ZoomRange } from '../store/agentLayers';
 import type { LayerItem } from '../store/app';
-import type { OGCType, TilesetSource } from '../store/ogcLayers';
+import type { OGCType, TilesetSource, TileZooms } from '../store/ogcLayers';
 import type { CameraState } from '../store/cameraViews';
 
 export type LiveRole = 'view' | 'edit';
@@ -59,6 +60,8 @@ export interface LiveLayerServiceSource {
   url: string;
   /** what a server-built tileset draws, which no member can read from the url */
   tileset?: TilesetSource;
+  bounds?: LayerBounds;
+  tileZooms?: TileZooms;
 }
 
 /**

@@ -3,8 +3,9 @@ import {
   fetchDatasetAttribution,
 } from '../../lib/branchFeatures';
 import { absolute, fetchWithPlatformToken, takesPlatformToken } from '../../lib/platformToken';
+import { childElement, childText, fetchCapabilities } from '../dataSources/capabilities';
 import { attributionText } from './attributions';
-import { setParam, wfsTypeNames, wmsLayerNames, type OGCLayer } from '../../store/ogcLayers';
+import { wfsTypeNames, wmsLayerNames, type OGCLayer } from '../../store/ogcLayers';
 
 const BRANCH_TILE_PATH = /^\/api\/v1\/branches\/([^/]+)\/tiles\//;
 const FENESTRA_PATH = /^\/ogc\//;
@@ -15,10 +16,6 @@ const MARTIN_TEMPLATE = /^(\w+:\/\/[^/]+\/.+)\/\{z\}\/\{x\}\/\{y\}(\?.*)?$/;
 function joinedLines(attributions: (string | undefined)[]): string | undefined {
   const stated = attributions.filter((text) => text !== undefined && text !== '');
   return stated.length > 0 ? [...new Set(stated)].join('\n') : undefined;
-}
-
-function singleLine(text: string | null | undefined): string {
-  return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
 function fenestraDatasetIds(layer: OGCLayer, pathname: string): string[] {
@@ -39,30 +36,18 @@ async function datasetsAttribution(datasetIds: string[]): Promise<string | undef
   return joinedLines(await Promise.all(attributions));
 }
 
-function childElement(parent: Element, localName: string): Element | undefined {
-  return [...parent.children].find((child) => child.localName === localName);
-}
-
-function wmsLayerAttribution(layer: Element): string {
+export function wmsLayerAttribution(layer: Element): string {
   const stated = childElement(layer, 'Attribution');
-  if (stated) return singleLine(childElement(stated, 'Title')?.textContent);
+  if (stated) return childText(stated, 'Title');
   const parent = layer.parentElement;
   return parent?.localName === 'Layer' ? wmsLayerAttribution(parent) : '';
 }
 
 async function wmsAttribution(layer: OGCLayer): Promise<string | undefined> {
-  const [address, query] = absolute(layer.url).split('?');
-  const parameters = new URLSearchParams(query ?? '');
-  setParam(parameters, 'service', 'WMS');
-  setParam(parameters, 'version', '1.3.0');
-  setParam(parameters, 'request', 'GetCapabilities');
-  const response = await fetchWithPlatformToken(`${address}?${parameters}`);
-  if (!response.ok) throw new Error(`GetCapabilities answered HTTP ${response.status}`);
-  const capabilities = new DOMParser().parseFromString(await response.text(), 'text/xml');
-  if (capabilities.querySelector('parsererror')) throw new Error('GetCapabilities is not XML');
+  const { root } = await fetchCapabilities(layer.url, 'wms');
   const names = wmsLayerNames(layer).split(',').map((name) => name.trim());
-  const drawn = [...capabilities.getElementsByTagNameNS('*', 'Layer')].filter((element) =>
-    names.includes(singleLine(childElement(element, 'Name')?.textContent)),
+  const drawn = [...root.getElementsByTagNameNS('*', 'Layer')].filter((element) =>
+    names.includes(childText(element, 'Name')),
   );
   return joinedLines(drawn.map(wmsLayerAttribution));
 }

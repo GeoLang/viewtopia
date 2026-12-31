@@ -198,7 +198,7 @@ projicio's, in the browser.
 | **Hosted KML and GeoJSON** | An upload can also be kept as it is, and is then opened on the Cesium globe from the Assets panel. It is not a layer of a project or a live map |
 | **BIM mode** | Entered from the Model Elements panel of an IFC model on the Cesium globe. Orbit turns about a double-clicked point. Walk stands 1.6 m above a clicked floor and moves with W A S D or the arrow keys, with drag to look. It stops 0.3 m from walls or slides along them, steps up to 0.3 m, drops to lower floors, and passes through hidden elements. A click on a wall does not set a floor |
 | **Cesium Ion** | Connect your Ion account and load assets |
-| **OGC Layers** | Import WMS, WMTS, WFS, and XYZ tile services |
+| **Map services** | Paste the address of a WMS, WFS, WMTS or ArcGIS Server under Data Sources > Services to list its layers, filter them and add them (see [Layers of a map service](#layers-of-a-map-service)) |
 | **Statistics** | Under Data Sources > Open data, choose Eurostat or OECD as the portal and search their tables by words. Choose opens a table: pick the areas, the measure, groups and unit, and a year, and Add to map draws the areas in five colours with a legend. Eurostat has countries and the European regions NUTS 1 to 3, OECD has countries. The status lists areas without an outline. Region outlines are read from Eurostat, which allows non-commercial use only, country outlines are from Natural Earth, in the public domain. OECD limits the number of requests per hour |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
 | **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import. GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
@@ -216,6 +216,23 @@ projicio's, in the browser.
 | **Layer credits** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos, which have the basemap's credit too. That includes Ptolemy data added by hand through Fenestra's `/ogc/` addresses or the Vector Tiles panel. Another service's credit comes from its WMS capabilities, or from the TileJSON at a tile template without its `/{z}/{x}/{y}`. When the request fails, the panel shows the reason and the layer is added without a credit |
 | **Dataset Editor** | Pick a Ptolemy dataset and branch, edit a feature's properties, redraw its geometry or drag single vertices, and commit to the branch. The Check tab lists overlaps, gaps, areas outside a boundary, loose ends, broken shapes and values against the dataset's rules, and shows them on the map. It repairs broken shapes in the saved branch, and runs the attribute rules of a migrated ArcGIS dataset |
 | **Scenario** | Draw a base branch and a scenario branch one per split-view pane, with each side's buffered coverage area and the difference between them. Merge the scenario into the base branch: a preview layer shows what is added, changed and deleted, and each feature changed on both sides gets a choice |
+
+### Layers of a map service
+
+Data Sources > Services takes the address of a service, such as `https://ows.terrestris.de/osm/service`. The type is read from the address or from the answer.
+
+| Address | Result |
+|---|---|
+| WMS, WFS 2.0 or WMTS, with or without its `GetCapabilities` parameters | The list of its layers |
+| ArcGIS `/rest/services`, one of its folders, a MapServer or FeatureServer, or one layer | Folders and services to open, then their layers |
+| With its layer in it: `?layers=`, `?typeNames=`, `{z}/{x}/{y}`, `{TileMatrix}/{TileRow}/{TileCol}` or `.pmtiles` | One layer, under the name you type |
+
+- Layers the map cannot draw are last in the list, with the reason. WMS and WMTS layers need web Mercator (EPSG:3857), WMTS layers need image tiles, and a WFS has to answer in GeoJSON.
+- At most 50,000 features of a WFS or ArcGIS layer are drawn. Of a larger layer only the features inside the map view are added, and a message has both numbers.
+- A WMTS layer with dates is added with the default date of the service, which stays the same in a saved map.
+- A cached ArcGIS map service has a row for the whole map as images. Other map services are read layer by layer, as features.
+- The server has to let other websites read it (CORS).
+- Not read: ArcGIS image, scene and vector tile services, and services with a login.
 
 ### Projects of other GIS programs
 

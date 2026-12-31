@@ -58,7 +58,7 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
           </Tabs.Tab>
         </Tabs.List>
 
-        <ScrollArea style={{ flex: 1, minHeight: 0 }}>
+        <ScrollArea scrollbars="y" style={{ flex: 1, minHeight: 0 }}>
           <Tabs.Panel value="services">
             <OgcServicesTab layers={ogcLayers} onRemove={(id) => changeLayers(() => removeOgcLayer(id))} />
           </Tabs.Panel>

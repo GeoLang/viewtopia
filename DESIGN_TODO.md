@@ -37,8 +37,9 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 2. [ ] **Open data portal search,** what is left: OpenDataSoft's catalogue lists many datasets that its portals no longer have, so
    it is not searched. France (`data.gouv.fr`), the UK, Australia and data.gov have other search addresses or refuse browsers.
    The files of the humanitarian portal (HDX) refuse browsers. An ArcGIS file geodatabase of a portal is not listed.
-3. [ ] **Layers of a service address:** paste a WMS, WFS, WMTS or ArcGIS Server address in the Services tab, get the list of its
-   layers and add them by name. Today the tab needs the layer in the address, and WMTS needs a tile template.
+3. [ ] **Layers of a service address,** what is left: a date picker for WMTS layers with dates, WFS 1.x, ArcGIS map services
+   without tiles as images (they are read as features), and WMTS in imported projects. The count of a very large WFS layer
+   can take a minute before the message to zoom in.
 4. [ ] **Walking on the globe,** what is left: a touch screen can stand and look but not walk. Walking on a photogrammetry mesh
    and inside a model on the globe was not tried. The public Frankfurt I3S mesh opens with no sublayers and no error.
 5. [ ] **Clipping box,** what is left: vector tilesets, voxel grids and Google's 3D tiles have no box. By reading only, a switch of

@@ -1,5 +1,5 @@
 import { asNumber, asObject, asObjects, asText, labelColumn, restStyle, type Json } from './esriRenderer';
-import type { LayerStyle } from './gisProject';
+import type { ArcgisSelection, LayerStyle } from './gisProject';
 
 export const MOST_FEATURES = 50_000;
 const DEFAULT_PAGE_SIZE = 1000;
@@ -22,18 +22,29 @@ export interface ServiceLayer {
   attribution: string | null;
 }
 
-export async function arcgisFeatures(url: string, where: string): Promise<ServiceLayer> {
-  const description = await arcgisJson(`${url}?f=json`);
-  const query = (parameters: Record<string, string>) =>
-    arcgisJson(`${url}/query?${new URLSearchParams({ where, ...parameters })}`);
-  const { count } = await query({ returnCountOnly: 'true', f: 'json' });
-  if (typeof count === 'number' && count > MOST_FEATURES) {
+async function queryLayer({ url, where, bounds }: ArcgisSelection, parameters: Record<string, string>): Promise<Json> {
+  const area = bounds && {
+    geometry: [bounds.west, bounds.south, bounds.east, bounds.north].join(','),
+    geometryType: 'esriGeometryEnvelope',
+    inSR: '4326',
+  };
+  return arcgisJson(`${url}/query?${new URLSearchParams({ where, ...area, ...parameters })}`);
+}
+
+export async function arcgisCount(selection: ArcgisSelection): Promise<number | null> {
+  return asNumber((await queryLayer(selection, { returnCountOnly: 'true', f: 'json' })).count);
+}
+
+export async function arcgisFeatures(selection: ArcgisSelection): Promise<ServiceLayer> {
+  const description = await arcgisJson(`${selection.url}?f=json`);
+  const count = await arcgisCount(selection);
+  if (count !== null && count > MOST_FEATURES) {
     throw new Error(`It has ${count} features, and at most ${MOST_FEATURES} of a service are drawn.`);
   }
   const pageSize = asNumber(description.maxRecordCount) ?? DEFAULT_PAGE_SIZE;
   const features: GeoJSON.Feature[] = [];
   for (;;) {
-    const page = await query({
+    const page = await queryLayer(selection, {
       outFields: '*',
       outSR: '4326',
       f: 'geojson',

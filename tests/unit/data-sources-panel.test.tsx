@@ -80,14 +80,14 @@ describe('DataSourcesPanel', () => {
 
   it('adds an OGC service from the services tab', async () => {
     openTab('services');
+    fireEvent.change(services(), { target: { value: 'https://maps.example/wms?layers=streets' } });
     fireEvent.change(screen.getByPlaceholderText('Layer name'), { target: { value: 'roads' } });
-    fireEvent.change(services(), { target: { value: 'https://maps.example/wms' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     await waitFor(() =>
       expect(useOgcLayerStore.getState().layers.map((l) => l.name)).toEqual(['roads']),
     );
-    expect(screen.getByText('https://maps.example/wms')).toBeInTheDocument();
+    expect(screen.getByText('https://maps.example/wms?layers=streets')).toBeInTheDocument();
   });
 });
 

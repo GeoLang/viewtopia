@@ -194,10 +194,10 @@ test.describe('Data panels', () => {
       page.evaluate(() => window.__viewtopiaViewer.imageryLayers.length);
     const before = await imageryCount();
 
-    await panel.getByPlaceholder('Layer name').fill('panel-e2e wms');
     await panel
       .getByPlaceholder('Service URL')
       .fill('https://ows.panel-e2e.test/service?LAYERS=OSM-WMS');
+    await panel.getByPlaceholder('Layer name').fill('panel-e2e wms');
     await panel.getByRole('button', { name: 'Add' }).click();
 
     // the added service is listed by the panel and draped on the globe. exact,
@@ -256,10 +256,8 @@ test.describe('Data panels', () => {
 
     // WFS is vector: the panel fetches GetFeature as GeoJSON and hands it to the
     // agent layers, which every renderer draws
-    await panel.getByPlaceholder('Layer name').fill('demo_parcels');
     await panel.getByPlaceholder('Service URL').fill(`${FENESTRA}/wfs?typeNames=dataset-${datasetId}`);
-    await panel.getByRole('combobox', { name: 'Type' }).click();
-    await page.getByRole('option', { name: 'WFS' }).click();
+    await panel.getByPlaceholder('Layer name').fill('demo_parcels');
     await panel.getByRole('button', { name: 'Add' }).click();
 
     await expect(panel.getByTestId('ogc-status')).toHaveText(/^demo_parcels: \d+ features$/, {
@@ -280,14 +278,10 @@ test.describe('Data panels', () => {
 
     // WMTS is raster: the RESTful template becomes an imagery layer, with the
     // placeholders rewritten to the tile form the renderers speak
-    await panel.getByPlaceholder('Layer name').fill('parcel tiles');
     await panel
       .getByPlaceholder('Service URL')
       .fill(`${FENESTRA}/wmts/${datasetId}/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}.png`);
-    await panel.getByRole('combobox', { name: 'Type' }).click();
-    await page.getByRole('option', { name: 'WMTS' }).click();
-    // the panel says what form of WMTS it reads, since it does not parse capabilities
-    await expect(panel.getByTestId('ogc-wmts-note')).toContainText('RESTful tile template');
+    await panel.getByPlaceholder('Layer name').fill('parcel tiles');
     await panel.getByRole('button', { name: 'Add' }).click();
 
     await expect.poll(imageryCount, { timeout: 30000 }).toBe(before + 1);

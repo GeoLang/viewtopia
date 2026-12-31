@@ -143,6 +143,8 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
           type: 'raster',
           tiles: [rasterTileTemplate(layer)],
           tileSize: 256,
+          ...(layer.bounds ? { bounds: layer.bounds } : {}),
+          ...(layer.tileZooms ? { minzoom: layer.tileZooms.lowest, maxzoom: layer.tileZooms.highest } : {}),
         });
         map.addLayer({
           id: `${id}-raster`,

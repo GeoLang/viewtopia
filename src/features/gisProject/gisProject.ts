@@ -1,14 +1,21 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
+import type { ViewBounds } from '../../lib/viewBounds';
 import type { ZoomRange } from '../../store/agentLayers';
 import type { SymbolSize, Symbology } from '../symbology/symbology';
 import type { RasterStyle } from './rasterStyle';
+
+export interface ArcgisSelection {
+  url: string;
+  where: string;
+  bounds?: ViewBounds;
+}
 
 export type LayerSource =
   | { kind: 'file'; path: string; layerName: string | null }
   | { kind: 'raster'; path: string; crs: string | null; style: RasterStyle | null }
   | { kind: 'tiles'; type: 'wms' | 'xyz'; url: string }
   | { kind: 'wfs'; url: string }
-  | { kind: 'arcgisFeatures'; url: string; where: string }
+  | ({ kind: 'arcgisFeatures' } & ArcgisSelection)
   | { kind: 'sceneLayer'; url: string; credit: string | null }
   | { kind: 'leftOut'; reason: string };
 

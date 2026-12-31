@@ -3,15 +3,13 @@ import { withTileKey } from '../../lib/tiletopiaAssets';
 import { loadedTileset, useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { flyToTileset } from '../../viewer/flyToTileset';
 import { getActiveCesiumViewer } from '../../viewer/registry';
-import { flyToBounds } from '../../lib/flyToBounds';
+import { flyToBounds, SMALLEST_VISIBLE_SHARE_OF_VIEW } from '../../lib/flyToBounds';
 import { getViewBounds } from '../../lib/viewBounds';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { importUrlIntoViewer } from '../dataSources/importIntoViewer';
 import { applySymbology, buildCategorized, type CategorizedSymbology } from '../symbology/symbology';
 import type { AgentLayer } from '../../store/agentLayers';
 import { featuresUrl, rasterTilesUrl, type RasterOpSummary, type StartedRasterOp } from './rasterOps';
-
-const SMALLEST_VISIBLE_SHARE_OF_VIEW = 0.1;
 
 export function flyToRaster(bounds: LayerBounds): void {
   const [west, south, east, north] = bounds;

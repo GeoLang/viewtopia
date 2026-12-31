@@ -508,6 +508,8 @@ function serviceSourceOf(layer: OGCLayer): LiveLayerServiceSource | null {
     service: layer.type,
     url: layer.url,
     ...(layer.tileset ? { tileset: layer.tileset } : {}),
+    ...(layer.bounds ? { bounds: layer.bounds } : {}),
+    ...(layer.tileZooms ? { tileZooms: layer.tileZooms } : {}),
   };
 }
 
@@ -781,6 +783,8 @@ function materializeOgcLayer(entry: LiveLayerEntry, source: LiveLayerServiceSour
     ...(entry.datasetIds ? { datasetIds: entry.datasetIds } : {}),
     ...(known?.pmtiles ? { pmtiles: known.pmtiles } : {}),
     ...(source.tileset ? { tileset: source.tileset } : {}),
+    ...(source.bounds ? { bounds: source.bounds } : {}),
+    ...(source.tileZooms ? { tileZooms: source.tileZooms } : {}),
   };
   applyFromDocument(() => useOgcLayerStore.getState().putLayer(layer));
   if (layer.type !== 'pmtiles' || layer.pmtiles) return;

@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import {
+  Rectangle,
   RequestErrorEvent,
   Resource,
   UrlTemplateImageryProvider,
+  WebMercatorTilingScheme,
   WebMapServiceImageryProvider,
   type Viewer,
   type ImageryProvider,
@@ -16,6 +18,7 @@ import {
   ogcLayerOpacity,
   ogcLayerVisible,
   isDrawnOnCesium,
+  isWms13,
   type OGCLayer,
 } from '../store/ogcLayers';
 import { addOrderedImagery } from './layerStackCesium';
@@ -30,20 +33,26 @@ function serviceResource(url: string): Resource | string {
 }
 
 function imageryProvider(layer: OGCLayer): ImageryProvider {
+  const coverage = layer.bounds ? { rectangle: Rectangle.fromDegrees(...layer.bounds) } : {};
   // XYZ and WMTS are both tile templates once the WMTS placeholders are rewritten
   if (layer.type === 'xyz' || layer.type === 'wmts') {
     return new UrlTemplateImageryProvider({
       url: serviceResource(rasterTileTemplate(layer)),
       credit: layer.name,
+      ...coverage,
+      ...(layer.tileZooms ? { maximumLevel: layer.tileZooms.highest } : {}),
     });
   }
   // Cesium merges its GetMap parameters into the pasted URL's own query, so a
   // service URL carrying extras keeps them.
+  const version = isWms13(layer) ? { version: '1.3.0' } : {};
   return new WebMapServiceImageryProvider({
     url: serviceResource(layer.url),
     layers: wmsLayerNames(layer),
-    parameters: { transparent: true, format: 'image/png' },
+    parameters: { transparent: true, format: 'image/png', ...version },
+    ...(isWms13(layer) ? { crs: 'EPSG:3857', tilingScheme: new WebMercatorTilingScheme() } : {}),
     credit: layer.name,
+    ...coverage,
   });
 }
 
