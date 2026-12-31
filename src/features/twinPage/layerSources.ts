@@ -5,6 +5,7 @@ import { imageryAssetIn, modelAssetIn } from '../../lib/tiletopiaAssets';
 import { overridesFor } from '../../live/documentBridge';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import {
+  isFromLocalFile,
   setParam,
   useOgcLayerStore,
   wfsAgentLayerId,
@@ -103,7 +104,7 @@ function describeService(layer: OGCLayer, features: AgentLayer | undefined): Add
   const style = features ? styleOfFeatures(features) : styleOfImages(layer);
   const addable = (source: EntrySource, branchId: string | null = null) => ({ ...about, source, style, branchId });
 
-  if (layer.pmtiles?.local) return { ...about, problem: 'It is a file in this browser.' };
+  if (type === 'local-raster' || isFromLocalFile(layer)) return { ...about, problem: 'It is a file in this browser.' };
   if (type === 'tileset') return { ...about, problem: 'Vector tilesets of this server cannot be shared by their id.' };
   if (type === 'branch') {
     const [datasetId] = layer.datasetIds ?? [];

@@ -285,6 +285,16 @@ TransLink Queensland did not on 2026-12-31. For one of those, add a forwarding r
 `deploy/nginx-platform.conf` like `/open-data/toronto/`, and paste its path as the address. Feeds that need a key in a
 request header cannot be read.
 
+### Raster files on your computer
+
+Drop a GeoTIFF on the map or pick it under Data Sources > Files. It is drawn from the file on MapLibre, the Cesium globe and the 2D map, needs no account and is not uploaded.
+
+- A file with tiles and overviews, such as a Cloud Optimized GeoTIFF, can have any size, and only the parts in view are read. Other files can have up to 256 MB of cells, which is 8192 x 8192 heights of 32 bits. For a larger file the panel offers an upload.
+- The file has to name its coordinate system by its EPSG code. Else add its `.prj` file, and for a file without a position its world file, such as `.tfw`.
+- Heights and other single bands are grey from the lowest to the highest value. Files with a palette or three colour bands have their own colours.
+- With Inspect on, a click shows the cells of the file.
+- The layer is gone after a reload, and projects and live maps leave it out. Upload in its row in the Layers panel stores the file under Assets and keeps its place in the list.
+
 ### Projects of other GIS programs
 
 Drop the project on the map or pick it under Data Sources > Files, together with its data files, as one folder or as one zip.
@@ -301,7 +311,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 - Read: the vector files under Drag & Drop, XYZ tiles, WMS, WFS, ArcGIS feature layers of up to 50,000 features and ArcGIS tiled map services.
 - A file geodatabase needs an account. Drop its `.gdb` folder or a zip of it. tiletopia converts it, up to 512 MB.
 - Files in a dropped folder are on the map only, the chat cannot read them. Files without a reader are skipped.
-- Raster files need an account too: GeoTIFF, JPEG, PNG and JPEG 2000 with their world file, Erdas Imagine (`.img`), Arc/Info ASCII grid (`.asc`) and `.flt`. Each is uploaded to Assets, where it stays and counts towards your storage. A raster inside a geodatabase or a GeoPackage has to be saved as a GeoTIFF with the same name.
+- Without an account, GeoTIFF, JPEG, PNG, Arc/Info ASCII grid (`.asc`) and `.flt` rasters are drawn from the file, see [Raster files on your computer](#raster-files-on-your-computer). With an account every raster of a project is uploaded to Assets, where it stays and counts towards your storage. JPEG 2000 and Erdas Imagine (`.img`) are read on the server only. A raster inside a geodatabase or a GeoPackage has to be saved as a GeoTIFF with the same name.
 - Rasters are drawn in the colours of the project: grey and colour stretches, ramps, classes and palettes, with the hidden values left out. ArcGIS classes named by a column of the raster's table, hillshades and contours are not read, and the raster has the colours of its file then. Percent and histogram stretches of ArcGIS run from the lowest value to the highest.
 - Web scenes and 3D layers open on the Cesium globe with their camera and terrain. Buildings and other meshes of global scenes are read, point clouds, 3D points and local scenes are not. The browser reads them from the ArcGIS server, so no GeoLang service is needed. The terrain is not saved with a project.
 - Not read: database tables, WMTS, vector tile layers, map image services, joins, layouts, labels with rules or expressions, and connections with a login.
@@ -448,7 +458,7 @@ stores each result in the account.
 | Feature | Description |
 |---------|-------------|
 | **Columns from rasters** | Rasters in the Data Table adds the values of your uploaded rasters, of raster results and of the server's terrain to a layer. A point gets the cell it is in. A polygon gets the count, mean, minimum, maximum, sum, standard deviation, median or most common value of the cells whose centre is inside it. The result is a new layer with all attributes |
-| **Values under a click** | With Inspect on, a click on MapLibre or the Cesium globe shows the values of your visible rasters and the terrain height there, with a chart from three bands on |
+| **Values under a click** | With Inspect on, a click on MapLibre or the Cesium globe shows the values of your visible rasters and the terrain height there, with a chart from three bands on. Raster files on your computer need no account for this |
 | **Values over time** | Values at a place in Timelapse reads the clicked place on the 12 dates up to B, one after the other. A month of the `ndvi` layer takes 6 to 8 seconds |
 | **Download** | The Data Table saves a layer as GeoJSON or CSV |
 

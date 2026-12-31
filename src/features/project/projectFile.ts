@@ -22,7 +22,7 @@ import {
 } from '../symbology/symbology';
 import { useLayerHistoryStore } from '../../store/layerHistory';
 import { layerOrder, useLayerOrderStore } from '../../store/layerOrder';
-import { useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
+import { isFromLocalFile, useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useSplitViewStore, asPaneRenderer, type Pane } from '../../store/splitView';
 import { captureCameraState, flyToCameraState, type CameraState } from '../../store/cameraViews';
@@ -119,9 +119,8 @@ export function serializeProject(name: string): ViewtopiaProject {
   const split = useSplitViewStore.getState();
   const { deal } = useDealStore.getState();
   const agentLayers = agent.layers.filter((layer) => !layer.staysInBrowser).map(withoutDrawnFeatures).map(withoutFeedFeatures);
-  // a dropped .pmtiles is a browser File the protocol resolves in this
-  // session only, so saving its entry would only produce a dead layer
-  const ogcLayers = useOgcLayerStore.getState().layers.filter((l) => !l.pmtiles?.local);
+  // browser files are gone after a reload
+  const ogcLayers = useOgcLayerStore.getState().layers.filter((layer) => !isFromLocalFile(layer));
   const imageOverlays: ImageOverlayEntry[] = [
     ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
     ...agent.missingOverlays,

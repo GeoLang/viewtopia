@@ -15,7 +15,7 @@ import type { LayerBounds } from '../hooks/agentLayerBounds';
  * the server-built tilesets tiletopia serves under /martin and a ptolemy branch's
  * vector tiles.
  */
-export type OGCType = 'wms' | 'wmts' | 'wfs' | 'xyz' | 'pmtiles' | 'tileset' | 'branch';
+export type OGCType = 'wms' | 'wmts' | 'wfs' | 'xyz' | 'pmtiles' | 'tileset' | 'branch' | 'local-raster';
 
 // a z12 tile of the Toronto parcels is 14 MB, a z13 one 2.7 MB
 export const BRANCH_LAYER_MINIMUM_ZOOM = 13;
@@ -80,7 +80,11 @@ export function ogcLayerVisible(layer: OGCLayer): boolean {
 }
 
 export function isDrawnOnCesium({ type }: OGCLayer): boolean {
-  return type === 'wms' || type === 'wmts' || type === 'xyz';
+  return type === 'wms' || type === 'wmts' || type === 'xyz' || type === 'local-raster';
+}
+
+export function isFromLocalFile({ type, pmtiles }: OGCLayer): boolean {
+  return type === 'local-raster' || pmtiles?.local === true;
 }
 
 /** How opaque to draw a layer, whether or not anyone chose. */
@@ -148,7 +152,7 @@ export function wmtsTileTemplate(layer: OGCLayer): string {
  * parameters the pasted URL carried (MapServer's `map=`, vendor keys, …).
  */
 export function rasterTileTemplate(layer: OGCLayer): string {
-  if (layer.type === 'xyz') return absolute(layer.url);
+  if (layer.type === 'xyz' || layer.type === 'local-raster') return absolute(layer.url);
   if (layer.type === 'wmts') return wmtsTileTemplate(layer);
   const [base, query] = absolute(layer.url).split('?');
   const params = new URLSearchParams(query ?? '');

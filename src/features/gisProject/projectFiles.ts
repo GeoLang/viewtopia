@@ -1,7 +1,8 @@
 import { unzipSync } from 'fflate';
 import { tooLargeForBrowser } from '../tilesets/api';
 import { readArcgisDocument, readArcgisProject } from './arcgisPro';
-import { baseName, extensionOf, unzipped, withZipContents, type DataFile } from './dataFiles';
+import { unzipped, withZipContents } from './dataFiles';
+import { baseName, extensionOf, type DataFile } from './filePaths';
 import type { GisProject } from './gisProject';
 import { readQgisProject } from './qgisProject';
 import { isWebMap, readWebMap } from './webMap';

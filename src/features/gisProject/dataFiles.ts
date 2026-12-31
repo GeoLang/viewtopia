@@ -5,13 +5,8 @@ import { parseImport, IMPORT_FORMATS, VECTOR_IMPORT_FORMATS } from '../../lib/im
 import { lonLatFeatures, leftOutNote } from '../../lib/lonLatFeatures';
 import { filePath } from '../../lib/folderFiles';
 import { importVectorFiles } from '../../duckdb/importVector';
+import { baseName, extensionOf, filesBeside, stemOf, type DataFile } from './filePaths';
 import type { LayerSource } from './gisProject';
-
-export interface DataFile {
-  // with its folder when it came out of a zip or a folder
-  path: string;
-  file: File;
-}
 
 export interface ProjectData {
   files: DataFile[];
@@ -34,9 +29,6 @@ const stepsOf = (path: string) =>
     .toLowerCase()
     .split(/[\\/]/)
     .filter((step) => step !== '' && step !== '.' && step !== '..');
-export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
-export const extensionOf = (path: string) => /\.([^./\\]+)$/.exec(path)?.[1].toLowerCase() ?? '';
-export const stemOf = (path: string) => baseName(path).replace(/\.[^.]+$/, '').toLowerCase();
 
 export function unzipped(bytes: Uint8Array): Record<string, Uint8Array> {
   return unzipSync(bytes, { filter: ({ name }) => !name.endsWith('/') && !name.startsWith('__MACOSX/') });
@@ -69,12 +61,6 @@ export function closestPath(files: DataFile[], path: string): DataFile | undefin
 const isReadable = (path: string) =>
   [...IMPORT_FORMATS, ...VECTOR_IMPORT_FORMATS].includes(`.${extensionOf(path)}`) &&
   !['zip', 'dbf', 'shx', 'prj', 'cpg'].includes(extensionOf(path));
-
-const folderAndStem = (path: string) => path.toLowerCase().replace(/\.[^.\\/]+$/, '');
-
-export function filesBeside(data: DataFile, files: DataFile[]): DataFile[] {
-  return files.filter(({ path }) => path !== data.path && folderAndStem(path) === folderAndStem(data.path));
-}
 
 async function featuresOf(data: DataFile, files: DataFile[], layerName: string | null): Promise<LoadedFeatures | null> {
   const extension = extensionOf(data.path);

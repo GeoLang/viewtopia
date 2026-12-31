@@ -25,6 +25,8 @@ import { addOrderedImagery } from './layerStackCesium';
 import { useAppStore } from '../store/app';
 import { useAuthStore } from '../features/auth/store';
 import { authHeaders, noticeRefusal } from '../lib/apiAuth';
+import { drawTileOn, localRasterIn } from '../features/localRasters/drawLocalRaster';
+import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { absolute, takesPlatformToken } from '../lib/platformToken';
 
 function serviceResource(url: string): Resource | string {
@@ -34,6 +36,15 @@ function serviceResource(url: string): Resource | string {
 
 function imageryProvider(layer: OGCLayer): ImageryProvider {
   const coverage = layer.bounds ? { rectangle: Rectangle.fromDegrees(...layer.bounds) } : {};
+  const rasterId = localRasterIn(layer);
+  if (rasterId) {
+    const provider = new UrlTemplateImageryProvider({ url: layer.url, ...coverage, maximumLevel: layer.tileZooms?.highest });
+    provider.requestImage = (x, y, z) => drawTileOn(document.createElement('canvas'), rasterId, { x, y, z });
+    provider.errorEvent.addEventListener(({ message }: TileProviderError) =>
+      useLayerLoadErrorStore.getState().setError(layer.id, message),
+    );
+    return provider;
+  }
   // XYZ and WMTS are both tile templates once the WMTS placeholders are rewritten
   if (layer.type === 'xyz' || layer.type === 'wmts') {
     return new UrlTemplateImageryProvider({

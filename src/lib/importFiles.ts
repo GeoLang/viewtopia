@@ -14,6 +14,7 @@ import { timedImport, loadTimedImport } from './importTime';
 import { applyProject, asProject } from '../features/project/projectFile';
 import { addLocalPmtiles } from '../features/pmtiles/source';
 import { useOgcLayerStore } from '../store/ogcLayers';
+import { importRasters } from '../features/localRasters/importRasters';
 import { importOverlayFiles } from '../overlay/importOverlay';
 import { OVERLAY_ACCEPT, overlayFileKind } from '../overlay/worldFile';
 import { tilesetFormat, tooLargeForBrowser } from '../features/tilesets/api';
@@ -26,13 +27,15 @@ import { uploadFileToAgent } from '../features/dataSources/uploadToAgent';
 
 const extOf = (name: string) => '.' + name.split('.').pop()?.toLowerCase();
 
-// .pmtiles and the overlay formats stay out of ALL_IMPORT_FORMATS: they become
-// a tile layer and a draped image, neither of which is GeoJSON. .geojson.gz has
+// .pmtiles, .tif and the overlay formats stay out of ALL_IMPORT_FORMATS: they
+// become tile layers and a draped image, none of which is GeoJSON. .geojson.gz has
 // no reader here at all and goes to the tileset builder
 export const ACCEPT_FORMATS = [
   ...ALL_IMPORT_FORMATS,
   ...(HAS_SERVER ? ['.geojson.gz'] : []),
   '.pmtiles',
+  '.tif',
+  '.tiff',
   ...PROJECT_FORMATS,
   ...OVERLAY_ACCEPT,
 ];
@@ -184,7 +187,7 @@ export async function importFiles(
 async function runImport(files: File[], onImport: ImportHandler, onStatus: StatusHandler) {
   const pmtilesFiles = files.filter((f) => extOf(f.name) === '.pmtiles');
   for (const file of pmtilesFiles) await handlePmtilesFile(file, onStatus);
-  let rest = files.filter((f) => !pmtilesFiles.includes(f));
+  let rest = await importRasters(files.filter((f) => !pmtilesFiles.includes(f)), onStatus);
 
   // a .prj also rides with a shapefile, so the sidecars only count as overlay
   // ones when an image or PDF came with them

@@ -1,5 +1,6 @@
 import { ScrollArea, Stack, Text } from '@mantine/core';
 import { ClassRasterLegend, useClassRasters } from '../rasterTools/ClassRasterLegend';
+import { LocalRasterLegend, useLocalRasterLegends } from '../localRasters/LocalRasterLegend';
 import { useAgentLayerStore, visibleLayers } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useLayerOrder } from '../../store/layerOrder';
@@ -23,12 +24,14 @@ export function LegendPanel() {
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
   const loadedVoxels = useTiles3dLayerStore((s) => s.loadedVoxels);
   const classRasters = useClassRasters();
+  const localRasters = useLocalRasterLegends();
   const voxelLayers = tiles3dLayers.filter((layer) => loadedVoxels[layer.id]);
+  const isEmpty = [layers, classRasters, localRasters, voxelLayers].every(({ length }) => length === 0);
 
   return (
     <ScrollArea flex={1} data-testid="legend-panel">
       <Stack gap="sm">
-        {layers.length === 0 && classRasters.length === 0 && voxelLayers.length === 0 && (
+        {isEmpty && (
           <Text c="dimmed" size="xs" ta="center" py="xs">
             No layers loaded
           </Text>
@@ -57,6 +60,9 @@ export function LegendPanel() {
         })}
         {classRasters.map((raster) => (
           <ClassRasterLegend key={raster.id} raster={raster} />
+        ))}
+        {localRasters.map((raster) => (
+          <LocalRasterLegend key={raster.id} raster={raster} />
         ))}
         {voxelLayers.map((layer) => {
           const style = usableVoxelStyle(layer.voxelStyle, loadedVoxels[layer.id].provider);

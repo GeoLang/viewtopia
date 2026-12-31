@@ -31,6 +31,7 @@ import { ClippingBoxesOnGlobe } from '../features/scene/ClippingBoxes';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
 import { useAssetColorsMapLibre } from '../hooks/useAssetColorsMapLibre';
 import { UndergroundView } from '../features/scene/UndergroundView';
+import { useLocalRastersLeaflet } from '../features/localRasters/useLocalRastersLeaflet';
 import { useAgentLayersLeaflet } from '../hooks/useAgentLayersLeaflet';
 import { useOgcLayersCesium } from '../hooks/useOgcLayersCesium';
 import { useTilesets3dCesium } from '../hooks/useTilesets3dCesium';
@@ -170,6 +171,7 @@ export function ViewerArea() {
   // OGC/XYZ services the user added (raster imagery; no deck.gl equivalent)
   useOgcLayersCesium(cesiumRef);
   useOgcLayersMapLibre(maplibreRef);
+  useLocalRastersLeaflet(leafletRef);
 
   // Drawing tools
   useDrawCesium(cesiumRef);

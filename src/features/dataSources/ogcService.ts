@@ -21,7 +21,7 @@ import { fetchServiceAttribution, settledAttribution } from '../attribution/serv
 import { limitToView, type ViewLimit } from './limitToView';
 
 /** A tileset comes from the server's own builder, so nobody adds one by URL. */
-export type AddableServiceType = Exclude<OGCType, 'tileset' | 'branch'>;
+export type AddableServiceType = Exclude<OGCType, 'tileset' | 'branch' | 'local-raster'>;
 
 export const SERVICE_TYPE_LABELS: Record<AddableServiceType, string> = {
   wms: 'WMS',

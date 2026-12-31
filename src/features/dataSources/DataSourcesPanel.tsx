@@ -69,7 +69,7 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
             <OgcServicesTab
               key={servicesToOpen.length}
               serviceToOpen={servicesToOpen.at(-1)}
-              layers={ogcLayers}
+              layers={ogcLayers.filter(({ type }) => type !== 'local-raster')}
               onRemove={(id) => changeLayers(() => removeOgcLayer(id))}
             />
           </Tabs.Panel>

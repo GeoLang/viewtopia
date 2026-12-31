@@ -22,6 +22,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { WindowDropZone } from './components/WindowDropZone';
 import { GisProjectReport } from './features/gisProject/GisProjectReport';
 import { AreaTableDialog } from './features/areaTable/AreaTableDialog';
+import { RasterUploadOffer } from './features/localRasters/RasterUploadOffer';
 import { TilesetOffer } from './features/tilesets/TilesetOffer';
 import { FirstRunOverlay } from './onboarding/FirstRunOverlay';
 import { TourOverlay } from './components/TourOverlay';
@@ -327,6 +328,7 @@ export function App() {
             {!embed && <WindowDropZone />}
             {!embed && !viewOnly && <TilesetOffer />}
             {!viewOnly && <AreaTableDialog />}
+            {!embed && !viewOnly && <RasterUploadOffer />}
             {!embed && !viewOnly && <GisProjectReport />}
             {!chromeHidden && <FirstRunOverlay />}
             {!chromeHidden && <TourOverlay />}

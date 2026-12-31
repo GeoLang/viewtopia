@@ -16,6 +16,7 @@ import {
   type LayerItem,
 } from '../store/app';
 import {
+  isFromLocalFile,
   loadPmtilesLayer,
   ogcLayerOpacity,
   ogcLayerVisible,
@@ -504,7 +505,7 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
  * and a dropped archive is a browser File nobody else can read.
  */
 function serviceSourceOf(layer: OGCLayer): LiveLayerServiceSource | null {
-  if (layer.type === 'wfs' || layer.pmtiles?.local) return null;
+  if (layer.type === 'wfs' || isFromLocalFile(layer)) return null;
   return {
     kind: 'service',
     service: layer.type,

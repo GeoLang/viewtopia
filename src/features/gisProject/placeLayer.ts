@@ -1,4 +1,5 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
+import { authHeaders } from '../../lib/apiAuth';
 import { fetchWithPlatformToken } from '../../lib/platformToken';
 import { randomUuid } from '../../lib/randomUuid';
 import { toFeatureCollection, useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
@@ -8,9 +9,12 @@ import { withDrawnFeatures, type Symbology } from '../symbology/symbology';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { arcgisFeatures, arcgisJson, EVERY_FEATURE } from './arcgisFeatures';
 import { asText } from './esriRenderer';
-import { baseName, fileFeatures, type ProjectData } from './dataFiles';
-import { projectRaster } from './rasterUpload';
-import { plainStyle, type GisProjectLayer, type LayerStyle } from './gisProject';
+import { fileFeatures, type ProjectData } from './dataFiles';
+import { baseName, type DataFile } from './filePaths';
+import { projectRaster, rasterFile } from './rasterUpload';
+import { plainStyle, type GisProjectLayer, type LayerStyle, type RasterSource } from './gisProject';
+import { localRasterLayer } from '../localRasters/drawLocalRaster';
+import { openLocalRaster, RasterNotDrawnError } from '../localRasters/localRasters';
 
 export type LayerOutcome =
   | { state: 'waiting' }
@@ -92,6 +96,8 @@ function drawFeatures(layer: GisProjectLayer, drawable: Drawable): LayerOutcome 
   return { state: 'onMap', layerId: id, losses };
 }
 
+const DRAWN_AT_EVERY_ZOOM = 'It is drawn at every zoom.';
+
 async function drawTiles(layer: GisProjectLayer, type: 'wms' | 'xyz', url: string): Promise<Extract<LayerOutcome, { state: 'onMap' }>> {
   const service: OGCLayer = { id: randomUuid(), name: layer.name, url, type, visible: layer.isVisible };
   const { attribution, problem } = await settledAttribution(fetchServiceAttribution(service));
@@ -100,7 +106,7 @@ async function drawTiles(layer: GisProjectLayer, type: 'wms' | 'xyz', url: strin
     ...(layer.opacity === null ? {} : { opacity: layer.opacity }),
     ...(attribution ? { attribution } : {}),
   });
-  const zoomLoss = layer.zoomRange ? ['It is drawn at every zoom.'] : [];
+  const zoomLoss = layer.zoomRange ? [DRAWN_AT_EVERY_ZOOM] : [];
   return { state: 'onMap', layerId: service.id, losses: [...layer.losses, ...(problem ? [problem] : []), ...zoomLoss] };
 }
 
@@ -133,6 +139,24 @@ async function wfsFeatures(name: string, url: string): Promise<GeoJSON.FeatureCo
   return collection;
 }
 
+async function drawLocalRaster(layer: GisProjectLayer, source: RasterSource, files: DataFile[]): Promise<LayerOutcome> {
+  const { name, isVisible, opacity, losses } = layer;
+  const { path, crs, style } = source;
+  const data = rasterFile(source, files);
+  if (!data) return { state: 'missingFile', fileName: baseName(path) };
+  try {
+    const raster = await openLocalRaster({ name, data, files, crs, style });
+    const drawn = { ...localRasterLayer(raster), visible: isVisible, ...(opacity === null ? {} : { opacity }) };
+    useOgcLayerStore.getState().putLayer(drawn);
+    const colorLoss = style && raster.hasLostNumbers ? ['It is drawn in the colours of its file.'] : [];
+    const zoomLoss = layer.zoomRange ? [DRAWN_AT_EVERY_ZOOM] : [];
+    return { state: 'onMap', layerId: raster.id, losses: [...losses, ...colorLoss, ...zoomLoss], bounds: raster.bounds };
+  } catch (failure) {
+    if (!(failure instanceof RasterNotDrawnError && failure.fitsServer)) throw failure;
+    throw new Error(`${failure.message} Sign in and open the project again to upload it.`);
+  }
+}
+
 async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOutcome> {
   const { source } = layer;
   const given = { losses: [], style: layer.style ?? plainStyle(), opacity: layer.opacity, labelField: layer.labelField, attribution: null };
@@ -142,6 +166,7 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
     case 'tiles':
       return drawTiles(layer, source.type, source.url);
     case 'raster': {
+      if (!authHeaders().Authorization) return drawLocalRaster(layer, source, data.files);
       const raster = await projectRaster(source, data.files);
       if (!raster) return { state: 'missingFile', fileName: baseName(source.path) };
       return { ...(await drawTiles(layer, 'xyz', raster.tilesUrl)), bounds: raster.bounds };

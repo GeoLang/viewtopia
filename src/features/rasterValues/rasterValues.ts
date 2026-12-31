@@ -1,12 +1,13 @@
 import { apiHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { isUnreachableStatus, unreachableMessage } from '../../offline/backends';
+import { localRaster, localValues } from '../localRasters/localRasters';
 import type { LonLat } from '../rasterTools/rasterOps';
 
 // nginx rewrites /tiles/ to tiletopia's /api/
 const API = '/tiles/v1';
 const NOT_FOUND = 404;
 
-export type RasterInput = 'terrain' | { asset: string };
+export type RasterInput = 'terrain' | { asset: string } | { localRaster: string };
 export type AreaGeometry = GeoJSON.Polygon | GeoJSON.MultiPolygon;
 
 export const STATISTIC_LABELS = {
@@ -62,11 +63,17 @@ async function post<T>(route: string, body: object, signal?: AbortSignal): Promi
   throw new RasterValuesError(refusal?.error ?? reasonForStatus(response.status), response.status);
 }
 
+async function localValuesAtPoints(id: string, points: LonLat[]): Promise<ValuesAtPoints> {
+  const { bandCount } = localRaster(id);
+  return { bands: Array.from({ length: bandCount }, (_, index) => index + 1), values: await localValues(id, points) };
+}
+
 export function valuesAtPoints(
   raster: RasterInput,
   points: LonLat[],
   signal?: AbortSignal,
 ): Promise<ValuesAtPoints> {
+  if (typeof raster === 'object' && 'localRaster' in raster) return localValuesAtPoints(raster.localRaster, points);
   return post('raster-values', { raster, points }, signal);
 }
 

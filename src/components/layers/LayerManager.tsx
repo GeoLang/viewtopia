@@ -40,6 +40,9 @@ import { shownFeatures } from '../../features/featureDisplay/featureFilter';
 import { LiveFeedStatus } from '../../features/liveFeeds/LiveFeedStatus';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { LineHeightsEditor } from '../../features/lineHeights/LineHeightsEditor';
+import { localRasterIn } from '../../features/localRasters/drawLocalRaster';
+import { localRaster } from '../../features/localRasters/localRasters';
+import { offerUpload } from '../../features/localRasters/uploadOffer';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
@@ -73,6 +76,7 @@ const SERVICE_BADGES: Record<OGCType, string> = {
   pmtiles: 'PMTiles',
   tileset: 'Tileset',
   branch: 'Branch',
+  'local-raster': 'Local file',
 };
 
 const LISTED_BADGES: Record<LayerItem['type'], string> = {
@@ -117,12 +121,18 @@ function zoomToService({ url, bounds }: OGCLayer): (() => void) | undefined {
   return bounds && (() => flyToBounds(bounds));
 }
 
+function rasterUploadOf(layer: OGCLayer): (() => void) | undefined {
+  const rasterId = localRasterIn(layer);
+  return rasterId ? () => offerUpload(localRaster(rasterId), layer.id) : undefined;
+}
+
 function ListedLayerRow({
   layer,
   hasNoAccess,
   expanded,
   onExpand,
   onZoom,
+  onUpload,
   onRemove,
 }: {
   layer: ListedLayer;
@@ -130,6 +140,7 @@ function ListedLayerRow({
   expanded: boolean;
   onExpand: () => void;
   onZoom?: () => void;
+  onUpload?: () => void;
   onRemove: () => void;
 }) {
   return (
@@ -193,6 +204,18 @@ function ListedLayerRow({
           </Group>
           <Group gap="xs">
             {onZoom && <ZoomButton onZoom={onZoom} />}
+            {onUpload && (
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUpload();
+                }}
+              >
+                Upload
+              </Button>
+            )}
             <Button
               size="xs"
               variant="subtle"
@@ -615,6 +638,7 @@ export function LayerManager() {
           hasNoAccess={unreadableLayerIds.includes(layer.id)}
           {...expansion(layer.id)}
           onZoom={zoomToService(layer)}
+          onUpload={rasterUploadOf(layer)}
           onRemove={() =>
             changeLayers(() => {
               removeServiceLayer(layer.id);

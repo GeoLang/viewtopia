@@ -31,7 +31,7 @@ export interface ServiceListing {
   rows: ServiceRow[];
 }
 
-export type DirectType = Exclude<OGCType, 'tileset' | 'branch'>;
+export type DirectType = Exclude<OGCType, 'tileset' | 'branch' | 'local-raster'>;
 
 function statedService(address: string): CapabilitiesService | 'arcgis' | null {
   const stated = urlParam(address, ['service'])?.toLowerCase();

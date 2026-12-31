@@ -19,6 +19,8 @@ export type LayerSource =
   | { kind: 'sceneLayer'; url: string; credit: string | null }
   | { kind: 'leftOut'; reason: string };
 
+export type RasterSource = Extract<LayerSource, { kind: 'raster' }>;
+
 export interface LayerStyle {
   symbology: Symbology | null;
   color: string | null;

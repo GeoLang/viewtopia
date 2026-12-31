@@ -6,6 +6,7 @@ import { useAuthStore } from '../auth/store';
 import type { LonLat } from '../rasterTools/rasterOps';
 import type { NamedRaster } from './rasterColumns';
 import { valuesAtPoints } from './rasterValues';
+import { localRasterIn } from '../localRasters/drawLocalRaster';
 import { shownNumber, ValuesChart } from './ValuesChart';
 
 interface BandValue {
@@ -68,6 +69,11 @@ function ValuesOfRaster({ raster: { name, input }, place }: { raster: NamedRaste
   );
 }
 
+interface LayerRaster extends NamedRaster {
+  id: string;
+  isLocal: boolean;
+}
+
 const TERRAIN: NamedRaster = { name: 'Terrain height, m', input: 'terrain' };
 
 export function ValuesUnderClick({ place }: { place: LonLat }) {
@@ -77,31 +83,34 @@ export function ValuesUnderClick({ place }: { place: LonLat }) {
     () =>
       layers
         .filter(ogcLayerVisible)
-        .flatMap(({ id, name, url }) => {
+        .flatMap((layer): LayerRaster[] => {
+          const { id, name, url } = layer;
+          const rasterId = localRasterIn(layer);
+          if (rasterId) return [{ id, name, isLocal: true, input: { localRaster: rasterId } }];
           const asset = imageryAssetIn(url);
-          return asset ? [{ id, name, input: { asset } }] : [];
+          return asset ? [{ id, name, isLocal: false, input: { asset } }] : [];
         })
         // later layers are drawn on top
         .reverse(),
     [layers],
   );
 
-  if (!isSignedIn) {
-    if (rasters.length === 0) return null;
-    return (
-      <Text size="xs" c="dimmed">
-        Sign in to read the values of your rasters.
-      </Text>
-    );
-  }
+  const readable = isSignedIn ? rasters : rasters.filter(({ isLocal }) => isLocal);
+  const needsAccount = readable.length < rasters.length;
+  if (!isSignedIn && rasters.length === 0) return null;
   const [longitude, latitude] = place;
   return (
     <Stack gap={6} data-testid="raster-values">
       <Divider label="Raster values" labelPosition="left" />
-      {rasters.map((raster) => (
+      {readable.map((raster) => (
         <ValuesOfRaster key={raster.id} raster={raster} place={place} />
       ))}
-      <ValuesOfRaster raster={TERRAIN} place={place} />
+      {isSignedIn && <ValuesOfRaster raster={TERRAIN} place={place} />}
+      {needsAccount && (
+        <Text size="xs" c="dimmed">
+          Sign in to read the values of your rasters.
+        </Text>
+      )}
       <Group gap={4}>
         <Text size="xs" c="dimmed">
           At {latitude.toFixed(6)}, {longitude.toFixed(6)}

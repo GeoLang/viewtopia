@@ -109,7 +109,7 @@ const ORDERED_PANE = 'ordered-layers';
 // leaflet draws base tiles at 200, and annotations and markers from 400
 const ORDERED_PANE_Z_INDEX = 300;
 
-function paneAt(map: L.Map, place: number): string {
+export function paneAt(map: L.Map, place: number): string {
   if (!map.getPane(ORDERED_PANE)) {
     map.createPane(ORDERED_PANE).style.zIndex = String(ORDERED_PANE_Z_INDEX);
   }

@@ -46,6 +46,7 @@ export default defineConfig({
     'statistics-offices.spec.js',
     'layer-order.spec.js',
     'catalogue-servers.spec.js',
+    'local-rasters.spec.js',
     'clipping-box.spec.js',
     'service-layers.spec.js',
     'underground-view.spec.js',

@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 // markers and controls are DOM overlays that need maplibre's stylesheet
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { registerPmtilesProtocol } from '../features/pmtiles/source';
+import { registerLocalRasterProtocol } from '../features/localRasters/drawLocalRaster';
 import { registerCachedTileProtocol } from '../offline/tileProtocol';
 import { registerMapLibreWorker } from '../lib/maplibreWorkerUrl';
 import { useAppStore } from '../store/app';
@@ -87,6 +88,7 @@ export function useMapLibre(opts: UseMapLibreOptions = {}) {
     registerMapLibreWorker();
     registerPmtilesProtocol();
     registerCachedTileProtocol();
+    registerLocalRasterProtocol();
 
     const cam = getSharedCamera();
 

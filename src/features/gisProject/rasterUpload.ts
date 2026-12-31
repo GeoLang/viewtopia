@@ -5,11 +5,10 @@ import { authHeaders } from '../../lib/apiAuth';
 import { HAS_SERVER } from '../../lib/deployment';
 import { assetUrlWithTileKey, readAssetImageryBounds } from '../../lib/tiletopiaAssets';
 import { uploadForm } from '../../lib/uploadForm';
-import { closestPath, extensionOf, filesBeside, stemOf, type DataFile } from './dataFiles';
-import type { LayerSource } from './gisProject';
+import { closestPath } from './dataFiles';
+import { extensionOf, filesBeside, stemOf, type DataFile } from './filePaths';
+import type { RasterSource } from './gisProject';
 import { RASTER_FORMATS, WORLD_FILE_FORMATS } from './rasterStyle';
-
-type RasterSource = Extract<LayerSource, { kind: 'raster' }>;
 
 export interface ProjectRaster {
   tilesUrl: string;
@@ -21,7 +20,7 @@ const ASSETS_URL = '/tiles/v1/assets';
 const ZIPPED_FORMATS = ['asc', 'flt', 'img'];
 const isRaster = ({ path }: DataFile) => RASTER_FORMATS.includes(extensionOf(path));
 
-function rasterFile({ path }: RasterSource, files: DataFile[]): DataFile | null {
+export function rasterFile({ path }: RasterSource, files: DataFile[]): DataFile | null {
   const exact = closestPath(files, path);
   if (exact && isRaster(exact)) return exact;
   const exported = files.find((file) => isRaster(file) && stemOf(file.path) === stemOf(path));
