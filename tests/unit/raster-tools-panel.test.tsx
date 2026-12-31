@@ -477,6 +477,34 @@ it('takes a place from a click on the map, and Escape stops waiting for one', as
   expect(useMapPointPickStore.getState().places).toEqual([{ title: 'Observer', point: [7.65, 46.64] }]);
 });
 
+function clear(label: string) {
+  const field = screen.getByRole('combobox', { name: label }).closest('.mantine-Select-root');
+  const clearButton = field?.querySelector('button');
+  if (!clearButton) throw new Error(`${label} has no clear button`);
+  fireEvent.click(clearButton);
+}
+
+it('clears a layer and a raster that a tool does not need', async () => {
+  useAgentLayerStore.setState({ layers: [{ id: 'lines', name: 'Lines', geojson: LINES as GeoJSON.FeatureCollection }] });
+  await renderPanel();
+  await choose('Raster', 'dem.tif');
+  await choose('Tool', 'Groundwater level');
+  const bottom = 'Heights of the bottom, used in place of the thickness';
+  await choose(bottom, 'survey-2020.tif');
+  expect(screen.getByRole('combobox', { name: bottom })).toHaveValue('survey-2020.tif');
+  clear(bottom);
+  expect(screen.getByRole('combobox', { name: bottom })).toHaveValue('');
+
+  await choose('Tool', 'Heights from contour lines');
+  await choose('Contour lines and the column with their height', 'Lines');
+  await choose('Points with a height, such as hilltops', 'Lines');
+  clear('Points with a height, such as hilltops');
+  await act(async () => fireEvent.click(runButton()));
+  await screen.findByTestId('raster-tools-summary');
+  expect(sent).toMatchObject([{ op: { kind: 'heights_from_contours' } }]);
+  expect(sent[0].op).not.toHaveProperty('spot_heights');
+});
+
 it('tells a viewer account which role is missing', async () => {
   role = 'viewer';
   await renderPanel();

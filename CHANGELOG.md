@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-31: Plugin panels such as Real Estate no longer cover the map's zoom buttons, and fit the width of a phone.
+- 2026-12-31: Raster tools can clear a layer or raster that a tool does not need.
+
 ## [0.7.0] - 2026-12-30
 
 ### Changed

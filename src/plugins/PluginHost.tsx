@@ -107,7 +107,8 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
       style={{
         position: 'absolute',
         top: PANEL_TOP,
-        right: 16,
+        right: 48,
+        maxWidth: 'calc(100% - 56px)',
         zIndex: PANEL_Z_INDEX,
         maxHeight: `calc(100% - ${PANEL_TOP} - 16px)`,
         overflowY: 'auto',

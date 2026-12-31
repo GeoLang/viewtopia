@@ -601,3 +601,16 @@ test.describe('weather/wind/traffic panels', () => {
     expect(hasSource).toBe(true);
   });
 });
+
+test('plugin panels leave the zoom buttons free', async ({ page }) => {
+  await serveEmptyServices(page);
+  await page.goto(REACT_URL);
+  await openTool(page, 'Plugins', 'Real Estate');
+  await expect(page.getByRole('tab', { name: 'Parcels', exact: true })).toBeVisible();
+  // a trial click fails when another element covers the button
+  await page.getByTestId('cesium-nav-control').getByRole('button', { name: 'Zoom in' }).click({ trial: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tabs = await page.getByRole('tab', { name: 'Parcels', exact: true }).boundingBox();
+  expect(tabs.x).toBeGreaterThanOrEqual(0);
+});

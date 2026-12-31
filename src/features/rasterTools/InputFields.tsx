@@ -30,6 +30,7 @@ export function RasterField({ setting, isRequired, value, onChange, rasters }: I
       searchable
       withAsterisk={isRequired}
       allowDeselect={false}
+      clearable={!isRequired}
       data={rasterOptions(rasters, setting['x-values'] !== 'classes')}
       value={value || null}
       onChange={(id) => onChange(id ?? '')}
@@ -93,7 +94,7 @@ export function LayerColumnField({
   onChange,
 }: Omit<InputFieldProps, 'value' | 'onChange'> & {
   value: LayerColumn | null;
-  onChange: (value: LayerColumn) => void;
+  onChange: (value: LayerColumn | null) => void;
 }) {
   const layers = useGeoJsonSources();
   const { columnOptions } = useColumnLabels();
@@ -108,9 +109,10 @@ export function LayerColumnField({
         disabled={layers.length === 0}
         withAsterisk={isRequired}
         allowDeselect={false}
+        clearable={!isRequired}
         data={layers.map(({ id, name }) => ({ value: id, label: name }))}
         value={layer?.id ?? null}
-        onChange={(layerId) => layerId && onChange({ layerId, column: null })}
+        onChange={(layerId) => onChange(layerId ? { layerId, column: null } : null)}
       />
       {layer && (
         <Select
