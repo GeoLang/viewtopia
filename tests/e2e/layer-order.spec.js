@@ -63,10 +63,8 @@ async function importAreas(page, ...areas) {
 
 async function addTiles(panel, name) {
   await panel.getByRole('tab', { name: 'Services' }).click();
-  await panel.getByPlaceholder('Layer name').fill(`${name} tiles`);
   await panel.getByPlaceholder('Service URL').fill(`https://tiles.example.com/${name.toLowerCase()}/{z}/{x}/{y}.png`);
-  await panel.getByLabel('Type').first().click();
-  await panel.page().getByRole('option', { name: /XYZ/ }).click();
+  await panel.getByPlaceholder('Layer name').fill(`${name} tiles`);
   await panel.getByRole('button', { name: /^Add/ }).click();
 }
 
