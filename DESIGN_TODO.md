@@ -44,7 +44,7 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 5. [ ] **Clipping box** for any 3D layer: six planes that can be dragged, saved with the map. `tilesetSection.ts` has one plane
    along an axis and planes set on faces, the box extends it.
 6. [ ] **Statistics of offices,** what is left: Eurostat allows its region outlines (NUTS) for non-commercial use only, and no free
-   source was found. OECD regions are not drawn. UNICEF has no stated data licence, Statistics Canada and the ECB answer in
+   source was found. They stay, with the notice above Add to map (owner 2026-12-31). OECD regions are not drawn. UNICEF has no stated data licence, Statistics Canada and the ECB answer in
    XML only, the World Bank allows browsers on its JSON address only. The Australian, BIS and ILO servers refused the test.
 7. [ ] **Layer list in drawing order,** what is left: on the globe, services and images are always beneath features, and
    overlapping features have no order. That needs ground-clamped polygons with separate outlines. Dragging on a touch
