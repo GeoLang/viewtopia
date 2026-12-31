@@ -721,7 +721,7 @@ export function LayerManager() {
               The globe draws services and images beneath features. Features that overlap have no order there.
             </Text>
           )}
-          <OrderedRows rows={orderedRows} canMove={!viewOnly && orderedRows.length > 1} />
+          {orderedRows.length > 0 && <OrderedRows rows={orderedRows} canMove={!viewOnly && orderedRows.length > 1} />}
           {!viewOnly && <TilesetsSection />}
         </Stack>
       </ScrollArea>
