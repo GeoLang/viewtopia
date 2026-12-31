@@ -1,7 +1,7 @@
 import { agentLayersBounds, type LayerBounds } from '../../hooks/agentLayerBounds';
 import { flyToBoundsOutsideView } from '../../lib/flyToBounds';
 import { useAgentLayerStore } from '../../store/agentLayers';
-import { arcgisCount, arcgisJson } from '../gisProject/arcgisFeatures';
+import { arcgisCount, arcgisJson, EVERY_FEATURE } from '../gisProject/arcgisFeatures';
 import { projectData } from '../gisProject/dataFiles';
 import { asNumber, asObject, asObjects, asText, type Json } from '../gisProject/esriRenderer';
 import { esriPosition } from '../gisProject/esriPosition';
@@ -11,12 +11,10 @@ import { serviceLayer } from '../gisProject/portalItem';
 import { usableBounds } from './capabilities';
 import { limitToView } from './limitToView';
 import { isWebMercator, mercatorLevels } from './mercatorTiles';
-import { addListedService } from './ogcService';
+import { addableService } from './ogcService';
 import type { ServiceListing, ServiceRow, ServiceRowAction } from './serviceListing';
 
-const EVERY_FEATURE = '1=1';
-
-async function addFeatureLayer(name: string, url: string, credit?: string): Promise<string> {
+export async function addFeatureLayer(name: string, url: string, credit?: string): Promise<string> {
   const selection = { url, where: EVERY_FEATURE };
   const total = await arcgisCount(selection);
   if (total === 0) throw new Error('It has no features.');
@@ -42,7 +40,7 @@ function featureAction(layer: Json, { name, url, isReadable }: { name: string; u
   const type = asText(layer.type) ?? 'Feature Layer';
   if (type !== 'Feature Layer') return { notDrawable: `Layers of the type ${type} are not read.` };
   if (!isReadable) return { notDrawable: 'The service does not let its features be read.' };
-  return { addToMap: (credit) => addFeatureLayer(name, url, credit) };
+  return { service: { name, type: 'arcgis', url }, addToMap: (credit) => addFeatureLayer(name, url, credit) };
 }
 
 const canQuery = ({ capabilities }: Json) => (asText(capabilities) ?? 'Query').split(',').includes('Query');
@@ -72,17 +70,14 @@ function tilesAction(url: string, name: string, service: Json): ServiceRowAction
   if (!isWebMercator(String(code)) || !levels) {
     return { notDrawable: 'Its tiles are not in web Mercator (EPSG:3857).' };
   }
-  return {
-    addToMap: (credit) =>
-      addListedService({
-        name,
-        type: 'xyz',
-        url: `${url}/tile/{z}/{y}/{x}`,
-        attribution: credit ?? asText(service.copyrightText) ?? undefined,
-        bounds: mercatorBounds(service.fullExtent),
-        tileZooms: { lowest: levels.lowest, highest: levels.highest },
-      }),
-  };
+  return addableService({
+    name,
+    type: 'xyz',
+    url: `${url}/tile/{z}/{y}/{x}`,
+    attribution: asText(service.copyrightText) ?? undefined,
+    bounds: mercatorBounds(service.fullExtent),
+    tileZooms: { lowest: levels.lowest, highest: levels.highest },
+  });
 }
 
 function groupName(layer: Json, layers: Json[]): string | null {

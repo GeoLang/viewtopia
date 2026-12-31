@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-31: **Catalogue for project members.** Editors arrange datasets, assets, live layers and map services in folders under Public page in the project menu. Every member searches them under Data > Catalogue and adds them to the map.
 - 2026-12-31: **Live feeds as layers.** Data Sources > Live draws vehicle positions (GTFS-Realtime) and sensors (OGC SensorThings) and reads them again while they are on screen. A click on a sensor lists its newest readings and their history.
 - 2026-12-31: **Catalogue servers (CSW) in the Open data tab.** Nine national catalogues, or the address of another one, are searched by words and by map view, and the services and files of their datasets are added to the map.
 - 2026-12-31: **CSV coloured by area.** A CSV with codes or names of countries, US states, US counties or European regions becomes a coloured map. Rows for other areas, such as postcodes, can be joined to a polygon layer.

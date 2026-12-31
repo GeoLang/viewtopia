@@ -493,6 +493,7 @@ export function useAgentLayersCesium(
       // Top-down, matching MapLibre's fitBounds: the shared camera stores the
       // camera's ground point as the look-at center, which only holds untilted,
       // so a tilted frame here would shift the view on every renderer switch.
+      if (generation === FRAMED_AT_START_GENERATION) framedRef.current = generation;
       if (drawn.length > 0 && (frame ?? last) && framedRef.current !== generation) {
         framedRef.current = generation;
         if (frame) {

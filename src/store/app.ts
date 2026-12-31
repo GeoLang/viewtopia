@@ -107,6 +107,8 @@ export type ToolPanel =
   | 'scenario'
   | 'styleEditor'
   | 'listings'
+  | 'projectCatalogue'
+  | 'publicPage'
   | 'stacBrowser'
   | 'dashboards'
   | 'printLayout'

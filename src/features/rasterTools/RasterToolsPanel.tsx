@@ -166,7 +166,7 @@ function RasterToolsForm({ ops, isViewer, firstOp, webAddress = '' }: Loaded & F
     try {
       const id = await uploadRaster(file, setUploadFraction);
       await readRasters();
-      chooseInput({ id, name: file.name, assetType: 'imagery' });
+      chooseInput({ id, name: file.name, assetType: 'imagery', isPublic: false });
     } catch (failure) {
       showProblem(failure as Error);
     } finally {

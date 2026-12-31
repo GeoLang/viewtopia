@@ -4,6 +4,7 @@
  */
 
 import {
+  BRANCH_TRUNCATED_NOTE,
   MAX_BRANCH_FEATURES,
   branchFeatureCollection,
   branchLayerId,
@@ -69,6 +70,11 @@ export async function drawBranchTiles(name: string, branchId: string): Promise<v
 
 export interface DrawnDataset extends DrawnBranch {
   isTiled: boolean;
+}
+
+export function drawnDatasetText({ featureCount, isTiled, isTruncated }: DrawnDataset): string {
+  const added = `Added ${featureCount.toLocaleString('en')} features.`;
+  return [added, ...(isTiled ? [BRANCH_TILES_NOTE] : []), ...(isTruncated ? [BRANCH_TRUNCATED_NOTE] : [])].join(' ');
 }
 
 export async function drawDatasetBranch(

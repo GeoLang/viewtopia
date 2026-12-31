@@ -90,6 +90,7 @@ export interface AgentLayer extends FeatureDisplay {
   zoomRange?: ZoomRange;
   /** The features file of the tool run in tiletopia that made the layer, with its tile key. */
   resultUrl?: string;
+  arcgisLayerUrl?: string;
 }
 
 export function withoutFeedFeatures(layer: AgentLayer): AgentLayer {

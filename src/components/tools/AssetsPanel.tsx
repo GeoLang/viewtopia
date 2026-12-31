@@ -46,7 +46,7 @@ import {
 } from 'cesium';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer } from '../../viewer/registry';
-import { flyToTileset } from '../../viewer/flyToTileset';
+import { addModelToGlobe } from '../../viewer/addModelToGlobe';
 import { showCesiumGlobe } from '../../viewer/showCesiumGlobe';
 import { getAuthToken } from '../../features/auth/store';
 import { noticeRefusal } from '../../lib/apiAuth';
@@ -61,7 +61,7 @@ import {
 } from '../../features/elements/assetJobs';
 import { isConvertedFrom, type ConvertedFrom } from '../../features/elements/elementService';
 import { isIfcFileName, useElementStore } from '../../features/elements/store';
-import { loadedTileset, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useOpenDocumentAssetStore } from '../../store/openDocumentAssets';
@@ -1039,12 +1039,8 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   // live map. the url carries the asset's key, so no token here
   const addToGlobe = async (asset: Asset) => {
     setError(null);
-    useTiles3dLayerStore.getState().putLayer(assetLayer(asset));
     try {
-      const globe = await showCesiumGlobe();
-      const tileset = await loadedTileset(asset.id);
-      if (!tileset) throw new Error(`${asset.name} failed to load. Its layer row says why.`);
-      await flyToTileset(globe, tileset);
+      await addModelToGlobe(assetLayer(asset));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     }

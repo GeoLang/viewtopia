@@ -11,11 +11,20 @@ const NOT_FOUND = 404;
 export const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const IMAGERY_TILE_PATH = /^\/(?:tiles|api)\/v1\/assets\/([^/]+)\/imagery\//;
+const MODEL_PATH = /^\/(?:tiles|api)\/v1\/assets\/([^/]+)\/tileset\.json$/;
 
-export function imageryAssetIn(url: string): string | null {
+function assetIn(url: string, path: RegExp): string | null {
   const { origin, pathname } = new URL(url, window.location.origin);
-  return origin === window.location.origin ? (IMAGERY_TILE_PATH.exec(pathname)?.[1] ?? null) : null;
+  return origin === window.location.origin ? (path.exec(pathname)?.[1] ?? null) : null;
 }
+
+export const imageryAssetIn = (url: string) => assetIn(url, IMAGERY_TILE_PATH);
+
+export const modelAssetIn = (url: string) => assetIn(url, MODEL_PATH);
+
+export const imageryTiles = (assetId: string) => `${ASSETS_URL}/${assetId}/imagery/{z}/{x}/{y}.png`;
+
+export const modelTileset = (assetId: string) => `${ASSETS_URL}/${assetId}/tileset.json`;
 
 export function withTileKey(url: string, tileKey: string): string {
   // URL would percent-encode the {z}/{x}/{y} braces of a tile template
@@ -48,16 +57,17 @@ export interface ReadyAsset {
   id: string;
   name: string;
   assetType: string;
+  isPublic: boolean;
 }
 
 export async function listReadyAssets(): Promise<ReadyAsset[]> {
   const response = await fetch(ASSETS_URL, { headers: authHeaders() });
   noticeRefusal(response.status);
   if (!response.ok) throw new Error(`the list of assets could not be read (HTTP ${response.status})`);
-  const assets = (await response.json()) as { id: string; name: string; asset_type: string; status: string }[];
+  const assets = (await response.json()) as { id: string; name: string; asset_type: string; status: string; public: boolean }[];
   return assets
     .filter((asset) => asset.status === 'ready')
-    .map(({ id, name, asset_type: assetType }) => ({ id, name, assetType }));
+    .map(({ id, name, asset_type: assetType, public: isPublic }) => ({ id, name, assetType, isPublic }));
 }
 
 export async function assetUrlWithTileKey(url: string): Promise<string> {

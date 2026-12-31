@@ -16,9 +16,9 @@ import {
 import { IconDatabaseSearch, IconSearch } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
-import { BRANCH_TRUNCATED_NOTE, fetchBranchSample, type BranchFeature } from '../../lib/branchFeatures';
+import { fetchBranchSample, type BranchFeature } from '../../lib/branchFeatures';
 import { webLink } from '../../lib/webLink';
-import { BRANCH_TILES_NOTE, drawDatasetBranch } from '../scenario/branchLayer';
+import { drawDatasetBranch, drawnDatasetText } from '../scenario/branchLayer';
 import {
   MAXIMUM_LISTINGS,
   hideCoverage,
@@ -89,13 +89,7 @@ function ListingDetails({ listing }: { listing: DatasetListing }) {
     setDrawing(true);
     setError(null);
     try {
-      const drawn = await drawDatasetBranch(listing, listing.branch_id, null);
-      const added = `Added ${drawn.featureCount.toLocaleString('en')} features.`;
-      const limits = [
-        ...(drawn.isTiled ? [BRANCH_TILES_NOTE] : []),
-        ...(drawn.isTruncated ? [BRANCH_TRUNCATED_NOTE] : []),
-      ];
-      setNote([added, ...limits].join(' '));
+      setNote(drawnDatasetText(await drawDatasetBranch(listing, listing.branch_id, null)));
     } catch (reason) {
       setError(message(reason));
     } finally {

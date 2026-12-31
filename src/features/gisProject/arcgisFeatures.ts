@@ -2,6 +2,7 @@ import { asNumber, asObject, asObjects, asText, labelColumn, restStyle, type Jso
 import type { ArcgisSelection, LayerStyle } from './gisProject';
 
 export const MOST_FEATURES = 50_000;
+export const EVERY_FEATURE = '1=1';
 const DEFAULT_PAGE_SIZE = 1000;
 
 export async function arcgisJson(url: string): Promise<Json> {

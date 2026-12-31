@@ -1,6 +1,6 @@
 # Published catalogue and public twin page
 
-Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Nothing is built.
+Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slice 1 is built.
 Service code was read at `origin/HEAD` on 2026-12-31, because the local checkouts are up to 153 commits behind: ptolemy `14d0a4f`,
 tiletopia `c697258`, agora `6ff3a80`, fenestra `ddc86da`, geolang `1754d23`, geoplumb `3507dfe`. ViewTopia is `aedd9e67`.
 
@@ -87,6 +87,11 @@ The content, with typed fields in Rust and unknown fields refused:
 - `source` is one of: `dataset {dataset_id}`, `asset {asset_id, form}`, `live_raster {layer}`, `service {type, url, layer}`, `portal {type, url, query}`, `file {file_id}`.
 
 A platform source has an id and never a URL. The viewer builds the address from it, so there is no place for a key. `style` is the existing `LiveLayerStyleOverrides`. Limits: 1 MB, 500 entries, 5 levels of folders.
+
+Differences in slice 1, see `src/features/twinPage/content.ts`: folders have an `id`, the tag of a source is `kind`, a service has
+`layer` for `wms` and `wfs` only and can have `bounds` and `tile_zooms`, an asset has the forms `tiles3d` and `imagery`, `style` has no
+`resultUrl`, `licence` is Markdown, and `logo`, `stories`, `portal` and `file` are refused until their slices. For slice 2: the server
+repeats all checks and refuses its own host too, and parameters named `key` or `apikey` still pass.
 
 ## The editor's screens
 

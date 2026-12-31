@@ -1,7 +1,7 @@
 import { setParam } from '../../store/ogcLayers';
 import { childElement, childElements, childText, elementText, serviceOperation, owsBounds, providerName } from './capabilities';
 import { isWebMercator, mercatorLevels, type MercatorLevels, type TileLevel } from './mercatorTiles';
-import { addListedService } from './ogcService';
+import { addableService } from './ogcService';
 import type { ServiceListing, ServiceRow, ServiceRowAction } from './serviceListing';
 
 // a WMTS scale counts pixels of 0.28 mm
@@ -128,18 +128,15 @@ function wmtsAction(address: string, root: Element, layer: Element, sets: Map<st
   const parameters = requestAddress(root);
   if (!template && !parameters) return { notDrawable: 'The service gives no address for its tiles.' };
   const tiles = template ? pathTemplate(template, request) : parameterTemplate(parameters ?? '', request);
-  return {
-    addToMap: (credit) =>
-      addListedService({
-        name: childText(layer, 'Title') || layerName,
-        type: 'wmts',
-        // servers behind a proxy can give http addresses, which https pages may not load
-        url: address.startsWith('https:') ? tiles.replace(/^http:/, 'https:') : tiles,
-        attribution: credit ?? providerName(root),
-        bounds: owsBounds(layer),
-        tileZooms: { lowest: set.levels.lowest, highest: set.levels.highest },
-      }),
-  };
+  return addableService({
+    name: childText(layer, 'Title') || layerName,
+    type: 'wmts',
+    // servers behind a proxy can give http addresses, which https pages may not load
+    url: address.startsWith('https:') ? tiles.replace(/^http:/, 'https:') : tiles,
+    attribution: providerName(root),
+    bounds: owsBounds(layer),
+    tileZooms: { lowest: set.levels.lowest, highest: set.levels.highest },
+  });
 }
 
 export function wmtsListing(address: string, root: Element): ServiceListing {

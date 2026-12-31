@@ -247,7 +247,7 @@ function syncLayersToDocument(listedLayers: LayerItem[]): void {
   sendOperations(operations);
 }
 
-function overridesFor(layer: AgentLayer): LiveLayerStyleOverrides | undefined {
+export function overridesFor(layer: AgentLayer): LiveLayerStyleOverrides | undefined {
   const overrides: LiveLayerStyleOverrides = {};
   if (layer.color) overrides.color = layer.color;
   if (layer.style) overrides.style = layer.style;

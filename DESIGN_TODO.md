@@ -67,7 +67,10 @@ The design and the owner's decisions for items 1 and 2 are in [docs/twin-page-pl
 order of its slices.
 
 1. [ ] **Published catalogue.** An organisation arranges its layers, services, portals and files in folders with descriptions,
-   and visitors browse them and add them to the map. Today there is a search of Ptolemy datasets and a tab for each source.
+   and visitors browse them and add them to the map. Project members have it since 2026-12-31 (slice 1). Open in it: a live
+   feed cannot be an entry, two entries of one source with different styles count as the same layer, and an ArcGIS layer
+   added by another member of a live map is not recognised. Not tried on real servers: imagery assets, WFS, WMTS and ArcGIS
+   entries, and a dataset over 50,000 features.
 2. [ ] **Public twin page.** One address with the organisation's name, logo, start view, catalogue and stories, open without
    an account.
 3. [ ] **CSV coloured by area**, what is left: files separated by semicolons and with decimal commas, World Bank downloads with

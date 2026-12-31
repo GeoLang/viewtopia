@@ -2,7 +2,7 @@ import { absolute } from '../../lib/platformToken';
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import { wmsLayerAttribution } from '../attribution/serviceAttribution';
 import { childElement, childElements, childText, elementText, usableBounds } from './capabilities';
-import { addListedService } from './ogcService';
+import { addableService } from './ogcService';
 import type { ServiceListing, ServiceRow, ServiceRowAction } from './serviceListing';
 
 const parentLayer = ({ parentElement }: Element) => (parentElement?.localName === 'Layer' ? parentElement : null);
@@ -47,16 +47,13 @@ function wmsRow(address: string, version: string | null, layer: Element): Servic
   const title = childText(layer, 'Title') || name;
   const isMercator = coordinateSystems(layer).includes('EPSG:3857');
   const action: ServiceRowAction = isMercator
-    ? {
-        addToMap: (credit) =>
-          addListedService({
-            name: title,
-            type: 'wms',
-            url: layerAddress(address, { layers: name, ...(version === '1.3.0' ? { version } : {}) }),
-            attribution: credit ?? (wmsLayerAttribution(layer) || undefined),
-            bounds: wmsBounds(layer),
-          }),
-      }
+    ? addableService({
+        name: title,
+        type: 'wms',
+        url: layerAddress(address, { layers: name, ...(version === '1.3.0' ? { version } : {}) }),
+        attribution: wmsLayerAttribution(layer) || undefined,
+        bounds: wmsBounds(layer),
+      })
     : { notDrawable: 'The service does not draw it in web Mercator (EPSG:3857).' };
   return { title, name, group: groupTitle(layer), kind: 'WMS', action };
 }

@@ -82,7 +82,7 @@ function zoomFromHeight(height: number): number {
  * Camera off the renderer that is on screen, falling back to the shared camera
  * when no viewer is live. Cesium pitch convention: 0 = horizon, -90 = down.
  */
-function liveCamera(renderer: Renderer): CameraState {
+export function liveCamera(renderer: Renderer): CameraState {
   if (renderer === 'cesium') {
     const viewer = getActiveCesiumViewer();
     const cam = viewer ? captureCameraState(viewer) : null;
@@ -329,7 +329,7 @@ export async function restoreImageOverlays(
  * without the jump a project opened over a live map leaves the view where it
  * was.
  */
-function applyCamera(cam: CameraState): void {
+export function applyCamera(cam: CameraState): void {
   setSharedCamera({
     longitude: cam.lng,
     latitude: cam.lat,

@@ -340,6 +340,7 @@ export function useAgentLayersMapLibre(
       stackMapLibreLayers(map, layerOrder());
 
       const bounds = frame ?? agentLayersBounds(paneLayers.filter(({ liveFeed }) => !liveFeed));
+      if (generation === FRAMED_AT_START_GENERATION) framedRef.current = generation;
       if (bounds && framedRef.current !== generation) {
         framedRef.current = generation;
         map.fitBounds(bounds, { padding: 60, maxZoom: 17, duration: 0 });

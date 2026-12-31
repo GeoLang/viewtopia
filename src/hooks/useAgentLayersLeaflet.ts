@@ -275,6 +275,7 @@ export function useAgentLayersLeaflet(
 
     // Frame only when a new spec arrives, never on a plain map swap.
     const bounds = frame ?? agentLayersBounds(paneLayers.filter(({ liveFeed }) => !liveFeed));
+    if (generation === FRAMED_AT_START_GENERATION) framedRef.current = generation;
     if (bounds && framedRef.current !== generation) {
       framedRef.current = generation;
       map.fitBounds(

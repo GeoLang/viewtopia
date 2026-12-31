@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ActionIcon, Badge, Button, Group, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
 import { IconArrowLeft, IconX } from '@tabler/icons-react';
-import { filteredRows, type ServiceListing, type ServiceRow } from './serviceListing';
+import { filteredRows, type AddableRow, type ServiceListing, type ServiceRow } from './serviceListing';
 
 const ROWS_PER_PAGE = 50;
 
 interface ServiceRowItemProps {
   row: ServiceRow;
   isBusy: boolean;
-  onAdd: (title: string, addToMap: (credit?: string) => Promise<string>) => void;
+  onAdd: (title: string, row: AddableRow) => void;
   onOpen: (address: string) => void;
 }
 
@@ -37,7 +37,7 @@ function ServiceRowItem({ row, isBusy, onAdd, onOpen }: ServiceRowItemProps) {
           {kind}
         </Badge>
         {'addToMap' in action && (
-          <Button size="compact-xs" color="violet" disabled={isBusy} aria-label={`Add ${title}`} onClick={() => onAdd(title, action.addToMap)}>
+          <Button size="compact-xs" color="violet" disabled={isBusy} aria-label={`Add ${title}`} onClick={() => onAdd(title, action)}>
             Add
           </Button>
         )}

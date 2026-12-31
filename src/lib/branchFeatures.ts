@@ -135,10 +135,20 @@ export interface CreditedBranch extends BranchDataset {
   id: string;
 }
 
-export async function fetchDatasetAttribution(datasetId: string): Promise<string | undefined> {
+export interface DatasetMetadata {
+  description: string;
+  license: string | null;
+  license_url: string | null;
+  attribution: string | null;
+}
+
+export async function fetchDatasetMetadata(datasetId: string): Promise<DatasetMetadata> {
   const response = await requestOk(`/datasets/${datasetId}/metadata`);
-  const metadata = (await response.json()) as { attribution: string | null };
-  return metadata.attribution ?? undefined;
+  return (await response.json()) as DatasetMetadata;
+}
+
+export async function fetchDatasetAttribution(datasetId: string): Promise<string | undefined> {
+  return (await fetchDatasetMetadata(datasetId)).attribution ?? undefined;
 }
 
 export async function fetchBranchDataset(branchId: string): Promise<BranchDataset> {

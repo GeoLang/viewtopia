@@ -1,13 +1,20 @@
-import { urlParam, type OGCType } from '../../store/ogcLayers';
+import { urlParam, type OGCLayer, type OGCType } from '../../store/ogcLayers';
 import { arcgisListing } from './arcgisListing';
 import { fetchCapabilities, type Capabilities, type CapabilitiesService } from './capabilities';
 import { wfsListing } from './wfsListing';
 import { wmsListing } from './wmsListing';
 import { wmtsListing } from './wmtsListing';
 
-export type ServiceRowAction =
+export type ListedService = Omit<OGCLayer, 'id' | 'type'> & { type: DirectType | 'arcgis' };
+
+export interface AddableRow {
+  service: ListedService;
   // the credit of a catalogue record takes the place of the credit of the service
-  | { addToMap: (credit?: string) => Promise<string> }
+  addToMap: (credit?: string) => Promise<string>;
+}
+
+export type ServiceRowAction =
+  | AddableRow
   | { opensAddress: string }
   | { notDrawable: string };
 
@@ -24,7 +31,7 @@ export interface ServiceListing {
   rows: ServiceRow[];
 }
 
-type DirectType = Exclude<OGCType, 'tileset' | 'branch'>;
+export type DirectType = Exclude<OGCType, 'tileset' | 'branch'>;
 
 function statedService(address: string): CapabilitiesService | 'arcgis' | null {
   const stated = urlParam(address, ['service'])?.toLowerCase();
@@ -86,10 +93,11 @@ export async function listService(address: string): Promise<ServiceListing> {
 
 const comparable = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+export function hasEveryWord(text: string, words: string): boolean {
+  const searched = comparable(text);
+  return comparable(words).split(/\s+/).every((word) => searched.includes(word));
+}
+
 export function filteredRows(rows: ServiceRow[], words: string): ServiceRow[] {
-  const wanted = comparable(words).split(/\s+/).filter(Boolean);
-  return rows.filter(({ title, name, group }) => {
-    const text = comparable(`${title} ${name} ${group ?? ''}`);
-    return wanted.every((word) => text.includes(word));
-  });
+  return rows.filter(({ title, name, group }) => hasEveryWord(`${title} ${name} ${group ?? ''}`, words));
 }

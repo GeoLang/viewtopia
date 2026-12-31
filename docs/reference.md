@@ -367,11 +367,30 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 | **Share by user** | Owners add known users by JWT subject with direct member roles. The members list has display names from tiletopia, and the user id of a member with no name there |
 | **Share by link** | Owners create expiring invite links for editor or viewer access. Links expire after seven days and store only token hashes server-side. When ptolemy has SMTP configured, the dialog can also email the link |
 | **Role-based access** | Workspace access is inherited by projects. Direct project membership can grant project-only access, and the highest effective role is returned |
+| **Catalogue** | Layers in folders that editors choose and every member adds to the map with one click, see [Catalogue of a project](#catalogue-of-a-project) |
 | **Project datasets** | Attach a Ptolemy dataset to a project, and the project's viewers read it, editors write it and owners administer it. |
 | **Project live maps** | For a document linked to a project, Agora uses the wider of the project role and any direct document grant when `PTOLEMY_URL` is configured. Project viewers can read. Project editors and owners can edit. |
 | **Project switcher** | Header dropdown to create/switch/manage projects |
 | **Offline scope** | Map snapshots and overlay bitmaps cache in the browser and sync to the server. Feature-level project data sync is not implemented |
 | **Cross-device** | Project and workspace metadata, map snapshots, overlay bitmaps, and dashboards are server-backed |
+
+### Catalogue of a project
+
+Editors fill it in under **Public page** in the project menu. Members open it under Data > Catalogue, search names and descriptions, and add entries to the map. It is not published: only members of the project can read it.
+
+| Tab | Contents |
+|---|---|
+| Page | Organisation, title, introduction, and the start view: renderer, built-in basemap, camera and the catalogue entries on the map |
+| Catalogue | Folders and entries. Each entry has a name, a description, a credit and a licence |
+
+- Entries come from the layers on the map, published datasets, assets, the live layers of the server, or the address of a WMS, WFS, WMTS, ArcGIS or tile service. Select a folder first to add into it.
+- Drag an item by its handle, or press the arrow keys on it: up and down in the folder, right into the folder above, left out of it.
+- An entry has the id of a dataset or asset, or the address of the service, with the style of the layer. Features are never saved in it. Drawings, results and files of this browser cannot be added, nor a service whose address is `http` or has a password, `tile_key`, `access_token` or `token` in it.
+- An entry gives nobody access. A private dataset has to be attached to the project, and a private asset has to be made public in the Assets panel. The editor marks the entries that other members cannot open.
+- A dataset is drawn from its `main` branch. An added entry is a layer like any other. Two entries of the same source, or another branch of the dataset, count as the same layer.
+- When two editors save at the same time, both changes are kept and a message says so. A text that both changed is not saved until the second editor confirms it.
+- Descriptions, the introduction and licences take Markdown: paragraphs, bold, lists and `http` or `https` links. HTML and images are not drawn.
+- Limits: 500 entries, 5 levels of folders, 1 MB.
 
 ### Raster tools
 The Raster tools panel runs over 90 tools on a raster at full size, such as slope, contours, visible ground, flood depth, streams,

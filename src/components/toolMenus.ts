@@ -4,6 +4,7 @@ import {
   IconAffiliate,
   IconArrowsSplit2,
   IconBook,
+  IconBooks,
   IconBookmark,
   IconBox,
   IconBuildingBank,
@@ -222,6 +223,7 @@ export const DATA_MENU: ToolMenuItem[][] = [
       icon: IconDatabaseSearch,
       keywords: ['parcels', 'zoning', 'census', 'licence', 'ptolemy'],
     },
+    { panel: 'projectCatalogue', label: 'Catalogue', icon: IconBooks, keywords: ['project', 'layers', 'folders', 'public page'] },
     { panel: 'stacBrowser', label: 'STAC Browser', icon: IconWorldSearch },
   ],
   [

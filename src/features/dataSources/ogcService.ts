@@ -94,6 +94,11 @@ export async function addOgcService(
   return putService({ ...service, ...(attribution ? { attribution } : {}) }, problem);
 }
 
+export const addableService = (service: Omit<OGCLayer, 'id' | 'type'> & { type: AddableServiceType }) => ({
+  service,
+  addToMap: (credit?: string) => addListedService({ ...service, attribution: credit ?? service.attribution }),
+});
+
 export async function addListedService(listed: Omit<OGCLayer, 'id'>): Promise<string> {
   const service: OGCLayer = { ...listed, id: randomUuid() };
   // the credit of a platform layer is in ptolemy, not in the capabilities of the service

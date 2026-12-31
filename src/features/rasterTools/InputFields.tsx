@@ -5,7 +5,7 @@ import { useColumnLabels } from '../../store/datasetSchemas';
 import { hasPolygons, numberColumnsOf, shapesWithoutNumber, type LayerColumn } from './layerShapes';
 import type { RasterOpSetting } from './rasterOps';
 
-export const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain' };
+export const TERRAIN: ReadyAsset = { id: 'terrain', name: 'terrain', assetType: 'terrain', isPublic: true };
 
 export function rasterOptions(rasters: ReadyAsset[], hasTerrain: boolean): ComboboxData {
   return [

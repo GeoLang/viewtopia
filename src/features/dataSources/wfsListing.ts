@@ -1,5 +1,5 @@
 import { childElement, childElements, childText, elementText, serviceOperation, owsBounds, providerName } from './capabilities';
-import { addListedService } from './ogcService';
+import { addableService } from './ogcService';
 import type { ServiceListing, ServiceRowAction } from './serviceListing';
 import { layerAddress } from './wmsListing';
 
@@ -29,7 +29,7 @@ export function wfsListing(address: string, root: Element): ServiceListing {
       const url = layerAddress(address, { typenames: name, outputformat: geojsonFormat ?? '' });
       const action: ServiceRowAction = problem
         ? { notDrawable: problem }
-        : { addToMap: (credit) => addListedService({ name: title, type: 'wfs', url, attribution: credit ?? attribution, bounds: owsBounds(featureType) }) };
+        : addableService({ name: title, type: 'wfs', url, attribution, bounds: owsBounds(featureType) });
       return { title, name, group: null, kind: 'WFS', action };
     }),
   };

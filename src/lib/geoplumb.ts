@@ -173,6 +173,13 @@ export function tileUrl(layer: string, interval?: string): string {
   return interval === undefined ? tiles : `${tiles}?t=${encodeURIComponent(interval)}`;
 }
 
+export function layerOfTileUrl(url: string): string | null {
+  const { origin } = window.location;
+  const path = url.startsWith(origin) ? url.slice(origin.length) : url;
+  const encoded = /^\/plumb\/tiles\/([^/?]+)\/\{z\}\/\{x\}\/\{y\}\.png$/.exec(path)?.[1];
+  return encoded === undefined ? null : decodeURIComponent(encoded);
+}
+
 const SERVICE_UNAVAILABLE = 503;
 
 /** The value of a layer at one place and interval, null where every scene is cloudy or missing. */

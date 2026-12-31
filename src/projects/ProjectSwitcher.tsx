@@ -25,11 +25,13 @@ import {
   IconShare,
   IconTrash,
   IconUsers,
+  IconWorldWww,
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
 import { useAuthStore } from '../features/auth/store';
 import { ProjectMapDataWarning } from '../features/datasetAccess/PrivateDataWarning';
 import { useUserNames } from '../lib/tiletopiaUsers';
+import { useAppStore } from '../store/app';
 import { useEntryPointStore } from '../onboarding/entryPoints';
 import { getCapabilities, type InvitationEmailDelivery } from './api';
 import { ProjectDatasetsModal } from './ProjectDatasetsModal';
@@ -431,6 +433,11 @@ export function ProjectSwitcher() {
             {activeProject && canEditProject && (
               <Menu.Item leftSection={<IconDatabase size={14} />} onClick={() => setDatasetsModalOpen(true)}>
                 Manage Datasets
+              </Menu.Item>
+            )}
+            {activeProject && canEditProject && (
+              <Menu.Item leftSection={<IconWorldWww size={14} />} onClick={() => useAppStore.getState().setActivePanel('publicPage')}>
+                Public page
               </Menu.Item>
             )}
             {activeProject && ownsProject && (

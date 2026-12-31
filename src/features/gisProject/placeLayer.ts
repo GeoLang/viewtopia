@@ -6,7 +6,7 @@ import { useOgcLayerStore, wfsFeatureUrl, type OGCLayer } from '../../store/ogcL
 import { fetchServiceAttribution, settledAttribution } from '../attribution/serviceAttribution';
 import { withDrawnFeatures, type Symbology } from '../symbology/symbology';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
-import { arcgisFeatures, arcgisJson } from './arcgisFeatures';
+import { arcgisFeatures, arcgisJson, EVERY_FEATURE } from './arcgisFeatures';
 import { asText } from './esriRenderer';
 import { baseName, fileFeatures, type ProjectData } from './dataFiles';
 import { projectRaster } from './rasterUpload';
@@ -25,6 +25,7 @@ interface Drawable {
   opacity: number | null;
   labelField: string | null;
   attribution: string | null;
+  arcgisLayerUrl?: string;
 }
 
 // arcgis files write category values as text, and the features have numbers
@@ -66,7 +67,7 @@ function withColumnNames(symbology: Symbology, geojson: GeoJSON.FeatureCollectio
 }
 
 function drawFeatures(layer: GisProjectLayer, drawable: Drawable): LayerOutcome {
-  const { geojson, style, opacity, labelField, attribution } = drawable;
+  const { geojson, style, opacity, labelField, attribution, arcgisLayerUrl } = drawable;
   const losses = [...drawable.losses, ...layer.losses, ...style.losses];
   const named = style.symbology && withColumnNames(style.symbology, geojson);
   if (named?.missing) losses.push(`The classes are dropped, the data has no column ${named.missing}.`);
@@ -85,6 +86,7 @@ function drawFeatures(layer: GisProjectLayer, drawable: Drawable): LayerOutcome 
     ...(labelColumn ? { labelField: labelColumn } : {}),
     ...(symbology ? { symbology } : {}),
     ...(attribution ? { attribution } : {}),
+    ...(arcgisLayerUrl ? { arcgisLayerUrl } : {}),
   };
   useAgentLayerStore.getState().addLayer(withDrawnFeatures(drawn), false);
   return { state: 'onMap', layerId: id, losses };
@@ -152,8 +154,9 @@ async function place(layer: GisProjectLayer, data: ProjectData): Promise<LayerOu
       const service = await arcgisFeatures(source);
       const { geojson } = service;
       const attribution = source.credit ?? service.attribution;
-      if (layer.style) return drawFeatures(layer, { ...given, geojson, attribution });
-      return drawFeatures(layer, { ...service, attribution, losses: [], opacity: (layer.opacity ?? 1) * service.alpha });
+      const arcgisLayerUrl = source.where === EVERY_FEATURE ? source.url : undefined;
+      if (layer.style) return drawFeatures(layer, { ...given, geojson, attribution, arcgisLayerUrl });
+      return drawFeatures(layer, { ...service, attribution, arcgisLayerUrl, losses: [], opacity: (layer.opacity ?? 1) * service.alpha });
     }
     case 'file': {
       const features = await fileFeatures(source, data);

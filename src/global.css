@@ -333,3 +333,11 @@ main:has(.panel-dock > *) {
 :root[data-mantine-color-scheme='light'] .mantine-Input-input:not([data-error], [data-disabled]) {
   --input-color: var(--mantine-color-dark-0);
 }
+
+.markdown-text > * {
+  margin-block: 0 6px;
+}
+
+.markdown-text :is(ul, ol) {
+  padding-inline-start: 20px;
+}
