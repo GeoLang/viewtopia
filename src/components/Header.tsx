@@ -51,12 +51,12 @@ import { confirmLeaveLiveMap, LiveSessionControl } from '../live/LiveSessionCont
 import { LiveComments } from '../live/LiveComments';
 import { LivePeers } from '../live/LivePeers';
 import { LiveShareDialog } from '../live/LiveShareDialog';
-import { LiveUndo } from '../live/LiveUndo';
 import { NotificationsBell } from '../live/NotificationsBell';
 import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
 import { FlyToSearch } from './FlyToSearch';
 import { exportMapPng } from './mapExport';
 import { TOOL_MENU_GROUPS, type ToolMenuItem } from './toolMenus';
+import { UndoRedo } from './UndoRedo';
 import { RendererTabs, SiteRankingButton } from './PhoneToolbar';
 
 export const HEADER_ROW_HEIGHT = 48;
@@ -159,11 +159,11 @@ function PlaceInWork() {
             </Menu.Dropdown>
           </Menu>
           {viewOnly && <Badge size="sm" variant="light" color="gray">View only</Badge>}
-          <LiveUndo />
         </>
       ) : (
         <LiveSessionControl />
       )}
+      <UndoRedo />
     </Group>
   );
 }

@@ -1,6 +1,7 @@
 import { Button, FileButton, Stack, Text } from '@mantine/core';
 import { IconFileImport } from '@tabler/icons-react';
 import { useState } from 'react';
+import { changeLayers } from '../../store/layerHistory';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import {
   conversionSource,
@@ -29,7 +30,8 @@ export function SldImport({ layer }: { layer: AgentLayer }) {
     try {
       const result = await convertSld(await file.text());
       setConversion(result);
-      if (result.symbology) setSymbology(layer.id, result.symbology);
+      const { symbology } = result;
+      if (symbology) changeLayers(() => setSymbology(layer.id, symbology));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {

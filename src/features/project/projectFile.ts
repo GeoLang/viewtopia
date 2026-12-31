@@ -19,6 +19,7 @@ import {
   withDrawnFeatures,
   withoutDrawnFeatures,
 } from '../symbology/symbology';
+import { useLayerHistoryStore } from '../../store/layerHistory';
 import { layerOrder, useLayerOrderStore } from '../../store/layerOrder';
 import { useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
@@ -394,6 +395,7 @@ export function applyProject(project: ViewtopiaProject, projectId?: string): voi
     split.setActive(project.splitView.active);
   }
 
+  useLayerHistoryStore.getState().clear();
   useLayerOrderStore.setState({ ids: project.layerOrder ?? [] });
   useAgentLayerStore.getState().setLayers(project.agentLayers.map(withDrawnFeatures));
   useAgentLayerStore.getState().setMarkers(project.markers);

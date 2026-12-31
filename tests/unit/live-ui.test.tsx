@@ -9,6 +9,7 @@ import { useAssetStateStore } from '../../src/live/assetState';
 import type { LiveMember, ShareLink } from '../../src/live/api';
 import { joinLiveFromToken } from '../../src/live/joinFromLink';
 import { LivePeers } from '../../src/live/LivePeers';
+import { UndoRedo } from '../../src/components/UndoRedo';
 import { LiveSessionControl } from '../../src/live/LiveSessionControl';
 import { LiveShareDialog } from '../../src/live/LiveShareDialog';
 import { MapPresence } from '../../src/live/MapPresence';
@@ -151,7 +152,12 @@ describe('live session ui', () => {
     server.document.meta.name = 'Coastline';
     useLiveStore.getState().connect({ documentId: 'doc-1', token: 'jwt-token' });
     server.accept();
-    draw(<LiveSessionControl />);
+    draw(
+      <>
+        <LiveSessionControl />
+        <UndoRedo />
+      </>,
+    );
     act(() => useLiveStore.getState().sendOperation('meta/name', 'Renamed'));
     expect(screen.getByTestId('live-document-name')).toHaveTextContent('Renamed');
 
@@ -171,23 +177,33 @@ describe('live session ui', () => {
   it('enables the undo and redo buttons only when there is something to take back', () => {
     useLiveStore.getState().connect({ documentId: 'doc-1', token: 'jwt-token' });
     server.accept();
-    draw(<LiveSessionControl />);
-    expect(screen.getByTestId('live-undo')).toBeDisabled();
-    expect(screen.getByTestId('live-redo')).toBeDisabled();
+    draw(
+      <>
+        <LiveSessionControl />
+        <UndoRedo />
+      </>,
+    );
+    expect(screen.getByTestId('undo')).toBeDisabled();
+    expect(screen.getByTestId('redo')).toBeDisabled();
 
     act(() => useLiveStore.getState().sendOperation('meta/name', 'Renamed'));
-    expect(screen.getByTestId('live-undo')).toBeEnabled();
+    expect(screen.getByTestId('undo')).toBeEnabled();
 
-    fireEvent.click(screen.getByTestId('live-undo'));
-    expect(screen.getByTestId('live-undo')).toBeDisabled();
-    expect(screen.getByTestId('live-redo')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('undo'));
+    expect(screen.getByTestId('undo')).toBeDisabled();
+    expect(screen.getByTestId('redo')).toBeEnabled();
   });
 
   it('shows no undo affordance on a view role session', () => {
     useLiveStore.getState().connect({ documentId: 'doc-1', token: 'jwt-token', role: 'view' });
     server.accept({ role: 'view' });
-    draw(<LiveSessionControl />);
-    expect(screen.queryByTestId('live-undo')).not.toBeInTheDocument();
+    draw(
+      <>
+        <LiveSessionControl />
+        <UndoRedo />
+      </>,
+    );
+    expect(screen.queryByTestId('undo')).not.toBeInTheDocument();
   });
 
   it('creates a role scoped share link carrying the current camera', async () => {

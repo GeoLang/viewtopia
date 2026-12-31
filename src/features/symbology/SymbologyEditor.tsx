@@ -2,6 +2,7 @@ import { ActionIcon, Button, Checkbox, Group, NumberInput, Select, Stack, Text }
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ColorRamp } from '../../raster/types';
+import { changeLayers } from '../../store/layerHistory';
 import { propertyKeys } from '../../lib/geojsonSources';
 import {
   useAgentLayerStore,
@@ -66,7 +67,8 @@ function swatch(color: string, onChange: (c: string) => void) {
 function ZoomRangeControl({ layer }: { layer: AgentLayer }) {
   const setZoomRange = useAgentLayerStore((s) => s.setZoomRange);
   const range = layer.zoomRange ?? ZOOM_LIMITS;
-  const patch = (p: Partial<ZoomRange>) => setZoomRange(layer.id, { ...range, ...p });
+  const patch = (p: Partial<ZoomRange>) =>
+    changeLayers(() => setZoomRange(layer.id, { ...range, ...p }));
   const bound = (edge: 'min' | 'max', onChange: (value: number) => void) => (
     <NumberInput
       size="xs"
@@ -112,7 +114,7 @@ function ExpressionControls({ layer, sym }: { layer: AgentLayer; sym: Expression
     const next = { ...sym, ...patch };
     const built = buildExpression(layer, expression, next.ramp, next.sizes);
     setFailure(built ? null : (parseExpression(expression).error ?? NOTHING_TO_SHADE));
-    if (built) setSymbology(layer.id, built);
+    if (built) changeLayers(() => setSymbology(layer.id, built));
   };
 
   const sizeBound = (edge: 0 | 1) => (
@@ -242,7 +244,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
     );
   }
 
-  const apply = (next: Symbology | null) => setSymbology(layer.id, next);
+  const apply = (next: Symbology | null) => changeLayers(() => setSymbology(layer.id, next));
 
   const switchKind = (kind: string | null) => {
     if (!kind || kind === 'none') return apply(null);

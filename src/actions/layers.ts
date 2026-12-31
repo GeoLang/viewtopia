@@ -4,6 +4,7 @@ import { pointWeight } from '../lib/mapHeatmap';
 import { collectPoints, type PointRecord } from '../lib/pointData';
 import { type AgentLayer, useAgentLayerStore } from '../store/agentLayers';
 import { useAppStore } from '../store/app';
+import { changeLayers } from '../store/layerHistory';
 import { layerOrder, moveLayer } from '../store/layerOrder';
 import { useOgcLayerStore } from '../store/ogcLayers';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
@@ -109,10 +110,12 @@ registerAction({
       throw new ActionError(`${layer.name} already draws at ${opacity} opacity.`);
     }
     const agent = useAgentLayerStore.getState();
-    useAppStore.getState().setLayerOpacity(layer.id, opacity);
-    agent.setLayerOpacity(layer.id, opacity);
-    agent.setRasterOpacity(layer.id, opacity);
-    useOgcLayerStore.getState().setLayerOpacity(layer.id, opacity);
+    changeLayers(() => {
+      useAppStore.getState().setLayerOpacity(layer.id, opacity);
+      agent.setLayerOpacity(layer.id, opacity);
+      agent.setRasterOpacity(layer.id, opacity);
+      useOgcLayerStore.getState().setLayerOpacity(layer.id, opacity);
+    });
     return { text: `${layer.name} draws at ${opacity} opacity.` };
   },
 });
@@ -125,11 +128,13 @@ registerAction({
   run: (args) => {
     const layer = resolveViewerLayer(args.layer as string);
     const agent = useAgentLayerStore.getState();
-    useAppStore.getState().removeLayer(layer.id);
-    agent.removeLayer(layer.id);
-    agent.removeRasterLayer(layer.id);
-    useOgcLayerStore.getState().removeLayer(layer.id);
-    useTiles3dLayerStore.getState().removeLayer(layer.id);
+    changeLayers(() => {
+      useAppStore.getState().removeLayer(layer.id);
+      agent.removeLayer(layer.id);
+      agent.removeRasterLayer(layer.id);
+      useOgcLayerStore.getState().removeLayer(layer.id);
+      useTiles3dLayerStore.getState().removeLayer(layer.id);
+    });
     return { text: `${layer.name} is off the map.` };
   },
 });
@@ -157,7 +162,7 @@ registerAction({
     }
     const to = positionIndex(position, from, order.length);
     if (to === from) throw new ActionError(alreadyAtEnd(layer.name, position));
-    moveLayer(layer.id, to);
+    changeLayers(() => moveLayer(layer.id, to));
     return { text: `${layer.name} moved ${position}.` };
   },
 });
@@ -179,7 +184,7 @@ registerAction({
     if (vector.color === color) {
       throw new ActionError(`${layer.name} is already ${color}.`);
     }
-    useAgentLayerStore.getState().setLayerColor(vector.id, color);
+    changeLayers(() => useAgentLayerStore.getState().setLayerColor(vector.id, color));
     return { text: `${layer.name} is now ${color}.` };
   },
 });
@@ -296,7 +301,7 @@ registerAction({
     }
     const shading = columnSymbology(vector, column);
     if ('refusal' in shading) throw new ActionError(shading.refusal);
-    useAgentLayerStore.getState().setSymbology(layer.id, shading.symbology);
+    changeLayers(() => useAgentLayerStore.getState().setSymbology(layer.id, shading.symbology));
     return { text: `${layer.name} is shaded by ${column}.` };
   },
 });

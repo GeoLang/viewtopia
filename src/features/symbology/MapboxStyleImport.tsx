@@ -1,6 +1,7 @@
 import { Button, FileButton, Stack, Text } from '@mantine/core';
 import { IconFileImport } from '@tabler/icons-react';
 import { useState } from 'react';
+import { changeLayers } from '../../store/layerHistory';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import { mapboxStyleToSymbology, type MapboxStyleConversion } from './mapboxStyle';
 import { unsupportedSource } from './sldConversion';
@@ -25,7 +26,7 @@ export function MapboxStyleImport({ layer }: { layer: AgentLayer }) {
     try {
       const result = mapboxStyleToSymbology(await file.text());
       setConversion(result);
-      setSymbology(layer.id, result.symbology);
+      changeLayers(() => setSymbology(layer.id, result.symbology));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {

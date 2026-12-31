@@ -46,10 +46,9 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 6. [ ] **Statistics of offices,** what is left: Eurostat allows its region outlines (NUTS) for non-commercial use only, and no free
    source was found. OECD regions are not drawn. UNICEF has no stated data licence, Statistics Canada and the ECB answer in
    XML only, the World Bank allows browsers on its JSON address only. The Australian, BIS and ILO servers refused the test.
-7. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
-   services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
-   Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.
-8. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
+7. [ ] **Layer list in drawing order,** what is left: on the globe, services and images are always beneath features, and
+   overlapping features have no order. That needs ground-clamped polygons with separate outlines. Dragging on a touch
+   screen and a live map in two browsers were not tried. By reading only, a basemap change on the globe drops draped images.
 9. [ ] **As much as possible in the browser alone,** owner 2026-12-31: whatever can be computed locally is computed locally, and
    the server is for what the browser cannot do, such as accounts, sharing, large files and long jobs. First list every tool
    that needs the server today and why, then move over those that fit in a browser, the most used first.

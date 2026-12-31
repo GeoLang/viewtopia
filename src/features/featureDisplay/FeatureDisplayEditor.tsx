@@ -1,5 +1,6 @@
 import { ActionIcon, Button, Group, MultiSelect, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconPlus, IconX } from '@tabler/icons-react';
+import { changeLayers } from '../../store/layerHistory';
 import { propertyKeys } from '../../lib/geojsonSources';
 import { type AgentLayer, useAgentLayerStore } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
@@ -14,7 +15,8 @@ export function FeatureDisplayEditor({ layer }: { layer: AgentLayer }) {
   if (fields.length === 0) return null;
 
   const conditions = layer.filter ?? [];
-  const setConditions = (filter: FeatureCondition[]) => setFeatureDisplay(layer.id, { filter });
+  const setConditions = (filter: FeatureCondition[]) =>
+    changeLayers(() => setFeatureDisplay(layer.id, { filter }));
   const isNumbered = layer.style?.markerNumberField !== undefined;
 
   return (
@@ -91,7 +93,7 @@ export function FeatureDisplayEditor({ layer }: { layer: AgentLayer }) {
           data={columnOptions(fields)}
           value={layer.labelField ?? null}
           onChange={(labelField) =>
-            setFeatureDisplay(layer.id, { labelField: labelField ?? undefined })
+            changeLayers(() => setFeatureDisplay(layer.id, { labelField: labelField ?? undefined }))
           }
           clearable
         />
@@ -102,7 +104,7 @@ export function FeatureDisplayEditor({ layer }: { layer: AgentLayer }) {
         placeholder={layer.clickFields ? undefined : 'All columns'}
         data={columnOptions(fields)}
         value={layer.clickFields ?? []}
-        onChange={(clickFields) => setFeatureDisplay(layer.id, { clickFields })}
+        onChange={(clickFields) => changeLayers(() => setFeatureDisplay(layer.id, { clickFields }))}
         clearable
       />
       <Text size="xs" c="dimmed">

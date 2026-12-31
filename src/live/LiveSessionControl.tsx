@@ -19,7 +19,6 @@ import { agoraErrorText, listLiveDocuments } from './api';
 import { LiveComments } from './LiveComments';
 import { LivePeers } from './LivePeers';
 import { LiveShareDialog } from './LiveShareDialog';
-import { LiveUndo } from './LiveUndo';
 import { useLiveStore } from './liveStore';
 import { startLiveDocument } from './startLiveDocument';
 import type { LiveDocumentSummary } from './types';
@@ -109,7 +108,6 @@ export function LiveSessionControl() {
         )}
         <LivePeers />
         <LiveComments />
-        <LiveUndo />
         {!guest && (
           <Tooltip label="Share this live map">
             <ActionIcon

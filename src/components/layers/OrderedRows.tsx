@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ActionIcon, Box, Group } from '@mantine/core';
 import { IconGripVertical } from '@tabler/icons-react';
+import { changeLayers } from '../../store/layerHistory';
 import { stackLayers } from '../../store/layerOrder';
 
 interface OrderedRow {
@@ -36,7 +37,7 @@ export function OrderedRows({ rows, canMove }: { rows: OrderedRow[]; canMove: bo
     const from = ids.indexOf(id);
     if (gap === from || gap === from + 1) return;
     const topFirst = [...ids.slice(0, gap).filter((other) => other !== id), id, ...ids.slice(gap).filter((other) => other !== id)];
-    stackLayers(topFirst.reverse());
+    changeLayers(() => stackLayers(topFirst.reverse()));
   };
 
   const gapAt = (y: number) => {

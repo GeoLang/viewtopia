@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { IconListDetails, IconStack2 } from '@tabler/icons-react';
-import { editingText } from '../live/LiveUndo';
+import { editingText } from './UndoRedo';
 import { useViewOnlyLive } from '../live/liveStore';
 import { useAppStore } from '../store/app';
 import { useSpaceTimeStore } from '../features/spacetime/store';

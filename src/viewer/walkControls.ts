@@ -7,7 +7,7 @@ import {
   ScreenSpaceEventType,
 } from 'cesium';
 import type { Camera, Ray, ScreenSpaceEventHandler, Viewer } from 'cesium';
-import { editingText } from '../live/LiveUndo';
+import { editingText } from '../components/UndoRedo';
 
 export interface RayPick {
   object: { primitive: unknown } | undefined;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollArea, Tabs } from '@mantine/core';
 import { IconBuildingBank, IconDatabase, IconFolders, IconUpload, IconWorldSearch, IconWorldWww } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
+import { changeLayers } from '../../store/layerHistory';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import type { ToolPanel } from '../../store/app';
 import { addImportedLayer } from './importIntoViewer';
@@ -59,7 +60,7 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
 
         <ScrollArea style={{ flex: 1, minHeight: 0 }}>
           <Tabs.Panel value="services">
-            <OgcServicesTab layers={ogcLayers} onRemove={removeOgcLayer} />
+            <OgcServicesTab layers={ogcLayers} onRemove={(id) => changeLayers(() => removeOgcLayer(id))} />
           </Tabs.Panel>
           <Tabs.Panel value="database">
             <SqlWorkspaceTab />

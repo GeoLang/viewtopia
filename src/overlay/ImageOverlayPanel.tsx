@@ -10,6 +10,7 @@ import {
 } from '@mantine/core';
 import { IconMapPin, IconPhotoPlus } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
+import { changeLayers } from '../store/layerHistory';
 import { useAgentLayerStore } from '../store/agentLayers';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { clickCoordinates } from '../lib/mapClickCoordinates';
@@ -187,7 +188,7 @@ export function ImageOverlayPanel({ onClose }: { onClose: () => void }) {
 
   const changeOpacity = (value: number) => {
     setOpacity(value);
-    if (placement) useAgentLayerStore.getState().setRasterOpacity(layerId.current, value);
+    if (placement) changeLayers(() => useAgentLayerStore.getState().setRasterOpacity(layerId.current, value));
   };
 
   const keepLayer = () => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActionIcon, Badge, Button, Code, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconRefresh } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
+import { changeLayers } from '../../store/layerHistory';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useAuthStore } from '../auth/store';
 import { tilesetLayerId, useTilesetStore } from './store';
@@ -103,7 +104,7 @@ function TilesetRow({ tileset }: { tileset: Tileset }) {
               size="compact-xs"
               variant="subtle"
               color="gray"
-              onClick={() => removeLayer(tilesetLayerId(tileset.id))}
+              onClick={() => changeLayers(() => removeLayer(tilesetLayerId(tileset.id)))}
             >
               Remove layer
             </Button>

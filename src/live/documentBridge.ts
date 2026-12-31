@@ -21,6 +21,7 @@ import {
   useOgcLayerStore,
   type OGCLayer,
 } from '../store/ogcLayers';
+import { useLayerHistoryStore } from '../store/layerHistory';
 import { layerOrder, stackLayers, useLayerOrderStore } from '../store/layerOrder';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
 import type { Symbology } from '../features/symbology/symbology';
@@ -1021,6 +1022,7 @@ export function startDocumentBridge(): () => void {
   });
 
   const unsubscribeLive = useLiveStore.subscribe((state, previous) => {
+    if (state.documentId !== previous.documentId) useLayerHistoryStore.getState().clear();
     if (state.documentId === null) {
       if (previous.documentId !== null) {
         stateForNewDocument = null;

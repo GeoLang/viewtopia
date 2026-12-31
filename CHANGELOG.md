@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-31: **The layer list is in drawing order.** Services, images and features are one list with the top layer first, and any of them can be dragged. Saved projects and live maps keep the order.
+- 2026-12-31: Removing, moving and restyling a layer can be undone with Ctrl+Z or the arrows in the header.
 - 2026-12-31: **Statistics on the map.** The Open data tab searches the tables of Eurostat and OECD and colours countries, or European regions, by a chosen value and year.
 - 2026-12-31: **Walk on the Cesium globe.** Tools > Walk stands at eye height on the terrain, a floor or a roof and walks with W A S D or the arrow keys. Escape returns to the view from before.
 - 2026-12-31: **Open data tab in Data Sources.** One search covers the open data portals of US and Canadian cities and states, Canada, Ontario, Toronto, Quebec, British Columbia, California, Boston, Switzerland, Germany and Italy, and lists only datasets the map can show. City datasets with more than 50,000 rows are added for the current map view. Canada and Toronto need the viewer's web server.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Group, NumberInput, Select, Stack, Text } from '@mantine/core';
 import type { VoxelPrimitive } from 'cesium';
 import type { ColorRamp } from '../../raster/types';
+import { changeLayers } from '../../store/layerHistory';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { COLOR_RAMPS } from '../symbology/symbology';
 import { formatVoxelValue, fullRangeStyle, usableVoxelStyle, type VoxelStyle } from './voxelStyle';
@@ -44,7 +45,7 @@ export function VoxelStyleEditor({ layer, primitive }: { layer: Tiles3dLayer; pr
   const { provider } = primitive;
   const style = usableVoxelStyle(layer.voxelStyle, provider);
   const setStyle = (voxelStyle: VoxelStyle) =>
-    useTiles3dLayerStore.getState().setVoxelStyle(layer.id, voxelStyle);
+    changeLayers(() => useTiles3dLayerStore.getState().setVoxelStyle(layer.id, voxelStyle));
   return (
     <Stack gap="xs" mt="xs" data-testid="voxel-style-editor">
       <Select

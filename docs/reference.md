@@ -468,7 +468,7 @@ and drawn gray, and so is one that is not significant.
 |---------|-------------|
 | **Rooms** | Join a named room, see who else is in it, and chat. Runs over tiletopia's `/api/v1/realtime/{room}` relay, which stores nothing |
 | **Live maps** | The share button starts a live map on agora. Every member loads the same layers and tilesets, sees peer cursors, and can follow a peer's camera by clicking their avatar in the header. A share link carries view or edit access. It has no end date. The share dialog lists the links that work, and the bin turns one off and disconnects whoever came through it |
-| **Undo** | In a live map an editor's `Ctrl+Z` and `Ctrl+Shift+Z` take back or restore their own last edit |
+| **Undo** | In a live map an editor's `Ctrl+Z` and `Ctrl+Shift+Z` take back or restore their own last edit. Outside live maps they do the same for a layer that was removed, moved or restyled, as do the two arrows in the header. Opening a project, and joining or leaving a live map, clears the steps |
 | **Comments** | Comment threads pinned to a point on a live map, with `@` mentions, resolving, and CSV or GeoJSON export. A bell in the header lists mentions of you |
 | **Region watch** | Watch a drawn region over a geoplumb raster layer on a schedule, with an optional threshold that notifies the map's members and posts a webhook |
 

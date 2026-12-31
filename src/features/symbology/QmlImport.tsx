@@ -1,6 +1,7 @@
 import { Button, FileButton, Stack, Text } from '@mantine/core';
 import { IconFileImport } from '@tabler/icons-react';
 import { useState } from 'react';
+import { changeLayers } from '../../store/layerHistory';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import { qmlToSymbology, type QmlConversion } from './qmlStyle';
 import { unsupportedSource } from './sldConversion';
@@ -28,10 +29,12 @@ export function QmlImport({ layer }: { layer: AgentLayer }) {
     try {
       const result = qmlToSymbology(await file.text());
       setConversion(result);
-      setSymbology(layer.id, result.symbology);
-      if (result.color) setLayerColor(layer.id, result.color);
-      if (result.opacity !== null) setLayerOpacity(layer.id, result.opacity);
-      setZoomRange(layer.id, result.zoomRange);
+      changeLayers(() => {
+        setSymbology(layer.id, result.symbology);
+        if (result.color) setLayerColor(layer.id, result.color);
+        if (result.opacity !== null) setLayerOpacity(layer.id, result.opacity);
+        setZoomRange(layer.id, result.zoomRange);
+      });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {

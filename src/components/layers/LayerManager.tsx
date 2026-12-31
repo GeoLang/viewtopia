@@ -30,6 +30,7 @@ import { flyToBounds } from '../../lib/flyToBounds';
 import { isAssetImagery, readAssetImageryBounds } from '../../lib/tiletopiaAssets';
 import { useAppStore, type LayerItem } from '../../store/app';
 import { ogcLayerOpacity, ogcLayerVisible, useOgcLayerStore, type OGCType } from '../../store/ogcLayers';
+import { changeLayers } from '../../store/layerHistory';
 import { useLayerOrder } from '../../store/layerOrder';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
@@ -177,7 +178,7 @@ function ListedLayerRow({
               max={1}
               step={0.05}
               value={layer.opacity}
-              onChange={(v) => setLayerOpacity(layer.id, v)}
+              onChange={(v) => changeLayers(() => setLayerOpacity(layer.id, v))}
             />
             <Text size="xs" c="dimmed" w={30}>
               {Math.round(layer.opacity * 100)}%
@@ -300,7 +301,7 @@ function AgentLayerRow({
               max={1}
               step={0.05}
               value={opacity}
-              onChange={(v) => setOpacity(layer.id, v)}
+              onChange={(v) => changeLayers(() => setOpacity(layer.id, v))}
             />
             <Text size="xs" c="dimmed" w={30}>
               {Math.round(opacity * 100)}%
@@ -417,7 +418,7 @@ function RasterLayerRow({
               max={1}
               step={0.05}
               value={layer.opacity}
-              onChange={(v) => setOpacity(layer.id, v)}
+              onChange={(v) => changeLayers(() => setOpacity(layer.id, v))}
             />
             <Text size="xs" c="dimmed" w={30}>
               {Math.round(layer.opacity * 100)}%
@@ -585,7 +586,7 @@ export function LayerManager() {
           layer={{ ...layer, badge: LISTED_BADGES[layer.type] }}
           hasNoAccess={unreadableLayerIds.includes(layer.id)}
           {...expansion(layer.id)}
-          onRemove={() => removeLayer(layer.id)}
+          onRemove={() => changeLayers(() => removeLayer(layer.id))}
         />
       ),
     });
@@ -605,10 +606,12 @@ export function LayerManager() {
           hasNoAccess={unreadableLayerIds.includes(layer.id)}
           {...expansion(layer.id)}
           onZoom={isAssetImagery(layer.url) ? () => zoomToAssetImagery(layer.url) : undefined}
-          onRemove={() => {
-            removeServiceLayer(layer.id);
-            removeLayer(layer.id);
-          }}
+          onRemove={() =>
+            changeLayers(() => {
+              removeServiceLayer(layer.id);
+              removeLayer(layer.id);
+            })
+          }
         />
       ),
     });
@@ -620,10 +623,12 @@ export function LayerManager() {
         <AgentLayerRow
           layer={layer}
           {...expansion(layer.id)}
-          onRemove={() => {
-            removeAgentLayer(layer.id);
-            removeLayer(layer.id);
-          }}
+          onRemove={() =>
+            changeLayers(() => {
+              removeAgentLayer(layer.id);
+              removeLayer(layer.id);
+            })
+          }
         />
       ),
     });
@@ -635,10 +640,12 @@ export function LayerManager() {
         <RasterLayerRow
           layer={layer}
           {...expansion(layer.id)}
-          onRemove={() => {
-            removeRasterLayer(layer.id);
-            removeLayer(layer.id);
-          }}
+          onRemove={() =>
+            changeLayers(() => {
+              removeRasterLayer(layer.id);
+              removeLayer(layer.id);
+            })
+          }
         />
       ),
     });
@@ -662,10 +669,12 @@ export function LayerManager() {
               key={layer.id}
               layer={layer}
               {...expansion(layer.id)}
-              onRemove={() => {
-                removeTiles3dLayer(layer.id);
-                removeLayer(layer.id);
-              }}
+              onRemove={() =>
+                changeLayers(() => {
+                  removeTiles3dLayer(layer.id);
+                  removeLayer(layer.id);
+                })
+              }
             />
           ))}
           {tiles3dLayers.length > 0 && orderedRows.length > 0 && (

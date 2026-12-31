@@ -23,6 +23,7 @@ import {
 import { liveDocumentTakesScreen, useLiveStore } from '../live/liveStore';
 import { useAppStore } from '../store/app';
 import { FRAMED_AT_START_GENERATION, useAgentLayerStore, type AgentRasterLayer } from '../store/agentLayers';
+import { useLayerHistoryStore } from '../store/layerHistory';
 import { useLayerOrderStore } from '../store/layerOrder';
 import { useOgcLayerStore } from '../store/ogcLayers';
 import { useSplitViewStore } from '../store/splitView';
@@ -282,6 +283,7 @@ export function clearMap(): void {
   projectOnScreen = null;
   useAgentLayerStore.getState().clear();
   useLayerOrderStore.setState({ ids: [] });
+  useLayerHistoryStore.getState().clear();
   const services = useOgcLayerStore.getState();
   for (const layer of services.layers) services.removeLayer(layer.id);
   const models = useTiles3dLayerStore.getState();

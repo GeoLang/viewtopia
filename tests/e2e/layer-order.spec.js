@@ -160,6 +160,35 @@ test('the layer list is the drawing order of both maps, by mouse and by keyboard
   await page.screenshot({ path: testInfo.outputPath('leaflet.png') });
 });
 
+test('undo brings back a removed layer, a place and a style', async ({ page }, testInfo) => {
+  await openThreeLayers(page);
+  await dragOver(page, 'Green tiles', 'Red');
+  await expectList(page, ['Blue', 'Green tiles', 'Red']);
+
+  await rows(page).filter({ hasText: 'Blue' }).getByTestId('agent-layer-chevron').click();
+  await rows(page).filter({ hasText: 'Blue' }).getByRole('button', { name: 'Remove', exact: true }).click();
+  await expectList(page, ['Green tiles', 'Red']);
+  await expectCenter(page, 'maplibre', 'green');
+
+  await page.keyboard.press('Control+z');
+  await expectList(page, ['Blue', 'Green tiles', 'Red']);
+  await expectCenter(page, 'maplibre', 'blue');
+  await page.keyboard.press('Control+z');
+  await expectList(page, ['Blue', 'Red', 'Green tiles']);
+
+  const undo = page.getByRole('button', { name: 'Undo your last change' });
+  await undo.click();
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await expect.poll(async () => colorAt(page, await centerOf.maplibre(page))).not.toBe('blue');
+  await page.screenshot({ path: testInfo.outputPath('undone.png') });
+
+  for (let step = 0; step < 4; step += 1) await page.keyboard.press('Control+Shift+z');
+  await expectList(page, ['Green tiles', 'Red']);
+  await expectCenter(page, 'maplibre', 'green');
+});
+
 test('the order comes back with a saved project', async ({ page }) => {
   await openThreeLayers(page);
   await dragOver(page, 'Green tiles', 'Blue');

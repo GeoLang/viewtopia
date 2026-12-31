@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { notifications } from '@mantine/notifications';
 import { ScreenSpaceEventHandler, type Viewer } from 'cesium';
 import { NavigationBadge } from '../../components/NavigationBadge';
-import { editingText } from '../../live/LiveUndo';
+import { editingText } from '../../components/UndoRedo';
 import { useAppStore } from '../../store/app';
 import { useDrawStore } from '../../store/draw';
 import { useMeasureStore } from '../../store/measure';
