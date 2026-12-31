@@ -61,7 +61,10 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 ## Digital twin platform, owner 2026-12-31
 
 The goal is to match the paid Terria Platform (<https://terria.com/platform/features>), not only the open source TerriaJS.
-Approved in this order, after the items of "Ease of use" that are in work are merged. Items 1 and 2 get one design first.
+Approved in this order, after the items of "Ease of use" that are in work are merged.
+
+The design and the owner's decisions for items 1 and 2 are in [docs/twin-page-plan.md](docs/twin-page-plan.md), built in the
+order of its slices.
 
 1. [ ] **Published catalogue.** An organisation arranges its layers, services, portals and files in folders with descriptions,
    and visitors browse them and add them to the map. Today there is a search of Ptolemy datasets and a tab for each source.
