@@ -43,8 +43,9 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    and inside a model on the globe was not tried. The public Frankfurt I3S mesh opens with no sublayers and no error.
 5. [ ] **Clipping box** for any 3D layer: six planes that can be dragged, saved with the map. `tilesetSection.ts` has one plane
    along an axis and planes set on faces, the box extends it.
-6. [ ] **SDMX statistics:** choose a table of a statistics office, join it to areas by their code, colour the areas by a value
-   and a year. First check which offices let a browser on another site read them, and where the areas come from.
+6. [ ] **Statistics of offices,** what is left: Eurostat allows its region outlines (NUTS) for non-commercial use only, and no free
+   source was found. OECD regions are not drawn. UNICEF has no stated data licence, Statistics Canada and the ECB answer in
+   XML only, the World Bank allows browsers on its JSON address only. The Australian, BIS and ILO servers refused the test.
 7. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
    services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
    Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.

@@ -1,4 +1,5 @@
 import type { ImportStatus } from '../../lib/importFiles';
+import type { StatisticsTable } from '../statistics/statistics';
 
 export interface OpenDataFile {
   label: string;
@@ -13,6 +14,8 @@ export interface OpenDataset {
   summary: string | null;
   pageUrl: string;
   files: OpenDataFile[];
+  // the values are chosen before a table of statistics is added
+  openTable?: () => Promise<StatisticsTable>;
 }
 
 export interface OpenDataPage {
@@ -26,8 +29,8 @@ export interface OpenDataPortal {
   search: (words: string, page: number) => Promise<OpenDataPage>;
 }
 
-export async function portalJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
+export async function portalJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+  const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`The portal answered HTTP ${response.status}`);
   return response.json();
 }

@@ -2,10 +2,18 @@ import { useState } from 'react';
 import { Anchor, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 import type { ImportStatus } from '../../lib/importFiles';
-import type { OpenDataFile, OpenDataset } from './openData';
-import { OPEN_DATA_PORTALS, searchOpenData, type OpenDataResults } from './portals';
+import { StatisticsChoices } from '../statistics/StatisticsChoices';
+import type { OpenDataFile, OpenDataPortal, OpenDataset } from './openData';
+import { DATASET_PORTALS, searchOpenData, STATISTICS_PORTALS, type OpenDataResults } from './portals';
 
 const ALL_PORTALS = 'All portals';
+const OPEN_DATA_PORTALS = [...STATISTICS_PORTALS, ...DATASET_PORTALS];
+const names = (portals: OpenDataPortal[]) => portals.map(({ name }) => name);
+const PORTAL_CHOICES = [
+  ALL_PORTALS,
+  { group: 'Statistics by country and region', items: names(STATISTICS_PORTALS) },
+  { group: 'Maps and places', items: names(DATASET_PORTALS) },
+];
 
 interface DatasetRowProps {
   dataset: OpenDataset;
@@ -15,16 +23,23 @@ interface DatasetRowProps {
 
 function DatasetRow({ dataset, isAdding, onAdd }: DatasetRowProps) {
   const [fileIndex, setFileIndex] = useState(0);
-  const { title, place, publisher, summary, pageUrl, files } = dataset;
+  const [isChoosing, setIsChoosing] = useState(false);
+  const { title, place, publisher, summary, pageUrl, files, openTable } = dataset;
   return (
     <Stack gap={2} data-testid="open-dataset">
       <Group gap="xs" wrap="nowrap" justify="space-between">
         <Anchor size="sm" lineClamp={1} href={pageUrl} target="_blank" rel="noreferrer">
           {title}
         </Anchor>
-        <Button size="compact-xs" color="violet" style={{ flexShrink: 0 }} loading={isAdding} aria-label={`Add ${title}`} onClick={() => onAdd(files[fileIndex])}>
-          Add
-        </Button>
+        {openTable ? (
+          <Button size="compact-xs" color="violet" variant="light" style={{ flexShrink: 0 }} aria-label={`Choose values of ${title}`} onClick={() => setIsChoosing(!isChoosing)}>
+            {isChoosing ? 'Close' : 'Choose'}
+          </Button>
+        ) : (
+          <Button size="compact-xs" color="violet" style={{ flexShrink: 0 }} loading={isAdding} aria-label={`Add ${title}`} onClick={() => onAdd(files[fileIndex])}>
+            Add
+          </Button>
+        )}
       </Group>
       <Text size="xs" c="dimmed" truncate>
         {publisher && publisher !== place ? `${place}, ${publisher}` : place}
@@ -49,6 +64,7 @@ function DatasetRow({ dataset, isAdding, onAdd }: DatasetRowProps) {
           onChange={(chosen) => setFileIndex(Number(chosen))}
         />
       )}
+      {openTable && isChoosing && <StatisticsChoices officeName={place} openTable={openTable} />}
     </Stack>
   );
 }
@@ -125,7 +141,7 @@ export function OpenDataTab() {
         size="xs"
         label="Portal"
         allowDeselect={false}
-        data={[ALL_PORTALS, ...OPEN_DATA_PORTALS.map(({ name }) => name)]}
+        data={PORTAL_CHOICES}
         value={portalName}
         onChange={(chosen) => {
           if (!chosen) return;

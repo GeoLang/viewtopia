@@ -1,6 +1,9 @@
 import { searchCkan, type CkanPortal } from './ckan';
 import type { OpenDataPage, OpenDataPortal, OpenDataset } from './openData';
 import { searchSocrata } from './socrata';
+import { EUROSTAT } from '../statistics/eurostat';
+import { OECD } from '../statistics/oecd';
+import { statisticsPortal } from '../statistics/statistics';
 
 // open.canada.ca answers browsers on https sites only
 const CANADA_ADDRESS = window.location.protocol === 'https:' ? 'https://open.canada.ca/data' : '/open-data/canada';
@@ -24,7 +27,9 @@ const CKAN_PORTALS: CkanPortal[] = [
   { name: 'Italy', address: 'https://www.dati.gov.it/opendata' },
 ];
 
-export const OPEN_DATA_PORTALS: OpenDataPortal[] = [
+export const STATISTICS_PORTALS: OpenDataPortal[] = [EUROSTAT, OECD].map(statisticsPortal);
+
+export const DATASET_PORTALS: OpenDataPortal[] = [
   { name: 'Cities and states, US and Canada', search: searchSocrata },
   ...CKAN_PORTALS.map((portal) => ({
     name: portal.name,
@@ -50,7 +55,9 @@ function noAnswerInTime(): Promise<never> {
 }
 
 export async function searchOpenData(portals: OpenDataPortal[], words: string, page: number): Promise<OpenDataResults> {
-  const answers = await Promise.allSettled(portals.map(({ search }) => Promise.race([search(words, page), noAnswerInTime()])));
+  const answers = await Promise.allSettled(
+    portals.map(({ search }) => (portals.length === 1 ? search(words, page) : Promise.race([search(words, page), noAnswerInTime()]))),
+  );
   const pages = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
   return {
     datasets: inTurns(pages.map(({ datasets }) => datasets)),
