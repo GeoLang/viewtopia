@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2026-12-31: The page is dark while the viewer loads. It was white.
 - 2026-12-31: A zipped shapefile with the index and description files of ArcGIS no longer shows an error for each of them.
 
 ## [0.8.0] - 2026-12-31
