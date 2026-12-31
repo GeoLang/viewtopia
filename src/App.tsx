@@ -41,6 +41,7 @@ import { initNetworkMonitor } from './offline/network';
 import { registerAppShellWorker } from './offline/appShellWorker';
 import { initSync } from './offline/sync';
 import { useAccountDialogStore } from './features/auth/accountDialog';
+import { startLiveFeeds } from './features/liveFeeds/polling';
 import { startDocumentBridge } from './live/documentBridge';
 import { useJoinLiveFromLink } from './live/joinFromLink';
 import { watchAccount } from './projects/accountChange';
@@ -102,6 +103,7 @@ export function App() {
   useEffect(() => watchAccount(), []);
   // mirrors layers, annotations and bookmarks while a live document is open
   useEffect(() => startDocumentBridge(), []);
+  useEffect(() => startLiveFeeds(), []);
   useJoinLiveFromLink();
   useJoinProjectFromLink();
 

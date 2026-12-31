@@ -271,6 +271,14 @@ function placeTitles(viewer: Viewer, sites: NumberedSite[]): void {
   });
 }
 
+interface DrawnLayer {
+  layer: AgentLayer;
+  source: GeoJsonDataSource;
+  numbered: NumberedSite[];
+  labelled: LabelledFeature[];
+  linesAtDepth: { lines: LineOnGlobe[]; lineHeights: LineHeights } | null;
+}
+
 interface LabelledFeature {
   source: GeoJsonDataSource;
   label: MeasuredLabel;
@@ -343,6 +351,7 @@ export function useAgentLayersCesium(
   );
   const viewer = viewerRef.current;
   const framedRef = useRef(FRAMED_AT_START_GENERATION);
+  const drawnRef = useRef(new Map<AgentLayer, DrawnLayer>());
 
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return;
@@ -416,13 +425,10 @@ export function useAgentLayersCesium(
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return;
     let cancelled = false;
-    const drawn: { layer: AgentLayer; source: GeoJsonDataSource }[] = [];
-    const numbered: NumberedSite[] = [];
-    const labelled: LabelledFeature[] = [];
-    const linesAtDepth: { layerId: string; lines: LineOnGlobe[]; lineHeights: LineHeights }[] = [];
+    const drawn: DrawnLayer[] = [];
     const followTerrain = () => {
-      for (const { layerId, lines, lineHeights } of linesAtDepth) {
-        void drawLineHeights(viewer, layerId, lines, lineHeights);
+      for (const { layer, linesAtDepth } of drawnRef.current.values()) {
+        if (linesAtDepth) void drawLineHeights(viewer, layer.id, linesAtDepth.lines, linesAtDepth.lineHeights);
       }
     };
 
@@ -435,18 +441,21 @@ export function useAgentLayersCesium(
       if (height === undefined) return;
       const zoom = cameraZoom(height);
       for (const { layer, source } of drawn) source.show = drawnAtZoom(layer, zoom);
+      const numbered = drawn.flatMap((layer) => layer.numbered);
+      const labelled = drawn.flatMap((layer) => layer.labelled);
       if (numbered.length > 0) placeTitles(viewer, numbered);
       if (labelled.length > 0) placeLabels(viewer, labelled);
     };
 
     const apply = async () => {
-      for (let i = viewer.dataSources.length - 1; i >= 0; i--) {
-        const ds = viewer.dataSources.get(i);
-        if (ds.name?.startsWith(PREFIX)) viewer.dataSources.remove(ds);
-      }
-
       let last: GeoJsonDataSource | undefined;
       for (const layer of paneLayers) {
+        const known = drawnRef.current.get(layer);
+        if (known && viewer.dataSources.contains(known.source)) {
+          drawn.push(known);
+          if (!layer.liveFeed) last = known.source;
+          continue;
+        }
         const style = layerStyle(layer);
         const color = Color.fromCssColorString(layerColor(layer));
         const ds = await GeoJsonDataSource.load(layer.geojson, {
@@ -458,30 +467,37 @@ export function useAgentLayersCesium(
         if (cancelled || viewer.isDestroyed()) return;
         ds.name = `${PREFIX}${layer.id}`;
         const lineHeights = layer.style?.lineHeights;
+        let linesAtDepth: DrawnLayer['linesAtDepth'] = null;
         if (lineHeights) {
           const lines = readLines(ds);
-          if (lineHeights.from === 'depth') linesAtDepth.push({ layerId: layer.id, lines, lineHeights });
+          if (lineHeights.from === 'depth') linesAtDepth = { lines, lineHeights };
           await drawLineHeights(viewer, layer.id, lines, lineHeights);
           if (cancelled || viewer.isDestroyed()) return;
         }
         await viewer.dataSources.add(ds);
-        drawn.push({ layer, source: ds });
         drawSizes(viewer, ds, layer);
-        numbered.push(...numberSites(ds, layer));
-        for (const feature of labelFeatures(ds, layer)) labelled.push(feature);
-        last = ds;
+        const added = { layer, source: ds, numbered: numberSites(ds, layer), labelled: labelFeatures(ds, layer), linesAtDepth };
+        drawnRef.current.set(layer, added);
+        drawn.push(added);
+        if (!layer.liveFeed) last = ds;
       }
+      // the earlier features stay until the new ones are loaded
+      for (let i = viewer.dataSources.length - 1; i >= 0; i--) {
+        const ds = viewer.dataSources.get(i);
+        if (ds.name?.startsWith(PREFIX) && !drawn.some(({ source }) => source === ds)) viewer.dataSources.remove(ds);
+      }
+      drawnRef.current = new Map(drawn.map((entry) => [entry.layer, entry]));
       showForZoom();
 
       // Frame only when a new spec arrives, never on a plain renderer switch.
       // Top-down, matching MapLibre's fitBounds: the shared camera stores the
       // camera's ground point as the look-at center, which only holds untilted,
       // so a tilted frame here would shift the view on every renderer switch.
-      if (last && framedRef.current !== generation) {
+      if (drawn.length > 0 && (frame ?? last) && framedRef.current !== generation) {
         framedRef.current = generation;
         if (frame) {
           viewer.camera.flyTo({ destination: Rectangle.fromDegrees(...frame) });
-        } else {
+        } else if (last) {
           await viewer
             .flyTo(last, { offset: new HeadingPitchRange(0, CesiumMath.toRadians(-90), 0) })
             .catch(() => undefined);

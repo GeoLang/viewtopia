@@ -13,6 +13,7 @@ import { asColor } from '../lib/color';
 import type { LineHeights } from '../features/lineHeights/lineHeights';
 import type { Corners } from '../overlay/georeference';
 import { randomUuid } from '../lib/randomUuid';
+import { NO_FEATURES, type LiveFeed } from '../features/liveFeeds/liveFeed';
 
 /** Fallback for a layer or marker colour the browser cannot read. */
 export const DEFAULT_LAYER_COLOR = '#38bdf8';
@@ -79,6 +80,8 @@ export interface AgentLayer extends FeatureDisplay {
   symbology?: Symbology;
   /** Every feature, unstyled. Set while a filter or a symbology changes what `geojson` has. */
   sourceGeojson?: GeoJSON.FeatureCollection;
+  /** The address the features are read from again and again. The features are not saved. */
+  liveFeed?: LiveFeed;
   /** Unset counts as visible. */
   visible?: boolean;
   /** Set for personal data: left out of saved projects, live maps and what the chat model reads. */
@@ -87,6 +90,10 @@ export interface AgentLayer extends FeatureDisplay {
   zoomRange?: ZoomRange;
   /** The features file of the tool run in tiletopia that made the layer, with its tile key. */
   resultUrl?: string;
+}
+
+export function withoutFeedFeatures(layer: AgentLayer): AgentLayer {
+  return layer.liveFeed ? { ...layer, geojson: NO_FEATURES } : layer;
 }
 
 /** What the renderers draw: everything the layer switch has not turned off. */
@@ -276,7 +283,7 @@ function sanitizeLayers(layers: AgentLayer[]): AgentLayer[] {
   for (const layer of layers) {
     const given = completeFeatures(layer);
     const complete = inRangeFeatures(given);
-    if (complete.features.length === 0) {
+    if (complete.features.length === 0 && !layer.liveFeed) {
       console.warn(`agent layer "${layer.name}" dropped: coordinates outside lon/lat range`);
       continue;
     }

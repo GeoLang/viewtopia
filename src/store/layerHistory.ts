@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { withDrawnFeatures } from '../features/symbology/symbology';
 import { isLiveDocumentActive } from '../live/liveStore';
 import { useAgentLayerStore, type AgentLayer, type AgentRasterLayer } from './agentLayers';
 import { useAppStore, type LayerItem } from './app';
@@ -49,7 +50,9 @@ function layersOnMap(): LayersOnMap {
   };
 }
 
-function listReversals<Layer extends { id: string }>(
+const FEATURE_FIELDS = ['geojson', 'sourceGeojson'];
+
+function listReversals<Layer extends { id: string; liveFeed?: unknown }>(
   before: Layer[],
   after: Layer[],
   read: () => Layer[],
@@ -77,7 +80,8 @@ function listReversals<Layer extends { id: string }>(
     const earlier = find(before, layer.id);
     if (!earlier || earlier === layer) return [];
     const fields = ([...new Set([...Object.keys(earlier), ...Object.keys(layer)])] as (keyof Layer)[]).filter(
-      (field) => earlier[field] !== layer[field],
+      // the feed changes the features of its layer between two changes by the user
+      (field) => earlier[field] !== layer[field] && !(layer.liveFeed && FEATURE_FIELDS.includes(String(field))),
     );
     const earlierFields = Object.fromEntries(fields.map((field) => [field, earlier[field]]));
     return {
@@ -105,7 +109,8 @@ function stepBetween(before: LayersOnMap, after: LayersOnMap): HistoryStep {
       before.features,
       after.features,
       () => useAgentLayerStore.getState().layers,
-      (layers) => useAgentLayerStore.setState({ layers }),
+      (layers) =>
+        useAgentLayerStore.setState({ layers: layers.map((layer) => (layer.liveFeed ? withDrawnFeatures(layer) : layer)) }),
     ),
     ...listReversals(
       // saving a project map without an image deletes its attachment, so this one is uploaded again

@@ -5,6 +5,7 @@ import { useColumnLabels } from '../../store/datasetSchemas';
 import { useLayerOrder } from '../../store/layerOrder';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { usableVoxelStyle, voxelLegend } from '../voxels/voxelStyle';
+import { LiveFeedStatus } from '../liveFeeds/LiveFeedStatus';
 import { layerLegend } from './layerLegend';
 import { LegendRow } from './LegendRow';
 import { symbologyField } from './symbology';
@@ -47,6 +48,7 @@ export function LegendPanel() {
                   </Text>
                 )}
               </Text>
+              <LiveFeedStatus layer={layer} />
               {layerLegend(layer).map((entry) => (
                 <LegendRow key={`${entry.color}-${entry.label}`} entry={entry} />
               ))}

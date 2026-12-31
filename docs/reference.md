@@ -203,6 +203,7 @@ projicio's, in the browser.
 | **Map services** | Paste the address of a WMS, WFS, WMTS or ArcGIS Server under Data Sources > Services to list its layers, filter them and add them (see [Layers of a map service](#layers-of-a-map-service)) |
 | **Open data** | Search the open data portals of governments by words under Data Sources > Open data (see [Open data portals](#open-data-portals)) |
 | **Statistics** | Under Data Sources > Open data, choose Eurostat or OECD as the portal and search their tables by words. Choose opens a table: pick the areas, the measure, groups and unit, and a year, and Add to map draws the areas in five colours with a legend. Eurostat has countries and the European regions NUTS 1 to 3, OECD has countries. The status lists areas without an outline. Region outlines are read from Eurostat, which allows non-commercial use only, country outlines are from Natural Earth, in the public domain. OECD limits the number of requests per hour |
+| **Live feeds** | Under Data Sources > Live, paste the address of a GTFS-Realtime feed of vehicle positions or of an OGC SensorThings service, or press one of the examples. See [Live feeds](#live-feeds) |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
 | **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import. GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
 | **CSV by area** | A CSV without coordinates or addresses opens a dialog that colours areas by one of its columns. It finds the column with codes or names of countries, US states and counties, or the European regions NUTS 1 to 3, and shows how many rows matched and which did not. The column, the kind of area, the values and the year can be changed. A table with several rows for an area, such as one for each sex, asks which one to draw. For other areas, such as postcodes, add a polygon layer first and choose it with its column of codes. Leading zeros that a spreadsheet removed do not matter. Country outlines are from Natural Earth and US outlines from the Census Bureau, both in the public domain. Region outlines are read from Eurostat, which allows non-commercial use only. Columns are separated by commas, and the chat does not get these files |
@@ -255,6 +256,34 @@ Data Sources > Open data searches one portal, or All portals at once. A search l
 - Another catalogue server needs CSW 2.0.2 and has to answer searches in a web address. Its address is not saved.
 - When a catalogue dataset does not name its layer, its service opens in the Services tab, and the layer is chosen there.
 - The layer keeps the publisher, the use limits (the first 200 characters) and the link of the catalogue dataset as its credit.
+
+### Live feeds
+
+Data Sources > Live takes the address of a feed and draws it as a layer that is read again while it is on screen.
+
+| Kind | Address | Read | Not live when |
+|------|---------|------|---------------|
+| GTFS-Realtime | A `VehiclePositions` feed. Agencies publish trip updates and alerts at other addresses, and those are refused | Every 15 seconds | The feed was written over 5 minutes ago |
+| OGC SensorThings | The service, such as `https://iot.hamburg.de/v1.1`, or its `/Things?$filter=...` | Every minute | No sensor has a reading from the last 24 hours |
+
+- A longer `Cache-Control: max-age` of the server is followed. Failed reads are repeated ever less often, up to
+  5 minutes apart, or at once with Retry on the layer row.
+- Nothing is read while the layer is hidden, the browser tab is in the background, or after the layer is removed.
+- The layer row and the legend have the time of the newest reading, "live" or "not live", and why a read failed.
+- Vehicles with a position older than 5 minutes are taken off the map. Sensors without a reading in the last 24 hours
+  are grey, and their old values are left out of the columns, so a colour by value has recent readings only.
+- With Inspect on, a click on a sensor lists the newest reading of each datastream with its unit and time. A click on
+  a name draws its last 50 readings.
+- At most 500 sensors are drawn. A larger service without a filter is limited to the map view at the time it is added,
+  and the layer row says how many of the matching sensors are drawn.
+- Projects and live maps have the address and the style, not the readings. Every member's browser reads the feed.
+  A key in the address is saved and shared with it.
+
+The browser reads the feed itself, so the server has to allow other sites (`Access-Control-Allow-Origin`). Metro Transit
+in Minneapolis and the French national proxy `proxy.transport.data.gouv.fr` do. MBTA, TTC, King County, OVapi and
+TransLink Queensland did not on 2026-12-31. For one of those, add a forwarding rule with a fixed host to
+`deploy/nginx-platform.conf` like `/open-data/toronto/`, and paste its path as the address. Feeds that need a key in a
+request header cannot be read.
 
 ### Projects of other GIS programs
 

@@ -68,6 +68,12 @@ function fakeMap() {
     fitBounds: () => undefined,
     layer: (id: string) => layers.find((l) => l.id === id),
     source: (id: string) => sources[id],
+    getSource: (id: string) =>
+      sources[id] && {
+        setData: (data: unknown) => {
+          sources[id].data = data;
+        },
+      },
   };
 }
 
@@ -101,6 +107,23 @@ describe('useAgentLayersMapLibre', () => {
     const ref = { current: map } as unknown as Parameters<typeof useAgentLayersMapLibre>[0];
     return renderHook(() => useAgentLayersMapLibre(ref));
   };
+
+  it('moves the features of a feed without taking any layer off the map', () => {
+    const map = fakeMap();
+    act(() => {
+      useAgentLayerStore.getState().addLayer(layer());
+      useAgentLayerStore.getState().addLayer({ ...layer(), id: 'feed', labelField: 'risk' });
+    });
+    mount(map);
+    const drawn = [map.layer('agent-layer-risk-fill'), map.layer('agent-layer-feed-fill'), map.layer('agent-label-feed')];
+    const moved: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [{ ...square, properties: { risk: 7 } }] };
+    act(() => useAgentLayerStore.getState().setLayerFeatures('feed', moved));
+
+    expect(map.source('agent-layer-feed').data).toEqual(moved);
+    expect(map.source('agent-label-feed').data).toMatchObject({ features: [{ properties: { text: '7' } }] });
+    const after = [map.layer('agent-layer-risk-fill'), map.layer('agent-layer-feed-fill'), map.layer('agent-label-feed')];
+    after.forEach((entry, index) => expect(entry).toBe(drawn[index]));
+  });
 
   it('takes a removed layer off a style that was loading when it went', () => {
     const map = fakeMap();

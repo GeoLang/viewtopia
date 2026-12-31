@@ -3,6 +3,7 @@ import { useAppStore, asRenderer, type Renderer, type Basemap, type CustomBasema
 import { BASEMAP_OPTIONS } from '../../hooks/basemapTiles';
 import {
   useAgentLayerStore,
+  withoutFeedFeatures,
   type AgentLayer,
   type AgentMarker,
   type AgentRasterLayer,
@@ -117,7 +118,7 @@ export function serializeProject(name: string): ViewtopiaProject {
   const agent = useAgentLayerStore.getState();
   const split = useSplitViewStore.getState();
   const { deal } = useDealStore.getState();
-  const agentLayers = agent.layers.filter((layer) => !layer.staysInBrowser).map(withoutDrawnFeatures);
+  const agentLayers = agent.layers.filter((layer) => !layer.staysInBrowser).map(withoutDrawnFeatures).map(withoutFeedFeatures);
   // a dropped .pmtiles is a browser File the protocol resolves in this
   // session only, so saving its entry would only produce a dead layer
   const ogcLayers = useOgcLayerStore.getState().layers.filter((l) => !l.pmtiles?.local);

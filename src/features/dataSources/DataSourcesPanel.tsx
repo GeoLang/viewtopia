@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollArea, Tabs } from '@mantine/core';
-import { IconBuildingBank, IconDatabase, IconFolders, IconUpload, IconWorldSearch, IconWorldWww } from '@tabler/icons-react';
+import { IconBroadcast, IconBuildingBank, IconDatabase, IconFolders, IconUpload, IconWorldSearch, IconWorldWww } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { changeLayers } from '../../store/layerHistory';
 import { useOgcLayerStore } from '../../store/ogcLayers';
@@ -12,8 +12,9 @@ import { SqlWorkspaceTab } from './SqlWorkspaceTab';
 import { FileImportTab } from './FileImportTab';
 import { OpenDataTab } from '../openData/OpenDataTab';
 import type { ServiceToOpen } from '../openData/openData';
+import { LiveFeedsTab } from '../liveFeeds/LiveFeedsTab';
 
-export type DataSourceTab = 'services' | 'database' | 'files' | 'arcgis' | 'openData';
+export type DataSourceTab = 'services' | 'database' | 'files' | 'arcgis' | 'openData' | 'liveFeeds';
 
 /** the panels this one replaced, so an old id still opens the tab it named */
 const TAB_FOR_PANEL: Partial<Record<NonNullable<ToolPanel>, DataSourceTab>> = {
@@ -58,6 +59,9 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
           <Tabs.Tab value="openData" leftSection={<IconBuildingBank size={14} />}>
             Open data
           </Tabs.Tab>
+          <Tabs.Tab value="liveFeeds" leftSection={<IconBroadcast size={14} />}>
+            Live
+          </Tabs.Tab>
         </Tabs.List>
 
         <ScrollArea scrollbars="y" style={{ flex: 1, minHeight: 0 }}>
@@ -85,6 +89,9 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
                 setActiveTab('services');
               }}
             />
+          </Tabs.Panel>
+          <Tabs.Panel value="liveFeeds">
+            <LiveFeedsTab />
           </Tabs.Panel>
         </ScrollArea>
       </Tabs>

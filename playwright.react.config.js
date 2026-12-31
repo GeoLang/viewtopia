@@ -50,6 +50,7 @@ export default defineConfig({
     'service-layers.spec.js',
     'underground-view.spec.js',
     'csv-areas.spec.js',
+    'live-feeds.spec.js',
   ],
   // cesium on swiftshader runs the heaviest tests here at 40-44s on a loaded
   // box, and the specs' own 30-60s waits only report anything under a larger

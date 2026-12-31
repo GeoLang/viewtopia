@@ -2,6 +2,7 @@ import { notifications } from '@mantine/notifications';
 import {
   toFeatureCollection,
   useAgentLayerStore,
+  withoutFeedFeatures,
   type AgentLayer,
   type AgentRasterLayer,
   type FeatureDisplay,
@@ -24,7 +25,7 @@ import {
 import { useLayerHistoryStore } from '../store/layerHistory';
 import { layerOrder, stackLayers, useLayerOrderStore } from '../store/layerOrder';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
-import type { Symbology } from '../features/symbology/symbology';
+import { withoutDrawnFeatures, type Symbology } from '../features/symbology/symbology';
 import { agoraErrorText, attachmentSourceUrl, uploadAttachment } from './api';
 import { decodeDataUrl, MAXIMUM_ATTACHMENT_BYTES } from './attachments';
 import { compareFractionalIndex, generateIndexBetween } from './fractionalIndex';
@@ -256,6 +257,7 @@ function overridesFor(layer: AgentLayer): LiveLayerStyleOverrides | undefined {
   if (layer.labelField) overrides.labelField = layer.labelField;
   if (layer.clickFields) overrides.clickFields = layer.clickFields;
   if (layer.resultUrl) overrides.resultUrl = layer.resultUrl;
+  if (layer.liveFeed) overrides.liveFeed = layer.liveFeed;
   return Object.keys(overrides).length > 0 ? overrides : undefined;
 }
 
@@ -294,8 +296,8 @@ function withinInlineLimit(entry: LiveLayerEntry): boolean {
 
 // symbology bakes colours into the features and travels as an override, so the
 // features before styling are what peers should read
-function inlineSourceOf(layer: AgentLayer): LiveLayerSource {
-  return { kind: 'geojson', geojson: layer.sourceGeojson ?? layer.geojson };
+function sharedFeatures(layer: AgentLayer): GeoJSON.FeatureCollection {
+  return withoutFeedFeatures(withoutDrawnFeatures(layer)).geojson;
 }
 
 function agentLayerEntry(
@@ -377,10 +379,10 @@ function syncAgentLayerSourcesToDocument(layers: AgentLayer[]): void {
     const known = documentSources.get(layer.id);
     const attachment = layerAttachments.get(layer.id);
     if (known?.kind === 'url' && !attachment) continue;
-    const geojson = layer.sourceGeojson ?? layer.geojson;
+    const geojson = sharedFeatures(layer);
     const uploaded = attachment?.geojson === geojson ? attachment.state : null;
     if (uploaded === 'uploading' || uploaded === 'unavailable') continue;
-    const source: LiveLayerSource = uploaded ? { kind: 'url', url: uploaded.url, format: 'geojson' } : inlineSourceOf(layer);
+    const source: LiveLayerSource = uploaded ? { kind: 'url', url: uploaded.url, format: 'geojson' } : { kind: 'geojson', geojson };
     if (sameJson(known, source)) continue;
     const current = entries[layer.id];
     const entry = agentLayerEntry(layer, current, orderOf(layer.id), source);
@@ -726,6 +728,7 @@ function materializeLayer(entry: LiveLayerEntry, geojson: GeoJSON.FeatureCollect
         visible: entry.visible,
         ...(entry.attribution ? { attribution: entry.attribution } : {}),
         ...(entry.datasetIds ? { datasetIds: entry.datasetIds } : {}),
+        ...(entry.styleOverrides?.liveFeed ? { liveFeed: entry.styleOverrides.liveFeed } : {}),
       },
       false,
     ),

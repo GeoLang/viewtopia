@@ -11,6 +11,8 @@ import {
 import { IconClick, IconHierarchy2 } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { useElementStore } from '../../features/elements/store';
+import { SensorReadings, useSensorReadings } from '../../features/liveFeeds/SensorReadings';
+import { SENSOR_NAME_COLUMNS } from '../../features/liveFeeds/sensorThings';
 import { ValuesUnderClick } from '../../features/rasterValues/ValuesUnderClick';
 import { useAppStore } from '../../store/app';
 import { useFeaturePickerStore, type FeatureProp } from '../../store/featurePicker';
@@ -67,6 +69,9 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
   const place = useFeaturePickerStore((s) => s.place);
   const { columnLabel } = useColumnLabels();
   const assetId = pickedAssetId(selected);
+  const sensorReadings = useSensorReadings(selected);
+  // the values in the rows are those at the time of the click
+  const rows = sensorReadings ? selected?.filter(({ id }) => SENSOR_NAME_COLUMNS.includes(id)) : selected;
   const isModelElement = useElementStore(
     ({ model, focused }) => !!model?.assetId && assetId !== null && focused?.id === assetId,
   );
@@ -110,7 +115,7 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
         ) : (
           <ScrollArea.Autosize mah={320}>
             <dl style={{ margin: 0, fontSize: 'var(--mantine-font-size-xs)' }}>
-              {selected.map((row) => (
+              {rows?.map((row) => (
                 <div key={row.id} style={{ marginBottom: 6 }}>
                   <dt style={{ color: 'var(--mantine-color-violet-4)' }}>{columnLabel(row.id)}</dt>
                   <dd style={{ margin: 0, color: 'var(--mantine-color-dark-0)', overflowWrap: 'anywhere' }}>
@@ -135,6 +140,8 @@ export function FeaturePickerPanel({ onClose }: { onClose: () => void }) {
         )}
 
         {assetId && <AssetReadings assetId={assetId} />}
+
+        {sensorReadings && <SensorReadings readings={sensorReadings} />}
 
         {enabled && place && <ValuesUnderClick place={place} />}
       </Stack>

@@ -73,8 +73,10 @@ order of its slices.
 3. [ ] **CSV coloured by area**, what is left: files separated by semicolons and with decimal commas, World Bank downloads with
    lines above the header, and state and county codes in two columns. Small counts can be mistaken for US state numbers when
    nothing matches better.
-4. [ ] **Live feeds in standard formats:** vehicle positions (GTFS-Realtime) and SensorThings sensors. Today a sensor sends its
-   readings to an agora feed address.
+4. [ ] **Live feeds in standard formats**, what is left: feeds that refuse browsers (MBTA, TTC, King County, OVapi, TransLink
+   Queensland) need a forwarding rule for each agency, keys in request headers, MultiDatastreams, route names, a chat action,
+   and a colour by value where the datastream names differ per station. Not tried: the 2D map, and a live map between two
+   browsers.
 5. [ ] **Catalogue servers (CSW)**, what is left: a pasted address is not saved, and CSW 3.0 is not read. Germany, Wallonia,
    Norway, Sweden and Finland answered a script and were not searched in the viewer. Servers that need XML filters
    (pycsw, Esri) were tested with recorded answers only.

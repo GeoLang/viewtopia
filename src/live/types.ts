@@ -1,6 +1,7 @@
 import type { LayerBounds } from '../hooks/agentLayerBounds';
 import type { Corners } from '../overlay/georeference';
 import type { Symbology } from '../features/symbology/symbology';
+import type { LiveFeed } from '../features/liveFeeds/liveFeed';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import type { AgentLayerStyle, FeatureDisplay, ZoomRange } from '../store/agentLayers';
 import type { LayerItem } from '../store/app';
@@ -17,6 +18,8 @@ export interface LiveLayerStyleOverrides extends FeatureDisplay {
   /** the zoom levels the publisher limited the layer to */
   zoomRange?: ZoomRange | null;
   resultUrl?: string;
+  /** every member reads the feed, so the source of the entry has no features */
+  liveFeed?: LiveFeed;
   /** the variable, range and palette of a voxel tileset */
   voxels?: VoxelStyle;
 }

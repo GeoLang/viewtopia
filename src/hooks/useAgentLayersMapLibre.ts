@@ -11,6 +11,7 @@ import {
   ZOOM_LIMITS,
   type AgentLayer,
   type AgentMarker,
+  type AgentRasterLayer,
 } from '../store/agentLayers';
 import { layerOrder, useLayerOrder } from '../store/layerOrder';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
@@ -64,27 +65,27 @@ function numberDisc(): { width: number; height: number; data: Uint8ClampedArray 
 
 const TITLE_PAINT = { 'text-color': '#ffffff', 'text-halo-color': '#111827', 'text-halo-width': 2 };
 
+function labelPoints(layer: AgentLayer): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: featureLabels(layer).map(({ text, position, gap }) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: position },
+      properties: {
+        text,
+        anchor: gap === null ? 'center' : 'top',
+        offset: (gap ?? 0) / MARKER_TITLE_SIZE,
+      },
+    })),
+  };
+}
+
 function addLabels(map: maplibregl.Map, layer: AgentLayer): void {
-  const labels = featureLabels(layer);
-  if (labels.length === 0) return;
+  if (!layer.labelField) return;
   const source = `${LABEL_PREFIX}${layer.id}`;
   const { min: minzoom, max: maxzoom } = layer.zoomRange ?? ZOOM_LIMITS;
   // maplibre labels a polygon once per tile it crosses, so each text gets a point of its own
-  map.addSource(source, {
-    type: 'geojson',
-    data: {
-      type: 'FeatureCollection',
-      features: labels.map(({ text, position, gap }) => ({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: position },
-        properties: {
-          text,
-          anchor: gap === null ? 'center' : 'top',
-          offset: (gap ?? 0) / MARKER_TITLE_SIZE,
-        },
-      })),
-    },
-  });
+  map.addSource(source, { type: 'geojson', data: labelPoints(layer) });
   map.addLayer({
     id: source,
     type: 'symbol',
@@ -168,6 +169,29 @@ function addNumberedMarkers(map: maplibregl.Map, source: string, layer: AgentLay
   });
 }
 
+const FEATURE_KEYS = ['geojson', 'sourceGeojson'];
+
+function differsInFeaturesOnly(before: AgentLayer, after: AgentLayer): boolean {
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])] as (keyof AgentLayer)[];
+  return keys.every((key) => before[key] === after[key] || FEATURE_KEYS.includes(key));
+}
+
+// a source that is removed and added again is blank until its tiles are cut
+function moveFeatures(map: maplibregl.Map, before: AgentLayer[], after: AgentLayer[]): boolean {
+  const changed = after.filter((layer, index) => layer !== before[index]);
+  const isPossible =
+    changed.length > 0 &&
+    before.length === after.length &&
+    after.every((layer, index) => before[index] === layer || differsInFeaturesOnly(before[index], layer)) &&
+    changed.every(({ id }) => map.getSource(`${PREFIX}${id}`));
+  if (!isPossible) return false;
+  for (const layer of changed) {
+    map.getSource<maplibregl.GeoJSONSource>(`${PREFIX}${layer.id}`)?.setData(layer.geojson);
+    map.getSource<maplibregl.GeoJSONSource>(`${LABEL_PREFIX}${layer.id}`)?.setData(labelPoints(layer));
+  }
+  return true;
+}
+
 /** Colored dot + optional label, matching the Cesium marker look. */
 export function markerElement(m: AgentMarker): HTMLElement {
   const el = document.createElement('div');
@@ -212,6 +236,7 @@ export function useAgentLayersMapLibre(
   );
   const map = mapRef.current;
   const framedRef = useRef(FRAMED_AT_START_GENERATION);
+  const appliedRef = useRef<{ map: maplibregl.Map; paneLayers: AgentLayer[]; rasterLayers: AgentRasterLayer[] } | null>(null);
 
   // Markers are DOM overlays, so they survive basemap setStyle; just rebuild
   // the small set whenever the store changes or the map remounts.
@@ -231,6 +256,7 @@ export function useAgentLayersMapLibre(
     let isApplied = false;
     const apply = () => {
       isApplied = true;
+      appliedRef.current = { map, paneLayers, rasterLayers };
       // Drop everything we previously added, then redraw from the store.
       for (const layer of map.getStyle()?.layers ?? []) {
         if (isOwn(layer.id)) map.removeLayer(layer.id);
@@ -313,7 +339,7 @@ export function useAgentLayersMapLibre(
       for (const layer of paneLayers) addLabels(map, layer);
       stackMapLibreLayers(map, layerOrder());
 
-      const bounds = frame ?? agentLayersBounds(paneLayers);
+      const bounds = frame ?? agentLayersBounds(paneLayers.filter(({ liveFeed }) => !liveFeed));
       if (bounds && framedRef.current !== generation) {
         framedRef.current = generation;
         map.fitBounds(bounds, { padding: 60, maxZoom: 17, duration: 0 });
@@ -343,7 +369,16 @@ export function useAgentLayersMapLibre(
       if (!isApplied || !same) apply();
     };
 
-    if (map.isStyleLoaded()) apply();
+    const applied = appliedRef.current;
+    const isMoved =
+      applied?.map === map &&
+      applied.rasterLayers === rasterLayers &&
+      framedRef.current === generation &&
+      moveFeatures(map, applied.paneLayers, paneLayers);
+    if (isMoved) {
+      isApplied = true;
+      appliedRef.current = { map, paneLayers, rasterLayers };
+    } else if (map.isStyleLoaded()) apply();
     else map.on('load', apply);
     map.on('styledata', reapplyIfChanged);
     map.on('idle', reapplyIfChanged);

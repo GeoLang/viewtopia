@@ -9,6 +9,7 @@ import {
   Button,
 } from '@mantine/core';
 import { IconCloud, IconRefresh } from '@tabler/icons-react';
+import { Sparkline } from '../Sparkline';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { OpenMeteoNotice } from './OpenMeteoNotice';
 import { PanelEmptyState, PanelSkeleton } from '../PanelStates';
@@ -29,36 +30,6 @@ import { showPanelDeckLayer, clearPanelDeckLayer } from '../../lib/pointData';
 
 const GROUP = 'panel-weather';
 const GRID_N = 5;
-
-function Sparkline({ hourly, variable }: { hourly: HourlyPoint[]; variable: 'temp' | 'precip' }) {
-  if (!hourly.length) return null;
-  const width = 236;
-  const height = 60;
-  const values = hourly.map((h) => (variable === 'temp' ? h.temperature : h.precipitation));
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-  const color = variable === 'temp' ? '#f97316' : '#38bdf8';
-  const path = values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * width;
-      const y = height - ((v - min) / range) * (height - 8) - 4;
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-  return (
-    <svg
-      aria-label={`hourly ${variable} forecast`}
-      data-testid="weather-sparkline"
-      width={width}
-      height={height}
-      style={{ border: '1px solid var(--mantine-color-dark-5)', borderRadius: 6, background: 'var(--mantine-color-dark-8)' }}
-    >
-      <path d={`${path} L${width},${height} L0,${height} Z`} fill={color} fillOpacity={0.15} />
-      <path d={path} fill="none" stroke={color} strokeWidth={1.5} />
-    </svg>
-  );
-}
 
 export function WeatherPanel({ onClose }: { onClose: () => void }) {
   const [current, setCurrent] = useState<CurrentWeather | null>(null);
@@ -212,7 +183,12 @@ export function WeatherPanel({ onClose }: { onClose: () => void }) {
               value={sparkVar}
               onChange={setSparkVar}
             />
-            <Sparkline hourly={hourly} variable={(sparkVar as 'temp' | 'precip') ?? 'temp'} />
+            <Sparkline
+              values={hourly.map((hour) => (sparkVar === 'precip' ? hour.precipitation : hour.temperature))}
+              color={sparkVar === 'precip' ? '#38bdf8' : '#f97316'}
+              label={`hourly ${sparkVar === 'precip' ? 'precip' : 'temp'} forecast`}
+              testId="weather-sparkline"
+            />
           </>
         )}
 

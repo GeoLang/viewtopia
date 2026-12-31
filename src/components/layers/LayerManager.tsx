@@ -37,6 +37,7 @@ import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/dataset
 import { useViewOnlyLive } from '../../live/liveStore';
 import { FeatureDisplayEditor } from '../../features/featureDisplay/FeatureDisplayEditor';
 import { shownFeatures } from '../../features/featureDisplay/featureFilter';
+import { LiveFeedStatus } from '../../features/liveFeeds/LiveFeedStatus';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { LineHeightsEditor } from '../../features/lineHeights/LineHeightsEditor';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
@@ -294,6 +295,7 @@ function AgentLayerRow({
         </Group>
       </Group>
 
+      <LiveFeedStatus layer={layer} />
       {expanded && (
         <Stack gap="xs" mt="xs">
           <Group gap="xs">

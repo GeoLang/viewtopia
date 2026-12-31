@@ -137,6 +137,9 @@ importers:
       maplibre-gl:
         specifier: ^6.10.0
         version: 6.23.0(@types/react@19.3.4)(react@19.3.1)
+      pbf:
+        specifier: ^5.1.2
+        version: 5.2.1
       pdfjs-dist:
         specifier: ^6.2.108
         version: 6.5.438
@@ -210,9 +213,6 @@ importers:
       jsdom:
         specifier: ^31.0.0
         version: 31.3.0(@napi-rs/canvas@1.1.0)(@noble/hashes@2.5.0)
-      pbf:
-        specifier: ^5.1.2
-        version: 5.2.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
