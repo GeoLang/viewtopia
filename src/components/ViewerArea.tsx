@@ -27,6 +27,7 @@ import { useBimNavigationCesium } from '../features/bim/useBimNavigationCesium';
 import { WalkOnGlobe } from '../features/walk/WalkOnGlobe';
 import { useElementStyleCesium } from '../features/elements/useElementStyleCesium';
 import { ElementEditPreviews } from '../features/scene/ElementEditPreviews';
+import { ClippingBoxesOnGlobe } from '../features/scene/ClippingBoxes';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
 import { useAssetColorsMapLibre } from '../hooks/useAssetColorsMapLibre';
 import { useAgentLayersLeaflet } from '../hooks/useAgentLayersLeaflet';
@@ -344,6 +345,7 @@ export function ViewerArea() {
         {activeTab === 'globe' && renderer === 'cesium' && <BimModeBadge />}
         {activePanel === 'walk' && <WalkOnGlobe />}
         {activeTab === 'globe' && renderer === 'cesium' && <SectionCapsOnGlobe />}
+        {activeTab === 'globe' && renderer === 'cesium' && <ClippingBoxesOnGlobe />}
         {activeTab === 'globe' && renderer === 'cesium' && <ElementEditPreviews />}
 
         {/* MapLibre GL, with the deck.gl layers interleaved into it */}

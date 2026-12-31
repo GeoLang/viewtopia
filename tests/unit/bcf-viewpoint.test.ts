@@ -19,9 +19,11 @@ import {
   addFacePlane,
   applyTilesetSection,
   disableTilesetSection,
+  readClippingBox,
   readFacePlanes,
   readTilesetSection,
   replaceFacePlanes,
+  setClippingBox,
 } from '../../src/features/scene/tilesetSection';
 import { FakeElementServer } from './stubs/fakeElementServer';
 
@@ -277,6 +279,21 @@ describe('captureViewpoint', () => {
 
     expect(readFacePlanes(tileset)).toEqual([]);
     expect(readTilesetSection(tileset)).toMatchObject({ axis: 'z', position: 2, flip: false, enabled: true });
+  });
+
+  it('stores a clipping box as its six faces, which come back as planes', async () => {
+    const tileset = modelTileset();
+    const cesiumViewer = cameraViewer({ fovy: 0.8, aspectRatio: 1.5 });
+    setClippingBox(tileset, { enabled: true, centre: [5, 2, 10], size: [4, 6, 8], turnDegrees: 0 }, requestRender);
+
+    const captured = captureViewpoint({ viewer: cesiumViewer, tileset });
+    expect(captured.clippingPlanes).toHaveLength(6);
+    await restoreViewpoint({ viewer: cesiumViewer, tileset, service, viewpoint: captured });
+
+    expect(readClippingBox(tileset)?.enabled).toBe(false);
+    const offsets = readFacePlanes(tileset).map(({ offset }) => Math.round(offset * 1000) / 1000);
+    expect(offsets).toEqual([7, -3, 5, 1, 14, -6]);
+    expect(tileset.clippingPlanes.length).toBe(6);
   });
 
   it('saves an isolation as hidden by default with the shown elements as exceptions', () => {

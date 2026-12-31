@@ -10,6 +10,7 @@ import {
   type Viewer,
   type VoxelPrimitive,
 } from 'cesium';
+import { joinTilesets } from '../features/scene/tilesetSection';
 import { applyVoxelStyle, isVoxelTileset, loadVoxelPrimitive } from '../features/voxels/voxelPrimitive';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
@@ -19,6 +20,13 @@ import {
   setTilesetStyleInputs,
   type TileStyleDefinition,
 } from '../viewer/tilesetStyle';
+
+function sceneLayerTilesets(sceneLayer: I3SDataProvider): Cesium3DTileset[] {
+  // the camera flies to the first, and some sublayers of a building are one door wide
+  return sceneLayer.layers
+    .flatMap(({ tileset }) => tileset ?? [])
+    .sort((one, other) => other.boundingSphere.radius - one.boundingSphere.radius);
+}
 
 /** What this hook has on one scene, so a store change reaches the primitives it already put there. */
 interface DrawnTilesets {
@@ -77,7 +85,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
 #endif
 }`;
 
-const VECTOR_EXTENSION = '3DTILES_content_gltf_vector';
+export const VECTOR_EXTENSION = '3DTILES_content_gltf_vector';
 
 const VECTOR_STYLE: TileStyleDefinition = {
   color: "color('#f28e2b', 0.6)",
@@ -123,6 +131,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     // primitives with it
     if (previous.viewer !== viewer) {
       for (const id of previous.tilesets.keys()) setLoaded(id, null);
+      for (const id of previous.sceneLayers.keys()) setLoaded(id, null);
       for (const id of previous.voxels.keys()) setLoadedVoxels(id, null);
       drawnRef.current = nothingDrawn(viewer);
     }
@@ -147,6 +156,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     for (const [id, sceneLayer] of [...drawn.sceneLayers]) {
       if (isListed(id)) continue;
       drawn.sceneLayers.delete(id);
+      setLoaded(id, null);
       viewer.scene.primitives.remove(sceneLayer);
     }
 
@@ -181,6 +191,9 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
           viewer.scene.primitives.add(sceneLayer);
           drawn.sceneLayers.set(layer.id, sceneLayer);
           clearError(layer.id);
+          const [first, ...others] = sceneLayerTilesets(sceneLayer);
+          joinTilesets(first, others);
+          setLoaded(layer.id, first);
           return;
         }
         const tilesetJson = await Cesium3DTileset.loadJson(layer.url);
@@ -217,6 +230,8 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       const sceneLayer = drawn.sceneLayers.get(layer.id);
       if (sceneLayer) {
         sceneLayer.show = layer.visible;
+        const [first] = sceneLayerTilesets(sceneLayer);
+        if (useTiles3dLayerStore.getState().loaded[layer.id] !== first) setLoaded(layer.id, first);
         continue;
       }
       const voxels = drawn.voxels.get(layer.id);

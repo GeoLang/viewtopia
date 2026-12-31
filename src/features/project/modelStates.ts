@@ -13,12 +13,15 @@ import {
 } from '../bim/store';
 import { NO_ELEMENT_SETS, elementSetsOf, tiletopiaAssetId, useElementStore } from '../elements/store';
 import { CLIP_AXES } from '../scene/clipping';
+import type { ClippingBox } from '../scene/clippingBox';
 import {
   applyTilesetSection,
   disableTilesetSection,
+  readClippingBox,
   readFacePlanes,
   readTilesetSection,
   replaceFacePlanes,
+  setClippingBox,
   setTilesetSectionOutline,
   tilesetSectionOutlined,
   type FacePlane,
@@ -45,6 +48,7 @@ export interface SavedModelState {
   isolated: string[] | null;
   section: SavedModelSection | null;
   facePlanes?: FacePlane[];
+  clippingBox?: ClippingBox;
   bimMode: SavedBimMode | null;
 }
 
@@ -61,6 +65,24 @@ function storeyGlobalId(storeyKey: string): string {
   return storey.node.id;
 }
 
+type SavedSections = Pick<SavedModelState, 'section' | 'facePlanes' | 'clippingBox'>;
+
+function liveSections(tileset: Cesium3DTileset | undefined): SavedSections {
+  if (!tileset) return { section: null };
+  const section = readTilesetSection(tileset);
+  const facePlanes = readFacePlanes(tileset);
+  const clippingBox = readClippingBox(tileset);
+  return {
+    section: section ? { ...section, outlined: tilesetSectionOutlined(tileset) } : null,
+    ...(facePlanes.length > 0 ? { facePlanes: facePlanes.map((plane) => ({ ...plane })) } : {}),
+    ...(clippingBox ? { clippingBox } : {}),
+  };
+}
+
+function hasSections({ section, facePlanes, clippingBox }: SavedSections): boolean {
+  return Boolean(section || facePlanes || clippingBox);
+}
+
 function liveModelState(layer: Tiles3dLayer, tileset: Cesium3DTileset | undefined): SavedModelState {
   const elements = useElementStore.getState();
   const bim = useBimModeStore.getState();
@@ -69,14 +91,11 @@ function liveModelState(layer: Tiles3dLayer, tileset: Cesium3DTileset | undefine
   const showing = inBimMode ? storeyViewShowing(bim.storeyView, elements.isolated) : null;
   // showStorey replaces the isolated set, and restoring the storey view isolates it again
   const isolated = showing ? showing.isolatedBefore : sets.isolated;
-  const section = tileset ? readTilesetSection(tileset) : null;
-  const facePlanes = tileset ? readFacePlanes(tileset) : [];
   return {
     selected: [...sets.selected],
     hidden: [...sets.hidden],
     isolated: isolated ? [...isolated] : null,
-    section: tileset && section ? { ...section, outlined: tilesetSectionOutlined(tileset) } : null,
-    ...(facePlanes.length > 0 ? { facePlanes: facePlanes.map((plane) => ({ ...plane })) } : {}),
+    ...liveSections(tileset),
     bimMode: inBimMode
       ? {
           navigation: bim.navigation,
@@ -88,15 +107,29 @@ function liveModelState(layer: Tiles3dLayer, tileset: Cesium3DTileset | undefine
   };
 }
 
+function savedKeyOf({ url }: Tiles3dLayer): string {
+  return tiletopiaAssetId(url) ?? url;
+}
+
 export function captureModelStates(): Record<string, SavedModelState> {
   const { layers, loaded } = useTiles3dLayerStore.getState();
   const statesByAsset: Record<string, SavedModelState> = {};
   for (const layer of layers) {
-    const assetId = tiletopiaAssetId(layer.url);
-    if (assetId === null) continue;
+    const savedKey = savedKeyOf(layer);
     // addTilesetToGlobe can put a second layer on the globe for an asset already there
-    if (assetId in statesByAsset) continue;
-    statesByAsset[assetId] = pendingRestores.get(assetId) ?? liveModelState(layer, loaded[layer.id]);
+    if (savedKey in statesByAsset) continue;
+    const pending = pendingRestores.get(savedKey);
+    if (pending) {
+      statesByAsset[savedKey] = pending;
+      continue;
+    }
+    if (tiletopiaAssetId(layer.url) !== null) {
+      statesByAsset[savedKey] = liveModelState(layer, loaded[layer.id]);
+      continue;
+    }
+    const sections = liveSections(loaded[layer.id]);
+    if (!hasSections(sections)) continue;
+    statesByAsset[savedKey] = { selected: [], hidden: [], isolated: null, ...sections, bimMode: null };
   }
   return statesByAsset;
 }
@@ -190,15 +223,41 @@ function readSavedFacePlanes(value: unknown): FacePlane[] | undefined {
   });
 }
 
+function requireThreeNumbers(value: unknown, field: string): [number, number, number] {
+  if (!Array.isArray(value) || value.length !== 3 || !value.every((entry) => Number.isFinite(entry))) {
+    throw new Error(`${field} is not three numbers`);
+  }
+  return [value[0], value[1], value[2]];
+}
+
+function readSavedClippingBox(value: unknown): ClippingBox | undefined {
+  if (value === undefined) return undefined;
+  const box = requireObject(value, 'clippingBox');
+  const size = requireThreeNumbers(box.size, 'clippingBox.size');
+  if (size.some((side) => side <= 0)) throw new Error('clippingBox.size has a side that is not above zero');
+  const { turnDegrees } = box;
+  if (typeof turnDegrees !== 'number' || !Number.isFinite(turnDegrees)) {
+    throw new Error('clippingBox.turnDegrees is not a number');
+  }
+  return {
+    enabled: requireBoolean(box.enabled, 'clippingBox.enabled'),
+    centre: requireThreeNumbers(box.centre, 'clippingBox.centre'),
+    size,
+    turnDegrees,
+  };
+}
+
 function readSavedModelState(value: unknown): SavedModelState {
   const saved = requireObject(value, 'the saved state');
   const facePlanes = readSavedFacePlanes(saved.facePlanes);
+  const clippingBox = readSavedClippingBox(saved.clippingBox);
   return {
     selected: requireElementIds(saved.selected, 'selected'),
     hidden: requireElementIds(saved.hidden, 'hidden'),
     isolated: saved.isolated === null ? null : requireElementIds(saved.isolated, 'isolated'),
     section: readSavedSection(saved.section),
     ...(facePlanes ? { facePlanes } : {}),
+    ...(clippingBox ? { clippingBox } : {}),
     bimMode: readSavedBimMode(saved.bimMode),
   };
 }
@@ -295,7 +354,7 @@ async function restoreBimMode(
 }
 
 function layerDrawingAsset(assetId: string): Tiles3dLayer | undefined {
-  return useTiles3dLayerStore.getState().layers.find((known) => tiletopiaAssetId(known.url) === assetId);
+  return useTiles3dLayerStore.getState().layers.find((known) => savedKeyOf(known) === assetId);
 }
 
 async function restoreModelState(
@@ -320,6 +379,7 @@ async function restoreModelState(
     disableTilesetSection(tileset, requestRender);
   }
   replaceFacePlanes(tileset, saved.facePlanes ?? [], requestRender);
+  setClippingBox(tileset, saved.clippingBox ?? null, requestRender);
   if (saved.bimMode) notes.push(...(await restoreBimMode(layer, tileset, saved.bimMode, isLatest)));
   return notes;
 }

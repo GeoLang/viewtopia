@@ -6,10 +6,13 @@ import type { ClipAxis } from '../scene/clipping';
 import {
   applyTilesetSection,
   disableTilesetSection,
+  readClippingBox,
+  readClippingBoxPlanes,
   readFacePlanes,
   readTilesetSection,
   replaceFacePlanes,
   sectionFrame,
+  setClippingBox,
   type FacePlane,
   type TilesetSection,
 } from '../scene/tilesetSection';
@@ -167,6 +170,8 @@ export async function restoreViewpoint({
   if (section) applyTilesetSection(tileset, section, requestRender);
   else disableTilesetSection(tileset, requestRender);
   replaceFacePlanes(tileset, faces, requestRender);
+  const box = readClippingBox(tileset);
+  if (box) setClippingBox(tileset, { ...box, enabled: false }, requestRender);
 
   return {
     selected: selectedIds.length,
@@ -253,7 +258,9 @@ export function captureViewpoint({
   const toModel = Matrix4.inverse(tileset.root.computedTransform, new Matrix4());
   const { selected, hidden, isolated } = useElementStore.getState();
   const section = readTilesetSection(tileset);
-  const faces = readFacePlanes(tileset).map((face) => planeFromFace(tileset, face));
+  const faces = [...readFacePlanes(tileset), ...readClippingBoxPlanes(tileset)].map((face) =>
+    planeFromFace(tileset, face),
+  );
   return {
     guid: randomUuid(),
     index: null,

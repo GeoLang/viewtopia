@@ -1,15 +1,17 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Button, Group, SegmentedControl, Select, Slider, Stack, Switch, Text } from '@mantine/core';
+import { Button, Divider, Group, SegmentedControl, Select, Slider, Stack, Switch, Text } from '@mantine/core';
 import { IconSlice } from '@tabler/icons-react';
 import type { Cesium3DTileset } from 'cesium';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { useAuthStore } from '../auth/store';
 import { useAppStore } from '../../store/app';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { VECTOR_EXTENSION } from '../../hooks/useTilesets3dCesium';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { DEFAULT_CLIP_AXIS, type ClipAxis } from './clipping';
 import { isIfcFileName, isLandXmlFileName, tiletopiaAssetId, useElementStore } from '../elements/store';
 import { AlignmentScrub } from './AlignmentScrub';
+import { ClippingBoxControls } from './ClippingBoxControls';
 import { DrawingView } from './DrawingView';
 import { EarthworksControls } from './EarthworksControls';
 import { SectionCapNote } from './SectionCaps';
@@ -18,6 +20,7 @@ import {
   armFaceClip,
   disableTilesetSection,
   faceClipArmed,
+  readClippingBoxPlanes,
   readFacePlanes,
   readTilesetSection,
   removeFacePlane,
@@ -64,6 +67,8 @@ function ModelSectionControls({ layer, tileset }: { layer: Tiles3dLayer; tileset
 
   return (
     <>
+      <ClippingBoxControls layerName={layer.name} tileset={tileset} />
+      <Divider />
       <Text size="xs" c="dimmed">
         Axis in the model's own frame
       </Text>
@@ -113,7 +118,11 @@ function ModelSectionControls({ layer, tileset }: { layer: Tiles3dLayer; tileset
         }}
         label="Red outline along the cut"
       />
-      <SectionCapNote layer={layer} tileset={tileset} enabled={shown.enabled || readFacePlanes(tileset).length > 0} />
+      <SectionCapNote
+        layer={layer}
+        tileset={tileset}
+        enabled={shown.enabled || readFacePlanes(tileset).length > 0 || readClippingBoxPlanes(tileset).length > 0}
+      />
       {readFacePlanes(tileset).map((plane, index) => (
         <Group key={plane.id} justify="space-between" gap="xs" wrap="nowrap">
           <Text size="xs">
@@ -207,7 +216,13 @@ export function TilesetSectionPanel({ onClose }: { onClose: () => void }) {
               onChange={setLayerId}
             />
           )}
-          <ModelSectionControls layer={chosenLayer} tileset={tileset} />
+          {tileset.hasExtension(VECTOR_EXTENSION) ? (
+            <Text size="xs" c="dimmed" data-testid="model-section-vector-note">
+              The lines and areas of this layer lie on the ground and cannot be cut.
+            </Text>
+          ) : (
+            <ModelSectionControls layer={chosenLayer} tileset={tileset} />
+          )}
         </Stack>
       )}
     </PanelCard>

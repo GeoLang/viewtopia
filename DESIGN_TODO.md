@@ -41,8 +41,9 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    layers and add them by name. Today the tab needs the layer in the address, and WMTS needs a tile template.
 4. [ ] **Walking on the globe,** what is left: a touch screen can stand and look but not walk. Walking on a photogrammetry mesh
    and inside a model on the globe was not tried. The public Frankfurt I3S mesh opens with no sublayers and no error.
-5. [ ] **Clipping box** for any 3D layer: six planes that can be dragged, saved with the map. `tilesetSection.ts` has one plane
-   along an axis and planes set on faces, the box extends it.
+5. [ ] **Clipping box,** what is left: vector tilesets, voxel grids and Google's 3D tiles have no box. By reading only, a switch of
+   the renderer drops the box and the sections. On a tiletopia model each face of the box makes its own request for the cut.
+   A real point cloud, the `/ifc` page and a touch screen were not tried.
 6. [ ] **Statistics of offices,** what is left: Eurostat allows its region outlines (NUTS) for non-commercial use only, and no free
    source was found. They stay, with the notice above Add to map (owner 2026-12-31). OECD regions are not drawn. UNICEF has no stated data licence, Statistics Canada and the ECB answer in
    XML only, the World Bank allows browsers on its JSON address only. The Australian, BIS and ILO servers refused the test.

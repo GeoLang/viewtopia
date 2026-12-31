@@ -9,6 +9,7 @@ import {
   armedFaceClipTileset,
   facePlaneFromWorld,
   subscribeTilesetSections,
+  tilesetsOfLayer,
   type FacePlane,
 } from './tilesetSection';
 
@@ -39,7 +40,8 @@ const CUT_BEHIND_FACE_METRES = 0.05;
 
 function clickedFacePlane(viewer: Viewer, tileset: Cesium3DTileset, position: Cartesian2): FacePlane | null {
   const { scene } = viewer;
-  if (!scene.pickPositionSupported || scene.pick(position)?.primitive !== tileset) return null;
+  if (!scene.pickPositionSupported) return null;
+  if (!tilesetsOfLayer(tileset).includes(scene.pick(position)?.primitive)) return null;
   const point = scene.pickPosition(position);
   if (!point) return null;
   const normal = normalTowardCamera(viewer, position, point);

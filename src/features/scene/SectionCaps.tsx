@@ -8,6 +8,7 @@ import { getActiveCesiumViewer } from '../../viewer/registry';
 import { elementIsShown } from '../../viewer/tilesetStyle';
 import { fetchSectionCut, sectionCapPrimitives, type CutHalfSpace, type CutPlane, type SectionCut } from './sectionCut';
 import {
+  readClippingBoxPlanes,
   readFacePlanes,
   readTilesetSection,
   sectionFrameIsRootFrame,
@@ -106,7 +107,7 @@ function ModelSectionCaps({
   const flip = plane.section?.flip ?? false;
   const axis = plane.section?.axis;
   const position = plane.section?.position;
-  const faceNormal = plane.face?.normal;
+  const [normalX, normalY, normalZ] = plane.face?.normal ?? [];
   const faceOffset = plane.face?.offset;
   const clippersJson = JSON.stringify(clippers);
 
@@ -117,9 +118,9 @@ function ModelSectionCaps({
     setCapRequest(requestKey, WAITING);
     const abort = new AbortController();
     const timer = setTimeout(() => {
-      const query =
-        faceNormal && faceOffset !== undefined
-          ? { normal: faceNormal, offset: faceOffset }
+      const query: CutPlane =
+        normalX !== undefined && normalY !== undefined && normalZ !== undefined && faceOffset !== undefined
+          ? { normal: [normalX, normalY, normalZ], offset: faceOffset }
           : { axis: axis ?? 'z', position: position ?? 0 };
       readCut(query, abort.signal)
         .then((cut) => {
@@ -137,7 +138,7 @@ function ModelSectionCaps({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [requestKey, tileset, readCut, axis, position, faceNormal, faceOffset]);
+  }, [requestKey, tileset, readCut, axis, position, normalX, normalY, normalZ, faceOffset]);
 
   const answer = request?.kind === 'answered' ? request : null;
 
@@ -195,7 +196,11 @@ export function SectionCapsOnGlobe() {
         if (!sectionFrameIsRootFrame(tileset)) return null;
         const planes: CapPlane[] = [
           ...(section?.enabled ? [{ id: 'axis', section, face: null }] : []),
-          ...readFacePlanes(tileset).map((face) => ({ id: face.id, section: null, face })),
+          ...[...readFacePlanes(tileset), ...readClippingBoxPlanes(tileset)].map((face) => ({
+            id: face.id,
+            section: null,
+            face,
+          })),
         ];
         if (planes.length === 0) return null;
         return planes.map((plane) => (

@@ -17,6 +17,7 @@ import { saveDownloadedFile } from '../features/coordination/api';
 import { useBimModeStore } from '../features/bim/store';
 import { bimStoreys, findStorey, showFloorPlanOf, showStorey } from '../features/bim/storeys';
 import { useElementStore } from '../features/elements/store';
+import { ClippingBoxesOnGlobe } from '../features/scene/ClippingBoxes';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
 import { TilesetSectionPanel } from '../features/scene/TilesetSectionPanel';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
@@ -302,6 +303,7 @@ export function IfcPage() {
     <Box pos="relative" h="100vh" bg="dark.7" style={{ overflow: 'hidden' }}>
       <Box ref={containerRef} pos="absolute" inset={0} data-testid="ifc-scene" />
       <SectionCapsOnGlobe />
+      <ClippingBoxesOnGlobe />
 
       <Group pos="absolute" top={0} left={0} right={0} p="xs" gap="sm" bg="dark.8" style={{ zIndex: 400 }}>
         <Title order={1} size="h5">

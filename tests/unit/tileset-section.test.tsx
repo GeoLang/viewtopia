@@ -73,6 +73,7 @@ function transformedTileset(): Cesium3DTileset {
     root: { computedTransform: PLACEMENT, boundingSphere: sphere },
     boundingSphere: sphere,
     clippingPlanes: undefined,
+    hasExtension: () => false,
   } as unknown as Cesium3DTileset;
 }
 
@@ -82,6 +83,7 @@ function earthFixedTileset(): Cesium3DTileset {
     root: { computedTransform: Matrix4.IDENTITY, boundingSphere: sphere },
     boundingSphere: sphere,
     clippingPlanes: undefined,
+    hasExtension: () => false,
   } as unknown as Cesium3DTileset;
 }
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notifications } from '@mantine/notifications';
+import { BoundingSphere, Cartesian3, Matrix4, Transforms } from 'cesium';
 import {
   applyProject,
   parseProject,
@@ -12,11 +13,14 @@ import { BIM_MODE_OFF, useBimModeStore } from '../../src/features/bim/store';
 import { bimStoreys, findStorey, showStorey } from '../../src/features/bim/storeys';
 import { useAuthStore } from '../../src/features/auth/store';
 import { useElementStore } from '../../src/features/elements/store';
+import type { ClippingBox } from '../../src/features/scene/clippingBox';
 import {
   addFacePlane,
   applyTilesetSection,
+  readClippingBox,
   readFacePlanes,
   readTilesetSection,
+  setClippingBox,
   setTilesetSectionOutline,
   subscribeTilesetSections,
   tilesetSectionOutlined,
@@ -201,6 +205,43 @@ describe('saving a project', () => {
     expect(serializeProject('tower').modelStatesByAsset?.a1b2?.facePlanes).toEqual([
       { id: 'slope', normal: [0, 1, 0], offset: 2.5 },
     ]);
+  });
+});
+
+describe('a clipping box in a project', () => {
+  const CITY = { id: 'city', name: 'City', url: 'https://tiles.example/city/tileset.json', visible: true };
+  const BOX: ClippingBox = { enabled: true, centre: [1, 2, 3], size: [10, 20, 30], turnDegrees: 15 };
+  const boundedTileset = () => {
+    const computedTransform = Transforms.eastNorthUpToFixedFrame(Cartesian3.fromDegrees(-71, 42, 10));
+    const drawn = asTileset(fakeBimTileset());
+    Object.assign(drawn.root, { computedTransform, boundingSphere: new BoundingSphere(Matrix4.getTranslation(computedTransform, new Cartesian3()), 20) });
+    return drawn;
+  };
+
+  it('is saved and opened again on a tileset from any address', async () => {
+    const drawn = boundedTileset();
+    useTiles3dLayerStore.setState({ layers: [CITY], loaded: { city: drawn } });
+    expect(serializeProject('city').modelStatesByAsset).toEqual({});
+    setClippingBox(drawn, BOX, () => undefined);
+    const saved = JSON.stringify(serializeProject('city'));
+    const opened = boundedTileset();
+
+    applyProject(parseProject(saved));
+    const sectionChanged = untilSectionChanged();
+    useTiles3dLayerStore.getState().setLoaded(CITY.id, opened);
+    await sectionChanged;
+
+    expect(readClippingBox(opened)).toEqual(BOX);
+    expect(opened.clippingPlanes.enabled).toBe(true);
+    expect(opened.clippingPlanes.length).toBe(6);
+  });
+
+  it('is refused when a side is not above zero', async () => {
+    const message = nextNotificationMessage();
+
+    applyProject(projectWith({ a1b2: { ...SAVED_SETS, clippingBox: { ...BOX, size: [10, 0, 30] } } }));
+
+    expect(await message).toContain('clippingBox.size');
   });
 });
 

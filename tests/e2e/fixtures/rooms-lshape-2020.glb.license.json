@@ -1,0 +1,13 @@
+{
+  "source_url": "https://github.com/DrunkOnJava/rvt-rs/tree/main/corpus/original-rooms-2020",
+  "source_repo": "DrunkOnJava/rvt-rs",
+  "source_path": "corpus/original-rooms-2020/rooms-lshape-2020.ifc",
+  "license": "Apache-2.0",
+  "copyright": "Copyright 2026 WallanceLee",
+  "sha256": "5fa4f6a846bb61a88c4923cae6678b12ef4cc744c94510f7d21748c3e27732bb",
+  "bytes": 7636,
+  "revit_release": "2020",
+  "file_type": ".glb",
+  "redistribution": "public",
+  "notes": "Meshes of the six elements of rooms-lshape-2020.ifc, converted by tiletopia's IFC reader. Metres, z up, centred on the middle of the building."
+}
