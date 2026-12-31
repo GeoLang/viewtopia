@@ -62,7 +62,7 @@ test('a filter, a label and click columns reach every renderer', async ({ page }
   await openTool(page, 'Data', 'Data Sources');
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await panel.getByRole('tab', { name: 'Files' }).click();
-  await panel.locator('input[type="file"]').setInputFiles({
+  await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: 'sites.geojson',
     mimeType: 'application/geo+json',
     buffer: Buffer.from(JSON.stringify(SITES)),

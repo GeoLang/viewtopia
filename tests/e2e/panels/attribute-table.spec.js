@@ -54,7 +54,7 @@ async function importLayers(page) {
   await openTool(page, 'Data', 'Data Sources');
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await panel.getByRole('tab', { name: 'Files' }).click();
-  const input = panel.locator('input[type="file"]');
+  const input = panel.locator('input[type="file"]:not([webkitdirectory])');
 
   await input.setInputFiles(geojsonFile('parcels.geojson', PARCELS));
   await expect(panel.getByTestId('import-status')).toHaveText('parcels.geojson: 3 features');

@@ -119,13 +119,18 @@ function shapefileKey(source: SourceFile): string {
   return JSON.stringify([source.archive, stemOf(source.name)]);
 }
 
+// arcgis and qgis write these indexes and descriptions beside a shapefile
+const COMPANION_EXTS = ['sbn', 'sbx', 'qix', 'ain', 'aih', 'atx', 'xml', 'qpj', 'qmd', 'qml', 'txt', 'md', 'html', 'pdf'];
+
 function groupJobs(sources: SourceFile[], problems: ImportProblem[]): ImportJob[] {
   const shapefiles = new Set(
     sources.filter((s) => extOf(s.name) === 'shp').map((s) => shapefileKey(s)),
   );
+  const archivesWithData = new Set(sources.filter(({ name }) => READER_EXTS.includes(extOf(name))).map(({ archive }) => archive));
   const jobs: ImportJob[] = [];
   for (const source of sources) {
     const ext = extOf(source.name);
+    if (source.archive !== null && archivesWithData.has(source.archive) && COMPANION_EXTS.includes(ext)) continue;
     if (READER_EXTS.includes(ext)) {
       const sidecars =
         ext === 'shp'

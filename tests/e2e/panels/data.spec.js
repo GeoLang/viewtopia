@@ -321,7 +321,7 @@ test.describe('Data panels', () => {
       buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features })),
     });
 
-    await panel.locator('input[type="file"]').setInputFiles(
+    await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(
       geojsonFile('panel-import.geojson', [
         {
           type: 'Feature',
@@ -343,7 +343,7 @@ test.describe('Data panels', () => {
     ).toBe(1);
 
     // a file the parsers cannot read reports why and adds nothing
-    await panel.locator('input[type="file"]').setInputFiles({
+    await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
       name: 'broken.geojson',
       mimeType: 'application/geo+json',
       buffer: Buffer.from('{not json'),
@@ -404,7 +404,7 @@ test.describe('Data panels', () => {
 
     expect(await drawn()).toEqual({ lines: 0, points: 0, linePositions: 0 });
 
-    await panel.locator('input[type="file"]').setInputFiles({
+    await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
       name: 'panel-track.gpx',
       mimeType: 'application/gpx+xml',
       buffer: Buffer.from(TRACK_GPX),

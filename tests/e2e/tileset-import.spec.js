@@ -103,7 +103,7 @@ test('a vector file becomes a server tileset, a layer, and then nothing', async 
   const panel = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await panel.getByRole('tab', { name: 'Files' }).click();
 
-  await panel.locator('input[type="file"]').setInputFiles({
+  await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: FILE_NAME,
     mimeType: 'application/geo+json',
     buffer: Buffer.from(JSON.stringify(PLOTS)),

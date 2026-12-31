@@ -153,6 +153,16 @@ describe('importVectorFiles', () => {
     expect(layers[0].geojson.features[0].properties?.['name']).toBe('Lisbon');
   });
 
+  it('reports no problem for the files arcgis adds to a zipped shapefile, and does for other data', async () => {
+    const entries = Object.fromEntries(['shp', 'shx', 'prj', 'dbf'].map((ext) => [`sites.${ext}`, new Uint8Array(bytes(`probe.${ext}`))]));
+    const empty = new Uint8Array();
+    const zip = zipSync({ ...entries, 'sites.sbn': empty, 'sites.sbx': empty, 'sites.shp.xml': empty, 'readme.txt': empty, 'other.dgn': empty });
+    const { layers, problems } = await importVectorFiles([new File([zip], 'sites.zip')], target);
+
+    expect(layers).toHaveLength(1);
+    expect(problems.map(({ file }) => file)).toEqual(['other.dgn']);
+  });
+
   describe('shapefiles with one name', () => {
     const inMadrid = () => Buffer.from(bytes('probe.dbf').toString('latin1').replaceAll('Lisbon', 'Madrid'), 'latin1');
     const parcels = (folder: string, dbf: Buffer) => ({

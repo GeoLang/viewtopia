@@ -274,7 +274,7 @@ async function importTimedPings(page) {
   await expect(panel).toHaveCount(1);
   await panel.getByRole('tab', { name: 'Files' }).click();
 
-  await panel.locator('input[type="file"]').setInputFiles({
+  await panel.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: 'pings.geojson',
     mimeType: 'application/geo+json',
     buffer: Buffer.from(JSON.stringify(TIMED_PINGS)),

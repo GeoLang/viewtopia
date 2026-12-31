@@ -117,7 +117,7 @@ test('an imported line layer becomes a network that a click on the map traces', 
   await openTool(page, 'Data', 'Data Sources');
   const sources = page.locator(PANEL).filter({ hasText: 'Data Sources' });
   await sources.getByRole('tab', { name: 'Files' }).click();
-  await sources.locator('input[type="file"]').setInputFiles({
+  await sources.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: 'mains.geojson',
     mimeType: 'application/geo+json',
     buffer: Buffer.from(JSON.stringify(MAINS)),
