@@ -79,8 +79,8 @@ order of its slices.
    feed cannot be an entry, two entries of one source with different styles count as the same layer, and an ArcGIS layer
    added by another member of a live map is not recognised. Not tried on real servers: imagery assets, WFS, WMTS and ArcGIS
    entries, and a dataset over 50,000 features.
-2. [ ] **Public twin page.** One address with the organisation's name, logo, start view, catalogue and stories, open without
-   an account.
+2. [ ] **Public twin page**, what is left: stories, portals, files, and a sample page on the website (slices 3 to 6). A logo
+   that was replaced stays stored in the project.
 3. [ ] **CSV coloured by area**, what is left: accents of files saved as Windows-1252, `.tsv` files, the headers Breitengrad and
    Längengrad, and chart files of Destatis, whose title line becomes the header. Coordinates with exactly three decimals in
    every row, such as 48.449, are read as thousands in files with semicolons. SQL's `read_csv_auto` does not use the new

@@ -1,6 +1,6 @@
 # Published catalogue and public twin page
 
-Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slice 1 is built.
+Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slices 1 and 2 are built.
 Service code was read at `origin/HEAD` on 2026-12-31, because the local checkouts are up to 153 commits behind: ptolemy `14d0a4f`,
 tiletopia `c697258`, agora `6ff3a80`, fenestra `ddc86da`, geolang `1754d23`, geoplumb `3507dfe`. ViewTopia is `aedd9e67`.
 
@@ -90,8 +90,12 @@ A platform source has an id and never a URL. The viewer builds the address from 
 
 Differences in slice 1, see `src/features/twinPage/content.ts`: folders have an `id`, the tag of a source is `kind`, a service has
 `layer` for `wms` and `wfs` only and can have `bounds` and `tile_zooms`, an asset has the forms `tiles3d` and `imagery`, `style` has no
-`resultUrl`, `licence` is Markdown, and `logo`, `stories`, `portal` and `file` are refused until their slices. For slice 2: the server
-repeats all checks and refuses its own host too, and parameters named `key` or `apikey` still pass.
+`resultUrl`, `licence` is Markdown, and `logo`, `stories`, `portal` and `file` are refused until their slices.
+
+Differences in slice 2: `GET /api/v1/projects/{id}/twin-page` answers editors with the address and the time of publishing, and
+`GET /api/v1/datasets/{id}/contents` counts what a public dataset opens. The address cannot be changed after the first publishing. Every
+text is refused when it has a parameter whose name ends in `key`, `token`, `sig`, `signature`, `secret` or `password`, in drafts too. The introduction is a card at the top of the
+catalogue. A page that a server admin removed can be published again by its owner.
 
 ## The editor's screens
 

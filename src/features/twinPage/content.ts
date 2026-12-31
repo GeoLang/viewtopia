@@ -7,48 +7,50 @@ export const MOST_ENTRIES = 500;
 export const MOST_FOLDER_LEVELS = 5;
 export const MOST_CONTENT_BYTES = 1024 * 1024;
 
-const KEY_PARAMETERS = ['tile_key', 'access_token', 'token'];
-const KEY_IN_LINK = new RegExp(`[?&;](${KEY_PARAMETERS.join('|')})=`, 'i');
+const percentDecoded = (value: string) =>
+  value.replace(/%([0-9a-f]{2})/gi, (_encoded, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+
+// azure signs addresses with sig, amazon and google with a parameter that ends in signature
+const hasKeyParameter = (value: string) => /[?&;#][^\s?&;#=]*(key|token|sig|signature|secret|password)=/i.test(percentDecoded(value));
 
 export function serviceAddressProblem(address: string): string | null {
   if (!URL.canParse(address)) return 'It is not a web address.';
-  const { origin, protocol, username, password, searchParams } = new URL(address);
-  if (origin === window.location.origin) return 'It is an address of this server. Add the dataset, asset or live layer itself.';
+  const { hostname, protocol, username, password } = new URL(address);
+  if (hostname === window.location.hostname) return 'It is an address of this server. Add the dataset, asset or live layer itself.';
   if (protocol !== 'https:') return 'Only services with an https address can be added.';
   if (username || password) return 'The address has a user name or a password in it.';
-  const hasKey = [...searchParams.keys()].some((parameter) => KEY_PARAMETERS.includes(parameter.toLowerCase()));
-  return hasKey ? 'The address has an access key in it.' : null;
+  return hasKeyParameter(address) ? 'The address has an access key in it.' : null;
 }
 
-const text = z.string().refine((value) => !KEY_IN_LINK.test(value), 'A link in the text has an access key in it.');
+const text = z.string().refine((value) => !hasKeyParameter(value), 'A text has an access key in it.');
 const name = text.refine((value) => value.trim() !== '', 'A name is missing.');
 const id = z.guid();
 const number = z.number();
 const zoom = z.number().min(0).max(30);
 
 const symbolSize = { radius: number.optional(), lineWidth: number.optional() };
-const classSymbol = { ...symbolSize, color: z.string() };
-const condition = { field: z.string(), op: z.enum(RULE_OPS), value: z.string() };
+const classSymbol = { ...symbolSize, color: text };
+const condition = { field: text, op: z.enum(RULE_OPS), value: text };
 
 const symbology = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('graduated'),
-    field: z.string(),
+    field: text,
     method: z.enum(BREAK_METHODS),
     ramp: z.enum(COLOR_RAMPS),
     breaks: z.array(number),
-    colors: z.array(z.string()),
+    colors: z.array(text),
     classSizes: z.array(z.strictObject(symbolSize)).optional(),
   }),
   z.strictObject({
     kind: z.literal('categorized'),
-    field: z.string(),
-    categories: z.array(z.strictObject({ ...classSymbol, value: z.union([z.string(), number]) })),
+    field: text,
+    categories: z.array(z.strictObject({ ...classSymbol, value: z.union([text, number]) })),
   }),
   z.strictObject({ kind: z.literal('rules'), rules: z.array(z.strictObject({ ...condition, ...classSymbol })) }),
   z.strictObject({
     kind: z.literal('expression'),
-    expression: z.string(),
+    expression: text,
     ramp: z.enum(COLOR_RAMPS),
     domain: z.tuple([number, number]),
     sizes: z.tuple([number, number]).optional(),
@@ -57,30 +59,30 @@ const symbology = z.discriminatedUnion('kind', [
 
 const lineHeights = z.discriminatedUnion('from', [
   z.strictObject({ from: z.literal('file'), addedMetres: number }),
-  z.strictObject({ from: z.literal('height'), field: z.string(), addedMetres: number }),
-  z.strictObject({ from: z.literal('depth'), field: z.string() }),
+  z.strictObject({ from: z.literal('height'), field: text, addedMetres: number }),
+  z.strictObject({ from: z.literal('depth'), field: text }),
 ]);
 
 const style = z.strictObject({
-  color: z.string().optional(),
+  color: text.optional(),
   style: z
     .strictObject({
       ...symbolSize,
       opacity: z.number().min(0).max(1).optional(),
       filled: z.boolean().optional(),
       stroked: z.boolean().optional(),
-      markerNumberField: z.string().optional(),
-      markerTitleField: z.string().optional(),
+      markerNumberField: text.optional(),
+      markerTitleField: text.optional(),
       lineHeights: lineHeights.optional(),
     } satisfies Record<keyof AgentLayerStyle, z.ZodType>)
     .optional(),
   symbology: symbology.optional(),
   zoomRange: z.strictObject({ min: number, max: number }).optional(),
   filter: z.array(z.strictObject(condition)).optional(),
-  labelField: z.string().optional(),
-  clickFields: z.array(z.string()).optional(),
+  labelField: text.optional(),
+  clickFields: z.array(text).optional(),
   voxels: z
-    .strictObject({ variable: z.string(), minimum: number, maximum: number, ramp: z.enum(COLOR_RAMPS) })
+    .strictObject({ variable: text, minimum: number, maximum: number, ramp: z.enum(COLOR_RAMPS) })
     .optional(),
 } satisfies Record<Exclude<keyof LiveLayerStyleOverrides, 'resultUrl' | 'liveFeed'>, z.ZodType>);
 
@@ -183,6 +185,7 @@ const content = z.strictObject({
   organisation: text,
   title: text,
   introduction: text,
+  logo: id.optional(),
   start: start.optional(),
   catalogue: z.array(item),
 });

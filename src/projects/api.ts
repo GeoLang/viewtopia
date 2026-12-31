@@ -360,6 +360,48 @@ export async function replaceProjectState(
   return written.updated_at;
 }
 
+// ─── Public page ─────────────────────────────────────────────────────
+
+export interface PublicPageStatus {
+  address: string;
+  // null while the page is taken down
+  publishedAt: string | null;
+}
+
+interface PublicPageStatusResponse {
+  address: string;
+  published_at: string | null;
+}
+
+const toPublicPageStatus = ({ address, published_at: publishedAt }: PublicPageStatusResponse): PublicPageStatus => ({
+  address,
+  publishedAt,
+});
+
+const publicPagePath = (projectId: string) => `${resourcePath('project', projectId)}/twin-page`;
+
+export async function getPublicPageStatus(projectId: string): Promise<PublicPageStatus | null> {
+  try {
+    return toPublicPageStatus(await ptolemyRequest<PublicPageStatusResponse>(publicPagePath(projectId)));
+  } catch (failure) {
+    if (failure instanceof PtolemyRequestError && failure.status === NOT_FOUND) return null;
+    throw failure;
+  }
+}
+
+export async function publishPage(projectId: string, address: string, draftUpdatedAt: string): Promise<PublicPageStatus> {
+  return toPublicPageStatus(
+    await ptolemyRequest<PublicPageStatusResponse>(publicPagePath(projectId), {
+      method: 'PUT',
+      body: JSON.stringify({ address, draft_updated_at: draftUpdatedAt }),
+    }),
+  );
+}
+
+export async function takeDownPage(projectId: string): Promise<void> {
+  await ptolemyFetch(publicPagePath(projectId), { method: 'DELETE' });
+}
+
 // ─── Project attachments ─────────────────────────────────────────────
 
 interface AttachmentMetaResponse {

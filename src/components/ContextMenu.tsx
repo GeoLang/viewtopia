@@ -11,7 +11,8 @@ import {
   IconClock,
   IconMessageQuestion,
 } from '@tabler/icons-react';
-import { canEditLiveDocument, useViewOnlyLive } from '../live/liveStore';
+import { canEditLiveDocument } from '../live/liveStore';
+import { useViewOnly } from '../live/visitor';
 import { useMapCommentsStore } from '../live/mapCommentsStore';
 import { HAS_SERVER } from '../lib/deployment';
 import { useAppStore } from '../store/app';
@@ -27,7 +28,7 @@ interface MenuAction {
 }
 
 export function ContextMenu() {
-  const viewOnly = useViewOnlyLive();
+  const viewOnly = useViewOnly();
   const { contextMenu, hideContextMenu, togglePanel, addBookmark } = useAppStore();
 
   const handleKeyDown = useCallback(

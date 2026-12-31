@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { isLiveDocumentActive } from '../live/liveStore';
+import { browserStorage } from '../lib/browserStorage';
 import { randomUuid } from '../lib/randomUuid';
 
 export interface Annotation {
@@ -20,7 +21,7 @@ const STORAGE_KEY = 'viewtopia-annotations';
 
 export function loadStoredAnnotations(): Annotation[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = browserStorage().getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Annotation[]) : [];
   } catch {
     return [];
@@ -75,5 +76,5 @@ export const useAnnotationStore = create<AnnotationState>((set) => ({
 // the annotations this browser owns
 useAnnotationStore.subscribe((state, previous) => {
   if (state.annotations === previous.annotations || isLiveDocumentActive()) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.annotations));
+  browserStorage().setItem(STORAGE_KEY, JSON.stringify(state.annotations));
 });

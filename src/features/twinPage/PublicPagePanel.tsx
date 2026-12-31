@@ -6,10 +6,11 @@ import { useProjectsStore } from '../../projects/projectsStore';
 import { canEdit } from '../../projects/types';
 import { CatalogueTab } from './CatalogueTab';
 import { PageTab } from './PageTab';
+import { PublishTab } from './PublishTab';
 import { useTwinDraft } from './useTwinDraft';
 
-function PageEditor({ projectId }: { projectId: string }) {
-  const { content, readProblem, isSaving, save } = useTwinDraft(projectId);
+function PageEditor({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
+  const { content, updatedAt, readProblem, isSaving, save } = useTwinDraft(projectId);
   if (readProblem) {
     return (
       <Text size="xs" c="red">
@@ -23,12 +24,16 @@ function PageEditor({ projectId }: { projectId: string }) {
       <Tabs.List mb="xs" grow>
         <Tabs.Tab value="page">Page</Tabs.Tab>
         <Tabs.Tab value="catalogue">Catalogue</Tabs.Tab>
+        <Tabs.Tab value="publish">Publish</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="page">
-        <PageTab content={content} isSaving={isSaving} save={save} />
+        <PageTab projectId={projectId} content={content} isSaving={isSaving} save={save} />
       </Tabs.Panel>
       <Tabs.Panel value="catalogue">
         <CatalogueTab projectId={projectId} content={content} isSaving={isSaving} save={save} />
+      </Tabs.Panel>
+      <Tabs.Panel value="publish" keepMounted={false}>
+        <PublishTab projectId={projectId} isOwner={isOwner} content={content} updatedAt={isSaving ? null : updatedAt} />
       </Tabs.Panel>
     </Tabs>
   );
@@ -42,9 +47,9 @@ export function PublicPagePanel({ onClose }: { onClose: () => void }) {
       {project && canEdit(project.role) ? (
         <>
           <Text size="xs" c="dimmed" mb="xs">
-            Only members of {project.name} see this, under Data &gt; Catalogue.
+            Members of {project.name} see this under Data &gt; Catalogue. Everyone else sees it after an owner publishes it.
           </Text>
-          <PageEditor key={project.id} projectId={project.id} />
+          <PageEditor key={project.id} projectId={project.id} isOwner={project.role === 'owner'} />
         </>
       ) : (
         <PanelEmptyState message="Open a project that you can edit." />

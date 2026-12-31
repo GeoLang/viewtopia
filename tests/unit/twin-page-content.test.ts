@@ -55,7 +55,7 @@ describe('the content of a twin page', () => {
         entry(4, { source: { kind: 'live_raster', layer: 'hillshade' } }),
         entry(5),
       ],
-      { start: start([id(2)]) },
+      { start: start([id(2)]), logo: id(92) },
     );
     expect(parseTwinPage(JSON.parse(JSON.stringify(content)))).toEqual(content);
   });
@@ -71,7 +71,15 @@ describe('the content of a twin page', () => {
     ['an http address', withSource({ ...WMS, url: 'http://maps.example/wms' }), 'https'],
     ['a password', withSource({ ...WMS, url: 'https://ada:secret@maps.example/wms' }), 'password'],
     ['a key', withSource({ ...WMS, url: 'https://maps.example/wms?Access_Token=abc' }), 'access key'],
+    ['a parameter named key', withSource({ ...WMS, url: 'https://maps.example/wms?key=abc' }), 'access key'],
+    ['a parameter named apikey', withSource({ ...WMS, url: 'https://maps.example/wms?map=x;apiKey=abc' }), 'access key'],
+    ['a percent-encoded key', withSource({ ...WMS, url: 'https://maps.example/wms?tile%5Fkey=abc' }), 'access key'],
+    ['a signed address', withSource({ ...WMS, url: 'https://maps.example/wms?sv=2024&sig=abc' }), 'access key'],
+    ['an address signed by amazon', withSource({ ...WMS, url: 'https://maps.example/wms?X-Amz-Signature=abc' }), 'access key'],
+    ['a key in a style', page([entry(1, { style: { labelField: '?api_key=abc' } })]), 'access key'],
     ['an address of this server', withSource({ ...WMS, url: `${window.location.origin}/ogc/wms` }), 'address of this server'],
+    ['another port of this server', withSource({ ...WMS, url: `https://${window.location.hostname}:8443/wms` }), 'address of this server'],
+    ['a logo that is an address', page([], { logo: 'https://a.example/logo.png' }), 'logo'],
     ['a key in a description', page([entry(1, { description: '[x](https://a.example/t?tile_key=abc)' })]), 'access key'],
     ['the same id twice', page([entry(1), folder(2, [entry(1)])]), 'same id'],
     ['an unknown entry in the start view', page([entry(1)], { start: start([id(7)]) }), 'start view'],

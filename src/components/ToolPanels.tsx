@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { IconListDetails, IconStack2 } from '@tabler/icons-react';
 import { editingText } from './UndoRedo';
-import { useViewOnlyLive } from '../live/liveStore';
+import { useViewOnly } from '../live/visitor';
 import { useAppStore } from '../store/app';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { useDrawStore } from '../store/draw';
@@ -102,7 +102,7 @@ export function ToolPanels() {
   const tourOpen = useTourStore((s) => s.step !== null);
   const stopTour = useTourStore((s) => s.stop);
 
-  const viewOnly = useViewOnlyLive();
+  const viewOnly = useViewOnly();
 
   const close = () => setActivePanel(null);
 

@@ -55,6 +55,7 @@ export default defineConfig({
     'csv-areas.spec.js',
     'live-feeds.spec.js',
     'project-catalogue.spec.js',
+    'public-page.spec.js',
     'terrain-without-server.spec.js',
   ],
   // cesium on swiftshader runs the heaviest tests here at 40-44s on a loaded

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { browserStorage } from '../../lib/browserStorage';
 import { jwtExpired, jwtSubject } from '../../lib/jwt';
 import { useAccountDialogStore } from './accountDialog';
 import { accountRequest, AccountRequestError, UNAUTHORIZED } from './accountRequest';
@@ -41,16 +42,16 @@ const LAST_USER_KEY = 'viewtopia_last_user';
 
 function persist(user: AuthUser | null, token: string | null): void {
   if (user && token) {
-    localStorage.setItem(KEY, JSON.stringify({ user, token }));
+    browserStorage().setItem(KEY, JSON.stringify({ user, token }));
   } else {
-    localStorage.removeItem(KEY);
+    browserStorage().removeItem(KEY);
   }
 }
 
 function startSession(user: AuthUser, token: string) {
   const lastUserId = jwtSubject(token);
   persist(user, token);
-  if (lastUserId !== null) localStorage.setItem(LAST_USER_KEY, lastUserId);
+  if (lastUserId !== null) browserStorage().setItem(LAST_USER_KEY, lastUserId);
   return { loggedIn: true, user, token, lastUserId, error: null };
 }
 
@@ -60,11 +61,11 @@ function startSession(user: AuthUser, token: string) {
 // than a finished session.
 function restore(): { user: AuthUser | null; token: string | null } {
   try {
-    const saved = localStorage.getItem(KEY);
+    const saved = browserStorage().getItem(KEY);
     if (saved) {
       const d = JSON.parse(saved);
       if (d.token && d.user && !jwtExpired(d.token)) return { user: d.user, token: d.token };
-      localStorage.removeItem(KEY);
+      browserStorage().removeItem(KEY);
     }
   } catch {
     /* ignore corrupt storage */
@@ -88,7 +89,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loggedIn: !!init.token,
   user: init.user,
   token: init.token,
-  lastUserId: init.token ? jwtSubject(init.token) : localStorage.getItem(LAST_USER_KEY),
+  lastUserId: init.token ? jwtSubject(init.token) : browserStorage().getItem(LAST_USER_KEY),
   error: null,
 
   login: async (email, password) => {

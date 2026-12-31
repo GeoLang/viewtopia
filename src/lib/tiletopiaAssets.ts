@@ -81,6 +81,17 @@ export async function assetUrlWithTileKey(url: string): Promise<string> {
   return tileKey === null ? url : withTileKey(url, tileKey);
 }
 
+export async function makeAssetPublic(assetId: string): Promise<void> {
+  const response = await fetch(`${ASSETS_URL}/${encodeURIComponent(assetId)}`, {
+    method: 'PATCH',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ public: true }),
+  });
+  noticeRefusal(response.status);
+  if (response.status === NOT_FOUND) throw new Error('Only the owner of the asset can make it public.');
+  if (!response.ok) throw new Error(`the asset was not made public (HTTP ${response.status})`);
+}
+
 export function isAssetImagery(tilesUrl: string): boolean {
   return ASSET_IMAGERY_TILES.test(tilesUrl);
 }

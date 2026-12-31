@@ -12,6 +12,7 @@ const failureText = (failure: unknown) => (failure instanceof Error ? failure.me
 export interface TwinDraftEditor {
   // null while it is read, and when it could not be read
   content: TwinPageContent | null;
+  updatedAt: string | null;
   readProblem: string | null;
   isSaving: boolean;
   save: SavePage;
@@ -89,5 +90,5 @@ export function useTwinDraft(projectId: string): TwinDraftEditor {
   };
 
   const content = useMemo(() => draft && withUnsavedEdits(draft.content, unsavedEdits), [draft, unsavedEdits]);
-  return { content, readProblem, isSaving: unsavedEdits.length > 0, save };
+  return { content, updatedAt: draft?.updatedAt ?? null, readProblem, isSaving: unsavedEdits.length > 0, save };
 }

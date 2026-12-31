@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { browserStorage } from '../lib/browserStorage';
 import { isChatModeRequested, setChatModeInUrl } from '../actions/chatMode';
 import type { BackendName } from '../offline/backends';
 import { useSpaceTimeStore } from '../features/spacetime/store';
@@ -400,6 +401,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'viewtopia-app',
+      storage: createJSONStorage(browserStorage),
       partialize: (state) => ({
         basemap: state.basemap,
         // persisted with the basemap so a reload of 'custom' still has its tiles

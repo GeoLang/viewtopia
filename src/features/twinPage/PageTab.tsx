@@ -4,13 +4,21 @@ import { IconCurrentLocation } from '@tabler/icons-react';
 import { changePageTexts, type PageTexts } from './catalogueEdits';
 import type { TwinPageContent } from './content';
 import { MARKDOWN_HINT } from './ItemForm';
+import { LogoField } from './LogoField';
 import { currentStartView } from './startView';
 import { useTextEdits } from './useTextEdits';
 import type { SavePage } from './useTwinDraft';
 
 const counted = (count: number) => (count === 1 ? '1 entry' : `${count} entries`);
 
-export function PageTab({ content, isSaving, save }: { content: TwinPageContent; isSaving: boolean; save: SavePage }) {
+interface PageTabProps {
+  projectId: string;
+  content: TwinPageContent;
+  isSaving: boolean;
+  save: SavePage;
+}
+
+export function PageTab({ projectId, content, isSaving, save }: PageTabProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const { start } = content;
   const { inputProps, submit, isChanged } = useTextEdits<PageTexts>({
@@ -49,6 +57,7 @@ export function PageTab({ content, isSaving, save }: { content: TwinPageContent;
           </Group>
         </Stack>
       </form>
+      <LogoField projectId={projectId} logo={content.logo} isSaving={isSaving} save={save} />
       <Text size="xs" c="dimmed" data-testid="start-view">
         {start
           ? `The start view is at ${start.camera.lat.toFixed(4)}, ${start.camera.lng.toFixed(4)}, with ${counted(start.entries.length)} of the catalogue on the map.`

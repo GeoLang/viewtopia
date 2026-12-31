@@ -126,6 +126,22 @@ export async function fetchBranches(datasetId: string): Promise<NamedRecord[]> {
   return (await res.json()) as NamedRecord[];
 }
 
+export interface DatasetContents {
+  branches: number;
+  versions: number;
+  attachments: number;
+  columns: number;
+}
+
+export async function fetchDatasetContents(datasetId: string): Promise<DatasetContents> {
+  const response = await requestOk(`/datasets/${datasetId}/contents`);
+  return (await response.json()) as DatasetContents;
+}
+
+export async function makeDatasetPublic(datasetId: string): Promise<void> {
+  await requestOk(`/datasets/${datasetId}`, { method: 'PATCH', body: JSON.stringify({ visibility: 'public' }) });
+}
+
 export interface BranchDataset {
   datasetIds: string[];
   attribution: string | undefined;

@@ -35,6 +35,7 @@ import { useLayerOrder } from '../../store/layerOrder';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
+import { twinPageAddress } from '../../lib/twinPageAddress';
 import { HAS_SERVER } from '../../lib/deployment';
 import { FeatureDisplayEditor } from '../../features/featureDisplay/FeatureDisplayEditor';
 import { shownFeatures } from '../../features/featureDisplay/featureFilter';
@@ -722,7 +723,7 @@ export function LayerManager() {
             </Text>
           )}
           {orderedRows.length > 0 && <OrderedRows rows={orderedRows} canMove={!viewOnly && orderedRows.length > 1} />}
-          {!viewOnly && <TilesetsSection />}
+          {!viewOnly && twinPageAddress() === null && <TilesetsSection />}
         </Stack>
       </ScrollArea>
     </>
