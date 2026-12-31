@@ -222,7 +222,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 |---|---|
 | QGIS | `.qgz`, `.qgs`, `.qlr` |
 | ArcGIS Pro | `.mapx`, `.lyrx`, and `.aprx` saved in version 3 |
-| ArcGIS Online | The link of a public web map, pasted under Data Sources > Files. The JSON of a web map saved as `.json` is read too |
+| ArcGIS Online and Enterprise | Search the public web maps, web scenes and layers under Data Sources > ArcGIS, or paste the link of one. The JSON of a web map saved as `.json` is read too |
 
 - A report lists every layer with what was not carried over. A project has only the paths of its data, so a layer whose file is missing names it, and Add files takes it later. An export with the layer's name does too.
 - Layers have their name, order, visibility, colour, classes, labels of one column, zoom range and opacity, and the map opens at the saved view. Symbol shapes, sizes and line widths are dropped. A filter is applied to ArcGIS services only, and the report shows it for other layers.
@@ -231,6 +231,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 - Files in a dropped folder are on the map only, the chat cannot read them. Files without a reader are skipped.
 - Raster files need an account too: GeoTIFF, JPEG, PNG and JPEG 2000 with their world file, Erdas Imagine (`.img`), Arc/Info ASCII grid (`.asc`) and `.flt`. Each is uploaded to Assets, where it stays and counts towards your storage. A raster inside a geodatabase or a GeoPackage has to be saved as a GeoTIFF with the same name.
 - Rasters are drawn in the colours of the project: grey and colour stretches, ramps, classes and palettes, with the hidden values left out. ArcGIS classes named by a column of the raster's table, hillshades and contours are not read, and the raster has the colours of its file then. Percent and histogram stretches of ArcGIS run from the lowest value to the highest.
+- Web scenes and 3D layers open on the Cesium globe with their camera and terrain. Buildings and other meshes of global scenes are read, point clouds, 3D points and local scenes are not. The browser reads them from the ArcGIS server, so no GeoLang service is needed. The terrain is not saved with a project.
 - Not read: database tables, WMTS, vector tile layers, map image services, joins, layouts, labels with rules or expressions, and connections with a login.
 
 ### Visualization

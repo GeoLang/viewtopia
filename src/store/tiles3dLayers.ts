@@ -11,9 +11,10 @@ import type { VoxelStyle } from '../features/voxels/voxelStyle';
 export interface Tiles3dLayer {
   id: string;
   name: string;
-  /** the tileset.json url, which is what a peer loads too */
+  /** the url of a tileset.json or of an Esri scene layer, which is what a peer loads too */
   url: string;
   visible: boolean;
+  attribution?: string;
   /** set once someone changes how a voxel tileset is drawn */
   voxelStyle?: VoxelStyle;
 }

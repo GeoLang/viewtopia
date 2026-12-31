@@ -47,6 +47,7 @@ import {
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { flyToTileset } from '../../viewer/flyToTileset';
+import { showCesiumGlobe } from '../../viewer/showCesiumGlobe';
 import { getAuthToken } from '../../features/auth/store';
 import { noticeRefusal } from '../../lib/apiAuth';
 import { useAppStore } from '../../store/app';
@@ -670,21 +671,6 @@ function PlacementForm({
       </Group>
     </Stack>
   );
-}
-
-const GLOBE_POLL_MS = 100;
-const LONGEST_GLOBE_START_MS = 30_000;
-
-async function showCesiumGlobe(): Promise<Viewer> {
-  const { setRenderer, setActiveTab } = useAppStore.getState();
-  setRenderer('cesium');
-  setActiveTab('globe');
-  for (let waited = 0; waited < LONGEST_GLOBE_START_MS; waited += GLOBE_POLL_MS) {
-    const globe = getActiveCesiumViewer();
-    if (globe) return globe;
-    await new Promise((resolve) => setTimeout(resolve, GLOBE_POLL_MS));
-  }
-  throw new Error('The globe did not start. Pick Cesium under Basemap & renderer.');
 }
 
 export function AssetsPanel({ onClose }: { onClose: () => void }) {

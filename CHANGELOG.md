@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- 2026-12-31: The link of a public ArcGIS Online web map opens it, from **Data Sources > Files**.
+- 2026-12-31: **ArcGIS tab in Data Sources.** Search the public maps, 3D scenes and layers of ArcGIS Online or of an ArcGIS Enterprise portal and add them, or paste a link. The buildings of 3D scenes are drawn on the Cesium globe with the scene's camera, terrain and credit.
 - 2026-12-31: A folder can be dropped on the map or picked with **Choose folder**. A project in it opens with the data in its subfolders, and a `.gdb` folder needs no zip.
 
 ## [0.8.0] - 2026-12-31

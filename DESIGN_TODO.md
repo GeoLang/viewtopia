@@ -36,10 +36,10 @@ Approved, in this order, for the release after 0.8.0. An item is done when a bro
 2. [ ] **Layer list in drawing order.** The top layer of the map is first, and any layer can be dragged. The renderers draw
    services, features and draped images as separate groups, so first decide how one order covers all of them in MapLibre,
    Cesium and Leaflet, in saved projects and in live maps. The badge says what a layer is, not `agent`.
-3. [ ] **3D scenes from ArcGIS Online,** owner 2026-12-31, by the same link field as web maps. The buildings of a public
-   scene such as "Paris 3D" of Esri France are I3S scene layers, which CesiumJS reads with `I3SDataProvider`. Global
-   scenes with meshes first, on the globe only. Not checked: point clouds and local scenes. Read the terms of use before
-   one of Esri's scenes is used as a public demo.
+3. [ ] **Open data portal search,** owner 2026-12-31, ahead of the layer list: CKAN first, then Socrata and OpenDataSoft, with
+   the search box, results and **Add** button of the ArcGIS tab. First check which portals let a browser on another site read
+   their search and their files. Ideas from TerriaJS that wait for a yes: a list of the layers of a WMS, WFS or ArcGIS
+   Server address, walking on the globe, a clipping box for any 3D layer, and SDMX statistics.
 4. [ ] **Undo** for removing, reordering and restyling a layer outside live maps. Live maps have undo.
 5. [ ] **Viewer without an install,** on GitHub Pages, for files and QGIS projects. Tools that need the server are hidden or
    say so. Check the size, the basemap terms and what the viewer requests without a server.
@@ -51,6 +51,10 @@ Approved, in this order, for the release after 0.8.0. An item is done when a bro
 
 Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS programs" in `docs/reference.md`. Open:
 
+- [ ] ArcGIS 3D scenes: point clouds, 3D points such as trees, and local scenes are left out. The terrain of a scene is not
+  saved with the map, so its buildings float above the flat globe when the map is opened again. Read the terms of use before
+  one of Esri's scenes is used as a public demo.
+- [ ] ArcGIS tab: private items, which need each organisation to register ViewTopia for sign-in.
 - [ ] Rasters: ArcGIS classes named by a column of the raster's table (`.vat.dbf`), hillshades, contours, and rasters
   inside a GeoPackage or a geodatabase.
 - [ ] Labels with rules or expressions, and symbol sizes and line widths.

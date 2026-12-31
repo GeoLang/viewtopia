@@ -9,6 +9,7 @@ export type LayerSource =
   | { kind: 'tiles'; type: 'wms' | 'xyz'; url: string }
   | { kind: 'wfs'; url: string }
   | { kind: 'arcgisFeatures'; url: string; where: string }
+  | { kind: 'sceneLayer'; url: string; credit: string | null }
   | { kind: 'leftOut'; reason: string };
 
 export interface LayerStyle {
@@ -30,11 +31,18 @@ export interface GisProjectLayer {
   losses: string[];
 }
 
+export interface SceneView {
+  camera: { longitude: number; latitude: number; height: number; heading: number; pitch: number } | null;
+  terrainUrl: string | null;
+}
+
 export interface GisProjectMap {
   name: string;
   // the top layer is first
   layers: GisProjectLayer[];
   extent: { bounds: LayerBounds; crs: string } | null;
+  // only 3d scenes have one, and they open on the globe
+  scene?: SceneView;
 }
 
 export interface GisProject {

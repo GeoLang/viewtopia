@@ -4,6 +4,7 @@ import {
   Cesium3DTileset,
   CustomShader,
   HeightReference,
+  I3SDataProvider,
   UniformType,
   type Scene,
   type Viewer,
@@ -24,6 +25,7 @@ interface DrawnTilesets {
   viewer: Viewer | null;
   tilesets: Map<string, Cesium3DTileset>;
   voxels: Map<string, { primitive: VoxelPrimitive; style: VoxelStyle | undefined }>;
+  sceneLayers: Map<string, I3SDataProvider>;
   /** the url each layer id was last loaded from, which changes with the asset's tile key */
   urls: Map<string, string>;
   /** ids whose tileset.json is still in flight, so a second pass does not load it again */
@@ -37,11 +39,14 @@ function nothingDrawn(viewer: Viewer | null): DrawnTilesets {
     viewer,
     tilesets: new Map(),
     voxels: new Map(),
+    sceneLayers: new Map(),
     urls: new Map(),
     loading: new Set(),
     failed: new Map(),
   };
 }
+
+const isSceneLayer = (url: string) => url.includes('/SceneServer');
 
 function firstLine(failure: unknown): string {
   return (failure instanceof Error ? failure.message : String(failure)).split('\n')[0];
@@ -139,6 +144,12 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       viewer.scene.primitives.remove(primitive);
     }
 
+    for (const [id, sceneLayer] of [...drawn.sceneLayers]) {
+      if (isListed(id)) continue;
+      drawn.sceneLayers.delete(id);
+      viewer.scene.primitives.remove(sceneLayer);
+    }
+
     const drawVoxelsWithStyle = (layer: Tiles3dLayer, primitive: VoxelPrimitive) => {
       drawn.voxels.set(layer.id, { primitive, style: layer.voxelStyle });
       try {
@@ -157,6 +168,21 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       drawn.loading.add(layer.id);
       drawn.urls.set(layer.id, layer.url);
       try {
+        if (isSceneLayer(layer.url)) {
+          const sceneLayer = await I3SDataProvider.fromUrl(layer.url, {
+            cesium3dTilesetOptions: { maximumScreenSpaceError: MAXIMUM_SCREEN_SPACE_ERROR },
+          });
+          const current = listed();
+          if (drawnRef.current !== drawn || viewer.isDestroyed() || !current) {
+            sceneLayer.destroy();
+            return;
+          }
+          sceneLayer.show = current.visible;
+          viewer.scene.primitives.add(sceneLayer);
+          drawn.sceneLayers.set(layer.id, sceneLayer);
+          clearError(layer.id);
+          return;
+        }
         const tilesetJson = await Cesium3DTileset.loadJson(layer.url);
         const loaded = isVoxelTileset(tilesetJson)
           ? { voxels: await loadVoxelPrimitive(layer.url) }
@@ -188,6 +214,11 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     };
 
     for (const layer of layers) {
+      const sceneLayer = drawn.sceneLayers.get(layer.id);
+      if (sceneLayer) {
+        sceneLayer.show = layer.visible;
+        continue;
+      }
       const voxels = drawn.voxels.get(layer.id);
       if (voxels) {
         voxels.primitive.show = layer.visible;

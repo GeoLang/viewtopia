@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { ScrollArea, Tabs } from '@mantine/core';
-import { IconDatabase, IconFolders, IconUpload, IconWorldWww } from '@tabler/icons-react';
+import { IconDatabase, IconFolders, IconUpload, IconWorldSearch, IconWorldWww } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import type { ToolPanel } from '../../store/app';
 import { addImportedLayer } from './importIntoViewer';
+import { ArcgisTab } from './ArcgisTab';
 import { OgcServicesTab } from './OgcServicesTab';
 import { SqlWorkspaceTab } from './SqlWorkspaceTab';
 import { FileImportTab } from './FileImportTab';
 
-export type DataSourceTab = 'services' | 'database' | 'files';
+export type DataSourceTab = 'services' | 'database' | 'files' | 'arcgis';
 
 /** the panels this one replaced, so an old id still opens the tab it named */
 const TAB_FOR_PANEL: Partial<Record<NonNullable<ToolPanel>, DataSourceTab>> = {
@@ -33,10 +34,11 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
 
       <Tabs
         value={activeTab}
+        styles={{ tab: { paddingInline: 'var(--mantine-spacing-xs)' } }}
         onChange={(value) => value && setActiveTab(value as DataSourceTab)}
         style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
       >
-        <Tabs.List mb="xs">
+        <Tabs.List mb="xs" grow>
           <Tabs.Tab value="services" leftSection={<IconWorldWww size={14} />}>
             Services
           </Tabs.Tab>
@@ -45,6 +47,9 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
           </Tabs.Tab>
           <Tabs.Tab value="files" leftSection={<IconUpload size={14} />}>
             Files
+          </Tabs.Tab>
+          <Tabs.Tab value="arcgis" leftSection={<IconWorldSearch size={14} />}>
+            ArcGIS
           </Tabs.Tab>
         </Tabs.List>
 
@@ -57,6 +62,9 @@ export function DataSourcesPanel({ tab, onClose }: { tab: DataSourceTab; onClose
           </Tabs.Panel>
           <Tabs.Panel value="files">
             <FileImportTab onImport={addImportedLayer} />
+          </Tabs.Panel>
+          <Tabs.Panel value="arcgis">
+            <ArcgisTab />
           </Tabs.Panel>
         </ScrollArea>
       </Tabs>

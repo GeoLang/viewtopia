@@ -104,10 +104,40 @@ test('a pasted ArcGIS Online link opens the web map', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
   await openTool(page, 'Data', 'Data Sources');
-  await page.getByRole('tab', { name: 'Files' }).click();
-  await page.getByLabel('ArcGIS Online web map').fill(`https://town.maps.arcgis.com/apps/mapviewer/index.html?webmap=${id}`);
+  await page.getByRole('tab', { name: 'ArcGIS' }).click();
+  await page.getByLabel('Open a link').fill(`https://town.maps.arcgis.com/apps/mapviewer/index.html?webmap=${id}`);
   await page.getByRole('button', { name: 'Open', exact: true }).click();
 
   const report = page.getByRole('dialog', { name: 'Street trees' });
   await expect(report.getByText('1 of 1 layers are on the map')).toBeVisible({ timeout: 30000 });
+});
+
+test('a search of ArcGIS Online adds a layer', async ({ page }) => {
+  const id = 'fedcba9876543210fedcba9876543210';
+  const service = 'https://services.example.com/arcgis/rest/services/Buoys/FeatureServer';
+  const item = { id, title: 'Harbour buoys', owner: 'harbourmaster', type: 'Feature Service', url: service, extent: [[7.4, 43.72], [7.45, 43.75]] };
+  await serveEmptyServices(page);
+  await page.route('https://www.arcgis.com/sharing/rest/search?*', (route) => {
+    const words = new URL(route.request().url()).searchParams.get('q');
+    const results = words.includes('buoys') && words.includes('access:public') ? [item] : [];
+    return route.fulfill({ json: { total: results.length, nextStart: -1, results } });
+  });
+  await page.route(`https://www.arcgis.com/sharing/rest/content/items/${id}?f=json`, (route) => route.fulfill({ json: item }));
+  await page.route(`${service}?f=json`, (route) => route.fulfill({ json: { layers: [{ id: 3, name: 'Buoys' }] } }));
+  await page.route(`${service}/3?f=json`, (route) => route.fulfill({ json: { maxRecordCount: 100, copyrightText: 'Harbour office' } }));
+  await page.route(`${service}/3/query?*`, (route) =>
+    route.fulfill({ json: route.request().url().includes('returnCountOnly') ? { count: 2 } : JSON.parse(BUOYS) }),
+  );
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+  await openTool(page, 'Data', 'Data Sources');
+  await page.getByRole('tab', { name: 'ArcGIS' }).click();
+  await page.getByLabel('Search public maps, scenes and layers').fill('buoys');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByTestId('arcgis-item')).toContainText('harbourmaster');
+  await page.getByRole('button', { name: 'Add Harbour buoys' }).click();
+
+  const report = page.getByRole('dialog', { name: 'Harbour buoys' });
+  await expect(report.getByText('1 of 1 layers are on the map')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId('dataset-attributions')).toContainText('Harbour office');
 });

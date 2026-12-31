@@ -5,9 +5,11 @@ import { randomUuid } from '../../lib/randomUuid';
 import { coordinatesToLonLat } from '../../overlay/projicio';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
+import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { projectData, withZipContents, type DataFile } from './dataFiles';
 import type { GisProject, GisProjectLayer, GisProjectMap } from './gisProject';
 import { placeLayer, type LayerOutcome } from './placeLayer';
+import { openScene } from './openScene';
 
 export interface LayerRow {
   id: string;
@@ -87,7 +89,7 @@ export const useGisProjectStore = create<GisProjectState>((set, get) => {
     const bottomFirst = [...waiting].reverse();
     const ofKind = (...kinds: string[]) => bottomFirst.filter(({ layer }) => kinds.includes(layer.source.kind));
     await Promise.all([
-      ...ofKind('leftOut', 'wfs', 'arcgisFeatures').map(place),
+      ...ofKind('leftOut', 'wfs', 'arcgisFeatures', 'sceneLayer').map(place),
       // tile layers stack in the order they are added
       inTurn(ofKind('tiles', 'raster')),
       // two imports at once can take the same duckdb table name
@@ -107,8 +109,15 @@ export const useGisProjectStore = create<GisProjectState>((set, get) => {
       layer,
       outcome: { state: 'waiting' },
     }));
-    set({ mapIndex, rows, isReportOpen: true });
+    set({ mapIndex, rows, isReportOpen: true, isPlacing: true });
+    try {
+      if (map.scene) await openScene(map.scene);
+    } catch (failure) {
+      set({ isPlacing: false });
+      throw failure;
+    }
     await placeRows(rows);
+    if (map.scene?.camera) return;
     const view = (await savedView(map)) ?? drawnBounds(get().rows);
     if (view) flyToBounds(view);
   }
@@ -128,6 +137,7 @@ export const useGisProjectStore = create<GisProjectState>((set, get) => {
       for (const id of layerIds(get().rows)) {
         useAgentLayerStore.getState().removeLayer(id);
         useOgcLayerStore.getState().removeLayer(id);
+        useTiles3dLayerStore.getState().removeLayer(id);
       }
       await placeMap(mapIndex);
     },

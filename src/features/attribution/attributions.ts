@@ -2,6 +2,7 @@ import { rasterTiles } from '../../hooks/basemapTiles';
 import { useAgentLayerStore } from '../../store/agentLayers';
 import { useAppStore, type Renderer } from '../../store/app';
 import { isDrawnOnCesium, useOgcLayerStore, type OGCLayer } from '../../store/ogcLayers';
+import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useVectorTileSourceStore, type VectorTileSource } from '../../store/vectorTileSources';
 import { getActiveMapLibre } from '../../viewer/registry';
 
@@ -21,9 +22,10 @@ export function creditedServices(
   servicesRenderer: Renderer | null,
   services: OGCLayer[],
   vectorTileSources: VectorTileSource[],
+  tiles3dLayers: Tiles3dLayer[],
 ): CreditedLayer[] {
   if (servicesRenderer === null) return [];
-  if (servicesRenderer === 'cesium') return services.filter(isDrawnOnCesium);
+  if (servicesRenderer === 'cesium') return [...services.filter(isDrawnOnCesium), ...tiles3dLayers];
   // WFS features are agent layers, which have the credit and the visibility
   return [...services.filter(({ type }) => type !== 'wfs'), ...vectorTileSources];
 }
@@ -36,6 +38,7 @@ export function viewerAttributions(): string[] {
       activeTab === 'globe' ? renderer : null,
       useOgcLayerStore.getState().layers,
       useVectorTileSourceStore.getState().sources,
+      useTiles3dLayerStore.getState().layers,
     ),
   ]);
 }
