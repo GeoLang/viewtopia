@@ -28,11 +28,11 @@ jobs:
           name: viewtopia-dist
           path: viewtopia-${{ github.ref_name }}.tar.gz
       - name: Package platform bundle
-        run: scripts/package-release-bundle.sh ${{ github.ref_name }}
+        run: scripts/package-release-bundle.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: geolang-platform-bundle
-          path: geolang-platform-${{ github.ref_name }}.tar.gz
+          path: geolang.zip
 
   docker:
     runs-on: ubuntu-latest
@@ -73,5 +73,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          files: "release-artifacts/*.tar.gz"
+          files: |
+            release-artifacts/*.tar.gz
+            release-artifacts/geolang.zip
           generate_release_notes: true

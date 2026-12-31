@@ -9,12 +9,11 @@ into one app.
 
 ## Self-hosted preview
 
-Download `geolang-platform-<tag>.tar.gz` from
-[GitHub Releases](https://github.com/GeoLang/viewtopia/releases), unpack it
-and follow the README inside the archive. Its Docker Compose files pin the
-GeoLang component versions for that release. Chat requires a configured local
-or cloud model. The [bundle template](release-bundle/README.md) and
-[feature status](docs/FEATURES.md) describe the current source tree.
+Download [geolang.zip](https://github.com/GeoLang/viewtopia/releases/latest/download/geolang.zip),
+unpack it and run `geolang.py`. It opens a setup page that starts all GeoLang services in Docker,
+see the [quick start](https://geolang.github.io/quick-start/) and the
+[README of the zip](release-bundle/README.md). [Feature status](docs/FEATURES.md) describes the
+current source tree.
 
 ## Requirements
 

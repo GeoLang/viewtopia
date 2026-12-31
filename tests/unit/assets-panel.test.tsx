@@ -972,6 +972,27 @@ describe('AssetsPanel', () => {
       expect(useAppStore.getState().activePanel).toBe('modelElements');
     });
 
+    it('switches to the Cesium globe before it flies to a model', async () => {
+      vi.mocked(getActiveCesiumViewer).mockReturnValue(null);
+      useAppStore.setState({ renderer: 'maplibre', activeTab: 'map' });
+      respond((url) => (url === JOBS_URL ? jsonOk([]) : jsonOk([IFC])));
+      await renderPanel();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Add tower.ifc to globe' }));
+      });
+
+      expect(useAppStore.getState()).toMatchObject({ renderer: 'cesium', activeTab: 'globe' });
+      const globe = fakeViewer();
+      vi.mocked(getActiveCesiumViewer).mockReturnValue(globe as never);
+      const tileset = { boundingSphere: { radius: 10 } };
+      await act(async () => {
+        useTiles3dLayerStore.getState().setLoaded('f1a2', tileset as never);
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(globe.flyTo).toHaveBeenCalledWith(tileset, expect.anything());
+    });
+
     it('offers no elements for an asset still tiling or for a model that is not IFC', async () => {
       respond(() =>
         jsonOk([

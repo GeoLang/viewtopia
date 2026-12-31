@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up GeoLang</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101418; color: #e8ecf0; }
+  main { width: min(30rem, calc(100vw - 2rem)); background: #1a2027; border: 1px solid #2c353f; border-radius: 12px; padding: 2rem; box-sizing: border-box; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+  p { margin: 0 0 1.25rem; color: #a9b4c0; }
+  label { display: block; margin-bottom: 1rem; font-weight: 600; }
+  label small { display: block; font-weight: 400; color: #a9b4c0; }
+  input { width: 100%; box-sizing: border-box; margin-top: .3rem; padding: .65rem .75rem; font: inherit; font-weight: 400; color: inherit; background: #101418; border: 1px solid #3b4754; border-radius: 8px; }
+  button, .open { display: block; width: 100%; box-sizing: border-box; padding: .8rem; font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; color: #fff; background: #6d4aff; border: 0; border-radius: 8px; }
+  button.quiet { margin-top: .75rem; color: #a9b4c0; background: none; border: 1px solid #3b4754; }
+  :is(button, input, a):focus-visible { outline: 3px solid #b3a1ff; outline-offset: 2px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { padding: .5rem 0 .5rem 2rem; position: relative; color: #7f8b98; }
+  li::before { content: "○"; position: absolute; left: .4rem; }
+  li.done { color: #e8ecf0; } li.done::before { content: "✓"; color: #5dd39e; }
+  li.now { color: #fff; font-weight: 700; } li.now::before { content: "●"; color: #b3a1ff; animation: pulse 1.2s infinite alternate; }
+  li small { display: block; font-weight: 400; color: #a9b4c0; overflow-wrap: anywhere; }
+  .problem { margin: 0 0 1.25rem; padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: #ffd2d2; background: #3a1d22; border-radius: 8px; }
+  [hidden] { display: none !important; }
+  @keyframes pulse { to { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { li.now::before { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Set up GeoLang</h1>
+  <p id="message" role="status">One moment.</p>
+  <pre id="problem" class="problem" role="alert" hidden></pre>
+  <form id="form" hidden>
+    <label>Email
+      <input name="email" type="email" autocomplete="username" required>
+      <small>Your account on this computer. No mail is sent.</small>
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+    </label>
+    <label>Region for search and routing
+      <input name="region" list="regions" value="Monaco, Europe" required>
+      <small>Monaco is small and starts fast. A large country takes hours and a lot of memory.</small>
+    </label>
+    <datalist id="regions"></datalist>
+    <button>Start GeoLang</button>
+  </form>
+  <ol id="steps" hidden></ol>
+  <a id="open" class="open" target="_blank" rel="noopener" hidden>Open GeoLang</a>
+  <button id="start" type="button" hidden>Start GeoLang</button>
+  <button id="stop" type="button" class="quiet" hidden>Stop GeoLang</button>
+</main>
+<script>
+const element = (id) => document.getElementById(id);
+const show = (id, visible) => { element(id).hidden = !visible; };
+const regions = new Map();
+const region = element('form').elements.region;
+
+function stepRow(state, title, index) {
+  const row = document.createElement('li');
+  row.textContent = title;
+  if (index < state.step) row.className = 'done';
+  if (index === state.step) {
+    row.className = 'now';
+    const detail = document.createElement('small');
+    detail.textContent = state.detail;
+    row.append(detail);
+  }
+  return row;
+}
+
+function draw(state) {
+  const { working, installed, running } = state;
+  const blocked = state.docker_problem !== '';
+  const problem = state.docker_problem || state.error;
+  element('title').textContent = working ? 'Starting GeoLang' : !installed ? 'Set up GeoLang' : running ? 'GeoLang is running' : 'GeoLang is stopped';
+  element('message').textContent = working
+    ? 'The first start downloads about 3 GB. Leave this page open.'
+    : blocked ? 'This page goes on by itself once Docker is ready.'
+    : running && installed ? 'Log in with your email and password. It keeps running when you close this page.'
+    : installed ? 'Your data is still here.'
+    : 'Choose a login, then press Start.';
+  element('problem').textContent = problem;
+  show('problem', !working && problem !== '');
+  show('form', !working && !blocked && !installed);
+  show('steps', working && state.step >= 0);
+  element('steps').replaceChildren(...state.steps.map((title, index) => stepRow(state, title, index)));
+  element('open').href = state.address;
+  show('open', !working && !blocked && installed && running);
+  show('stop', !working && !blocked && installed && running);
+  show('start', !working && !blocked && installed && !running);
+}
+
+async function refresh() {
+  try {
+    draw(await (await fetch('state')).json());
+  } catch {
+    element('title').textContent = 'The setup window is closed';
+    element('message').textContent = 'Run geolang.py again to go on.';
+    for (const id of ['form', 'steps', 'open', 'start', 'stop', 'problem']) show(id, false);
+    return;
+  }
+  setTimeout(refresh, 2000);
+}
+
+async function send(action, body = {}) {
+  for (const id of ['form', 'start', 'stop', 'open']) show(id, false);
+  element('message').textContent = 'One moment.';
+  await fetch(action, { method: 'POST', body: JSON.stringify(body) });
+}
+
+region.addEventListener('input', () => {
+  region.setCustomValidity(regions.has(region.value) ? '' : 'Pick a region from the list.');
+});
+element('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const { email, password } = element('form').elements;
+  send('install', { email: email.value.trim(), password: password.value, region: regions.get(region.value) });
+});
+element('start').addEventListener('click', () => send('start'));
+element('stop').addEventListener('click', () => send('stop'));
+
+loadRegions();
+async function loadRegions() {
+  for (const { name, url } of await (await fetch('regions')).json()) {
+    regions.set(name, url);
+    element('regions').append(new Option('', name));
+  }
+  refresh();
+}
+</script>
+</body>
+</html>

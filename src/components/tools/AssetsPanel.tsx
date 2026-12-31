@@ -672,6 +672,21 @@ function PlacementForm({
   );
 }
 
+const GLOBE_POLL_MS = 100;
+const LONGEST_GLOBE_START_MS = 30_000;
+
+async function showCesiumGlobe(): Promise<Viewer> {
+  const { setRenderer, setActiveTab } = useAppStore.getState();
+  setRenderer('cesium');
+  setActiveTab('globe');
+  for (let waited = 0; waited < LONGEST_GLOBE_START_MS; waited += GLOBE_POLL_MS) {
+    const globe = getActiveCesiumViewer();
+    if (globe) return globe;
+    await new Promise((resolve) => setTimeout(resolve, GLOBE_POLL_MS));
+  }
+  throw new Error('The globe did not start. Pick Cesium under Basemap & renderer.');
+}
+
 export function AssetsPanel({ onClose }: { onClose: () => void }) {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [storage, setStorage] = useState<UserStorage | null>(null);
@@ -1037,15 +1052,16 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   // the layer is what draws the model, on this globe and on every member's of a
   // live map. the url carries the asset's key, so no token here
   const addToGlobe = async (asset: Asset) => {
-    if (!viewer) return;
     setError(null);
     useTiles3dLayerStore.getState().putLayer(assetLayer(asset));
-    const tileset = await loadedTileset(asset.id);
-    if (!tileset) {
-      setError(`${asset.name} failed to load. Its layer row says why.`);
-      return;
+    try {
+      const globe = await showCesiumGlobe();
+      const tileset = await loadedTileset(asset.id);
+      if (!tileset) throw new Error(`${asset.name} failed to load. Its layer row says why.`);
+      await flyToTileset(globe, tileset);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
     }
-    await flyToTileset(viewer, tileset);
   };
 
   const readTilingReport = async (asset: Asset) => {
@@ -1067,11 +1083,10 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   };
 
   const setTerrain = async (asset: Asset) => {
-    if (!viewer) return;
     setError(null);
     try {
       // tiletopia writes a DEM upload's terrain bundle under the asset id
-      await setTerrainBundle(viewer, asset.id);
+      await setTerrainBundle(await showCesiumGlobe(), asset.id);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     }
@@ -1092,14 +1107,14 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
   };
 
   const openDocument = async (asset: Asset, load: DocumentLoader) => {
-    if (!viewer) return;
     setError(null);
     setOpeningDocumentId(asset.id);
     try {
-      const dataSource = await load(asset, viewer);
-      await viewer.dataSources.add(dataSource);
-      useOpenDocumentAssetStore.getState().putOpenAsset(asset.id, { viewer, dataSource });
-      await viewer.flyTo(dataSource);
+      const globe = await showCesiumGlobe();
+      const dataSource = await load(asset, globe);
+      await globe.dataSources.add(dataSource);
+      useOpenDocumentAssetStore.getState().putOpenAsset(asset.id, { viewer: globe, dataSource });
+      await globe.flyTo(dataSource);
     } catch (failure) {
       // cesium's rejections carry the inner error on later lines, often as a bare "undefined"
       const message = (failure instanceof Error ? failure.message : String(failure)).split('\n')[0];
@@ -1124,7 +1139,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       return {
         label: `Add ${asset.name} to globe`,
         icon: <IconWorldUpload size={14} />,
-        disabled: notReady || !viewer || openingDocumentId === asset.id,
+        disabled: notReady || openingDocumentId === asset.id,
         run: () => void openDocument(asset, loadDocument),
       };
     }
@@ -1143,14 +1158,14 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       return {
         label: `Use ${asset.name} as globe terrain`,
         icon: <IconMountain size={14} />,
-        disabled: notReady || !viewer,
+        disabled: notReady,
         run: () => void setTerrain(asset),
       };
     }
     return {
       label: `Add ${asset.name} to globe`,
       icon: <IconWorldUpload size={14} />,
-      disabled: notReady || !viewer || added.some((layer) => layer.id === asset.id),
+      disabled: notReady || added.some((layer) => layer.id === asset.id),
       run: () => void addToGlobe(asset),
     };
   };
@@ -1525,7 +1540,6 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
                             variant="subtle"
                             color="violet"
                             title={`Elements of ${asset.name}`} aria-label={`Elements of ${asset.name}`}
-                            disabled={!viewer}
                             onClick={() => openElements(asset)}
                           >
                             <IconHierarchy2 size={14} />

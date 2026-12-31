@@ -686,12 +686,12 @@ on load and again when the network comes back.
 ### Self-hosting from published images
 
 To run the platform rather than develop on it, you need none of the checkouts
-below. Every tagged release carries a `geolang-platform-<tag>.tar.gz` bundle on
-the [releases page](https://github.com/GeoLang/viewtopia/releases): the two
-compose files, `deploy/`, the fetch and seed scripts, and a README with the
-five commands. It runs the whole stack from `ghcr.io/geolang/*` images, so the
-runtime prerequisite is Docker Engine with Compose v2. The bundle's example
-commands also use Bash, `openssl`, `curl`, and GNU `md5sum`.
+below. Every tagged release has a `geolang.zip` on the
+[releases page](https://github.com/GeoLang/viewtopia/releases). Its `geolang.py` opens a setup page
+that starts the whole stack from `ghcr.io/geolang/*` images, makes an admin account and adds sample
+data. It needs Docker with Compose v2 and Python 3.9. The
+[README of the zip](../release-bundle/README.md) has the server install, updates and removal.
+`scripts/package-release-bundle.sh` makes the zip from a checkout.
 
 The AWS deployment is a Terraform stack in
 [infrastructure](https://github.com/GeoLang/infrastructure). Its README covers

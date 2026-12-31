@@ -209,9 +209,14 @@ deleted when it is done.
 
 The 0.x preview shipped 2026-09-16: every platform repo publishes
 `ghcr.io/geolang/<repo>:<tag>` on a `v*` tag, viewtopia's release carries the
-`geolang-platform-<tag>.tar.gz` bundle, and the golden path passed 35 of 35
+`geolang.zip` bundle, and the golden path passed 35 of 35
 against a stack pulled from those images alone. Pins live in
 `docker-compose.release.yml` and are bumped by hand per release. Open:
+
+- [ ] **Quick start, owner 2026-12-30: as point and click as possible.** `release-bundle/geolang.py`
+      opens a setup page that installs and starts everything, and `quick-start/` on GeoLang.github.io
+      has a first task for each user group. Left: try both on Windows and macOS.
+- [ ] **Images for ARM.** All images are amd64 only, so Macs with Apple Silicon emulate them. Not tried.
 
 - [ ] **Upgrade test has only run backwards.** `scripts/upgrade-test.sh
       <old_image> <new_image>` writes a dataset, branch and features through the
