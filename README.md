@@ -7,6 +7,12 @@ ViewTopia is the GeoLang web viewer. It brings a Cesium globe, MapLibre and
 Leaflet maps, browser-based analysis tools and an agent that can drive the map
 into one app.
 
+## Open your QGIS and ArcGIS projects
+
+Drop a QGIS project, an ArcGIS Pro project or map, or an ArcGIS Online web map on the map, together
+with its data files. Layers have their colours, classes and labels, and a report lists what was not
+carried over. See [what is read from a project](docs/reference.md#projects-of-other-gis-programs).
+
 ## Self-hosted preview
 
 Download [geolang.zip](https://github.com/GeoLang/viewtopia/releases/latest/download/geolang.zip),
