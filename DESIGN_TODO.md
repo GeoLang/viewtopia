@@ -54,6 +54,25 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 11. [ ] **Symbol sizes and line widths** of imported projects, see the next section. Needs a size for each class in the
    layer style, which has none.
 
+## Digital twin platform, owner 2026-12-31
+
+The goal is to match the paid Terria Platform (<https://terria.com/platform/features>), not only the open source TerriaJS.
+Approved in this order, after the items of "Ease of use" that are in work are merged. Items 1 and 2 get one design first.
+
+1. [ ] **Published catalogue.** An organisation arranges its layers, services, portals and files in folders with descriptions,
+   and visitors browse them and add them to the map. Today there is a search of Ptolemy datasets and a tab for each source.
+2. [ ] **Public twin page.** One address with the organisation's name, logo, start view, catalogue and stories, open without
+   an account.
+3. [ ] **CSV coloured by area.** A table with postcodes or region codes becomes a coloured map. It uses the join by area code of
+   the SDMX statistics.
+4. [ ] **Live feeds in standard formats:** vehicle positions (GTFS-Realtime) and SensorThings sensors. Today a sensor sends its
+   readings to an agora feed address.
+5. [ ] **Catalogue servers (CSW)** in the search of the Open data tab.
+6. [ ] **Underground view** on the globe: see-through ground for pipes and tunnels.
+
+A hosted service with support is part of what Terria sells. The hosted preview is paused since 2026-10-01, and starting it again
+is the owner's decision.
+
 ## Import of projects from other GIS programs
 
 Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS programs" in `docs/reference.md`. Open:
