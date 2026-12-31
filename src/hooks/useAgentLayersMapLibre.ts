@@ -14,7 +14,7 @@ import {
 } from '../store/agentLayers';
 import { layerOrder, useLayerOrder } from '../store/layerOrder';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
-import { MARKER_RADIUS_KEY, POINT_RADIUS } from '../features/symbology/symbology';
+import { MARKER_RADIUS_KEY, STROKE_WIDTH_KEY } from '../features/symbology/symbology';
 import {
   MARKER_NUMBER_SIZE,
   MARKER_TITLE_SIZE,
@@ -289,7 +289,7 @@ export function useAgentLayersMapLibre(
             filter: ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]],
             paint: {
               'line-color': featureValue('stroke', color),
-              'line-width': style.lineWidth,
+              'line-width': featureValue(STROKE_WIDTH_KEY, style.lineWidth),
             },
           });
         }
@@ -302,7 +302,7 @@ export function useAgentLayersMapLibre(
           filter: ['==', ['geometry-type'], 'Point'],
           paint: {
             'circle-color': featureValue('marker-color', color),
-            'circle-radius': featureValue(MARKER_RADIUS_KEY, POINT_RADIUS),
+            'circle-radius': featureValue(MARKER_RADIUS_KEY, style.radius),
             'circle-stroke-color': '#ffffff',
             'circle-stroke-width': 1,
           },

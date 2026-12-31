@@ -8,7 +8,13 @@ import {
 } from '../../src/features/symbology/mapboxStyle';
 import { qmlExportLosses, qmlToSymbology, symbologyToQml } from '../../src/features/symbology/qmlStyle';
 import { sldExportLosses, symbologyToSld } from '../../src/features/symbology/sldExport';
-import type { ExpressionSymbology, Symbology } from '../../src/features/symbology/symbology';
+import type {
+  CategorizedSymbology,
+  ExpressionSymbology,
+  GraduatedSymbology,
+  RuleSymbology,
+  Symbology,
+} from '../../src/features/symbology/symbology';
 import type { AgentLayer } from '../../src/store/agentLayers';
 
 const feature = (
@@ -36,7 +42,7 @@ const layerOf = (features: GeoJSON.Feature[], symbology?: Symbology): AgentLayer
   symbology,
 });
 
-const CATEGORIZED: Symbology = {
+const CATEGORIZED: CategorizedSymbology = {
   kind: 'categorized',
   field: 'type',
   categories: [
@@ -45,7 +51,7 @@ const CATEGORIZED: Symbology = {
   ],
 };
 
-const GRADUATED: Symbology = {
+const GRADUATED: GraduatedSymbology = {
   kind: 'graduated',
   field: 'risk',
   method: 'equal',
@@ -54,7 +60,7 @@ const GRADUATED: Symbology = {
   colors: ['#440154', '#21918c', '#fde725'],
 };
 
-const RULES: Symbology = {
+const RULES: RuleSymbology = {
   kind: 'rules',
   rules: [
     { field: 'risk', op: '>=', value: '80', color: '#e15759' },
@@ -332,7 +338,10 @@ describe('importing a QGIS layer style', () => {
   it('reads a categorized renderer QGIS wrote, values and colours alike', () => {
     const conversion = qmlToSymbology(qml('categorized'));
 
-    expect(conversion.symbology).toEqual(CATEGORIZED);
+    expect(conversion.symbology).toEqual({
+      ...CATEGORIZED,
+      categories: CATEGORIZED.categories.map((category) => ({ ...category, lineWidth: 0.98 })),
+    });
     expect(conversion.source).toBe('QGIS 3.28.0-Firenze');
     expect(conversion.color).toBeNull();
     expect(conversion.zoomRange).toBeNull();
@@ -351,7 +360,10 @@ describe('importing a QGIS layer style', () => {
   it('reads a rule renderer as the rules it can test, and drops the else rule', () => {
     const conversion = qmlToSymbology(qml('rules'));
 
-    expect(conversion.symbology).toEqual(RULES);
+    expect(conversion.symbology).toEqual({
+      ...RULES,
+      rules: RULES.rules.map((rule, index) => (index === 0 ? { ...rule, lineWidth: 0.98 } : rule)),
+    });
     expect(details(conversion)).toContain('the else rule is dropped');
     expect(details(conversion)).toContain('a scale range on one rule is dropped');
   });
@@ -375,6 +387,7 @@ describe('importing a QGIS layer style', () => {
       ramp: 'viridis',
       breaks: [0, 50],
       colors: ['#440154', '#fde725'],
+      classSizes: [{ lineWidth: 0.98 }, {}],
     });
   });
 
@@ -385,7 +398,7 @@ describe('importing a QGIS layer style', () => {
       kind: 'categorized',
       field: 'zone',
       // the QGIS 3.40 colour carries a lossless suffix after the four channels
-      categories: [{ value: 1, color: '#e15759' }],
+      categories: [{ value: 1, color: '#e15759', radius: 7.56 }],
     });
     expect(details(conversion)).toContain('the hidden class 2 is dropped');
     expect(details(conversion)).toContain('the all-other-values class is dropped');
@@ -621,9 +634,9 @@ describe('exchanging an expression renderer', () => {
     );
   });
 
-  it('tells the user a QGIS style drops the point sizes', () => {
-    const details = qmlExportLosses(SIZED_EXPRESSION).map((entry) => entry.detail);
-    expect(details.some((detail) => detail.includes('point sizes are dropped'))).toBe(true);
+  it('carries the point sizes through a QGIS style', () => {
+    const conversion = qmlToSymbology(symbologyToQml(populated(SIZED_EXPRESSION, point)));
+    expect(conversion.symbology).toEqual(SIZED_EXPRESSION);
     expect(qmlExportLosses(GRADUATED)).toEqual([]);
   });
 

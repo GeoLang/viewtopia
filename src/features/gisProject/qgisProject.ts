@@ -188,6 +188,7 @@ function readLayer(layer: Element, name: string, isVisible: boolean): GisProject
     style: {
       symbology: style?.symbology ?? null,
       color: style?.color ?? null,
+      size: style?.size ?? {},
       isHollow: style?.isHollow ?? false,
       losses,
     },

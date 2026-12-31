@@ -5,7 +5,8 @@
  * GeoJsonDataSource already honours per feature, and which MapLibre and Leaflet
  * read through a paint expression and a style callback. So one computation here
  * serves all three renderers and none of them needs its own scale. A point
- * radius rides along the same way, under `marker-radius`.
+ * radius and a line width ride along the same way, under `marker-radius` and
+ * `stroke-width`.
  */
 import { generateLegend, sampleRamp } from '../../raster/renderer';
 import type { ColorRamp } from '../../raster/types';
@@ -45,6 +46,17 @@ export const BREAK_METHODS: BreakMethod[] = [
 export const isStatisticalMethod = (method: BreakMethod): method is StatisticalBreakMethod =>
   method === 'natural' || method === 'standard-deviation';
 
+export interface SymbolSize {
+  // screen pixels
+  radius?: number;
+  // screen pixels, of lines and polygon outlines
+  lineWidth?: number;
+}
+
+export interface ClassSymbol extends SymbolSize {
+  color: string;
+}
+
 export interface GraduatedSymbology {
   kind: 'graduated';
   field: string;
@@ -53,21 +65,24 @@ export interface GraduatedSymbology {
   /** Class lower bounds. */
   breaks: number[];
   colors: string[];
+  classSizes?: SymbolSize[];
+}
+
+export interface Category extends ClassSymbol {
+  value: string | number;
 }
 
 export interface CategorizedSymbology {
   kind: 'categorized';
   field: string;
   /** Every distinct value of the field; a feature missing it keeps its colour. */
-  categories: { value: string | number; color: string }[];
+  categories: Category[];
 }
 
 export type RuleOp = '==' | '!=' | '<' | '<=' | '>' | '>=';
 export const RULE_OPS: RuleOp[] = ['==', '!=', '<', '<=', '>', '>='];
 
-export interface SymbologyRule extends FeatureCondition {
-  color: string;
-}
+export interface SymbologyRule extends FeatureCondition, ClassSymbol {}
 
 export interface RuleSymbology {
   kind: 'rules';
@@ -81,16 +96,26 @@ export const POINT_RADIUS = 5;
 /** Point radii an expression renderer spans by default, low value to high. */
 export const EXPRESSION_SIZES: [number, number] = [3, 12];
 
+export const PIXELS_PER_POINT = 96 / 72;
+
+export const roundedPixels = (pixels: number) => Math.round(pixels * 100) / 100;
+
 /** How many places the ramp is sampled at, for the legend and for the class-only formats. */
 export const EXPRESSION_STOPS = 5;
 
 /** The per-feature radius, alongside the simplestyle colour keys. */
 export const MARKER_RADIUS_KEY = 'marker-radius';
 
-export const SIMPLESTYLE_KEYS = ['fill', 'stroke', 'marker-color', 'marker-size', MARKER_RADIUS_KEY];
+export const STROKE_WIDTH_KEY = 'stroke-width';
 
-/** Cesium takes a marker size by name only, so a radius lands in one of these. */
-const MARKER_SIZE_NAMES = ['small', 'medium', 'large'];
+export const SIMPLESTYLE_KEYS = [
+  'fill',
+  'stroke',
+  'marker-color',
+  'marker-size',
+  MARKER_RADIUS_KEY,
+  STROKE_WIDTH_KEY,
+];
 
 export interface ExpressionSymbology {
   kind: 'expression';
@@ -207,7 +232,7 @@ export function classOf(value: number, breaks: number[]): number {
 
 /** A simplestyle colour off a feature, for a renderer that reads them itself. */
 export function simplestyleColor(
-  feature: GeoJSON.Feature | undefined,
+  feature: Pick<GeoJSON.Feature, 'properties'> | undefined,
   key: string,
   fallback: string,
 ): string {
@@ -217,7 +242,7 @@ export function simplestyleColor(
 
 /** A simplestyle number off a feature, for a renderer that reads them itself. */
 export function simplestyleNumber(
-  feature: GeoJSON.Feature | undefined,
+  feature: Pick<GeoJSON.Feature, 'properties'> | undefined,
   key: string,
   fallback: number,
 ): number {
@@ -383,40 +408,19 @@ export function columnSymbology(
   };
 }
 
-/** How the symbology draws one feature; a null keeps whatever the layer draws. */
-export interface FeatureStyle {
-  color: string | null;
-  /** Point radius in pixels, where the symbology sizes points. */
-  radius: number | null;
-}
+// null keeps what the layer draws
+type FeatureStyler = (feature: GeoJSON.Feature) => ClassSymbol | null;
 
-const NO_STYLE: FeatureStyle = { color: null, radius: null };
-
-function classColor(
-  feature: GeoJSON.Feature,
-  sym: GraduatedSymbology | RuleSymbology,
-): string | null {
-  const props = feature.properties;
-  switch (sym.kind) {
-    case 'graduated': {
-      const value = props?.[sym.field];
-      return isNumber(value) ? sym.colors[classOf(value, sym.breaks)] : null;
-    }
-    case 'rules':
-      return sym.rules.find((r) => matchesCondition(props, r))?.color ?? null;
-  }
-}
-
-function expressionStyler(sym: ExpressionSymbology): (feature: GeoJSON.Feature) => FeatureStyle {
+function expressionStyler(sym: ExpressionSymbology): FeatureStyler {
   const { node } = parseExpression(sym.expression);
-  if (!node) return () => NO_STYLE;
+  if (!node) return () => null;
   return (feature) => {
     const value = evaluateExpression(node, feature.properties);
-    if (value === null) return NO_STYLE;
+    if (value === null) return null;
     const position = domainPosition(value, sym.domain);
     return {
       color: rampColor(sym.ramp, position),
-      radius: sym.sizes ? spanAt(sym.sizes, position) : null,
+      ...(sym.sizes ? { radius: spanAt(sym.sizes, position) } : {}),
     };
   };
 }
@@ -425,35 +429,66 @@ function expressionStyler(sym: ExpressionSymbology): (feature: GeoJSON.Feature) 
  * The symbology's style for one feature. Built once per layer, because an
  * expression renderer parses its expression here rather than per feature.
  */
-export function featureStyler(sym: Symbology): (feature: GeoJSON.Feature) => FeatureStyle {
-  if (sym.kind === 'expression') return expressionStyler(sym);
-  if (sym.kind === 'categorized') {
-    // a unique-id column has one category per feature
-    const colors = new Map(sym.categories.map((category) => [category.value, category.color]));
-    return (feature) => ({ color: colors.get(feature.properties?.[sym.field]) ?? null, radius: null });
+export function featureStyler(sym: Symbology): FeatureStyler {
+  switch (sym.kind) {
+    case 'expression':
+      return expressionStyler(sym);
+    case 'categorized': {
+      // a unique-id column has one category per feature
+      const symbols = new Map(sym.categories.map((category) => [category.value, category]));
+      return (feature) => symbols.get(feature.properties?.[sym.field]) ?? null;
+    }
+    case 'graduated':
+      return (feature) => {
+        const value = feature.properties?.[sym.field];
+        if (!isNumber(value)) return null;
+        const index = classOf(value, sym.breaks);
+        return { color: sym.colors[index], ...sym.classSizes?.[index] };
+      };
+    case 'rules':
+      return (feature) => sym.rules.find((rule) => matchesCondition(feature.properties, rule)) ?? null;
   }
-  return (feature) => ({ color: classColor(feature, sym), radius: null });
 }
 
-function markerSizeName(radius: number, sizes: [number, number]): string {
-  const bucket = Math.floor(domainPosition(radius, sizes) * MARKER_SIZE_NAMES.length);
-  return MARKER_SIZE_NAMES[Math.min(MARKER_SIZE_NAMES.length - 1, bucket)];
+function classSizes(sym: Symbology): SymbolSize[] {
+  switch (sym.kind) {
+    case 'expression':
+      return sym.sizes ? [{ radius: sym.sizes[0] }] : [];
+    case 'categorized':
+      return sym.categories;
+    case 'graduated':
+      return sym.classSizes ?? [];
+    case 'rules':
+      return sym.rules;
+  }
+}
+
+export const withLayerSize = <T extends ClassSymbol>(symbol: T, { style }: AgentLayer): T => ({
+  ...symbol,
+  radius: symbol.radius ?? style?.radius,
+  lineWidth: symbol.lineWidth ?? style?.lineWidth,
+});
+
+export function hasSizeSet(layer: AgentLayer, dimension: keyof SymbolSize): boolean {
+  if (layer.style?.[dimension] !== undefined) return true;
+  if (!layer.symbology) return false;
+  return classSizes(layer.symbology).some((size) => size[dimension] !== undefined);
 }
 
 function styledFeatures(geojson: GeoJSON.FeatureCollection, sym: Symbology): GeoJSON.FeatureCollection {
   const styler = featureStyler(sym);
-  const sizes = sym.kind === 'expression' ? sym.sizes : undefined;
   const features = geojson.features.map((feature) => {
-    const { color, radius } = styler(feature);
+    const symbol = styler(feature);
+    if (!symbol) return feature;
     const baked: Record<string, string | number> = {};
-    if (color !== null) {
-      for (const key of STYLE_KEYS[feature.geometry?.type] ?? []) baked[key] = color;
+    const colorKeys = STYLE_KEYS[feature.geometry?.type] ?? [];
+    for (const key of colorKeys) baked[key] = symbol.color;
+    if (symbol.radius !== undefined && colorKeys.includes('marker-color')) {
+      baked[MARKER_RADIUS_KEY] = symbol.radius;
     }
-    if (radius !== null && sizes && GEOMETRY_KINDS[feature.geometry?.type] === 'point') {
-      baked[MARKER_RADIUS_KEY] = radius;
-      baked['marker-size'] = markerSizeName(radius, sizes);
+    if (symbol.lineWidth !== undefined && GEOMETRY_KINDS[feature.geometry?.type] !== 'point') {
+      baked[STROKE_WIDTH_KEY] = symbol.lineWidth;
     }
-    if (Object.keys(baked).length === 0) return feature;
     return { ...feature, properties: { ...feature.properties, ...baked } };
   });
   return { ...geojson, features };
@@ -530,11 +565,8 @@ export function expressionClasses(sym: ExpressionSymbology): ExpressionClass[] {
   }));
 }
 
-export interface LegendEntry {
-  color: string;
+export interface LegendEntry extends ClassSymbol {
   label: string;
-  /** Point radius in pixels, where the symbology sizes points. */
-  radius?: number;
 }
 
 /** One swatch per class, for the legend. */
@@ -547,12 +579,15 @@ export function legendEntries(sym: Symbology): LegendEntry[] {
           upper === undefined
             ? `${shortNumber(lower)}+`
             : `${shortNumber(lower)} to ${shortNumber(upper)}`;
-        return { color: sym.colors[i], label: range };
+        return { color: sym.colors[i], label: range, ...sym.classSizes?.[i] };
       });
     case 'categorized':
-      return sym.categories.map((c) => ({ color: c.color, label: String(c.value) }));
+      return sym.categories.map(({ value, ...symbol }) => ({ ...symbol, label: String(value) }));
     case 'rules':
-      return sym.rules.map((r) => ({ color: r.color, label: `${r.field} ${r.op} ${r.value}` }));
+      return sym.rules.map(({ field, op, value, ...symbol }) => ({
+        ...symbol,
+        label: `${field} ${op} ${value}`,
+      }));
     case 'expression':
       return stopPositions().map((position) => ({
         color: rampColor(sym.ramp, position),

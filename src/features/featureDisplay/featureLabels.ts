@@ -1,7 +1,7 @@
 import { pointOnFeature } from '@turf/turf';
 import { MARKER_TITLE_SIZE } from '../../lib/markerLayout';
-import type { AgentLayer } from '../../store/agentLayers';
-import { MARKER_RADIUS_KEY, POINT_RADIUS, simplestyleNumber } from '../symbology/symbology';
+import { layerStyle, type AgentLayer } from '../../store/agentLayers';
+import { MARKER_RADIUS_KEY, simplestyleNumber } from '../symbology/symbology';
 
 const GAP_UNDER_POINT = 4;
 
@@ -16,6 +16,7 @@ export interface FeatureLabel {
 export function featureLabels(layer: AgentLayer): FeatureLabel[] {
   const { labelField } = layer;
   if (!labelField) return [];
+  const { radius } = layerStyle(layer);
   return layer.geojson.features.flatMap((feature) => {
     const value: unknown = feature.properties?.[labelField];
     if (value == null || value === '') return [];
@@ -26,7 +27,7 @@ export function featureLabels(layer: AgentLayer): FeatureLabel[] {
         text: String(value),
         position: [lng, lat] as [number, number],
         gap: isPoint
-          ? simplestyleNumber(feature, MARKER_RADIUS_KEY, POINT_RADIUS) + GAP_UNDER_POINT
+          ? simplestyleNumber(feature, MARKER_RADIUS_KEY, radius) + GAP_UNDER_POINT
           : null,
         properties: feature.properties,
       },

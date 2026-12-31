@@ -1,12 +1,13 @@
-import { Group, ScrollArea, Stack, Text } from '@mantine/core';
+import { ScrollArea, Stack, Text } from '@mantine/core';
 import { ClassRasterLegend, useClassRasters } from '../rasterTools/ClassRasterLegend';
-import { layerColor, useAgentLayerStore, visibleLayers } from '../../store/agentLayers';
+import { useAgentLayerStore, visibleLayers } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
 import { useLayerOrder } from '../../store/layerOrder';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { usableVoxelStyle, voxelLegend } from '../voxels/voxelStyle';
-import { LegendRow, swatchStyle } from './LegendRow';
-import { legendEntries, symbologyField } from './symbology';
+import { layerLegend } from './layerLegend';
+import { LegendRow } from './LegendRow';
+import { symbologyField } from './symbology';
 
 /**
  * Auto-generated legend over every agent layer: one swatch per symbology class,
@@ -46,21 +47,9 @@ export function LegendPanel() {
                   </Text>
                 )}
               </Text>
-              {sym ? (
-                legendEntries(sym).map((entry) => (
-                  <LegendRow key={`${entry.color}-${entry.label}`} entry={entry} />
-                ))
-              ) : (
-                <Group gap={6} wrap="nowrap" data-testid="legend-entry">
-                  <div
-                    data-testid="legend-swatch"
-                    style={swatchStyle({ color: layerColor(layer), label: '' })}
-                  />
-                  <Text size="xs" c="dimmed">
-                    single colour
-                  </Text>
-                </Group>
-              )}
+              {layerLegend(layer).map((entry) => (
+                <LegendRow key={`${entry.color}-${entry.label}`} entry={entry} />
+              ))}
             </Stack>
           );
         })}

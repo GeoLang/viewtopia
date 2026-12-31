@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { colorChannels } from '../symbology/symbology';
-import { PAGE_SIZES_MM, type PageElement, type PageSetup } from './page';
+import { PAGE_SIZES_MM, type LegendLine, type PageElement, type PageSetup, type Rect } from './page';
 
 const INK: [number, number, number] = [34, 34, 34];
 const PAPER: [number, number, number] = [255, 255, 255];
@@ -75,14 +75,34 @@ function oneLine(doc: jsPDF, text: string, maxWidth: number): string {
   return lines[0] ?? text;
 }
 
+function drawSymbol(doc: jsPDF, { symbol }: Extract<LegendLine, { kind: 'swatch' }>, cell: Rect): void {
+  const { color, radius, lineWidth, outline } = symbol;
+  const middle = cell.y + cell.height / 2;
+  doc.setFillColor(...(colorChannels(color) ?? INK));
+  if (radius !== undefined) {
+    doc.circle(cell.x + cell.width / 2, middle, radius, 'F');
+    return;
+  }
+  if (lineWidth !== undefined) {
+    doc.rect(cell.x, middle - lineWidth / 2, cell.width, lineWidth, 'F');
+    return;
+  }
+  doc.rect(cell.x, cell.y, cell.height, cell.height, 'F');
+  if (!outline || outline.width === 0) return;
+  doc.setDrawColor(...(colorChannels(outline.color) ?? INK));
+  doc.setLineWidth(outline.width);
+  doc.rect(cell.x, cell.y, cell.height, cell.height, 'S');
+}
+
 function drawLegend(doc: jsPDF, element: Extract<PageElement, { kind: 'legend' }>): void {
-  const { rect, swatchSize, fontSize } = element;
+  const { rect, swatchSize, symbolWidth, fontSize } = element;
   doc.setFillColor(...PAPER);
   doc.setDrawColor(...INK);
   doc.setLineWidth(HAIRLINE_MM);
   doc.rect(rect.x, rect.y, rect.width, rect.height, 'FD');
 
-  const textLeft = rect.x + swatchSize * 2;
+  const symbolLeft = rect.x + swatchSize;
+  const textLeft = symbolLeft + symbolWidth * 1.3;
   for (const line of element.lines) {
     doc.setTextColor(...INK);
     if (line.kind === 'group') {
@@ -94,9 +114,9 @@ function drawLegend(doc: jsPDF, element: Extract<PageElement, { kind: 'legend' }
     }
     doc.setFontSize(fontSize);
     doc.setFont('helvetica', 'normal');
-    doc.setFillColor(...(colorChannels(line.color) ?? INK));
-    doc.rect(rect.x + swatchSize, line.y, swatchSize, swatchSize, 'F');
-    doc.text(oneLine(doc, line.text, rect.width - swatchSize * 3), textLeft, line.y + swatchSize);
+    drawSymbol(doc, line, { x: symbolLeft, y: line.y, width: symbolWidth, height: line.height });
+    const baseline = line.y + (line.height + swatchSize) / 2;
+    doc.text(oneLine(doc, line.text, rect.x + rect.width - swatchSize - textLeft), textLeft, baseline);
   }
   doc.setFont('helvetica', 'normal');
 }

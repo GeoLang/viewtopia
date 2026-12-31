@@ -35,9 +35,10 @@ function withColumnTypes(symbology: Symbology | null, { features }: GeoJSON.Feat
   if (!isNumberColumn) return symbology;
   return {
     ...symbology,
-    categories: categories.map(({ value, color }) => {
+    categories: categories.map((category) => {
+      const { value } = category;
       const isNumber = value !== '' && Number.isFinite(Number(value));
-      return { value: isNumber ? Number(value) : value, color };
+      return { ...category, value: isNumber ? Number(value) : value };
     }),
   };
 }
@@ -79,7 +80,7 @@ function drawFeatures(layer: GisProjectLayer, drawable: Drawable): LayerOutcome 
     geojson,
     visible: layer.isVisible,
     ...(style.color ? { color: style.color } : {}),
-    style: { ...(opacity === null ? {} : { opacity }), ...(style.isHollow ? { filled: false } : {}) },
+    style: { ...style.size, ...(opacity === null ? {} : { opacity }), ...(style.isHollow ? { filled: false } : {}) },
     ...(layer.zoomRange ? { zoomRange: layer.zoomRange } : {}),
     ...(labelColumn ? { labelField: labelColumn } : {}),
     ...(symbology ? { symbology } : {}),

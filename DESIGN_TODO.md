@@ -55,8 +55,6 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    The viewer without an install is part of it: on GitHub Pages, for files and QGIS projects. Tools that need the server are
    hidden or say so. Check the size, the basemap terms and what the viewer requests without a server.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
-11. [ ] **Symbol sizes and line widths** of imported projects, see the next section. Needs a size for each class in the
-   layer style, which has none.
 
 ## Digital twin platform, owner 2026-12-31
 
@@ -87,7 +85,9 @@ Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS pr
 - [ ] ArcGIS tab: private items, which need each organisation to register ViewTopia for sign-in.
 - [ ] Rasters: ArcGIS classes named by a column of the raster's table (`.vat.dbf`), hillshades, contours, and rasters
   inside a GeoPackage or a geodatabase.
-- [ ] Labels with rules or expressions, and symbol sizes and line widths.
+- [ ] Labels with rules or expressions.
+- [ ] Symbol sizes in map units or by a column, QGIS SVG markers and ArcGIS proportional symbols. An imported SLD has no
+  sizes, because the answer of fenestra is read for colours only.
 - [ ] WMTS by its capabilities, vector tile styles and ArcGIS map image services.
 - [ ] Not compared with a picture from QGIS or ArcGIS Pro. No `.aprx` with vector layers was found to test with.
 

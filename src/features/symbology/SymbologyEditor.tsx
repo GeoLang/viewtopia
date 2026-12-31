@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Checkbox, Group, NumberInput, Select, Stack, Text } from '@mantine/core';
+import { ActionIcon, Box, Button, Checkbox, Group, NumberInput, Select, Stack, Text } from '@mantine/core';
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ColorRamp } from '../../raster/types';
@@ -17,6 +17,7 @@ import { MapboxStyleImport } from './MapboxStyleImport';
 import { QmlImport } from './QmlImport';
 import { SldImport } from './SldImport';
 import { SymbologyExport } from './SymbologyExport';
+import { ClassSizeInputs, LayerSizeInputs } from './SymbolSizeInputs';
 import {
   CATEGORY_PALETTE,
   COLOR_RAMPS,
@@ -36,6 +37,7 @@ import {
   type RuleOp,
   type Symbology,
   type SymbologyRule,
+  type SymbolSize,
 } from './symbology';
 
 /** Mantine has no plain text input this small, so the two here are bare ones. */
@@ -235,6 +237,7 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
         <Text size="xs" c="dimmed" data-testid="agent-layer-no-shading">
           Nothing to style by: no field varies across these features.
         </Text>
+        <LayerSizeInputs layer={layer} />
         <SldImport layer={layer} />
         <MapboxStyleImport layer={layer} />
         <QmlImport layer={layer} />
@@ -267,8 +270,16 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
     const { field, method, ramp, classes } = { ...shown, classes: shown.breaks.length, ...patch };
     const next = await classifyGraduated(layer, field, method, classes, ramp);
     const { layers } = useAgentLayerStore.getState();
-    if (layers.find(({ id }) => id === layer.id)?.symbology === shown) apply(next);
+    if (layers.find(({ id }) => id === layer.id)?.symbology !== shown) return;
+    const hasSameClasses = next?.breaks.length === shown.breaks.length;
+    apply(next && hasSameClasses ? { ...next, classSizes: shown.classSizes } : next);
   };
+
+  const resizeClass = (shown: GraduatedSymbology, index: number, size: SymbolSize) =>
+    apply({
+      ...shown,
+      classSizes: shown.breaks.map((_, at) => ({ ...shown.classSizes?.[at], ...(at === index ? size : {}) })),
+    });
 
   const setRules = (rules: SymbologyRule[]) =>
     rules.length ? apply({ kind: 'rules', rules }) : apply(null);
@@ -333,6 +344,22 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
             data-testid="agent-layer-ramp"
             allowDeselect={false}
           />
+          <Stack gap={2}>
+            {legendEntries(sym).map(({ color, label }, index) => (
+              <Group key={sym.breaks[index]} gap={6} wrap="nowrap">
+                <Box w={14} h={14} bg={color} style={{ borderRadius: 3, flexShrink: 0 }} />
+                <Text size="xs" c="white" lineClamp={1} flex={1}>
+                  {label}
+                </Text>
+                <ClassSizeInputs
+                  layer={layer}
+                  className={label}
+                  size={sym.classSizes?.[index]}
+                  onChange={(size) => resizeClass(sym, index, size)}
+                />
+              </Group>
+            ))}
+          </Stack>
         </>
       )}
 
@@ -355,9 +382,20 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
                     categories: sym.categories.map((c, j) => (j === i ? { ...c, color } : c)),
                   }),
                 )}
-                <Text size="xs" c="white" lineClamp={1}>
+                <Text size="xs" c="white" lineClamp={1} flex={1}>
                   {String(cat.value)}
                 </Text>
+                <ClassSizeInputs
+                  layer={layer}
+                  className={String(cat.value)}
+                  size={cat}
+                  onChange={(size) =>
+                    apply({
+                      ...sym,
+                      categories: sym.categories.map((c, j) => (j === i ? { ...c, ...size } : c)),
+                    })
+                  }
+                />
               </Group>
             ))}
           </Stack>
@@ -399,6 +437,12 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
                   data-testid="agent-layer-rule-value"
                   style={{ ...TEXT_INPUT_STYLE, width: 54 }}
                 />
+                <ClassSizeInputs
+                  layer={layer}
+                  className={`${rule.field} ${rule.op} ${rule.value}`}
+                  size={rule}
+                  onChange={patch}
+                />
                 <ActionIcon title="Remove rule" aria-label="Remove rule"
                   size="xs"
                   variant="subtle"
@@ -434,6 +478,8 @@ export function SymbologyEditor({ layer }: { layer: AgentLayer }) {
       )}
 
       {sym && <SymbologyLegend sym={sym} />}
+
+      <LayerSizeInputs layer={layer} />
 
       <SldImport layer={layer} />
       <MapboxStyleImport layer={layer} />

@@ -305,10 +305,10 @@ describe('styling a layer by an expression from the editor', () => {
     expect(large.properties?.['marker-radius']).toBe(12);
 
     fireEvent.click(screen.getByTestId('symbology-export-qml'));
-    expect(await downloads[0].blob.text()).toContain('attr="population"');
-    expect(screen.getByTestId('symbology-export-unsupported')).toHaveTextContent(
-      'point sizes are dropped',
-    );
+    const exported = await downloads[0].blob.text();
+    expect(exported).toContain('attr="population"');
+    expect(exported).toContain('<Option name="size" value="6" type="QString"/>');
+    expect(screen.getByTestId('symbology-export-unsupported')).toHaveTextContent('written as 5 classes');
   });
 
   it('reports nothing lost when the Mapbox export carries the whole renderer', () => {

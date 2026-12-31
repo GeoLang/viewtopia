@@ -41,7 +41,7 @@ const cimLayer = (name: string, dataConnection: object, renderer: object) => ({
   featureTable: { dataConnection },
   renderer,
 });
-const red = { type: 'CIMSymbolReference', symbol: { type: 'CIMLineSymbol', symbolLayers: [{ type: 'CIMSolidStroke', color: { type: 'CIMRGBColor', values: [255, 0, 0, 100] } }] } };
+const red = { type: 'CIMSymbolReference', symbol: { type: 'CIMLineSymbol', symbolLayers: [{ type: 'CIMSolidStroke', width: 3, color: { type: 'CIMRGBColor', values: [255, 0, 0, 100] } }] } };
 const gdb = (dataset: string) => ({ workspaceConnectionString: 'DATABASE=..\\town.gdb', workspaceFactory: 'FileGDB', dataset });
 const service = { workspaceConnectionString: 'URL=https://gis.example/FeatureServer', workspaceFactory: 'FeatureService', dataset: '0' };
 const LAYERS = [
@@ -126,7 +126,7 @@ it('draws what it can, names the missing files, and takes them later in the orde
 it('matches the column and the numbers of the data, which ArcGIS writes in its own case and as text', async () => {
   await importProject(new File(['x'], 'roads.gpkg'));
   const roads = useAgentLayerStore.getState().layers.find(({ name }) => name === 'roads');
-  expect(roads?.symbology).toMatchObject({ field: 'lanes', categories: [{ value: 2, color: '#ff0000' }] });
+  expect(roads?.symbology).toMatchObject({ field: 'lanes', categories: [{ value: 2, color: '#ff0000', lineWidth: 4 }] });
   expect(roads?.geojson.features[0].properties?.['marker-color']).toBe('#ff0000');
 });
 

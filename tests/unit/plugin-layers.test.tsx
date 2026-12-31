@@ -81,6 +81,7 @@ describe('plugin geojson layers', () => {
     expect(layer.geojson.features).toHaveLength(1);
     expect(layerStyle(layer)).toEqual({
       opacity: 0.5,
+      radius: 5,
       lineWidth: 4,
       filled: true,
       stroked: false,
@@ -100,6 +101,7 @@ describe('plugin geojson layers', () => {
     expect(layer.color).toBe('#3388ff');
     expect(layerStyle(layer)).toEqual({
       opacity: 0.3,
+      radius: 5,
       lineWidth: 2,
       filled: true,
       stroked: true,

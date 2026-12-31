@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import {
+  ArcType,
   BillboardGraphics,
+  CallbackProperty,
   Cartesian2,
   Cartesian3,
   Color,
@@ -15,6 +17,8 @@ import {
   LabelStyle,
   Math as CesiumMath,
   PointGraphics,
+  type PolygonGraphics,
+  type PolygonHierarchy,
   Rectangle,
   SceneTransforms,
   SingleTileImageryProvider,
@@ -30,6 +34,13 @@ import {
   visibleLayers,
   type AgentLayer,
 } from '../store/agentLayers';
+import {
+  hasSizeSet,
+  MARKER_RADIUS_KEY,
+  simplestyleColor,
+  simplestyleNumber,
+  STROKE_WIDTH_KEY,
+} from '../features/symbology/symbology';
 import {
   labelsWithRoom,
   MARKER_NUMBER_SIZE,
@@ -56,6 +67,61 @@ interface NumberedSite {
   position: Cartesian3;
   title: Entity;
   titleSize: { width: number; height: number };
+}
+
+function horizonDistance({ camera, scene }: Viewer): number {
+  const { height } = camera.positionCartographic;
+  return Math.sqrt(Math.max(0, height) * (2 * scene.ellipsoid.maximumRadius + height));
+}
+
+function drawSizedPoint(viewer: Viewer, entity: Entity, properties: GeoJSON.GeoJsonProperties, layer: AgentLayer): void {
+  entity.billboard = undefined;
+  entity.point = new PointGraphics({
+    pixelSize: 2 * simplestyleNumber({ properties }, MARKER_RADIUS_KEY, layerStyle(layer).radius),
+    color: Color.fromCssColorString(simplestyleColor({ properties }, 'marker-color', layerColor(layer))),
+    outlineColor: Color.WHITE,
+    outlineWidth: 1,
+    // cesium hides part of a point behind the ground and areas at its height without this
+    disableDepthTestDistance: new CallbackProperty(() => horizonDistance(viewer), false),
+  });
+}
+
+function drawSizedOutline(
+  source: GeoJsonDataSource,
+  polygon: PolygonGraphics,
+  properties: GeoJSON.GeoJsonProperties,
+  layer: AgentLayer,
+): void {
+  const style = layerStyle(layer);
+  const width = simplestyleNumber({ properties }, STROKE_WIDTH_KEY, style.lineWidth);
+  // webgl draws every polygon outline one pixel wide
+  if (width > 0 && width <= 1) return;
+  polygon.outline = new ConstantProperty(false);
+  if (width === 0 || !style.stroked) return;
+  const hierarchy = polygon.hierarchy!.getValue() as PolygonHierarchy;
+  for (const { positions } of [hierarchy, ...hierarchy.holes]) {
+    source.entities.add({
+      properties: properties ?? {},
+      polyline: {
+        positions,
+        width,
+        material: Color.fromCssColorString(simplestyleColor({ properties }, 'stroke', layerColor(layer))),
+        arcType: ArcType.RHUMB,
+      },
+    });
+  }
+}
+
+function drawSizes(viewer: Viewer, source: GeoJsonDataSource, layer: AgentLayer): void {
+  const hasRadius = hasSizeSet(layer, 'radius');
+  const hasLineWidth = hasSizeSet(layer, 'lineWidth');
+  const numberField = layer.style?.markerNumberField;
+  for (const entity of [...source.entities.values]) {
+    const properties = entity.properties?.getValue() as GeoJSON.GeoJsonProperties;
+    const isNumbered = numberField !== undefined && typeof properties?.[numberField] === 'number';
+    if (hasRadius && entity.billboard && !isNumbered) drawSizedPoint(viewer, entity, properties, layer);
+    if (hasLineWidth && entity.polygon) drawSizedOutline(source, entity.polygon, properties, layer);
+  }
 }
 
 const CROWDED_SIZE = 8;
@@ -365,6 +431,7 @@ export function useAgentLayersCesium(
         ds.name = `${PREFIX}${layer.id}`;
         await viewer.dataSources.add(ds);
         drawn.push({ layer, source: ds });
+        drawSizes(viewer, ds, layer);
         numbered.push(...numberSites(ds, layer));
         for (const feature of labelFeatures(ds, layer)) labelled.push(feature);
         last = ds;

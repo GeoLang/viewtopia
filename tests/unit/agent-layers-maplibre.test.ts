@@ -234,7 +234,6 @@ describe('useAgentLayersMapLibre', () => {
 
     const data = map.source('agent-layer-towns')?.data as GeoJSON.FeatureCollection;
     expect(data.features.map((f) => f.properties?.['marker-radius'])).toEqual([3, 12]);
-    expect(data.features.map((f) => f.properties?.['marker-size'])).toEqual(['small', 'large']);
   });
 
   it('serves the source the classified features, so the paint has a colour to read', () => {

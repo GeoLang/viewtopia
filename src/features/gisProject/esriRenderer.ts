@@ -1,5 +1,5 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
-import type { Symbology } from '../symbology/symbology';
+import { PIXELS_PER_POINT, roundedPixels, type ClassSymbol, type SymbolSize, type Symbology } from '../symbology/symbology';
 import { plainStyle, type GisProjectMap, type LayerStyle } from './gisProject';
 
 export type Json = Record<string, unknown>;
@@ -13,7 +13,8 @@ export const asNumber = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 
 interface Paint {
-  color: string;
+  symbol: ClassSymbol;
+  sizeLosses: string[];
   alpha: number;
   isHollow: boolean;
 }
@@ -66,7 +67,12 @@ function labToRgb([lightness, a, b]: number[]): number[] {
   ].map((channel) => 255 * (channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055));
 }
 
-export function cimColor(color: Json | null): { color: string; alpha: number } | null {
+interface SolidColor {
+  color: string;
+  alpha: number;
+}
+
+export function cimColor(color: Json | null): SolidColor | null {
   const values = Array.isArray(color?.values) ? color.values.map(Number) : [];
   if (!values.length || !values.every(Number.isFinite)) return null;
   // the last number of a cim color is its opacity in percent
@@ -90,53 +96,101 @@ export function cimColor(color: Json | null): { color: string; alpha: number } |
   }
 }
 
+const pointSize = (points: number | null): SymbolSize =>
+  points === null ? {} : { radius: roundedPixels((points * PIXELS_PER_POINT) / 2) };
+const lineSize = (points: number | null): SymbolSize =>
+  points === null ? {} : { lineWidth: roundedPixels(points * PIXELS_PER_POINT) };
+
+const MAP_UNITS_LOSS = 'Sizes in map units are dropped.';
+const SIZE_BY_COLUMN_LOSS = 'Sizes that follow a column are dropped, every feature has the fixed size of its symbol.';
+
 function cimPaint(reference: unknown): Paint | null {
   const given = asObject(reference);
   const symbol = asObject(given?.symbol) ?? given;
   const symbolLayers = asObjects(symbol?.symbolLayers).filter(({ enable }) => enable !== false);
+  const isInMapUnits = symbol?.useRealWorldSymbolSizes === true;
+  const hasSizeOverride = asObjects(given?.primitiveOverrides).some(({ propertyName }) =>
+    ['Size', 'Width'].includes(String(propertyName)),
+  );
+  const sizeLosses = [
+    ...(isInMapUnits ? [MAP_UNITS_LOSS] : []),
+    ...(hasSizeOverride ? [SIZE_BY_COLUMN_LOSS] : []),
+  ];
+  const painted = ({ color, alpha }: SolidColor, size: SymbolSize, isHollow = false): Paint => ({
+    symbol: { color, ...(isInMapUnits ? {} : size) },
+    sizeLosses,
+    alpha,
+    isHollow,
+  });
   const solid = (type: string) =>
     symbolLayers
       .filter((layer) => layer.type === type)
-      .map((layer) => cimColor(asObject(layer.color)))
-      .find((color) => color && color.alpha > 0);
+      .flatMap((layer) => {
+        const color = cimColor(asObject(layer.color));
+        return color && color.alpha > 0 ? [{ color, width: asNumber(layer.width) }] : [];
+      })[0];
   if (symbol?.type === 'CIMPolygonSymbol') {
     const fill = solid('CIMSolidFill');
-    if (fill) return { ...fill, isHollow: false };
     const outline = solid('CIMSolidStroke');
-    return outline ? { ...outline, isHollow: true } : null;
+    const size = lineSize(outline ? outline.width : 0);
+    if (fill) return painted(fill.color, size);
+    return outline ? painted(outline.color, size, true) : null;
   }
   if (symbol?.type === 'CIMLineSymbol') {
     const stroke = solid('CIMSolidStroke');
-    return stroke ? { ...stroke, isHollow: false } : null;
+    return stroke ? painted(stroke.color, lineSize(stroke.width)) : null;
   }
   for (const marker of symbolLayers) {
     const shapes = [marker, ...asObjects(marker.markerGraphics)];
     const paint = shapes.map((shape) => cimPaint(asObject(shape.symbol))).find((found) => found !== null);
-    if (paint) return { ...paint, isHollow: false };
+    if (paint) return painted({ color: paint.symbol.color, alpha: paint.alpha }, pointSize(asNumber(marker.size)));
   }
   return null;
 }
 
-function restColor(color: unknown): { color: string; alpha: number } | null {
+function restColor(color: unknown): SolidColor | null {
   if (!Array.isArray(color) || color.length < 3) return null;
   const [red, green, blue, alpha = 255] = color.map(Number);
   return alpha > 0 ? { color: hex([red, green, blue]), alpha: alpha / 255 } : null;
 }
 
+function restSize(symbol: Json | null): SymbolSize {
+  switch (symbol?.type) {
+    case 'esriSMS':
+      return pointSize(asNumber(symbol.size));
+    case 'esriSLS':
+      return lineSize(asNumber(symbol.width));
+    case 'esriSFS': {
+      const outline = asObject(symbol.outline);
+      const isDrawn = outline && outline.style !== 'esriSLSNull' && restColor(outline.color);
+      return isDrawn ? lineSize(asNumber(outline.width)) : { lineWidth: 0 };
+    }
+    default:
+      return {};
+  }
+}
+
 function restPaint(value: unknown): Paint | null {
   const symbol = asObject(value);
   if (symbol?.type === 'CIMSymbolReference') return cimPaint(symbol);
+  const size = restSize(symbol);
+  const painted = ({ color, alpha }: SolidColor, isHollow: boolean): Paint => ({
+    symbol: { color, ...size },
+    sizeLosses: [],
+    alpha,
+    isHollow,
+  });
   const own = symbol?.style === 'esriSFSNull' ? null : restColor(symbol?.color);
-  if (own) return { ...own, isHollow: false };
+  if (own) return painted(own, false);
   const outline = restColor(asObject(symbol?.outline)?.color);
-  return outline ? { ...outline, isHollow: symbol?.type === 'esriSFS' } : null;
+  return outline ? painted(outline, symbol?.type === 'esriSFS') : null;
 }
 
 // esri classes include their upper bound, and the first rule that matches wins
 function classRules({ fields, classes }: ClassedRenderer): Symbology | null {
   const rules = classes.flatMap(({ paint, upperBound }) =>
     paint && upperBound !== null
-      ? [{ field: fields[0], op: '<=' as const, value: String(upperBound), color: paint.color }]
+      ? [{ field: fields[0], op: '<=' as const, value: String(upperBound), ...paint.symbol }]
       : [],
   );
   return rules.length > 0 && rules.length === classes.length ? { kind: 'rules', rules } : null;
@@ -144,22 +198,28 @@ function classRules({ fields, classes }: ClassedRenderer): Symbology | null {
 
 function categorized({ fields, classes }: ClassedRenderer): Symbology | null {
   const categories = classes.flatMap(({ values, paint }) =>
-    paint ? values.map((value) => ({ value, color: paint.color })) : [],
+    paint ? values.map((value) => ({ value, ...paint.symbol })) : [],
   );
   return categories.length > 0 ? { kind: 'categorized', field: fields[0], categories } : null;
 }
 
-const DETAILS_DROPPED = 'Symbol shapes, sizes, line widths and patterns are dropped.';
+const DETAILS_DROPPED = 'Symbol shapes, outline colours and patterns are dropped.';
 
 interface EsriStyle {
   style: LayerStyle;
   alpha: number;
 }
 
+function colorAndSize(paint: Paint | null): Pick<LayerStyle, 'color' | 'size'> {
+  if (!paint) return { color: null, size: {} };
+  const { color, ...size } = paint.symbol;
+  return { color, size };
+}
+
 function singleStyle(paint: Paint | null): EsriStyle {
-  const losses = paint ? [DETAILS_DROPPED] : ['The symbol is dropped, it has no single colour.'];
+  const losses = paint ? [DETAILS_DROPPED, ...paint.sizeLosses] : ['The symbol is dropped, it has no single colour.'];
   return {
-    style: { ...plainStyle(paint?.color ?? null), isHollow: paint?.isHollow ?? false, losses },
+    style: { ...plainStyle(), ...colorAndSize(paint), isHollow: paint?.isHollow ?? false, losses },
     alpha: paint?.alpha ?? 1,
   };
 }
@@ -171,9 +231,13 @@ function classedStyle(renderer: ClassedRenderer, build: (renderer: ClassedRender
   const reason = fields.length === 1 ? 'a class has no single colour' : 'they use several columns or an expression';
   return {
     style: {
-      ...plainStyle(first?.color ?? null),
+      ...plainStyle(),
+      ...colorAndSize(first),
       symbology,
-      losses: [symbology ? DETAILS_DROPPED : `The classes are dropped, ${reason}.`],
+      losses: [
+        symbology ? DETAILS_DROPPED : `The classes are dropped, ${reason}.`,
+        ...new Set(classes.flatMap(({ paint }) => paint?.sizeLosses ?? [])),
+      ],
     },
     alpha: first?.alpha ?? 1,
   };
@@ -185,8 +249,19 @@ function unreadStyle(type: unknown): EsriStyle {
 
 const isNormalized = (type: unknown) => !['Nothing', 'esriNormalizeNone', undefined, null].includes(type as string);
 
+function withSizeByColumn(read: EsriStyle, isSizedByColumn: boolean): EsriStyle {
+  if (!isSizedByColumn) return read;
+  const losses = [...new Set([...read.style.losses, SIZE_BY_COLUMN_LOSS])];
+  return { ...read, style: { ...read.style, losses } };
+}
+
 export function cimStyle(renderer: Json | null): EsriStyle {
   if (!renderer) return { style: plainStyle(), alpha: 1 };
+  const isSizedByColumn = asObjects(renderer.visualVariables).some(({ type }) => type === 'CIMSizeVisualVariable');
+  return withSizeByColumn(cimRendererStyle(renderer), isSizedByColumn);
+}
+
+function cimRendererStyle(renderer: Json): EsriStyle {
   const otherwise = renderer.useDefaultSymbol === false ? null : cimPaint(renderer.defaultSymbol);
   switch (renderer.type) {
     case 'CIMSimpleRenderer':
@@ -236,6 +311,14 @@ function uniqueInfos(renderer: Json): Json[] {
 
 export function restStyle(renderer: Json | null): EsriStyle {
   if (!renderer) return { style: plainStyle(), alpha: 1 };
+  const isSizedByColumn = asObjects(renderer.visualVariables).some(
+    // arcgis adds a size by map scale to outlines
+    ({ type, target }) => type === 'sizeInfo' && target !== 'outline',
+  );
+  return withSizeByColumn(restRendererStyle(renderer), isSizedByColumn);
+}
+
+function restRendererStyle(renderer: Json): EsriStyle {
   const otherwise = restPaint(renderer.defaultSymbol);
   switch (renderer.type) {
     case 'simple':

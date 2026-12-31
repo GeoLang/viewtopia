@@ -12,7 +12,7 @@ import {
   type LiveLayerEntry,
   type LiveLayerSource,
 } from '../../src/live/types';
-import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
+import { layerStyle, useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAnnotationStore, type Annotation } from '../../src/store/annotations';
 import { useAppStore, type Bookmark, type LayerItem } from '../../src/store/app';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
@@ -314,6 +314,22 @@ describe('live document bridge', () => {
     });
 
     expect(useAgentLayerStore.getState().layers[0].color).toBe('#123456');
+    expect(server.connection.editsSent).toHaveLength(sent);
+  });
+
+  it('resizes the symbols of a layer when a peer changes their size, without echoing back', () => {
+    goLive();
+    useAgentLayerStore.getState().addLayer(agentLayer('parks'), false);
+    useAgentLayerStore.getState().setLayerSize('parks', { radius: 9, lineWidth: 4 });
+    const sent = server.connection.editsSent.length;
+    const entry = server.document.layers.parks;
+    expect(entry.styleOverrides?.style).toEqual({ radius: 9, lineWidth: 4 });
+    server.applyFromPeer('ada', 'layers/parks', {
+      ...entry,
+      styleOverrides: { ...entry.styleOverrides, style: { radius: 12 } },
+    });
+
+    expect(layerStyle(useAgentLayerStore.getState().layers[0])).toMatchObject({ radius: 12, lineWidth: 2 });
     expect(server.connection.editsSent).toHaveLength(sent);
   });
 

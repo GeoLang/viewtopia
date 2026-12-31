@@ -1,6 +1,6 @@
 import type { SharedCamera } from '../../hooks/sharedCamera';
 import { niceScaleBar } from '../../lib/scaleBar';
-import type { LegendEntry } from '../symbology/symbology';
+import type { LayerLegendEntry } from '../symbology/layerLegend';
 
 /**
  * A printed page laid out in millimetres, with the origin at the top left,
@@ -29,6 +29,7 @@ const LEGEND_GROUP_MM = 6;
 const LEGEND_ROW_MM = 5;
 const LEGEND_SWATCH_MM = 3.5;
 const LEGEND_FONT_PT = 8;
+const CSS_PIXEL_MM = 25.4 / 96;
 const INSET_MM = 5;
 const SCALE_BAR_TARGET_MM = 40;
 const SCALE_BAR_HEIGHT_MM = 8;
@@ -51,17 +52,24 @@ export interface PageSetup {
 /** One layer's swatches, the shape the legend panel shows on screen. */
 export interface LegendGroup {
   name: string;
-  entries: LegendEntry[];
+  entries: LayerLegendEntry[];
 }
 
 export type LegendLine =
   | { kind: 'group'; text: string; y: number }
-  | { kind: 'swatch'; text: string; color: string; y: number };
+  | {
+      kind: 'swatch';
+      text: string;
+      y: number;
+      height: number;
+      // the sizes of the symbol are millimetres
+      symbol: Omit<LayerLegendEntry, 'label'>;
+    };
 
 export type PageElement =
   | { kind: 'title'; rect: Rect; text: string; fontSize: number }
   | { kind: 'map'; rect: Rect }
-  | { kind: 'legend'; rect: Rect; lines: LegendLine[]; swatchSize: number; fontSize: number }
+  | { kind: 'legend'; rect: Rect; lines: LegendLine[]; swatchSize: number; symbolWidth: number; fontSize: number }
   | { kind: 'scaleBar'; rect: Rect; label: string; fontSize: number }
   | { kind: 'northArrow'; rect: Rect; bearing: number };
 
@@ -99,27 +107,42 @@ function clampMargin(marginMm: number, pageWidth: number, pageHeight: number): n
   return Math.max(0, Math.min(marginMm, largest));
 }
 
+function printedSymbol(entry: LayerLegendEntry, mmPerPixel: number): Omit<LayerLegendEntry, 'label'> {
+  const { color, radius, lineWidth, outline } = entry;
+  return {
+    color,
+    ...(radius === undefined ? {} : { radius: radius * mmPerPixel }),
+    ...(lineWidth === undefined ? {} : { lineWidth: lineWidth * mmPerPixel }),
+    ...(outline ? { outline: { ...outline, width: outline.width * mmPerPixel } } : {}),
+  };
+}
+
 function legendLines(
   groups: LegendGroup[],
-  top: number,
-  maxHeight: number,
-): { lines: LegendLine[]; height: number } {
+  { y: top, height: maxHeight }: Rect,
+  mmPerPixel: number,
+): { lines: LegendLine[]; height: number; symbolWidth: number } {
   const lines: LegendLine[] = [];
   const limit = top + maxHeight - LEGEND_PAD_MM;
   let y = top + LEGEND_PAD_MM;
+  let symbolWidth = LEGEND_SWATCH_MM;
 
   for (const group of groups) {
     if (y + LEGEND_GROUP_MM > limit) break;
     lines.push({ kind: 'group', text: group.name, y });
     y += LEGEND_GROUP_MM;
     for (const entry of group.entries) {
-      if (y + LEGEND_ROW_MM > limit) break;
-      lines.push({ kind: 'swatch', text: entry.label, color: entry.color, y });
-      y += LEGEND_ROW_MM;
+      const symbol = printedSymbol(entry, mmPerPixel);
+      const height = Math.max(LEGEND_SWATCH_MM, 2 * (symbol.radius ?? 0), symbol.lineWidth ?? 0);
+      const rowHeight = height + LEGEND_ROW_MM - LEGEND_SWATCH_MM;
+      if (y + rowHeight > limit) break;
+      lines.push({ kind: 'swatch', text: entry.label, y, height, symbol });
+      y += rowHeight;
+      symbolWidth = Math.max(symbolWidth, 2 * (symbol.radius ?? 0));
     }
   }
 
-  return { lines, height: y - top + LEGEND_PAD_MM };
+  return { lines, height: y - top + LEGEND_PAD_MM, symbolWidth };
 }
 
 /** What the page gives the title, the map and the legend, before any of them is drawn. */
@@ -197,12 +220,14 @@ export function composePage(setup: PageSetup, content: PageContent): PageElement
   elements.push({ kind: 'map', rect: map });
 
   if (legendBand) {
-    const { lines, height } = legendLines(content.legend, legendBand.y, legendBand.height);
+    const mmPerPixel = content.mapSize ? map.width / content.mapSize.width : CSS_PIXEL_MM;
+    const { lines, height, symbolWidth } = legendLines(content.legend, legendBand, mmPerPixel);
     elements.push({
       kind: 'legend',
       rect: { ...legendBand, height: Math.min(height, legendBand.height) },
       lines,
       swatchSize: LEGEND_SWATCH_MM,
+      symbolWidth,
       fontSize: LEGEND_FONT_PT,
     });
   }

@@ -16,6 +16,8 @@ import {
   expressionClasses,
   geometryKinds,
   shortNumber,
+  withLayerSize,
+  type ClassSymbol,
   type GeometryKind,
   type GraduatedSymbology,
   type RuleOp,
@@ -52,16 +54,17 @@ const cssParameter = (name: string, value: string) =>
 /** An SLD graphic is sized by its width, and a symbology sizes by radius. */
 const graphicSize = (radius: number) => radius * 2;
 
-function symbolizerXml(kind: GeometryKind, color: string, radius?: number): string {
+function symbolizerXml(kind: GeometryKind, { color, radius, lineWidth }: ClassSymbol): string {
   const fill = `<Fill>${cssParameter('fill', color)}</Fill>`;
   const size = radius === undefined ? '' : `<Size>${graphicSize(radius)}</Size>`;
+  const width = lineWidth === undefined ? '' : cssParameter('stroke-width', String(lineWidth));
   switch (kind) {
     case 'point':
       return `<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName>${fill}</Mark>${size}</Graphic></PointSymbolizer>`;
     case 'line':
-      return `<LineSymbolizer><Stroke>${cssParameter('stroke', color)}</Stroke></LineSymbolizer>`;
+      return `<LineSymbolizer><Stroke>${cssParameter('stroke', color)}${width}</Stroke></LineSymbolizer>`;
     case 'polygon':
-      return `<PolygonSymbolizer>${fill}<Stroke>${cssParameter('stroke', POLYGON_OUTLINE)}</Stroke></PolygonSymbolizer>`;
+      return `<PolygonSymbolizer>${fill}<Stroke>${cssParameter('stroke', POLYGON_OUTLINE)}${width}</Stroke></PolygonSymbolizer>`;
   }
 }
 
@@ -100,12 +103,9 @@ function betweenFilter(subject: string, lower: number, upper: number): string {
   return `<ogc:Filter><ogc:PropertyIsBetween>${subject}${bounds}</ogc:PropertyIsBetween></ogc:Filter>`;
 }
 
-interface SldClass {
+interface SldClass extends ClassSymbol {
   title: string;
   filter: string;
-  color: string;
-  /** Point radius in pixels, where the symbology sizes points. */
-  radius?: number;
 }
 
 /**
@@ -134,18 +134,17 @@ function classesOf(sym: Symbology, geojson: GeoJSON.FeatureCollection): SldClass
       const { node } = parseExpression(sym.expression);
       if (!node) return null;
       const subject = ogcExpressionXml(node);
-      return expressionClasses(sym).map(({ bounds, color, radius }) => ({
+      return expressionClasses(sym).map(({ bounds, ...symbol }) => ({
         title: `${sym.expression} ${shortNumber(bounds[0])} to ${shortNumber(bounds[1])}`,
         filter: betweenFilter(subject, bounds[0], bounds[1]),
-        color,
-        radius,
+        ...symbol,
       }));
     }
     case 'categorized':
-      return sym.categories.map((category) => ({
-        title: `${sym.field} = ${category.value}`,
-        filter: comparisonFilter(sym.field, '==', String(category.value)),
-        color: category.color,
+      return sym.categories.map(({ value, ...symbol }) => ({
+        ...symbol,
+        title: `${sym.field} = ${value}`,
+        filter: comparisonFilter(sym.field, '==', String(value)),
       }));
     case 'graduated': {
       const bounds = graduatedBounds(sym, geojson);
@@ -153,13 +152,14 @@ function classesOf(sym: Symbology, geojson: GeoJSON.FeatureCollection): SldClass
         title: `${sym.field} ${bounds[index]} to ${bounds[index + 1]}`,
         filter: betweenFilter(propertyNameXml(sym.field), bounds[index], bounds[index + 1]),
         color: sym.colors[index],
+        ...sym.classSizes?.[index],
       }));
     }
     case 'rules':
-      return sym.rules.map((rule) => ({
-        title: `${rule.field} ${rule.op} ${rule.value}`,
-        filter: comparisonFilter(rule.field, rule.op, rule.value),
-        color: rule.color,
+      return sym.rules.map(({ field, op, value, ...symbol }) => ({
+        ...symbol,
+        title: `${field} ${op} ${value}`,
+        filter: comparisonFilter(field, op, value),
       }));
   }
 }
@@ -169,7 +169,7 @@ function ruleXml(entry: SldClass, kind: GeometryKind): string {
     '        <Rule>',
     `          <Title>${escapeXml(entry.title)}</Title>`,
     `          ${entry.filter}`,
-    `          ${symbolizerXml(kind, entry.color, entry.radius)}`,
+    `          ${symbolizerXml(kind, entry)}`,
     '        </Rule>',
   ].join('\n');
 }
@@ -194,7 +194,7 @@ export function symbologyToSld(layer: AgentLayer): string | null {
   const name = escapeXml(layer.name);
   const classes = classesOf(sym, geojson);
   if (!classes) return null;
-  const rules = classes.map((entry) => ruleXml(entry, kind));
+  const rules = classes.map((entry) => ruleXml(withLayerSize(entry, layer), kind));
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

@@ -168,3 +168,112 @@ test('a search of open data portals adds a dataset of a city', async ({ page }) 
   await expect(page.getByTestId('open-data-status')).toContainText('2 features', { timeout: 30000 });
   await expect(page.getByTestId('dataset-attributions')).toContainText('Harbour office');
 });
+
+const sizedSymbol = (name, type, layerClass, options) =>
+  `<symbol name="${name}" type="${type}"><layer class="${layerClass}"><Option type="Map">${Object.entries(options)
+    .map(([key, value]) => `<Option name="${key}" value="${value}"/>`)
+    .join('')}</Option></layer></symbol>`;
+const RED = '255,0,0,255';
+const SIZED_PROJECT = `<qgis version="3.40.1"><title>Harbour depths</title>
+<layer-tree-group><layer-tree-layer id="buoys" name="Buoys" checked="Qt::Checked"/>
+<layer-tree-layer id="zones" name="Zones" checked="Qt::Checked"/></layer-tree-group>
+<mapcanvas><extent><xmin>7.40</xmin><ymin>43.72</ymin><xmax>7.45</xmax><ymax>43.75</ymax></extent>
+<destinationsrs><spatialrefsys><authid>EPSG:4326</authid></spatialrefsys></destinationsrs></mapcanvas>
+<projectlayers>${layer(
+  'buoys',
+  'Point',
+  `<renderer-v2 type="graduatedSymbol" attr="depth" graduatedMethod="GraduatedSize">
+  <ranges><range lower="0" upper="10" symbol="0"/><range lower="10" upper="90" symbol="1"/></ranges>
+  <symbols>${sizedSymbol('0', 'marker', 'SimpleMarker', { color: RED, size: 6, size_unit: 'Point' })}${sizedSymbol('1', 'marker', 'SimpleMarker', { color: RED, size: 30, size_unit: 'Point' })}</symbols>
+  <classificationMethod id="EqualInterval"/></renderer-v2>`,
+)}${layer(
+  'zones',
+  'Polygon',
+  `<renderer-v2 type="singleSymbol"><symbols>${sizedSymbol('0', 'fill', 'SimpleFill', { color: '0,0,255,255', outline_style: 'solid', outline_width: 4.5, outline_width_unit: 'Point' })}</symbols></renderer-v2>`,
+)}</projectlayers></qgis>`;
+const DEPTHS = collection(
+  [{ type: 'Point', coordinates: [7.42, 43.73] }, { depth: 5 }],
+  [{ type: 'Point', coordinates: [7.43, 43.735] }, { depth: 40 }],
+);
+
+test('symbol sizes of a project are the same in every renderer, and the editor changes them', async ({ page }, testInfo) => {
+  await serveEmptyServices(page);
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+  const drop = await page.evaluateHandle(
+    (files) => {
+      const transfer = new DataTransfer();
+      for (const [name, text] of files) transfer.items.add(new File([text], name));
+      return transfer;
+    },
+    [['depths.qgs', SIZED_PROJECT], ['buoys.geojson', DEPTHS], ['zones.geojson', ZONES]],
+  );
+  for (const type of ['dragenter', 'drop']) await page.dispatchEvent('body', type, { dataTransfer: drop });
+  const report = page.getByRole('dialog', { name: 'Harbour depths' });
+  await expect(report.getByText('2 of 2 layers are on the map')).toBeVisible({ timeout: 30000 });
+  await report.getByRole('button', { name: 'Done' }).click();
+
+  const drawnRadii = () =>
+    page.evaluate(() => {
+      const map = window.__viewtopiaMap;
+      const circles = map.queryRenderedFeatures().filter(({ layer }) => layer.type === 'circle');
+      return [...new Set(circles.map(({ layer }) => layer.paint['circle-radius']))].sort((one, other) => one - other);
+    });
+  await expect.poll(drawnRadii).toEqual([4, 20]);
+  const outline = () =>
+    page.evaluate(() => {
+      const lines = window.__viewtopiaMap.queryRenderedFeatures().filter(({ layer }) => layer.id.startsWith('agent-layer-') && layer.type === 'line');
+      return lines[0]?.layer.paint['line-width'];
+    });
+  await expect.poll(outline).toBe(6);
+  await page.screenshot({ path: testInfo.outputPath('maplibre.png') });
+
+  const card = page.locator('[data-map-card]');
+  await card.getByRole('tab', { name: /^Legend/ }).click();
+  const swatchesOf = (name) => card.getByTestId('legend-layer').filter({ hasText: name }).getByTestId('legend-swatch');
+  await expect(swatchesOf('Buoys').first()).toHaveCSS('width', '8px');
+  await expect(swatchesOf('Buoys').nth(1)).toHaveCSS('width', '40px');
+  await expect(swatchesOf('Zones')).toHaveCSS('border-top-width', '6px');
+  await page.screenshot({ path: testInfo.outputPath('legend.png') });
+
+  await card.getByRole('tab', { name: /^Layers/ }).click();
+  await card.getByText('Buoys', { exact: true }).click();
+  await page.getByLabel('Point radius of 10+').fill('12');
+  await expect.poll(drawnRadii).toEqual([4, 12]);
+  await page.screenshot({ path: testInfo.outputPath('editor.png') });
+
+  await page.getByRole('button', { name: 'Basemap & renderer' }).click();
+  await page.locator('input[value="MapLibre"]').first().click();
+  await page.getByRole('option', { name: 'CesiumJS', exact: true }).click();
+  await page.waitForFunction(() => !!window.__viewtopiaViewer, null, { timeout: 60000 });
+  const onGlobe = () =>
+    page.evaluate(() => {
+      const { dataSources } = window.__viewtopiaViewer;
+      const entities = Array.from({ length: dataSources.length }, (_, index) => dataSources.get(index).entities.values).flat();
+      return {
+        points: entities.flatMap(({ point }) => (point ? [point.pixelSize.getValue()] : [])).sort((one, other) => one - other),
+        pins: entities.filter(({ billboard }) => billboard).length,
+        outlines: entities.flatMap(({ polyline }) => (polyline ? [polyline.width.getValue()] : [])),
+      };
+    });
+  await expect.poll(onGlobe, { timeout: 30000 }).toEqual({ points: [8, 24], pins: 0, outlines: [6] });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: testInfo.outputPath('cesium.png') });
+
+  await page.getByRole('tab', { name: '2D Map' }).click();
+  await page.waitForFunction(() => window.__viewtopiaLeaflet);
+  const onLeaflet = () =>
+    page.evaluate(() => {
+      const drawn = { radii: [], colors: [], widths: [] };
+      window.__viewtopiaLeaflet.eachLayer(({ feature, options }) => {
+        if (feature?.geometry.type === 'Point') {
+          drawn.radii.push(options.radius);
+          drawn.colors.push(options.fillColor);
+        }
+        if (feature?.geometry.type === 'Polygon') drawn.widths.push(options.weight);
+      });
+      return { ...drawn, radii: drawn.radii.sort((one, other) => one - other) };
+    });
+  await expect.poll(onLeaflet).toEqual({ radii: [4, 12], colors: ['#ff0000', '#ff0000'], widths: [6] });
+  await page.screenshot({ path: testInfo.outputPath('leaflet.png') });
+});

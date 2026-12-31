@@ -15,6 +15,7 @@ const ACCEPT = '.qml,application/xml,text/xml';
 export function QmlImport({ layer }: { layer: AgentLayer }) {
   const setSymbology = useAgentLayerStore((s) => s.setSymbology);
   const setLayerColor = useAgentLayerStore((s) => s.setLayerColor);
+  const setLayerSize = useAgentLayerStore((s) => s.setLayerSize);
   const setLayerOpacity = useAgentLayerStore((s) => s.setLayerOpacity);
   const setZoomRange = useAgentLayerStore((s) => s.setZoomRange);
   const [conversion, setConversion] = useState<QmlConversion | null>(null);
@@ -32,6 +33,7 @@ export function QmlImport({ layer }: { layer: AgentLayer }) {
       changeLayers(() => {
         setSymbology(layer.id, result.symbology);
         if (result.color) setLayerColor(layer.id, result.color);
+        setLayerSize(layer.id, result.size);
         if (result.opacity !== null) setLayerOpacity(layer.id, result.opacity);
         setZoomRange(layer.id, result.zoomRange);
       });
@@ -67,7 +69,7 @@ export function QmlImport({ layer }: { layer: AgentLayer }) {
 
       {conversion && !conversion.symbology && (
         <Text size="xs" c="yellow" data-testid="qml-single-symbol">
-          {conversion.source} paints every feature the same, so the layer takes that one colour.
+          {conversion.source} paints every feature the same, so the layer takes that one colour and size.
         </Text>
       )}
 

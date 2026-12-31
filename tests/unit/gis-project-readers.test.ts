@@ -167,8 +167,8 @@ describe('an ArcGIS Pro file', () => {
     expect(blocks.style?.symbology).toEqual({
       kind: 'rules',
       rules: [
-        { field: 'POP', op: '<=', value: '0', color: '#ffffff' },
-        { field: 'POP', op: '<=', value: '7000', color: '#ff0000' },
+        { field: 'POP', op: '<=', value: '0', color: '#ffffff', lineWidth: 0 },
+        { field: 'POP', op: '<=', value: '7000', color: '#ff0000', lineWidth: 0 },
       ],
     });
     expect(blocks.losses).toEqual(['All features are drawn, the project had the filter POP > 0']);

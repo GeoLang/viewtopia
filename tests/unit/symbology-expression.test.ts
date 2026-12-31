@@ -164,7 +164,7 @@ describe('drawing features by an expression', () => {
     expect(styled.geojson.features[0].properties?.fill).toBe(rgb(0));
   });
 
-  it('sizes points across the size span and names the size Cesium reads', () => {
+  it('sizes points across the size span', () => {
     const layer = layerOf([
       point({ population: 1000, area: 10 }),
       point({ population: 1000, area: 5 }),
@@ -179,11 +179,6 @@ describe('drawing features by an expression', () => {
       low,
       low + (high - low) / 3,
       high,
-    ]);
-    expect(styled.geojson.features.map((f) => f.properties?.['marker-size'])).toEqual([
-      'small',
-      'medium',
-      'large',
     ]);
     expect(styled.geojson.features[0].properties?.['marker-color']).toBe(rgb(0));
   });
@@ -204,7 +199,7 @@ describe('drawing features by an expression', () => {
       domain: [0, 1],
     };
     const styler = featureStyler(broken);
-    expect(styler(polygon({ population: 5 }))).toEqual({ color: null, radius: null });
+    expect(styler(polygon({ population: 5 }))).toBeNull();
     expect(applySymbology(densities(), broken).geojson.features[0].properties?.fill).toBeUndefined();
   });
 

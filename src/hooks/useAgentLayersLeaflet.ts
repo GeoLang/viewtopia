@@ -12,7 +12,7 @@ import {
 } from '../store/agentLayers';
 import {
   MARKER_RADIUS_KEY,
-  POINT_RADIUS,
+  STROKE_WIDTH_KEY,
   simplestyleColor,
   simplestyleNumber,
 } from '../features/symbology/symbology';
@@ -202,14 +202,18 @@ export function useAgentLayersLeaflet(
         pane,
         // a callback, not an object, so a classified layer's per-feature colour
         // is read off the feature's simplestyle properties
-        style: (feature) => ({
-          color: simplestyleColor(feature, 'stroke', color),
-          weight: style.lineWidth,
-          fillColor: simplestyleColor(feature, 'fill', color),
-          fillOpacity: style.opacity,
-          fill: style.filled,
-          stroke: style.stroked,
-        }),
+        style: (feature) => {
+          // leaflet applies this to the circles of pointToLayer too
+          if (feature?.geometry.type === 'Point' || feature?.geometry.type === 'MultiPoint') return {};
+          return {
+            color: simplestyleColor(feature, 'stroke', color),
+            weight: simplestyleNumber(feature, STROKE_WIDTH_KEY, style.lineWidth),
+            fillColor: simplestyleColor(feature, 'fill', color),
+            fillOpacity: style.opacity,
+            fill: style.filled,
+            stroke: style.stroked,
+          };
+        },
         pointToLayer: (feature, latlng) => {
           const numberField = layer.style?.markerNumberField;
           const number = numberField ? feature.properties?.[numberField] : null;
@@ -220,7 +224,7 @@ export function useAgentLayersLeaflet(
           }
           return L.circleMarker(latlng, {
             pane,
-            radius: simplestyleNumber(feature, MARKER_RADIUS_KEY, POINT_RADIUS),
+            radius: simplestyleNumber(feature, MARKER_RADIUS_KEY, style.radius),
             color: '#ffffff',
             weight: 1,
             fillColor: simplestyleColor(feature, 'marker-color', color),

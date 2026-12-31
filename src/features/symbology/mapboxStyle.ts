@@ -10,7 +10,7 @@
  * stop colours.
  */
 import type { ColorRamp } from '../../raster/types';
-import { DEFAULT_LAYER_COLOR, type AgentLayer } from '../../store/agentLayers';
+import { DEFAULT_LAYER_COLOR, layerStyle, type AgentLayer } from '../../store/agentLayers';
 import {
   formatExpression,
   parseExpression,
@@ -22,13 +22,17 @@ import {
   EXPRESSION_STOPS,
   RULE_OPS,
   geometryKinds,
+  hasSizeSet,
   rampColor,
   rampOfSamples,
   spanAt,
   type BreakMethod,
+  type Category,
+  type ClassSymbol,
   type ExpressionSymbology,
   type GeometryKind,
   type RuleOp,
+  type SymbolSize,
   type Symbology,
   type SymbologyRule,
 } from './symbology';
@@ -49,6 +53,7 @@ const LAYER_BY_KIND: Record<GeometryKind, { type: string; colorKey: string }> = 
 
 const COLOR_PAINT_KEYS = ['fill-color', 'line-color', 'circle-color'];
 const RADIUS_PAINT_KEY = 'circle-radius';
+const WIDTH_PAINT_KEY = 'line-width';
 
 const BINARY_OPERATORS: BinaryOperator[] = ['+', '-', '*', '/'];
 
@@ -92,15 +97,17 @@ function interpolated(sym: ExpressionSymbology, at: (position: number) => unknow
   return ['interpolate', ['linear'], toMapboxExpression(node), ...stops];
 }
 
-function paintColor(sym: Symbology, fallback: string): unknown {
+function classPaint<T extends string | number>(
+  sym: Exclude<Symbology, ExpressionSymbology>,
+  paintOf: (symbol: ClassSymbol) => T,
+  fallback: T,
+): unknown {
   switch (sym.kind) {
-    case 'expression':
-      return interpolated(sym, (position) => rampColor(sym.ramp, position)) ?? fallback;
     case 'categorized':
       return [
         'match',
         ['get', sym.field],
-        ...sym.categories.flatMap((category) => [category.value, category.color]),
+        ...sym.categories.flatMap((category) => [category.value, paintOf(category)]),
         fallback,
       ];
     case 'graduated':
@@ -108,42 +115,68 @@ function paintColor(sym: Symbology, fallback: string): unknown {
         'step',
         ['get', sym.field],
         fallback,
-        ...sym.breaks.flatMap((lower, index) => [lower, sym.colors[index]]),
+        ...sym.breaks.flatMap((lower, index) => [
+          lower,
+          paintOf({ color: sym.colors[index], ...sym.classSizes?.[index] }),
+        ]),
       ];
     case 'rules':
       return [
         'case',
         ...sym.rules.flatMap((rule) => [
           [rule.op, ['get', rule.field], literal(rule.value)],
-          rule.color,
+          paintOf(rule),
         ]),
         fallback,
       ];
   }
 }
 
+function sizePaint(layer: AgentLayer, sym: Symbology, dimension: keyof SymbolSize): Record<string, unknown> {
+  if (!hasSizeSet(layer, dimension)) return {};
+  const key = dimension === 'radius' ? RADIUS_PAINT_KEY : WIDTH_PAINT_KEY;
+  const fallback = layerStyle(layer)[dimension];
+  if (sym.kind !== 'expression') {
+    return { [key]: classPaint(sym, (symbol) => symbol[dimension] ?? fallback, fallback) };
+  }
+  const { sizes } = sym;
+  const isSpan = dimension === 'radius' && sizes;
+  return { [key]: (isSpan && interpolated(sym, (position) => spanAt(sizes, position))) || fallback };
+}
+
 /** The layer's symbology as a style document, or null when it has none. */
 export function symbologyToMapboxStyle(layer: AgentLayer): string | null {
   const sym = layer.symbology;
   if (!sym) return null;
-  const color = paintColor(sym, layer.color ?? DEFAULT_LAYER_COLOR);
-  const sizes = sym.kind === 'expression' ? sym.sizes : undefined;
-  const radius =
-    sym.kind === 'expression' && sizes
-      ? interpolated(sym, (position) => spanAt(sizes, position))
-      : null;
-  const layers = geometryKinds(layer.sourceGeojson ?? layer.geojson).map((kind) => {
+  const layerColor = layer.color ?? DEFAULT_LAYER_COLOR;
+  const color =
+    sym.kind === 'expression'
+      ? (interpolated(sym, (position) => rampColor(sym.ramp, position)) ?? layerColor)
+      : classPaint(sym, (symbol) => symbol.color, layerColor);
+  const width = sizePaint(layer, sym, 'lineWidth');
+  const sizes: Record<GeometryKind, Record<string, unknown>> = {
+    point: sizePaint(layer, sym, 'radius'),
+    line: width,
+    polygon: {},
+  };
+  const kinds = geometryKinds(layer.sourceGeojson ?? layer.geojson);
+  const layers = kinds.map((kind) => {
     const spec = LAYER_BY_KIND[kind];
     return {
       id: `${layer.id}-${spec.type}`,
       type: spec.type,
       source: PLACEHOLDER_SOURCE,
-      paint: {
-        [spec.colorKey]: color,
-        ...(kind === 'point' && radius ? { [RADIUS_PAINT_KEY]: radius } : {}),
-      },
+      paint: { [spec.colorKey]: color, ...sizes[kind] },
     };
   });
+  if (kinds.includes('polygon') && !kinds.includes('line') && Object.keys(width).length > 0) {
+    layers.push({
+      id: `${layer.id}-outline`,
+      type: 'line',
+      source: PLACEHOLDER_SOURCE,
+      paint: { 'line-color': layerColor, ...width },
+    });
+  }
 
   return `${JSON.stringify(
     {
@@ -171,6 +204,8 @@ interface Converted {
   unsupported: UnsupportedConstruct[];
 }
 
+type SizeAt = (index: number) => SymbolSize;
+
 /** The property an expression reads, when that is all it does. */
 function propertyName(expression: unknown): string | null {
   if (!Array.isArray(expression) || expression[0] !== 'get') return null;
@@ -182,13 +217,13 @@ function takeFallback(body: unknown[]): unknown {
   return body.length % 2 === 1 ? body.pop() : undefined;
 }
 
-function fromMatch(expression: unknown[]): Converted | null {
+function fromMatch(expression: unknown[], sizeAt: SizeAt): Converted | null {
   const field = propertyName(expression[1]);
   if (!field) return null;
   const body = expression.slice(2);
   const fallback = takeFallback(body);
 
-  const categories: { value: string | number; color: string }[] = [];
+  const categories: Category[] = [];
   for (let index = 0; index + 1 < body.length; index += 2) {
     const color = body[index + 1];
     if (typeof color !== 'string') return null;
@@ -196,7 +231,7 @@ function fromMatch(expression: unknown[]): Converted | null {
     const labels: unknown[] = Array.isArray(label) ? label : [label];
     for (const value of labels) {
       if (typeof value !== 'string' && !isFiniteNumber(value)) return null;
-      categories.push({ value, color });
+      categories.push({ value, color, ...sizeAt(index + 3) });
     }
   }
   if (!categories.length) return null;
@@ -213,7 +248,7 @@ function fromMatch(expression: unknown[]): Converted | null {
   return { symbology: { kind: 'categorized', field, categories }, unsupported };
 }
 
-function fromStep(expression: unknown[]): Converted | null {
+function fromStep(expression: unknown[], sizeAt: SizeAt): Converted | null {
   const field = propertyName(expression[1]);
   if (!field) return null;
   const base = expression[2];
@@ -222,12 +257,14 @@ function fromStep(expression: unknown[]): Converted | null {
 
   const breaks: number[] = [];
   const colors: string[] = [];
+  const classSizes: SymbolSize[] = [];
   for (let index = 0; index < body.length; index += 2) {
     const lower = body[index];
     const color = body[index + 1];
     if (!isFiniteNumber(lower) || typeof color !== 'string') return null;
     breaks.push(lower);
     colors.push(color);
+    classSizes.push(sizeAt(index + 4));
   }
 
   const unsupported = [
@@ -252,6 +289,7 @@ function fromStep(expression: unknown[]): Converted | null {
       ramp: ASSUMED_RAMP,
       breaks,
       colors,
+      ...(classSizes.some((size) => Object.keys(size).length > 0) ? { classSizes } : {}),
     },
     unsupported,
   };
@@ -274,7 +312,7 @@ function conditionName(condition: unknown): string {
   return 'case';
 }
 
-function fromCase(expression: unknown[]): Converted | null {
+function fromCase(expression: unknown[], sizeAt: SizeAt): Converted | null {
   const body = expression.slice(1);
   const fallback = takeFallback(body);
 
@@ -283,7 +321,7 @@ function fromCase(expression: unknown[]): Converted | null {
   for (let index = 0; index + 1 < body.length; index += 2) {
     const rule = caseRule(body[index], body[index + 1]);
     if (rule) {
-      rules.push(rule);
+      rules.push({ ...rule, ...sizeAt(index + 2) });
       continue;
     }
     unsupported.push(
@@ -359,14 +397,14 @@ function fromInterpolate(expression: unknown[]): Converted | null {
 }
 
 /**
- * A circle-radius anywhere in the style. The sizes ride on the point layer,
+ * A size anywhere in the style. The sizes ride on the point or line layer,
  * which is not the layer the colour came from when the style holds both.
  */
-function radiusPaint(layers: unknown[]): unknown {
+function paintValue(layers: unknown[], key: string): unknown {
   for (const styleLayer of layers) {
     if (!isRecord(styleLayer) || !isRecord(styleLayer.paint)) continue;
-    const radius = styleLayer.paint[RADIUS_PAINT_KEY];
-    if (radius !== undefined) return radius;
+    const value = styleLayer.paint[key];
+    if (value !== undefined) return value;
   }
   return undefined;
 }
@@ -383,15 +421,36 @@ function withSizes(sym: ExpressionSymbology, radius: unknown): ExpressionSymbolo
   return { ...sym, sizes: [low, high] };
 }
 
-function fromPaintColor(value: unknown): Converted | null {
+function sizesBeside(color: unknown[], layers: unknown[]): SizeAt {
+  const firstOutput = { match: 3, step: 2, case: 2 }[String(color[0])] ?? 0;
+  // the last value of a match or case is its fallback
+  const classesOf = (paint: unknown[]) =>
+    JSON.stringify(paint.slice(0, -1).filter((_, index) => index < firstOutput || (index - firstOutput) % 2 !== 0));
+  const sizesIn = (key: string): unknown[] => {
+    const paint = paintValue(layers, key);
+    const hasSameClasses = Array.isArray(paint) && paint.length === color.length && classesOf(paint) === classesOf(color);
+    return hasSameClasses ? paint : [];
+  };
+  const [radii, widths] = [sizesIn(RADIUS_PAINT_KEY), sizesIn(WIDTH_PAINT_KEY)];
+  return (index) => {
+    const [radius, lineWidth] = [radii[index], widths[index]];
+    return {
+      ...(isFiniteNumber(radius) ? { radius } : {}),
+      ...(isFiniteNumber(lineWidth) ? { lineWidth } : {}),
+    };
+  };
+}
+
+function fromPaintColor(value: unknown, layers: unknown[]): Converted | null {
   if (!Array.isArray(value)) return null;
+  const sizeAt = sizesBeside(value, layers);
   switch (value[0]) {
     case 'match':
-      return fromMatch(value);
+      return fromMatch(value, sizeAt);
     case 'step':
-      return fromStep(value);
+      return fromStep(value, sizeAt);
     case 'case':
-      return fromCase(value);
+      return fromCase(value, sizeAt);
     case 'interpolate':
       return fromInterpolate(value);
     default:
@@ -422,7 +481,7 @@ export function mapboxStyleToSymbology(text: string): MapboxStyleConversion {
   for (const styleLayer of layers) {
     if (!isRecord(styleLayer) || !isRecord(styleLayer.paint)) continue;
     for (const key of COLOR_PAINT_KEYS) {
-      const converted = fromPaintColor(styleLayer.paint[key]);
+      const converted = fromPaintColor(styleLayer.paint[key], layers);
       if (!converted) continue;
       const id = typeof styleLayer.id === 'string' ? styleLayer.id : key;
       const unsupported = [...converted.unsupported];
@@ -433,7 +492,7 @@ export function mapboxStyleToSymbology(text: string): MapboxStyleConversion {
       }
       const symbology =
         converted.symbology.kind === 'expression'
-          ? withSizes(converted.symbology, radiusPaint(layers))
+          ? withSizes(converted.symbology, paintValue(layers, RADIUS_PAINT_KEY))
           : converted.symbology;
       return { layer: id, symbology, unsupported };
     }

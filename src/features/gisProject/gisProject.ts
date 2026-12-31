@@ -1,6 +1,6 @@
 import type { LayerBounds } from '../../hooks/agentLayerBounds';
 import type { ZoomRange } from '../../store/agentLayers';
-import type { Symbology } from '../symbology/symbology';
+import type { SymbolSize, Symbology } from '../symbology/symbology';
 import type { RasterStyle } from './rasterStyle';
 
 export type LayerSource =
@@ -15,6 +15,7 @@ export type LayerSource =
 export interface LayerStyle {
   symbology: Symbology | null;
   color: string | null;
+  size: SymbolSize;
   isHollow: boolean;
   losses: string[];
 }
@@ -53,5 +54,5 @@ export interface GisProject {
 export const NEEDS_LOGIN = 'The project connects to it with a login, and logins are not imported.';
 
 export function plainStyle(color: string | null = null): LayerStyle {
-  return { symbology: null, color, isHollow: false, losses: [] };
+  return { symbology: null, color, size: {}, isHollow: false, losses: [] };
 }

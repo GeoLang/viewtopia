@@ -4,6 +4,8 @@ import { completeFeatures, type FeatureCondition } from '../features/featureDisp
 import {
   applySymbology,
   clearSymbology,
+  POINT_RADIUS,
+  type SymbolSize,
   type Symbology,
   withDrawnFeatures,
 } from '../features/symbology/symbology';
@@ -20,10 +22,9 @@ export const DEFAULT_LAYER_COLOR = '#38bdf8';
  * and switching between them keeps the results on screen.
  */
 /** Per-layer drawing overrides, from a plugin's LayerOptions. */
-export interface AgentLayerStyle {
+export interface AgentLayerStyle extends SymbolSize {
   /** fill opacity, 0..1 */
   opacity?: number;
-  lineWidth?: number;
   filled?: boolean;
   stroked?: boolean;
   markerNumberField?: string;
@@ -31,7 +32,7 @@ export interface AgentLayerStyle {
 }
 
 type AgentLayerPaint = Required<
-  Pick<AgentLayerStyle, 'opacity' | 'lineWidth' | 'filled' | 'stroked'>
+  Pick<AgentLayerStyle, 'opacity' | 'radius' | 'lineWidth' | 'filled' | 'stroked'>
 >;
 
 /**
@@ -139,6 +140,7 @@ export function layerColor(layer: AgentLayer): string {
 export function layerStyle(layer: AgentLayer): AgentLayerPaint {
   return {
     opacity: layer.style?.opacity ?? 0.3,
+    radius: layer.style?.radius ?? POINT_RADIUS,
     lineWidth: layer.style?.lineWidth ?? 2,
     filled: layer.style?.filled ?? true,
     stroked: layer.style?.stroked ?? true,
@@ -194,6 +196,7 @@ interface AgentLayerState {
   setLayerOpacity: (id: string, opacity: number) => void;
   /** Single colour of one layer, which any symbology class overrides per feature. */
   setLayerColor: (id: string, color: string) => void;
+  setLayerSize: (id: string, size: SymbolSize) => void;
   setLayerFeatures: (id: string, geojson: GeoJSON.FeatureCollection) => void;
   /** Style one layer by its data, or null to go back to one colour. */
   setSymbology: (id: string, symbology: Symbology | null) => void;
@@ -355,6 +358,10 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
       layers: s.layers.map((l) =>
         l.id === id ? { ...l, color: asColor(color, DEFAULT_LAYER_COLOR) } : l,
       ),
+    })),
+  setLayerSize: (id, size) =>
+    set((s) => ({
+      layers: s.layers.map((l) => (l.id === id ? { ...l, style: { ...l.style, ...size } } : l)),
     })),
   setLayerFeatures: (id, geojson) =>
     set((s) => ({

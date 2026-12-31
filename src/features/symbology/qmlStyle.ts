@@ -3,7 +3,7 @@
  * becomes one QGIS symbol, and an imported single, categorized, graduated or
  * rule-based renderer comes back as the matching renderer. An expression
  * renderer travels as a graduated one classifying by an expression, which is a
- * thing QGIS writes itself. A symbology carries colour and nothing else, so
+ * thing QGIS writes itself. A symbology carries colour and size only, so
  * most of what a QGIS symbol says about drawing cannot come across, and nothing
  * it drops is silent: it arrives in `unsupported` the way an SLD conversion
  * reports its own.
@@ -30,11 +30,17 @@ import {
   EXPRESSION_STOPS,
   expressionClasses,
   geometryKinds,
+  PIXELS_PER_POINT,
   rampOfSamples,
+  roundedPixels,
   shortNumber,
+  withLayerSize,
   type BreakMethod,
+  type Category,
+  type ClassSymbol,
   type GeometryKind,
   type RuleOp,
+  type SymbolSize,
   type Symbology,
   type SymbologyRule,
 } from './symbology';
@@ -66,23 +72,49 @@ const SYMBOL_BY_KIND: Record<GeometryKind, { type: string; layerClass: string }>
 };
 
 /**
- * Where each symbol layer keeps its main colour, and which of its other keys
+ * Where each symbol layer keeps its main colour and size, and which of its other keys
  * are worth telling the user were dropped. The rest of a QGIS symbol is units,
  * anchors and map-unit scales that say nothing about how a class reads.
  */
-const SYMBOL_LAYER_CLASSES: Record<string, { colorKey: string; dropped: string[] }> = {
+interface SymbolLayerKeys {
+  colorKey: string;
+  sizeKey: string;
+  // qgis writes `no` under it for a line that is not drawn
+  lineStyleKey: string | null;
+  // qgis has another name for the size among the data defined properties
+  sizeProperty: string;
+  dropped: string[];
+}
+
+const SYMBOL_LAYER_CLASSES: Record<string, SymbolLayerKeys> = {
   SimpleMarker: {
     colorKey: 'color',
-    dropped: ['name', 'size', 'angle', 'outline_color', 'outline_width', 'outline_style'],
+    sizeKey: 'size',
+    lineStyleKey: null,
+    sizeProperty: 'size',
+    dropped: ['name', 'angle', 'outline_color', 'outline_width', 'outline_style'],
   },
   SimpleLine: {
     colorKey: 'line_color',
-    dropped: ['line_width', 'line_style', 'customdash', 'capstyle', 'joinstyle'],
+    sizeKey: 'line_width',
+    lineStyleKey: 'line_style',
+    sizeProperty: 'outlineWidth',
+    dropped: ['line_style', 'customdash', 'capstyle', 'joinstyle'],
   },
   SimpleFill: {
     colorKey: 'color',
-    dropped: ['style', 'outline_color', 'outline_width', 'outline_style'],
+    sizeKey: 'outline_width',
+    lineStyleKey: 'outline_style',
+    sizeProperty: 'outlineWidth',
+    dropped: ['style', 'outline_color', 'outline_style'],
   },
+};
+
+const PIXELS_PER_UNIT: Record<string, number> = {
+  MM: 96 / 25.4,
+  Point: PIXELS_PER_POINT,
+  Inch: 96,
+  Pixel: 1,
 };
 
 const CLASSIFICATION_IDS: Record<BreakMethod, string> = {
@@ -188,9 +220,8 @@ export function zoomRangeOfScales(minScale: number | null, maxScale: number | nu
 
 // ---------------------------------------------------------------- export
 
-interface QmlClass {
+interface QmlClass extends ClassSymbol {
   label: string;
-  color: string;
   /** The category value, where the class is one. */
   value?: string | number;
   /** The class bounds, where it has them. */
@@ -209,42 +240,46 @@ function expression(field: string, op: RuleOp, value: string): string {
 function classesOf(sym: Symbology, geojson: GeoJSON.FeatureCollection): QmlClass[] {
   switch (sym.kind) {
     case 'expression':
-      return expressionClasses(sym).map(({ bounds, color }) => ({
+      return expressionClasses(sym).map(({ bounds, ...symbol }) => ({
         label: `${shortNumber(bounds[0])} - ${shortNumber(bounds[1])}`,
-        color,
+        ...symbol,
         bounds,
       }));
     case 'categorized':
-      return sym.categories.map((category) => ({
-        label: String(category.value),
-        color: category.color,
-        value: category.value,
-      }));
+      return sym.categories.map((category) => ({ ...category, label: String(category.value) }));
     case 'graduated': {
       const bounds = graduatedBounds(sym, geojson);
       return sym.breaks.map((_, index) => ({
         label: `${bounds[index]} - ${bounds[index + 1]}`,
         color: sym.colors[index],
+        ...sym.classSizes?.[index],
         bounds: [bounds[index], bounds[index + 1]],
       }));
     }
     case 'rules':
-      return sym.rules.map((rule) => ({
-        label: `${rule.field} ${rule.op} ${rule.value}`,
-        color: rule.color,
-        filter: expression(rule.field, rule.op, rule.value),
+      return sym.rules.map(({ field, op, value, ...symbol }) => ({
+        ...symbol,
+        label: `${field} ${op} ${value}`,
+        filter: expression(field, op, value),
       }));
   }
 }
 
-function symbolXml(kind: GeometryKind, index: number, color: string): string {
+function symbolXml(kind: GeometryKind, index: number, symbol: ClassSymbol): string {
   const spec = SYMBOL_BY_KIND[kind];
-  const colorKey = SYMBOL_LAYER_CLASSES[spec.layerClass].colorKey;
+  const { colorKey, sizeKey, lineStyleKey } = SYMBOL_LAYER_CLASSES[spec.layerClass];
+  const size = kind === 'point' ? symbol.radius && symbol.radius * 2 : symbol.lineWidth;
+  const options = [
+    [colorKey, toQmlColor(symbol.color)],
+    ...(size === undefined ? [] : [[sizeKey, String(size)], [`${sizeKey}_unit`, 'Pixel']]),
+    // qgis draws a line of width 0 one pixel wide
+    ...(lineStyleKey && size === 0 ? [[lineStyleKey, 'no']] : []),
+  ];
   return [
     `      <symbol type="${spec.type}" name="${index}" alpha="1" clip_to_extent="1" force_rhr="0">`,
     `        <layer class="${spec.layerClass}" enabled="1" locked="0" pass="0">`,
     '          <Option type="Map">',
-    `            <Option name="${colorKey}" value="${toQmlColor(color)}" type="QString"/>`,
+    ...options.map(([name, value]) => `            <Option name="${name}" value="${value}" type="QString"/>`),
     '          </Option>',
     '        </layer>',
     '      </symbol>',
@@ -318,21 +353,12 @@ export function qmlExportLosses(sym: Symbology | undefined): UnsupportedConstruc
     ];
   }
   if (sym?.kind !== 'expression') return [];
-  const losses = [
+  return [
     unsupportedNote(
       'ranges',
       `the ramp is written as ${EXPRESSION_STOPS} classes: a QGIS renderer colours by class, so a value between two classes reads as the lower one`,
     ),
   ];
-  if (sym.sizes) {
-    losses.push(
-      unsupportedNote(
-        'size',
-        'the point sizes are dropped: a QGIS class sizes its symbol in the symbol\'s own units and these are pixels',
-      ),
-    );
-  }
-  return losses;
 }
 
 /**
@@ -356,7 +382,7 @@ export function symbologyToQml(layer: AgentLayer): string {
     open,
     ...body,
     '    <symbols>',
-    ...classes.map((entry, index) => symbolXml(kind, index, entry.color)),
+    ...classes.map((entry, index) => symbolXml(kind, index, withLayerSize(entry, layer))),
     '    </symbols>',
     ...(trailer ? [trailer] : []),
     '  </renderer-v2>',
@@ -375,6 +401,7 @@ export interface QmlConversion {
   symbology: Symbology | null;
   /** The single colour, where the renderer has one. */
   color: string | null;
+  size: SymbolSize;
   isHollow: boolean;
   /** Fill opacity 0..1, where the file states one. */
   opacity: number | null;
@@ -388,8 +415,8 @@ export class UnreadableStyleError extends Error {}
 /** Records what the symbology shape could not carry, once per distinct reason. */
 type Note = (construct: string, detail: string, ruleIndex?: number | null) => void;
 
-/** The colour a class's named symbol draws in. */
-type ColorOf = (name: string | null) => string | null;
+/** What a class's named symbol draws in. */
+type SymbolOf = (name: string | null) => ClassSymbol | null;
 
 export const childrenNamed = (parent: Element | null, name: string): Element[] =>
   parent ? [...parent.children].filter((child) => child.tagName === name) : [];
@@ -428,14 +455,42 @@ function isHollowFill(symbol: Element | undefined): boolean {
   return layerClass === 'SimpleFill' && symbolLayerProperties(symbolLayer!).get('style') === 'no';
 }
 
-/** The colour a named symbol draws in, with everything else about it reported. */
-function symbolColor(symbol: Element | undefined, note: Note): string | null {
+function isDataDefined(symbolLayer: Element, property: string): boolean {
+  const properties = [...(firstChild(symbolLayer, 'data_defined_properties')?.getElementsByTagName('Option') ?? [])];
+  const defined = properties.find((option) => option.getAttribute('name') === property);
+  return childrenNamed(defined ?? null, 'Option').some(
+    (option) => option.getAttribute('name') === 'active' && option.getAttribute('value') === 'true',
+  );
+}
+
+function symbolSize(symbolLayer: Element, spec: SymbolLayerKeys, note: Note): SymbolSize {
+  const { sizeKey, lineStyleKey, sizeProperty } = spec;
+  const properties = symbolLayerProperties(symbolLayer);
+  if (lineStyleKey && properties.get(lineStyleKey) === 'no') return { lineWidth: 0 };
+  const size = Number(properties.get(sizeKey) ?? Number.NaN);
+  if (!Number.isFinite(size)) return {};
+  const pixelsPerUnit = PIXELS_PER_UNIT[properties.get(`${sizeKey}_unit`) ?? 'MM'];
+  if (!pixelsPerUnit) {
+    note(sizeKey, 'a size in map units is dropped: sizes are screen pixels');
+    return {};
+  }
+  if (isDataDefined(symbolLayer, sizeProperty)) {
+    note(sizeKey, 'the size each feature gets from its columns is dropped: every feature has the fixed size of the symbol');
+  }
+  const pixels = size * pixelsPerUnit;
+  if (sizeKey === 'size') return { radius: roundedPixels(pixels / 2) };
+  // qgis draws a line of width 0 one pixel wide
+  return { lineWidth: roundedPixels(pixels) || 1 };
+}
+
+/** What a named symbol draws in, with everything else about it reported. */
+function classSymbol(symbol: Element | undefined, note: Note): ClassSymbol | null {
   if (!symbol) return null;
 
   const symbolLayers = childrenNamed(symbol, 'layer');
   if (!symbolLayers.length) return null;
   if (symbolLayers.length > 1) {
-    note('symbol', 'only the first symbol layer is read: a class carries one colour');
+    note('symbol', 'only the first symbol layer is read: a class carries one colour and size');
   }
   if (Number(symbol.getAttribute('alpha') ?? '1') < 1) {
     note('alpha', 'a symbol opacity of its own is dropped: opacity is set for the whole layer');
@@ -452,7 +507,7 @@ function symbolColor(symbol: Element | undefined, note: Note): string | null {
   const properties = symbolLayerProperties(symbolLayer);
   const dropped = spec.dropped.filter((key) => properties.has(key));
   if (dropped.length) {
-    note(layerClass, `${dropped.join(', ')} dropped: a class carries its colour only`);
+    note(layerClass, `${dropped.join(', ')} dropped: a class carries its colour and size only`);
   }
 
   const colorKey = isHollowFill(symbol) ? HOLLOW_COLOR_KEYS[layerClass] : spec.colorKey;
@@ -461,7 +516,7 @@ function symbolColor(symbol: Element | undefined, note: Note): string | null {
   if (read.alpha < 255) {
     note(colorKey, 'a class colour transparency is dropped: opacity is set for the whole layer');
   }
-  return read.color;
+  return { color: read.color, ...symbolSize(symbolLayer, spec, note) };
 }
 
 function categoryValue(raw: string, type: string | null): string | number {
@@ -470,13 +525,13 @@ function categoryValue(raw: string, type: string | null): string | number {
   return numeric && Number.isFinite(asNumber) ? asNumber : raw;
 }
 
-function fromCategorized(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
+function fromCategorized(renderer: Element, symbolOf: SymbolOf, note: Note): Symbology {
   const field = renderer.getAttribute('attr');
   if (!field) throw new UnreadableStyleError('That style has a categorized renderer that names no field.');
 
-  const categories: { value: string | number; color: string }[] = [];
+  const categories: Category[] = [];
   childrenNamed(firstChild(renderer, 'categories'), 'category').forEach((element, index) => {
-    const color = colorOf(element.getAttribute('symbol'));
+    const symbol = symbolOf(element.getAttribute('symbol'));
     const raw = element.getAttribute('value');
     if (raw === null) {
       note('val', 'a class matching several values is dropped: a category holds one value', index);
@@ -490,11 +545,11 @@ function fromCategorized(renderer: Element, colorOf: ColorOf, note: Note): Symbo
       note('category', `the hidden class ${raw} is dropped: every category in a symbology draws`, index);
       return;
     }
-    if (!color) {
+    if (!symbol) {
       note('category', `class ${raw} is dropped: nothing in its symbol gives a colour`, index);
       return;
     }
-    categories.push({ value: categoryValue(raw, element.getAttribute('type')), color });
+    categories.push({ value: categoryValue(raw, element.getAttribute('type')), ...symbol });
   });
 
   if (!categories.length) throw new UnreadableStyleError('That style classifies by no category this viewer can draw.');
@@ -519,20 +574,20 @@ function breakMethod(renderer: Element, note: Note): BreakMethod {
 interface QmlRange {
   lower: number;
   upper: number;
-  color: string;
+  symbol: ClassSymbol;
 }
 
-function graduatedRanges(renderer: Element, colorOf: ColorOf, note: Note): QmlRange[] {
+function graduatedRanges(renderer: Element, symbolOf: SymbolOf, note: Note): QmlRange[] {
   const ranges: QmlRange[] = [];
   childrenNamed(firstChild(renderer, 'ranges'), 'range').forEach((element, index) => {
     const lower = Number(element.getAttribute('lower'));
     const upper = Number(element.getAttribute('upper'));
-    const color = colorOf(element.getAttribute('symbol'));
-    if (!Number.isFinite(lower) || !color) {
+    const symbol = symbolOf(element.getAttribute('symbol'));
+    if (!Number.isFinite(lower) || !symbol) {
       note('range', 'a class is dropped: it has no lower bound or no colour', index);
       return;
     }
-    ranges.push({ lower, upper, color });
+    ranges.push({ lower, upper, symbol });
   });
   if (!ranges.length) {
     throw new UnreadableStyleError('That style has a graduated renderer with no class this viewer can draw.');
@@ -554,7 +609,7 @@ function fromExpressionRanges(
   const domain: [number, number] = [ranges[0].lower, ranges[ranges.length - 1].upper];
   if (!(domain[1] > domain[0])) return null;
 
-  const ramp = rampOfSamples(ranges.map((range) => range.color));
+  const ramp = rampOfSamples(ranges.map((range) => range.symbol.color));
   if (!ramp) {
     note(
       'ranges',
@@ -565,29 +620,33 @@ function fromExpressionRanges(
     'ranges',
     'the classes are read back as one ramp across their whole range, so a feature draws in the colour its own value samples rather than its class colour',
   );
-  return { kind: 'expression', expression, ramp: ramp ?? ASSUMED_RAMP, domain };
+  if (ranges.some(({ symbol }) => symbol.lineWidth !== ranges[0].symbol.lineWidth)) {
+    note('ranges', 'the line widths of the classes are dropped: an expression sizes points only');
+  }
+  const [low, high] = [ranges[0].symbol.radius, ranges[ranges.length - 1].symbol.radius];
+  const sizes: { sizes?: [number, number] } = low === undefined || high === undefined ? {} : { sizes: [low, high] };
+  return { kind: 'expression', expression, ramp: ramp ?? ASSUMED_RAMP, domain, ...sizes };
 }
 
-function fromGraduated(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
+function fromGraduated(renderer: Element, symbolOf: SymbolOf, note: Note): Symbology {
   const field = renderer.getAttribute('attr');
   if (!field) throw new UnreadableStyleError('That style has a graduated renderer that names no field.');
-  if (renderer.getAttribute('graduatedMethod') === 'GraduatedSize') {
-    note('graduatedMethod', 'the classes size the symbol rather than colour it, so their colours are all the renderer carries');
-  }
 
-  const ranges = graduatedRanges(renderer, colorOf, note);
+  const ranges = graduatedRanges(renderer, symbolOf, note);
   const expression = fromExpressionRanges(field, ranges, note);
   if (expression) return expression;
 
   note('range', 'the top class ceiling is dropped: a graduated class runs to the next break and the last one has no end');
   note('colorramp', `a .qml names no ramp this viewer knows, so ramp ${ASSUMED_RAMP} is a placeholder; the listed colours are what render`);
+  const classSizes = ranges.map(({ symbol: { color: _color, ...size } }) => size);
   return {
     kind: 'graduated',
     field,
     method: breakMethod(renderer, note),
     ramp: ASSUMED_RAMP,
     breaks: ranges.map((range) => range.lower),
-    colors: ranges.map((range) => range.color),
+    colors: ranges.map((range) => range.symbol.color),
+    ...(classSizes.some((size) => Object.keys(size).length > 0) ? { classSizes } : {}),
   };
 }
 
@@ -602,7 +661,7 @@ function parseFilter(filter: string): { field: string; op: RuleOp; value: string
   return { field: match[1].trim(), op, value: quoted ? quoted[1].replace(/''/g, "'") : literal };
 }
 
-function fromRules(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
+function fromRules(renderer: Element, symbolOf: SymbolOf, note: Note): Symbology {
   const rulesElement = firstChild(renderer, 'rules');
   const rules: SymbologyRule[] = [];
 
@@ -615,17 +674,17 @@ function fromRules(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
     }
 
     const filter = element.getAttribute('filter') ?? '';
-    const color = colorOf(element.getAttribute('symbol'));
+    const symbol = symbolOf(element.getAttribute('symbol'));
     if (filter.trim().toUpperCase() === 'ELSE') {
       note('rule', 'the else rule is dropped: a feature no rule matches keeps the layer colour', index);
       return;
     }
     const parsed = parseFilter(filter);
-    if (!parsed || !color) {
+    if (!parsed || !symbol) {
       note('filter', 'rule dropped: a symbology rule tests one property against one literal', index);
       return;
     }
-    rules.push({ ...parsed, color });
+    rules.push({ ...parsed, ...symbol });
   });
 
   if (!rules.length) throw new UnreadableStyleError('That style has no rule this viewer can test.');
@@ -683,24 +742,27 @@ export function vectorStyleOf(root: Element): Omit<QmlConversion, 'source'> {
       symbol,
     ]),
   );
-  const colorOf = (name: string | null) => symbolColor(symbols.get(name ?? ''), note);
+  const symbolOf = (name: string | null) => classSymbol(symbols.get(name ?? ''), note);
+  if (firstChild(renderer, 'sizescale')?.getAttribute('field')) {
+    note('sizescale', 'the size each feature gets from a column is dropped: every feature has the fixed size of the symbol');
+  }
 
   const type = renderer.getAttribute('type');
   let symbology: Symbology | null = null;
-  let color: string | null = null;
+  let single: ClassSymbol | null = null;
   switch (type) {
     case RENDERER_TYPES.single:
-      color = colorOf('0');
-      if (!color) throw new UnreadableStyleError('That style paints every feature the same, and nothing in it gives a colour.');
+      single = symbolOf('0');
+      if (!single) throw new UnreadableStyleError('That style paints every feature the same, and nothing in it gives a colour.');
       break;
     case RENDERER_TYPES.categorized:
-      symbology = fromCategorized(renderer, colorOf, note);
+      symbology = fromCategorized(renderer, symbolOf, note);
       break;
     case RENDERER_TYPES.graduated:
-      symbology = fromGraduated(renderer, colorOf, note);
+      symbology = fromGraduated(renderer, symbolOf, note);
       break;
     case RENDERER_TYPES.rules:
-      symbology = fromRules(renderer, colorOf, note);
+      symbology = fromRules(renderer, symbolOf, note);
       break;
     default:
       throw new UnreadableStyleError(
@@ -710,7 +772,8 @@ export function vectorStyleOf(root: Element): Omit<QmlConversion, 'source'> {
 
   return {
     symbology,
-    color,
+    color: single?.color ?? null,
+    size: single ? { radius: single.radius, lineWidth: single.lineWidth } : {},
     isHollow: symbology === null && isHollowFill(symbols.get('0')),
     opacity: layerOpacity(root),
     zoomRange: zoomRangeOf(root),
