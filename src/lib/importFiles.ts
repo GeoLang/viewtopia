@@ -16,6 +16,8 @@ import { importOverlayFiles } from '../overlay/importOverlay';
 import { OVERLAY_ACCEPT, overlayFileKind } from '../overlay/worldFile';
 import { tilesetFormat, tooLargeForBrowser } from '../features/tilesets/api';
 import { useTilesetStore } from '../features/tilesets/store';
+import { PROJECT_FORMATS, projectAmong } from '../features/gisProject/projectFiles';
+import { useGisProjectStore } from '../features/gisProject/store';
 import { uploadFileToAgent } from '../features/dataSources/uploadToAgent';
 
 const extOf = (name: string) => '.' + name.split('.').pop()?.toLowerCase();
@@ -27,6 +29,7 @@ export const ACCEPT_FORMATS = [
   ...ALL_IMPORT_FORMATS,
   '.geojson.gz',
   '.pmtiles',
+  ...PROJECT_FORMATS,
   ...OVERLAY_ACCEPT,
 ];
 
@@ -118,6 +121,24 @@ async function handleOverlayFiles(files: File[], onStatus: StatusHandler) {
   }
 }
 
+async function handleProject(files: File[], onStatus: StatusHandler): Promise<boolean> {
+  const names = files.map((f) => f.name).join(', ');
+  try {
+    const found = await projectAmong(files);
+    if (!found) return false;
+    await useGisProjectStore.getState().open(found.project, found.files);
+    onStatus({ text: `${names}: project opened, the report lists its layers`, failed: false });
+    for (const file of files.filter((f) => VECTOR_IMPORT_FORMATS.includes(extOf(f.name)) && extOf(f.name) !== '.zip')) {
+      void uploadFileToAgent(file);
+    }
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'import failed';
+    onStatus({ text: `${names}: ${reason}`, failed: true });
+    notifications.show({ title: 'Import failed', message: `${names}: ${reason}`, color: 'red' });
+  }
+  return true;
+}
+
 /**
  * Route dropped or browsed files through every import path the app has. A file
  * the server should tile instead is offered to the tileset builder rather than
@@ -128,6 +149,7 @@ export async function importFiles(
   onImport: ImportHandler,
   onStatus: StatusHandler = () => {},
 ) {
+  if (await handleProject(files, onStatus)) return;
   // a gzipped GeoJSON has no browser reader at all, so it goes to the builder
   // whatever its size
   const forServer = files.filter(

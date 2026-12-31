@@ -38,7 +38,16 @@ beforeAll(async () => {
   await db.instantiate(() => {});
   conn = db.connect();
   conn.query('INSTALL spatial; LOAD spatial;');
-  target = { db, conn };
+  target = {
+    conn,
+    db: {
+      // the browser's worker takes the buffer away too
+      registerFileBuffer: (name, buffer) => {
+        db.registerFileBuffer(name, buffer.slice());
+        structuredClone(buffer.buffer, { transfer: [buffer.buffer as ArrayBuffer] });
+      },
+    },
+  };
 }, 120_000);
 
 afterAll(() => process.chdir(cwd));
@@ -68,6 +77,21 @@ describe('importVectorFiles', () => {
     expect(layers[1].geojson.features[0].geometry.type).toBe('Polygon');
   });
 
+  it('reads a GeoPackage with gaps in its feature ids, in its CRS', async () => {
+    const { layers, problems } = await importVectorFiles([load('feature-id-gaps.gpkg')], target);
+    expect(problems).toEqual([]);
+    expect(layers.map(({ name, tableName }) => [name, tableName])).toEqual([['roads', 'roads']]);
+    const { features } = layers[0].geojson;
+    expect(features.map(({ properties }) => properties)).toEqual([
+      { fid: 1, lanes: 2, name: 'Quai' },
+      { fid: 7, lanes: 4, name: null },
+    ]);
+    const [longitude, latitude] = (features[0].geometry as GeoJSON.LineString).coordinates[0];
+    expect(longitude).toBeCloseTo(9, 6);
+    expect(latitude).toBeCloseTo(45.15, 2);
+    expect(count('SELECT count(*) FROM "roads"')).toBe(2);
+  });
+
   it('leaves each imported layer queryable as a table', async () => {
     const { layers } = await importVectorFiles([load('places.gpkg')], target);
     expect(layers.map((l) => l.tableName)).toEqual(['places', 'zones']);
@@ -87,6 +111,22 @@ describe('importVectorFiles', () => {
     expect(layers[0].geojson.features).toHaveLength(1);
     expect(layers[0].geojson.features[0].properties?.['name']).toBe('Lisbon');
     expect(layers[0].geojson.features[0].geometry.type).toBe('Polygon');
+  });
+
+  it('reads a shapefile with Latin-1 text and no .cpg', async () => {
+    const dbf = Buffer.from(bytes('probe.dbf').toString('latin1').replaceAll('Lisbon', 'Lisbo\u00e3'), 'latin1');
+    const files = ['shp', 'shx', 'prj'].map((ext) => load(`probe.${ext}`, `latin.${ext}`));
+    const { layers, problems } = await importVectorFiles([...files, new File([dbf], 'latin.dbf')], target);
+    expect(problems).toEqual([]);
+    expect(JSON.stringify(layers[0].geojson)).toContain('Lisbo\u00e3');
+  });
+
+  it('reads a shapefile with UTF-8 text and no .cpg', async () => {
+    const dbf = Buffer.from(bytes('probe.dbf').toString('latin1').replaceAll('Lisbon', 'Lisb\u00c3\u00b3'), 'latin1');
+    const files = ['shp', 'shx', 'prj'].map((ext) => load(`probe.${ext}`, `utf.${ext}`));
+    const { layers, problems } = await importVectorFiles([...files, new File([dbf], 'utf.dbf')], target);
+    expect(problems).toEqual([]);
+    expect(JSON.stringify(layers[0].geojson)).toContain('Lisb\u00f3');
   });
 
   it('warns and imports geometry only when the .dbf is missing', async () => {

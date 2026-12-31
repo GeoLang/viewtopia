@@ -178,6 +178,14 @@ function zoomAtScale(value: string | null, fallback: number): number {
   return Math.round(Math.log2(SCALE_AT_ZOOM_0 / denominator));
 }
 
+export function zoomRangeOfScales(minScale: number | null, maxScale: number | null): ZoomRange | null {
+  if (!minScale && !maxScale) return null;
+  return {
+    min: zoomAtScale(String(minScale), ZOOM_LIMITS.min),
+    max: zoomAtScale(String(maxScale), ZOOM_LIMITS.max),
+  };
+}
+
 // ---------------------------------------------------------------- export
 
 interface QmlClass {
@@ -367,6 +375,7 @@ export interface QmlConversion {
   symbology: Symbology | null;
   /** The single colour, where the renderer has one. */
   color: string | null;
+  isHollow: boolean;
   /** Fill opacity 0..1, where the file states one. */
   opacity: number | null;
   /** The zoom levels the file limits the layer to, or null for every zoom. */
@@ -374,16 +383,18 @@ export interface QmlConversion {
   unsupported: UnsupportedConstruct[];
 }
 
+export class UnreadableStyleError extends Error {}
+
 /** Records what the symbology shape could not carry, once per distinct reason. */
 type Note = (construct: string, detail: string, ruleIndex?: number | null) => void;
 
 /** The colour a class's named symbol draws in. */
 type ColorOf = (name: string | null) => string | null;
 
-const childrenNamed = (parent: Element | null, name: string): Element[] =>
+export const childrenNamed = (parent: Element | null, name: string): Element[] =>
   parent ? [...parent.children].filter((child) => child.tagName === name) : [];
 
-const firstChild = (parent: Element | null, name: string): Element | null =>
+export const firstChild = (parent: Element | null, name: string): Element | null =>
   childrenNamed(parent, name)[0] ?? null;
 
 /** A symbol layer's properties, in either encoding QGIS has written. */
@@ -402,6 +413,19 @@ function symbolLayerProperties(symbolLayer: Element): Map<string, string> {
     if (key) properties.set(key, property.getAttribute('v') ?? '');
   }
   return properties;
+}
+
+const HOLLOW_COLOR_KEYS: Record<string, string> = {
+  SimpleFill: 'outline_color',
+  SimpleLine: 'line_color',
+};
+
+function isHollowFill(symbol: Element | undefined): boolean {
+  if (symbol?.getAttribute('type') !== 'fill') return false;
+  const symbolLayer = firstChild(symbol, 'layer');
+  const layerClass = symbolLayer?.getAttribute('class');
+  if (layerClass === 'SimpleLine') return true;
+  return layerClass === 'SimpleFill' && symbolLayerProperties(symbolLayer!).get('style') === 'no';
 }
 
 /** The colour a named symbol draws in, with everything else about it reported. */
@@ -431,10 +455,11 @@ function symbolColor(symbol: Element | undefined, note: Note): string | null {
     note(layerClass, `${dropped.join(', ')} dropped: a class carries its colour only`);
   }
 
-  const read = fromQmlColor(properties.get(spec.colorKey) ?? '');
+  const colorKey = isHollowFill(symbol) ? HOLLOW_COLOR_KEYS[layerClass] : spec.colorKey;
+  const read = fromQmlColor(properties.get(colorKey) ?? '');
   if (!read) return null;
   if (read.alpha < 255) {
-    note(spec.colorKey, 'a class colour transparency is dropped: opacity is set for the whole layer');
+    note(colorKey, 'a class colour transparency is dropped: opacity is set for the whole layer');
   }
   return read.color;
 }
@@ -447,7 +472,7 @@ function categoryValue(raw: string, type: string | null): string | number {
 
 function fromCategorized(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
   const field = renderer.getAttribute('attr');
-  if (!field) throw new Error('That style has a categorized renderer that names no field.');
+  if (!field) throw new UnreadableStyleError('That style has a categorized renderer that names no field.');
 
   const categories: { value: string | number; color: string }[] = [];
   childrenNamed(firstChild(renderer, 'categories'), 'category').forEach((element, index) => {
@@ -472,7 +497,7 @@ function fromCategorized(renderer: Element, colorOf: ColorOf, note: Note): Symbo
     categories.push({ value: categoryValue(raw, element.getAttribute('type')), color });
   });
 
-  if (!categories.length) throw new Error('That style classifies by no category this viewer can draw.');
+  if (!categories.length) throw new UnreadableStyleError('That style classifies by no category this viewer can draw.');
   return { kind: 'categorized', field, categories };
 }
 
@@ -510,7 +535,7 @@ function graduatedRanges(renderer: Element, colorOf: ColorOf, note: Note): QmlRa
     ranges.push({ lower, upper, color });
   });
   if (!ranges.length) {
-    throw new Error('That style has a graduated renderer with no class this viewer can draw.');
+    throw new UnreadableStyleError('That style has a graduated renderer with no class this viewer can draw.');
   }
   return ranges;
 }
@@ -545,7 +570,7 @@ function fromExpressionRanges(
 
 function fromGraduated(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
   const field = renderer.getAttribute('attr');
-  if (!field) throw new Error('That style has a graduated renderer that names no field.');
+  if (!field) throw new UnreadableStyleError('That style has a graduated renderer that names no field.');
   if (renderer.getAttribute('graduatedMethod') === 'GraduatedSize') {
     note('graduatedMethod', 'the classes size the symbol rather than colour it, so their colours are all the renderer carries');
   }
@@ -603,7 +628,7 @@ function fromRules(renderer: Element, colorOf: ColorOf, note: Note): Symbology {
     rules.push({ ...parsed, color });
   });
 
-  if (!rules.length) throw new Error('That style has no rule this viewer can test.');
+  if (!rules.length) throw new UnreadableStyleError('That style has no rule this viewer can test.');
   return { kind: 'rules', rules };
 }
 
@@ -638,8 +663,12 @@ function zoomRangeOf(root: Element): ZoomRange | null {
  */
 export function qmlToSymbology(text: string): QmlConversion {
   const root = parseDocument(text);
+  return { source: `QGIS ${root.getAttribute('version') ?? 'style'}`, ...vectorStyleOf(root) };
+}
+
+export function vectorStyleOf(root: Element): Omit<QmlConversion, 'source'> {
   const renderers = childrenNamed(root, 'renderer-v2');
-  if (!renderers.length) throw new Error('That style has no vector renderer.');
+  if (!renderers.length) throw new UnreadableStyleError('That style has no vector renderer.');
   const renderer = renderers[0];
 
   const notes = new Map<string, UnsupportedConstruct>();
@@ -662,7 +691,7 @@ export function qmlToSymbology(text: string): QmlConversion {
   switch (type) {
     case RENDERER_TYPES.single:
       color = colorOf('0');
-      if (!color) throw new Error('That style paints every feature the same, and nothing in it gives a colour.');
+      if (!color) throw new UnreadableStyleError('That style paints every feature the same, and nothing in it gives a colour.');
       break;
     case RENDERER_TYPES.categorized:
       symbology = fromCategorized(renderer, colorOf, note);
@@ -674,15 +703,15 @@ export function qmlToSymbology(text: string): QmlConversion {
       symbology = fromRules(renderer, colorOf, note);
       break;
     default:
-      throw new Error(
+      throw new UnreadableStyleError(
         `That style draws with a ${type ?? 'nameless'} renderer, which this viewer cannot convert: it reads single symbol, categorized, graduated and rule-based renderers.`,
       );
   }
 
   return {
-    source: `QGIS ${root.getAttribute('version') ?? 'style'}`,
     symbology,
     color,
+    isHollow: symbology === null && isHollowFill(symbols.get('0')),
     opacity: layerOpacity(root),
     zoomRange: zoomRangeOf(root),
     unsupported: [...notes.values()],

@@ -78,6 +78,18 @@ function parseCsvPoints(text: string): ParsedImport {
   };
 }
 
+// python's json module writes NaN and Infinity, which json does not have
+const withoutPythonNumbers = (text: string) =>
+  text.replace(/"(?:[^"\\]|\\.)*"|-?\b(?:NaN|Infinity)\b/g, (token) => (token.startsWith('"') ? token : 'null'));
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return JSON.parse(withoutPythonNumbers(text));
+  }
+}
+
 /** Parse an imported file by extension. Throws with a user-facing reason. */
 export function parseImport(name: string, text: string): ParsedImport {
   const ext = name.split('.').pop()?.toLowerCase();
@@ -86,7 +98,7 @@ export function parseImport(name: string, text: string): ParsedImport {
   if (ext === 'geojson' || ext === 'json') {
     let raw: unknown;
     try {
-      raw = JSON.parse(text);
+      raw = parseJson(text);
     } catch {
       throw new Error('not valid JSON');
     }

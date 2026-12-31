@@ -254,6 +254,12 @@ describe('loadWfsLayer', () => {
 });
 
 describe('parseImport', () => {
+  it('reads the NaN that Python writes into GeoJSON as an empty value', () => {
+    const point = '{"type":"Point","coordinates":[1,2]}';
+    const text = `{"type":"FeatureCollection","features":[{"type":"Feature","geometry":${point},"properties":{"a":NaN,"b":-Infinity,"c":"NaN \\" Infinity"}}]}`;
+    expect(parseImport('a.geojson', text).features[0].properties).toEqual({ a: null, b: null, c: 'NaN " Infinity' });
+  });
+
   it('parses GeoJSON and wraps a bare feature', () => {
     const fc = parseImport(
       'a.geojson',

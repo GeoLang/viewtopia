@@ -1,0 +1,68 @@
+import { test, expect } from './console-guard';
+import { serveEmptyServices } from './terrain-heights';
+
+const layer = (id, geometry, symbol) => `<maplayer type="vector" geometry="${geometry}"><id>${id}</id><layername>${id}</layername>
+<datasource>./data/${id}.geojson</datasource><provider>ogr</provider>${symbol}<layerOpacity>0.8</layerOpacity></maplayer>`;
+
+const symbol = (name, type, layerClass, key, color) =>
+  `<symbol name="${name}" type="${type}"><layer class="${layerClass}"><Option type="Map"><Option name="${key}" value="${color}"/></Option></layer></symbol>`;
+
+const PROJECT = `<qgis version="3.40.1"><title>Harbour plan</title>
+<layer-tree-group><layer-tree-layer id="buoys" name="Buoys" checked="Qt::Checked"/>
+<layer-tree-layer id="zones" name="Zones" checked="Qt::Checked"/></layer-tree-group>
+<mapcanvas><extent><xmin>7.40</xmin><ymin>43.72</ymin><xmax>7.45</xmax><ymax>43.75</ymax></extent>
+<destinationsrs><spatialrefsys><authid>EPSG:4326</authid></spatialrefsys></destinationsrs></mapcanvas>
+<projectlayers>${layer(
+  'buoys',
+  'Point',
+  `<renderer-v2 type="categorizedSymbol" attr="side"><categories><category value="port" symbol="0"/><category value="starboard" symbol="1"/></categories>
+  <symbols>${symbol('0', 'marker', 'SimpleMarker', 'color', '255,0,0,255')}${symbol('1', 'marker', 'SimpleMarker', 'color', '0,160,0,255')}</symbols></renderer-v2>`,
+)}${layer(
+  'zones',
+  'Polygon',
+  `<renderer-v2 type="singleSymbol"><symbols>${symbol('0', 'fill', 'SimpleFill', 'color', '0,0,255,255')}</symbols></renderer-v2>`,
+)}</projectlayers></qgis>`;
+
+const collection = (...features) =>
+  JSON.stringify({ type: 'FeatureCollection', features: features.map(([geometry, properties]) => ({ type: 'Feature', geometry, properties })) });
+const BUOYS = collection(
+  [{ type: 'Point', coordinates: [7.42, 43.73] }, { side: 'port' }],
+  [{ type: 'Point', coordinates: [7.43, 43.73] }, { side: 'starboard' }],
+);
+const ZONES = collection([{ type: 'Polygon', coordinates: [[[7.41, 43.725], [7.44, 43.725], [7.44, 43.74], [7.41, 43.725]]] }, {}]);
+
+const file = (name, text) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(text) });
+
+test('a QGIS project opens with its layers, and takes a missing file later', async ({ page }) => {
+  await serveEmptyServices(page);
+  await page.goto('/');
+  await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
+
+  const drop = await page.evaluateHandle(
+    ([project, buoys]) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([project], 'harbour.qgs'));
+      transfer.items.add(new File([buoys], 'buoys.geojson'));
+      return transfer;
+    },
+    [PROJECT, BUOYS],
+  );
+  for (const type of ['dragenter', 'drop']) await page.dispatchEvent('body', type, { dataTransfer: drop });
+
+  const report = page.getByRole('dialog', { name: 'Harbour plan' });
+  await expect(report.getByText('1 of 2 layers are on the map')).toBeVisible({ timeout: 30000 });
+  await expect(report.getByText('Needs the file zones.geojson')).toBeVisible();
+
+  const chooser = page.waitForEvent('filechooser');
+  await report.getByRole('button', { name: 'Add files' }).click();
+  await (await chooser).setFiles(file('zones.geojson', ZONES));
+  await expect(report.getByText('2 of 2 layers are on the map')).toBeVisible();
+  await report.getByRole('button', { name: 'Done' }).click();
+
+  await expect
+    .poll(() => page.evaluate(() => window.__viewtopiaMap.getCenter().toArray().map((degrees) => Number(degrees.toFixed(1)))))
+    .toEqual([7.4, 43.7]);
+  const card = page.locator('[data-map-card]');
+  await expect(card.getByText('Buoys')).toBeVisible();
+  await expect(card.getByText('Zones')).toBeVisible();
+});

@@ -188,6 +188,8 @@ interface AgentLayerState {
   /** Add one layer (add_geojson / sql_query / plugin); a known id replaces that layer, fit reframes the view. */
   addLayer: (layer: AgentLayer, fit?: boolean) => void;
   addLayers: (layers: AgentLayer[]) => void;
+  /** Stack the named layers in this order, the last one on top, in the places they have now. */
+  orderLayers: (ids: string[]) => void;
   /** Drop one layer by id (a panel taking back what it added). */
   removeLayer: (id: string) => void;
   /** Fill opacity of one layer, which every renderer reads through layerStyle. */
@@ -343,6 +345,12 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
         generation: s.generation + 1,
         frame: agentLayersBounds(clean),
       };
+    }),
+  orderLayers: (ids) =>
+    set((s) => {
+      const ordered = ids.flatMap((id) => s.layers.filter((l) => l.id === id));
+      let next = 0;
+      return { layers: s.layers.map((l) => (ids.includes(l.id) ? ordered[next++] : l)) };
     }),
   removeLayer: (id) => set((s) => ({ layers: s.layers.filter((l) => l.id !== id) })),
   // generation is left alone: restyling must not reframe the view

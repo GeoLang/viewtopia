@@ -29,6 +29,16 @@ First wave:
 
 - [ ] `audit` read-only: four bug reviews of the code pushed since 2026-12-17. Confirmed bugs get a fix.
 
+## Import of projects from other GIS programs
+
+Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS programs" in `docs/reference.md`. Open:
+
+- [ ] Rasters. Two of the eleven sample QGIS projects and the only sample `.aprx` are mostly rasters. A GeoTIFF would be
+  uploaded to tiletopia as an asset, with the colours of the project.
+- [ ] Labels with rules or expressions, and symbol sizes and line widths.
+- [ ] WMTS by its capabilities, vector tile styles and ArcGIS map image services.
+- [ ] Not compared with a picture from QGIS or ArcGIS Pro. No `.aprx` with vector layers was found to test with.
+
 ## Audit 2026-12-17, proposed work
 
 Nine read-only audits covered the 28 repos. Nothing was built or run. The reports, with the

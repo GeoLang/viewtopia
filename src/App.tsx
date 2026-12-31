@@ -20,6 +20,7 @@ import { MapCard } from './components/MapCard';
 import { PhoneToolbar } from './components/PhoneToolbar';
 import { CommandPalette } from './components/CommandPalette';
 import { WindowDropZone } from './components/WindowDropZone';
+import { GisProjectReport } from './features/gisProject/GisProjectReport';
 import { TilesetOffer } from './features/tilesets/TilesetOffer';
 import { FirstRunOverlay } from './onboarding/FirstRunOverlay';
 import { TourOverlay } from './components/TourOverlay';
@@ -320,6 +321,7 @@ export function App() {
             <OpenOnlyReportForVisitors />
             {!embed && <WindowDropZone />}
             {!embed && !viewOnly && <TilesetOffer />}
+            {!embed && !viewOnly && <GisProjectReport />}
             {!chromeHidden && <FirstRunOverlay />}
             {!chromeHidden && <TourOverlay />}
             {embed && <EmbedLegend />}

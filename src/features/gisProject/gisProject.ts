@@ -1,0 +1,47 @@
+import type { LayerBounds } from '../../hooks/agentLayerBounds';
+import type { ZoomRange } from '../../store/agentLayers';
+import type { Symbology } from '../symbology/symbology';
+
+export type LayerSource =
+  | { kind: 'file'; path: string; layerName: string | null }
+  | { kind: 'tiles'; type: 'wms' | 'xyz'; url: string }
+  | { kind: 'wfs'; url: string }
+  | { kind: 'arcgisFeatures'; url: string; where: string }
+  | { kind: 'leftOut'; reason: string };
+
+export interface LayerStyle {
+  symbology: Symbology | null;
+  color: string | null;
+  isHollow: boolean;
+  losses: string[];
+}
+
+export interface GisProjectLayer {
+  name: string;
+  isVisible: boolean;
+  source: LayerSource;
+  // null when the project leaves the style to the service
+  style: LayerStyle | null;
+  opacity: number | null;
+  zoomRange: ZoomRange | null;
+  labelField: string | null;
+  losses: string[];
+}
+
+export interface GisProjectMap {
+  name: string;
+  // the top layer is first
+  layers: GisProjectLayer[];
+  extent: { bounds: LayerBounds; crs: string } | null;
+}
+
+export interface GisProject {
+  program: string;
+  maps: GisProjectMap[];
+}
+
+export const NEEDS_LOGIN = 'The project connects to it with a login, and logins are not imported.';
+
+export function plainStyle(color: string | null = null): LayerStyle {
+  return { symbology: null, color, isHollow: false, losses: [] };
+}

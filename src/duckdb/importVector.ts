@@ -211,13 +211,45 @@ async function unusedTableName(target: VectorTarget, name: string): Promise<stri
   return tableName;
 }
 
-async function readLayer(
+const isThreadRefusal = (failure: unknown) => String(failure).includes('thread constructor failed');
+
+const APPLICATION_ID_OFFSET = 68;
+const APPLICATION_ID_LENGTH = 4;
+
+async function geopackageAsSqlite(
   target: VectorTarget,
   registeredName: string,
+  bytes: Uint8Array,
+  layer: string,
+): Promise<string> {
+  const described = await rowsOf(
+    target,
+    `SELECT field.name AS name, field.crs.auth_name || ':' || field.crs.auth_code AS crs FROM (
+       SELECT unnest(layer.geometry_fields) AS field FROM (
+         SELECT unnest(layers) AS layer FROM st_read_meta('${registeredName}')
+       ) WHERE layer.name = '${literal(layer)}'
+     )`,
+  );
+  const [geometry] = described;
+  if (!geometry) throw new Error('no geometry column');
+  const sqliteBytes = bytes.slice();
+  // gdal takes a file with this id cleared for plain sqlite
+  sqliteBytes.fill(0, APPLICATION_ID_OFFSET, APPLICATION_ID_OFFSET + APPLICATION_ID_LENGTH);
+  const sqliteName = registeredName.replace(/\.gpkg$/i, '.sqlite');
+  await target.db.registerFileBuffer(sqliteName, sqliteBytes);
+  const column = ident(String(geometry['name']));
+  // a geopackage geometry is a header of 8 bytes, an envelope whose size is in bits 1 to 3 of byte 4, and wkb
+  const envelopeBytes = `[0, 32, 48, 48, 64][1 + ((('0x' || hex(${column}[4:4]))::INTEGER >> 1) & 7)]`;
+  const wkb = `ST_GeomFromWKB(${column}[9 + ${envelopeBytes}:])`;
+  const located = geometry['crs'] ? `ST_SetCRS(${wkb}, '${literal(String(geometry['crs']))}')` : wkb;
+  return `(SELECT * REPLACE (${located} AS ${column}) FROM ${readerSql(sqliteName, layer)})`;
+}
+
+async function readLayer(
+  target: VectorTarget,
+  reader: string,
   name: string,
-  layer: string | null,
 ): Promise<ImportedLayer> {
-  const reader = readerSql(registeredName, layer);
   const columns = await rowsOf(target, `DESCRIBE SELECT * FROM ${reader}`);
   const geomColumn = columns.find(
     (c) => typeof c['column_type'] === 'string' && c['column_type'].startsWith('GEOMETRY'),
@@ -241,29 +273,62 @@ async function readLayer(
   };
 }
 
+function isUtf8Table(dbf: Uint8Array): boolean {
+  // bytes 8 and 9 of a dbf are the length of its header, which has numbers and no text
+  const headerLength = dbf[8] + dbf[9] * 256;
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(dbf.subarray(headerLength));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function runJob(
   target: VectorTarget,
   job: ImportJob,
   problems: ImportProblem[],
+  wantedLayer: string | null,
 ): Promise<ImportedLayer[]> {
   // GDAL finds sidecars by stem, and an earlier import can have registered the same file name
   const registeredStem = randomUuid();
   const registeredName = `${registeredStem}.${extOf(job.source.name)}`;
+  const sidecar = (ext: string) => job.sidecars.find((s) => extOf(s.name) === ext);
+  const table = sidecar('dbf');
+  const needsEncoding = table && !sidecar('cpg') && !isUtf8Table(table.bytes);
+  const isGeopackage = extOf(job.source.name) === 'gpkg';
+  // duckdb's worker takes the buffer of a registered file, and a geopackage can be read twice
+  const geopackageBytes = isGeopackage ? job.source.bytes.slice() : null;
   for (const file of [job.source, ...job.sidecars]) {
     await target.db.registerFileBuffer(`${registeredStem}.${extOf(file.name)}`, file.bytes);
   }
-  if (extOf(job.source.name) === 'shp' && !job.sidecars.some((s) => extOf(s.name) === 'dbf')) {
+  if (needsEncoding) {
+    // duckdb refuses text that is not UTF-8, and gdal converts it when a .cpg names the encoding
+    await target.db.registerFileBuffer(`${registeredStem}.cpg`, new TextEncoder().encode('ISO-8859-1'));
+  }
+  if (extOf(job.source.name) === 'shp' && !table) {
     problems.push({
       file: job.source.name,
       message: 'no .dbf alongside it, imported without attributes',
       level: 'warning',
     });
   }
+  const listed = isGeopackage ? await gpkgLayers(target, registeredName) : [null];
   const layers =
-    extOf(job.source.name) === 'gpkg' ? await gpkgLayers(target, registeredName) : [null];
+    wantedLayer === null
+      ? listed
+      : listed.filter((name) => name === null || name.toLowerCase() === wantedLayer.toLowerCase());
   const imported: ImportedLayer[] = [];
   for (const layer of layers) {
-    imported.push(await readLayer(target, registeredName, layer ?? job.source.name, layer));
+    const name = layer ?? job.source.name;
+    try {
+      imported.push(await readLayer(target, readerSql(registeredName, layer), name));
+    } catch (failure) {
+      // gdal reads a geopackage with gaps in its feature ids in a thread, and wasm has none
+      if (!layer || !geopackageBytes || !isThreadRefusal(failure)) throw failure;
+      const reader = await geopackageAsSqlite(target, registeredName, geopackageBytes, layer);
+      imported.push(await readLayer(target, reader, name));
+    }
   }
   return imported;
 }
@@ -272,6 +337,7 @@ async function runJob(
 export async function importVectorFiles(
   files: File[],
   target?: VectorTarget,
+  wantedLayer: string | null = null,
 ): Promise<VectorImport> {
   const problems: ImportProblem[] = [];
   const sources = await readSources(files, problems);
@@ -282,7 +348,7 @@ export async function importVectorFiles(
   const layers: ImportedLayer[] = [];
   for (const job of jobs) {
     try {
-      layers.push(...(await runJob(handle, job, problems)));
+      layers.push(...(await runJob(handle, job, problems, wantedLayer)));
     } catch (err) {
       const reason = err instanceof Error ? err.message : 'could not be read';
       problems.push({ file: job.source.name, message: reason, level: 'error' });

@@ -4,8 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-31: **Projects of QGIS and ArcGIS open in the viewer.** Drop a `.qgz`, `.qgs`, `.qlr`, `.aprx` (ArcGIS Pro 3), `.mapx` or `.lyrx` file or the JSON of an ArcGIS web map, with its data files or as one zip. Layers have their order, visibility, colours, classes, one-column labels, zoom range and opacity. A report lists what is not carried over and takes missing files later. File geodatabases need an account and the tiletopia release after 0.10.0.
+
 ### Fixed
 
+- 2026-12-31: A GeoPackage with gaps in its feature ids can be imported. Deleting a feature in QGIS was enough to make the import fail.
+- 2026-12-31: A shapefile with Latin-1 text and no `.cpg` can be imported, and GeoJSON with the `NaN` that Python writes.
 - 2026-12-31: Plugin panels such as Real Estate no longer cover the map's zoom buttons, and fit the width of a phone.
 - 2026-12-31: Raster tools can clear a layer or raster that a tool does not need.
 

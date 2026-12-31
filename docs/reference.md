@@ -200,6 +200,7 @@ projicio's, in the browser.
 | **OGC Layers** | Import WMS, WMTS, WFS, and XYZ tile services |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
 | **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import. GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
+| **QGIS and ArcGIS projects** | Drop a project with its data files, or as one zip (see [Projects of other GIS programs](#projects-of-other-gis-programs)) |
 | **PMTiles** | Drop a `.pmtiles` archive and it is registered on the pmtiles protocol as a tile layer, MapLibre only |
 | **STAC Browser** | Search a STAC catalog by bbox and date, then add an item's asset as a layer. Earth Search, Microsoft Planetary Computer and CEDA are offered before you type a URL |
 | **Convert** | Write a loaded vector layer back out as GeoParquet, FlatGeobuf, PMTiles or GeoJSON, in the browser |
@@ -212,6 +213,22 @@ projicio's, in the browser.
 | **Layer credits** | The attribution of every visible Ptolemy layer is at the bottom left of the map, and in PDF, PNG and JPEG exports and flythrough videos, which have the basemap's credit too. That includes Ptolemy data added by hand through Fenestra's `/ogc/` addresses or the Vector Tiles panel. Another service's credit comes from its WMS capabilities, or from the TileJSON at a tile template without its `/{z}/{x}/{y}`. When the request fails, the panel shows the reason and the layer is added without a credit |
 | **Dataset Editor** | Pick a Ptolemy dataset and branch, edit a feature's properties, redraw its geometry or drag single vertices, and commit to the branch. The Check tab lists overlaps, gaps, areas outside a boundary, loose ends, broken shapes and values against the dataset's rules, and shows them on the map. It repairs broken shapes in the saved branch, and runs the attribute rules of a migrated ArcGIS dataset |
 | **Scenario** | Draw a base branch and a scenario branch one per split-view pane, with each side's buffered coverage area and the difference between them. Merge the scenario into the base branch: a preview layer shows what is added, changed and deleted, and each feature changed on both sides gets a choice |
+
+### Projects of other GIS programs
+
+Drop the project on the map or pick it under Data Sources > Files, together with its data files or as one zip.
+
+| Program | Files |
+|---|---|
+| QGIS | `.qgz`, `.qgs`, `.qlr` |
+| ArcGIS Pro | `.mapx`, `.lyrx`, and `.aprx` saved in version 3 |
+| ArcGIS Online | The JSON of a web map, from `https://www.arcgis.com/sharing/rest/content/items/<item id>/data?f=json`, saved as `.json` |
+
+- A report lists every layer with what was not carried over. A project has only the paths of its data, so a layer whose file is missing names it, and Add files takes it later. An export with the layer's name does too.
+- Layers have their name, order, visibility, colour, classes, labels of one column, zoom range and opacity, and the map opens at the saved view. Symbol shapes, sizes and line widths are dropped. A filter is applied to ArcGIS services only, and the report shows it for other layers.
+- Read: the vector files under Drag & Drop, XYZ tiles, WMS, WFS, ArcGIS feature layers of up to 50,000 features and ArcGIS tiled map services.
+- A file geodatabase has to be zipped, and needs an account. tiletopia converts it, up to 512 MB.
+- Not read: rasters, database tables, WMTS, vector tile layers, map image services, joins, layouts, labels with rules or expressions, and connections with a login.
 
 ### Visualization
 | Feature | Description |
