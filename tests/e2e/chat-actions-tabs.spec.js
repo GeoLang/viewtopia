@@ -97,7 +97,7 @@ const maplibreLayerIds = (page) =>
 
 /** Leaflet draws vector layers as SVG paths in its overlay pane. */
 const leafletPathCount = (page) =>
-  page.locator('#leaflet-container .leaflet-overlay-pane path').count();
+  page.locator('#leaflet-container .leaflet-ordered-layers-pane path').count();
 
 const cesiumUp = (page) =>
   page.evaluate(() => {

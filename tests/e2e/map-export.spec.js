@@ -74,6 +74,16 @@ test('Export PNG on the 2D tab has the tiles, the layers and the credit', async 
           features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }],
         },
       });
+      const { layers, addRasterLayer } = useAgentLayerStore.getState();
+      const { moveLayer } = await import('/src/store/layerOrder.ts');
+      const picture = new OffscreenCanvas(1, 1);
+      picture.getContext('2d').fillRect(0, 0, 1, 1);
+      const reader = new FileReader();
+      reader.readAsDataURL(await picture.convertToBlob());
+      await new Promise((resolve) => reader.addEventListener('load', resolve));
+      addRasterLayer({ id: 'plan', name: 'Plan', url: reader.result, corners: ring.slice(0, 4).reverse(), opacity: 1, visible: true });
+      useAgentLayerStore.getState().addLayer({ ...layers[0], id: 'under', name: 'Under', color: '#000000' });
+      moveLayer('under', 0);
       useAgentLayerStore.getState().addLayer({
         id: 'sites',
         name: 'Sites',

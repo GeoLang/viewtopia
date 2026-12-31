@@ -4,6 +4,7 @@ import { pointWeight } from '../lib/mapHeatmap';
 import { collectPoints, type PointRecord } from '../lib/pointData';
 import { type AgentLayer, useAgentLayerStore } from '../store/agentLayers';
 import { useAppStore } from '../store/app';
+import { layerOrder, moveLayer } from '../store/layerOrder';
 import { useOgcLayerStore } from '../store/ogcLayers';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { executeViewerCommand } from '../viewer/commands';
@@ -52,7 +53,6 @@ function shadedColumn(symbology: Symbology | undefined): string | undefined {
   return shadesByColumn ? symbology.field : undefined;
 }
 
-/** Later in a list draws on top, so the last entry is the top of the stack. */
 function positionIndex(position: Position, from: number, length: number): number {
   switch (position) {
     case 'top':
@@ -150,25 +150,15 @@ registerAction({
     const layer = resolveViewerLayer(args.layer as string);
     const position = args.position as Position;
 
-    const mapLayers = useAppStore.getState().layers;
-    const mapIndex = mapLayers.findIndex((known) => known.id === layer.id);
-    if (mapIndex >= 0) {
-      const to = positionIndex(position, mapIndex, mapLayers.length);
-      if (to === mapIndex) throw new ActionError(alreadyAtEnd(layer.name, position));
-      useAppStore.getState().reorderLayers(mapIndex, to);
-      return { text: `${layer.name} moved ${position}.` };
+    const order = layerOrder();
+    const from = order.indexOf(layer.id);
+    if (from === -1) {
+      throw new ActionError(`${layer.name} is a ${layer.kind} layer, which has no drawing order`);
     }
-
-    const rasters = useAgentLayerStore.getState().rasterLayers;
-    const rasterIndex = rasters.findIndex((known) => known.id === layer.id);
-    if (rasterIndex >= 0) {
-      const to = positionIndex(position, rasterIndex, rasters.length);
-      if (to === rasterIndex) throw new ActionError(alreadyAtEnd(layer.name, position));
-      useAgentLayerStore.getState().reorderRasterLayers(rasterIndex, to);
-      return { text: `${layer.name} moved ${position}.` };
-    }
-
-    throw new ActionError(`${layer.name} is a ${layer.kind} layer, which has no drawing order`);
+    const to = positionIndex(position, from, order.length);
+    if (to === from) throw new ActionError(alreadyAtEnd(layer.name, position));
+    moveLayer(layer.id, to);
+    return { text: `${layer.name} moved ${position}.` };
   },
 });
 

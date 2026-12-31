@@ -4,6 +4,7 @@ import { flyToBounds } from '../../lib/flyToBounds';
 import { randomUuid } from '../../lib/randomUuid';
 import { coordinatesToLonLat } from '../../overlay/projicio';
 import { useAgentLayerStore } from '../../store/agentLayers';
+import { stackLayers } from '../../store/layerOrder';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { projectData, withZipContents, type DataFile } from './dataFiles';
@@ -89,15 +90,12 @@ export const useGisProjectStore = create<GisProjectState>((set, get) => {
     const bottomFirst = [...waiting].reverse();
     const ofKind = (...kinds: string[]) => bottomFirst.filter(({ layer }) => kinds.includes(layer.source.kind));
     await Promise.all([
-      ...ofKind('leftOut', 'wfs', 'arcgisFeatures', 'sceneLayer').map(place),
-      // tile layers stack in the order they are added
-      inTurn(ofKind('tiles', 'raster')),
+      ...ofKind('leftOut', 'tiles', 'wfs', 'arcgisFeatures', 'sceneLayer').map(place),
+      inTurn(ofKind('raster')),
       // two imports at once can take the same duckdb table name
       inTurn(ofKind('file')),
     ]);
-    const drawnOrder = layerIds(get().rows).reverse();
-    useAgentLayerStore.getState().orderLayers(drawnOrder);
-    useOgcLayerStore.getState().orderLayers(drawnOrder);
+    stackLayers(layerIds(get().rows).reverse());
     set({ isPlacing: false });
   }
 

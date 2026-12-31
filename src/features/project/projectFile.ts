@@ -19,6 +19,7 @@ import {
   withDrawnFeatures,
   withoutDrawnFeatures,
 } from '../symbology/symbology';
+import { layerOrder, useLayerOrderStore } from '../../store/layerOrder';
 import { useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useSplitViewStore, asPaneRenderer, type Pane } from '../../store/splitView';
@@ -54,6 +55,8 @@ export interface ViewtopiaProject {
   ogcLayers: OGCLayer[];
   // absent from a project map loadProjectMap reads from ptolemy without parseProject
   tiles3dLayers?: Tiles3dLayer[];
+  // the bottom layer is first. absent from a project map loadProjectMap reads from ptolemy without parseProject
+  layerOrder?: string[];
   // absent from a version 1 project map, which loadProjectMap reads without parseProject
   modelStatesByAsset?: Record<string, unknown>;
   /**
@@ -113,6 +116,15 @@ export function serializeProject(name: string): ViewtopiaProject {
   const agent = useAgentLayerStore.getState();
   const split = useSplitViewStore.getState();
   const { deal } = useDealStore.getState();
+  const agentLayers = agent.layers.filter((layer) => !layer.staysInBrowser).map(withoutDrawnFeatures);
+  // a dropped .pmtiles is a browser File the protocol resolves in this
+  // session only, so saving its entry would only produce a dead layer
+  const ogcLayers = useOgcLayerStore.getState().layers.filter((l) => !l.pmtiles?.local);
+  const imageOverlays: ImageOverlayEntry[] = [
+    ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
+    ...agent.missingOverlays,
+  ];
+  const savedIds = new Set([...agentLayers, ...ogcLayers, ...imageOverlays].map(({ id }) => id));
   return {
     app: 'viewtopia',
     schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -128,15 +140,11 @@ export function serializeProject(name: string): ViewtopiaProject {
       : {}),
     camera: liveCamera(app.renderer),
     splitView: { active: split.active, comparePanes: split.comparePanes },
-    agentLayers: agent.layers.filter((layer) => !layer.staysInBrowser).map(withoutDrawnFeatures),
+    agentLayers,
     markers: agent.markers,
-    imageOverlays: [
-      ...agent.rasterLayers.map(({ url: _url, ...entry }) => entry),
-      ...agent.missingOverlays,
-    ],
-    // a dropped .pmtiles is a browser File the protocol resolves in this
-    // session only, so saving its entry would only produce a dead layer
-    ogcLayers: useOgcLayerStore.getState().layers.filter((l) => !l.pmtiles?.local),
+    imageOverlays,
+    ogcLayers,
+    layerOrder: layerOrder().filter((id) => savedIds.has(id)),
     tiles3dLayers: useTiles3dLayerStore.getState().layers,
     modelStatesByAsset: captureModelStates(),
     ...(deal ? { deal } : {}),
@@ -220,6 +228,7 @@ export function parseProject(text: string): ViewtopiaProject {
     markers: requireArray(p.markers, 'markers') as AgentMarker[],
     ogcLayers: requireArray(p.ogcLayers, 'ogcLayers') as OGCLayer[],
     tiles3dLayers: requireArray(p.tiles3dLayers, 'tiles3dLayers') as Tiles3dLayer[],
+    layerOrder: requireArray(p.layerOrder, 'layerOrder') as string[],
     modelStatesByAsset: readModelStates(p.modelStatesByAsset),
     // ptolemy attachments are readable only through the project they were uploaded to
     imageOverlays: (requireArray(p.imageOverlays, 'imageOverlays') as ImageOverlayEntry[]).map(
@@ -385,6 +394,7 @@ export function applyProject(project: ViewtopiaProject, projectId?: string): voi
     split.setActive(project.splitView.active);
   }
 
+  useLayerOrderStore.setState({ ids: project.layerOrder ?? [] });
   useAgentLayerStore.getState().setLayers(project.agentLayers.map(withDrawnFeatures));
   useAgentLayerStore.getState().setMarkers(project.markers);
   useAgentLayerStore.setState({ rasterLayers: [], editingRasterId: null });

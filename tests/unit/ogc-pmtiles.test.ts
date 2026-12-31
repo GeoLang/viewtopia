@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, cleanup } from '@testing-library/react';
 import { useOgcLayersMapLibre } from '../../src/hooks/useOgcLayersMapLibre';
 import { useOgcLayerStore, pmtilesStyleUrl, type OGCLayer } from '../../src/store/ogcLayers';
+import { useAgentLayerStore } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 
 /** Enough of a maplibre style surface for the sources and layers the hook adds. */
@@ -19,9 +20,13 @@ function fakeMap() {
     removeSource: (id: string) => {
       delete sources[id];
     },
-    addLayer: (layer: { id: string }, beneath?: string) => {
+    addLayer: (layer: { id: string; source?: string }) => {
+      layers.push(layer);
+    },
+    moveLayer: (id: string, beneath?: string) => {
+      const [moved] = layers.splice(layers.findIndex((l) => l.id === id), 1);
       const index = layers.findIndex((l) => l.id === beneath);
-      layers.splice(index < 0 ? layers.length : index, 0, layer);
+      layers.splice(index < 0 ? layers.length : index, 0, moved);
     },
     removeLayer: (id: string) => {
       layers.splice(
@@ -79,7 +84,10 @@ describe('PMTiles OGC layers on MapLibre', () => {
     });
     const map = fakeMap();
     map.addLayer({ id: 'basemap' });
-    map.addLayer({ id: 'agent-layer-trade-areas-fill' });
+    map.addLayer({ id: 'agent-layer-trade-areas-fill', source: 'agent-layer-trade-areas' });
+    useAgentLayerStore.setState({
+      layers: [{ id: 'trade-areas', name: 'Trade areas', geojson: { type: 'FeatureCollection', features: [] } }],
+    });
     mount(map);
 
     const id = 'ogc-layer-ptolemy-branch-b-1';

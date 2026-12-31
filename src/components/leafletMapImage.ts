@@ -2,6 +2,7 @@ import { drawAttributions } from '../features/attribution/attributions';
 
 const HTML2CANVAS_SKIPPED_CLASSES = [
   'leaflet-tile-pane',
+  'leaflet-ordered-layers-pane',
   'leaflet-overlay-pane',
   'leaflet-control-container',
 ];
@@ -34,9 +35,14 @@ async function drawTilesAndOverlays(
   for (const tile of container.querySelectorAll<HTMLImageElement>('img.leaflet-tile-loaded')) {
     draw(tile, tile.getBoundingClientRect());
   }
-  for (const overlay of container.querySelectorAll<HTMLImageElement | SVGSVGElement>(
-    '.leaflet-overlay-pane > img, .leaflet-overlay-pane > svg',
-  )) {
+  const orderedPanes = [...container.querySelectorAll<HTMLElement>('.leaflet-ordered-layers-pane > .leaflet-pane')].sort(
+    (left, right) => Number(left.style.zIndex) - Number(right.style.zIndex),
+  );
+  const overlayPanes = [...orderedPanes, ...container.querySelectorAll('.leaflet-overlay-pane')];
+  const overlays = overlayPanes.flatMap((pane) => [
+    ...pane.querySelectorAll<HTMLImageElement | SVGSVGElement>(':scope > img, :scope > svg'),
+  ]);
+  for (const overlay of overlays) {
     context.globalAlpha = Number(getComputedStyle(overlay).opacity);
     const image = overlay instanceof SVGSVGElement ? await svgImage(overlay) : overlay;
     draw(image, overlay.getBoundingClientRect());

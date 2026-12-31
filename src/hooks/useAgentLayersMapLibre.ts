@@ -12,6 +12,7 @@ import {
   type AgentLayer,
   type AgentMarker,
 } from '../store/agentLayers';
+import { layerOrder, useLayerOrder } from '../store/layerOrder';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { MARKER_RADIUS_KEY, POINT_RADIUS } from '../features/symbology/symbology';
 import {
@@ -20,13 +21,14 @@ import {
   NUMBERED_MARKER_RADIUS,
 } from '../lib/markerLayout';
 import { agentLayersBounds } from './agentLayerBounds';
+import { stackMapLibreLayers } from './layerStackMapLibre';
 import { featureLabels } from '../features/featureDisplay/featureLabels';
 import {
   AGENT_LABEL_SOURCE_PREFIX as LABEL_PREFIX,
   AGENT_LAYER_SOURCE_PREFIX as PREFIX,
+  AGENT_RASTER_SOURCE_PREFIX as RASTER_PREFIX,
 } from '../store/agentLayerNames';
 
-const RASTER_PREFIX = 'agent-raster-';
 const OWN_PREFIXES = [PREFIX, RASTER_PREFIX, LABEL_PREFIX];
 const isOwn = (id: string) => OWN_PREFIXES.some((prefix) => id.startsWith(prefix));
 // openfreemap and the bundled protomaps fonts both have it
@@ -202,6 +204,7 @@ export function useAgentLayersMapLibre(
   const markers = useAgentLayerStore((s) => s.markers);
   const generation = useAgentLayerStore((s) => s.generation);
   const frame = useAgentLayerStore((s) => s.frame);
+  const order = useLayerOrder();
   const hiddenLayerIds = usePaneHiddenLayerIds(paneIndex);
   const paneLayers = useMemo(
     () => visibleLayers(layers).filter((layer) => !hiddenLayerIds.includes(layer.id)),
@@ -236,7 +239,6 @@ export function useAgentLayersMapLibre(
         if (isOwn(id)) map.removeSource(id);
       }
 
-      // rasters first, so features draw over the image they describe
       for (const layer of rasterLayers) {
         if (!layer.visible) continue;
         const src = `${RASTER_PREFIX}${layer.id}`;
@@ -254,13 +256,7 @@ export function useAgentLayersMapLibre(
         });
       }
 
-      // a trade area drawn later covers the numbers of its sites
-      const hasNumbers = (layer: AgentLayer) => Boolean(layer.style?.markerNumberField);
-      const drawOrder = [
-        ...paneLayers.filter((layer) => !hasNumbers(layer)),
-        ...paneLayers.filter(hasNumbers),
-      ];
-      for (const layer of drawOrder) {
+      for (const layer of paneLayers) {
         const src = `${PREFIX}${layer.id}`;
         const style = layerStyle(layer);
         const color = layerColor(layer);
@@ -315,6 +311,7 @@ export function useAgentLayersMapLibre(
         if (numberField) addNumberedMarkers(map, src, layer, numberField);
       }
       for (const layer of paneLayers) addLabels(map, layer);
+      stackMapLibreLayers(map, layerOrder());
 
       const bounds = frame ?? agentLayersBounds(paneLayers);
       if (bounds && framedRef.current !== generation) {
@@ -357,4 +354,8 @@ export function useAgentLayersMapLibre(
       map.off('idle', reapplyIfChanged);
     };
   }, [paneLayers, rasterLayers, generation, frame, map]);
+
+  useEffect(() => {
+    if (map) stackMapLibreLayers(map, order);
+  }, [order, map]);
 }

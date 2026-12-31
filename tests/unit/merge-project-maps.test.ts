@@ -61,6 +61,28 @@ describe('a map made outside a project', () => {
 });
 
 describe('two members changing one project map', () => {
+  const services = (...ids: string[]) => ({
+    ogcLayers: ids.map((id) => ({ id, name: id, type: 'wms' as const, url: 'https://maps.example/wms' })),
+    layerOrder: ids,
+  });
+
+  it('keeps the layers one member moved in place when the other added one', () => {
+    const base = map(services('a', 'b', 'c'));
+    const added = map(services('a', 'new', 'b', 'c'));
+    const moved = map(services('c', 'a', 'b'));
+    expect(mergeProjectMaps({ base, ours: added, theirs: moved }).layerOrder).toEqual(['c', 'a', 'new', 'b']);
+    expect(mergeProjectMaps({ base, ours: moved, theirs: added }).layerOrder).toEqual(['c', 'a', 'new', 'b']);
+  });
+
+  it('forgets the place of a layer the other member removed', () => {
+    const merged = mergeProjectMaps({
+      base: map(services('a', 'b', 'c')),
+      ours: map(services('c', 'b', 'a')),
+      theirs: map(services('a', 'c')),
+    });
+    expect(merged.layerOrder).toEqual(['c', 'a']);
+  });
+
   it('keeps what each added and drops what each removed', () => {
     const merged = mergeProjectMaps({
       base: map({ markers: [marker('a'), marker('b'), marker('c')] }),

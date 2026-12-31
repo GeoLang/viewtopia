@@ -21,6 +21,7 @@ import {
   useOgcLayerStore,
   type OGCLayer,
 } from '../store/ogcLayers';
+import { layerOrder, stackLayers, useLayerOrderStore } from '../store/layerOrder';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
 import type { Symbology } from '../features/symbology/symbology';
 import { agoraErrorText, attachmentSourceUrl, uploadAttachment } from './api';
@@ -144,48 +145,59 @@ function orderedLayerEntries(document: LiveDocument): LiveLayerEntry[] {
  * The longest stretch of the list whose stored orders already ascend. Keeping it
  * and regenerating the rest costs one operation for a single moved layer.
  */
-function longestAscendingRun(
-  layers: LayerItem[],
-  entries: Record<string, LiveLayerEntry>,
-): { start: number; end: number } {
+function longestAscendingRun(orders: string[]): { start: number; end: number } {
   let best = { start: 0, end: 0 };
-  let index = 0;
-  while (index < layers.length) {
-    let previous = entries[layers[index].id]?.order;
-    if (!previous) {
-      index += 1;
-      continue;
-    }
-    let end = index + 1;
-    while (end < layers.length) {
-      const next = entries[layers[end].id]?.order;
-      if (!next || next <= previous) break;
-      previous = next;
-      end += 1;
-    }
-    if (end - index > best.end - best.start) best = { start: index, end };
-    index = end;
+  let start = 0;
+  for (let index = 0; index < orders.length; index += 1) {
+    if (index > 0 && orders[index] <= orders[index - 1]) start = index;
+    if (index + 1 - start > best.end - best.start) best = { start, end: index + 1 };
   }
   return best;
 }
 
-function ordersForList(layers: LayerItem[], entries: Record<string, LiveLayerEntry>): string[] {
-  const run = longestAscendingRun(layers, entries);
+function ascendingOrders(stored: string[]): string[] {
+  const run = longestAscendingRun(stored);
   const orders: string[] = [];
-  let previousOrder: string | null = null;
-  for (let index = 0; index < layers.length; index += 1) {
-    const kept =
-      index >= run.start && index < run.end ? entries[layers[index].id].order : null;
-    const order: string =
-      kept ??
-      generateIndexBetween(
-        previousOrder,
-        index < run.start ? entries[layers[run.start].id].order : null,
-      );
-    orders.push(order);
-    previousOrder = order;
-  }
+  stored.forEach((order, index) => {
+    const isKept = index >= run.start && index < run.end;
+    const upper = index < run.start ? stored[run.start] : null;
+    orders.push(isKept ? order : generateIndexBetween(orders[index - 1] ?? null, upper));
+  });
   return orders;
+}
+
+function syncLayerOrderToDocument(): void {
+  const entries = useLiveStore.getState().document.layers;
+  const ids = layerOrder().filter((id) => entries[id]);
+  const orders = ascendingOrders(ids.map((id) => entries[id].order));
+  sendOperations(
+    ids.flatMap((id, place) =>
+      orders[place] === entries[id].order
+        ? []
+        : [{ key: documentKey('layers', id), value: { ...entries[id], order: orders[place] } }],
+    ),
+  );
+}
+
+function documentOrders(): (id: string) => string {
+  const orders = new Map(
+    Object.values(useLiveStore.getState().document.layers).map(({ layerId, order }) => [layerId, order]),
+  );
+  const drawn = layerOrder();
+  const ascending = (ids: string[]) => ids.flatMap((id) => orders.get(id) ?? []).sort(compareFractionalIndex);
+  return (id) => {
+    const stored = orders.get(id);
+    if (stored) return stored;
+    const place = drawn.indexOf(id);
+    // 3d layers have no place in the drawing order
+    const beneath = place === -1 ? [...orders.keys()] : drawn.slice(0, place);
+    const above = place === -1 ? [] : drawn.slice(place + 1);
+    const lower = ascending(beneath).at(-1) ?? null;
+    const upper = ascending(above).find((order) => lower === null || order > lower) ?? null;
+    const order = generateIndexBetween(lower, upper);
+    orders.set(id, order);
+    return order;
+  };
 }
 
 function sameLayerEntry(left: LiveLayerEntry, right: LiveLayerEntry): boolean {
@@ -211,8 +223,8 @@ function syncLayersToDocument(listedLayers: LayerItem[]): void {
     if (!listed.has(id)) operations.push({ key: documentKey('layers', id), value: null });
   }
 
-  const orders = ordersForList(layers, entries);
-  layers.forEach((layer, index) => {
+  const orderOf = documentOrders();
+  for (const layer of layers) {
     const current = entries[layer.id];
     const entry: LiveLayerEntry = {
       layerId: layer.id,
@@ -220,7 +232,7 @@ function syncLayersToDocument(listedLayers: LayerItem[]): void {
       type: layer.type,
       visible: layer.visible,
       opacity: layer.opacity,
-      order: orders[index],
+      order: orderOf(layer.id),
       ...(current?.attribution ? { attribution: current.attribution } : {}),
       ...(current?.datasetIds ? { datasetIds: current.datasetIds } : {}),
       ...(current?.styleOverrides ? { styleOverrides: current.styleOverrides } : {}),
@@ -229,7 +241,7 @@ function syncLayersToDocument(listedLayers: LayerItem[]): void {
     if (!current || !sameLayerEntry(current, entry)) {
       operations.push({ key: documentKey('layers', layer.id), value: entry });
     }
-  });
+  }
   sendOperations(operations);
 }
 
@@ -277,13 +289,6 @@ function syncStyleOverridesToDocument(): void {
 
 function withinInlineLimit(entry: LiveLayerEntry): boolean {
   return encodedBytes(entry) < MAXIMUM_INLINE_SOURCE_BYTES;
-}
-
-function lastOrder(entries: Record<string, LiveLayerEntry>): string | null {
-  const orders = Object.values(entries)
-    .map((entry) => entry.order)
-    .sort(compareFractionalIndex);
-  return orders.at(-1) ?? null;
 }
 
 // symbology bakes colours into the features and travels as an override, so the
@@ -365,7 +370,7 @@ function syncAgentLayerSourcesToDocument(layers: AgentLayer[]): void {
     operations.push({ key: documentKey('layers', id), value: null });
   }
 
-  let previousOrder = lastOrder(entries);
+  const orderOf = documentOrders();
   for (const layer of layers) {
     if (isUnshared(layer.id)) continue;
     const known = documentSources.get(layer.id);
@@ -377,13 +382,11 @@ function syncAgentLayerSourcesToDocument(layers: AgentLayer[]): void {
     const source: LiveLayerSource = uploaded ? { kind: 'url', url: uploaded.url, format: 'geojson' } : inlineSourceOf(layer);
     if (sameJson(known, source)) continue;
     const current = entries[layer.id];
-    const order = current?.order ?? generateIndexBetween(previousOrder, null);
-    const entry = agentLayerEntry(layer, current, order, source);
+    const entry = agentLayerEntry(layer, current, orderOf(layer.id), source);
     if (!uploaded && !withinInlineLimit(entry)) {
       void publishLayerData(layer, geojson);
       continue;
     }
-    if (!current) previousOrder = order;
     documentSources.set(layer.id, source);
     operations.push({
       key: documentKey('layers', layer.id),
@@ -467,7 +470,7 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
     operations.push({ key: documentKey('layers', id), value: null });
   }
 
-  let previousOrder = lastOrder(entries);
+  const orderOf = documentOrders();
   for (const overlay of overlays) {
     if (isUnshared(overlay.id)) continue;
     const current = entries[overlay.id];
@@ -483,10 +486,8 @@ function syncOverlaysToDocument(overlays: AgentRasterLayer[]): void {
       url: bitmap.url,
       corners: overlay.corners,
     };
-    const order = current?.order ?? generateIndexBetween(previousOrder, null);
-    const entry = overlayEntry(overlay, order, source);
+    const entry = overlayEntry(overlay, orderOf(overlay.id), source);
     if (current && sameLayerEntry(current, entry)) continue;
-    if (!current) previousOrder = order;
     documentSources.set(overlay.id, source);
     operations.push({ key: documentKey('layers', overlay.id), value: entry });
   }
@@ -544,7 +545,7 @@ function syncOgcLayersToDocument(layers: OGCLayer[]): void {
     operations.push({ key: documentKey('layers', id), value: null });
   }
 
-  let previousOrder = lastOrder(entries);
+  const orderOf = documentOrders();
   for (const layer of layers) {
     if (isUnshared(layer.id)) continue;
     const source = serviceSourceOf(layer);
@@ -557,10 +558,8 @@ function syncOgcLayersToDocument(layers: OGCLayer[]): void {
       continue;
     }
     const current = entries[layer.id];
-    const order = current?.order ?? generateIndexBetween(previousOrder, null);
-    const entry = ogcLayerEntry(layer, order, source);
+    const entry = ogcLayerEntry(layer, orderOf(layer.id), source);
     if (current && sameLayerEntry(current, entry)) continue;
-    if (!current) previousOrder = order;
     documentSources.set(layer.id, source);
     operations.push({ key: documentKey('layers', layer.id), value: entry });
   }
@@ -602,15 +601,13 @@ function syncTiles3dLayersToDocument(layers: Tiles3dLayer[]): void {
     operations.push({ key: documentKey('layers', id), value: null });
   }
 
-  let previousOrder = lastOrder(entries);
+  const orderOf = documentOrders();
   for (const layer of layers) {
     if (isUnshared(layer.id)) continue;
     const source: LiveLayerTiles3dSource = { kind: 'tiles3d', url: layer.url };
     const current = entries[layer.id];
-    const order = current?.order ?? generateIndexBetween(previousOrder, null);
-    const entry = tiles3dLayerEntry(layer, order, source);
+    const entry = tiles3dLayerEntry(layer, orderOf(layer.id), source);
     if (current && sameLayerEntry(current, entry)) continue;
-    if (!current) previousOrder = order;
     documentSources.set(layer.id, source);
     operations.push({ key: documentKey('layers', layer.id), value: entry });
   }
@@ -896,6 +893,15 @@ function applyVisibilityFromDocument(document: LiveDocument): void {
   }
 }
 
+function applyOrderFromDocument(document: LiveDocument): void {
+  const drawn = layerOrder();
+  const ordered = orderedLayerEntries(document)
+    .map(({ layerId }) => layerId)
+    .filter((id) => drawn.includes(id));
+  if (sameJson(drawn.filter((id) => ordered.includes(id)), ordered)) return;
+  applyFromDocument(() => stackLayers(ordered));
+}
+
 function byCreation<Entry extends { createdAt: number }>(entries: Record<string, Entry>): Entry[] {
   return Object.values(entries).sort((left, right) => left.createdAt - right.createdAt);
 }
@@ -915,6 +921,7 @@ function applyBookmarksFromDocument(document: LiveDocument): void {
 function applyDocument(document: LiveDocument, previous: LiveDocument): void {
   applyLayersFromDocument(document);
   applySourcesFromDocument(document);
+  applyOrderFromDocument(document);
   applyVisibilityFromDocument(document);
   applyStyleOverridesFromDocument(document, previous);
   applyAnnotationsFromDocument(document);
@@ -1001,6 +1008,8 @@ export function startDocumentBridge(): () => void {
     });
   });
 
+  const unsubscribeLayerOrder = useLayerOrderStore.subscribe(() => outbound(syncLayerOrderToDocument));
+
   const unsubscribeOgcLayers = useOgcLayerStore.subscribe((state, previous) => {
     if (state.layers === previous.layers) return;
     outbound(() => syncOgcLayersToDocument(state.layers));
@@ -1046,6 +1055,7 @@ export function startDocumentBridge(): () => void {
     unsubscribeApp();
     unsubscribeAnnotations();
     unsubscribeAgentLayers();
+    unsubscribeLayerOrder();
     unsubscribeOgcLayers();
     unsubscribeTiles3dLayers();
     unsubscribeLive();

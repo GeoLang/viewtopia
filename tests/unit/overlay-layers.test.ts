@@ -43,19 +43,6 @@ describe('image overlay layers', () => {
     ]);
   });
 
-  it('reorders the stack, and ignores an index off the end', () => {
-    const store = useAgentLayerStore.getState();
-    store.addRasterLayer(overlay('a'));
-    store.addRasterLayer(overlay('b'));
-    store.addRasterLayer(overlay('c'));
-
-    useAgentLayerStore.getState().reorderRasterLayers(0, 2);
-    expect(useAgentLayerStore.getState().rasterLayers.map((l) => l.id)).toEqual(['b', 'c', 'a']);
-
-    useAgentLayerStore.getState().reorderRasterLayers(0, 7);
-    expect(useAgentLayerStore.getState().rasterLayers.map((l) => l.id)).toEqual(['b', 'c', 'a']);
-  });
-
   it('stops editing an overlay that is removed', () => {
     const store = useAgentLayerStore.getState();
     store.addRasterLayer(overlay('plan'));

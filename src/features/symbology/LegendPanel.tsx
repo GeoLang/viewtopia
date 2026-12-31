@@ -2,6 +2,7 @@ import { Group, ScrollArea, Stack, Text } from '@mantine/core';
 import { ClassRasterLegend, useClassRasters } from '../rasterTools/ClassRasterLegend';
 import { layerColor, useAgentLayerStore, visibleLayers } from '../../store/agentLayers';
 import { useColumnLabels } from '../../store/datasetSchemas';
+import { useLayerOrder } from '../../store/layerOrder';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { usableVoxelStyle, voxelLegend } from '../voxels/voxelStyle';
 import { LegendRow, swatchStyle } from './LegendRow';
@@ -12,7 +13,10 @@ import { legendEntries, symbologyField } from './symbology';
  * or the layer's single colour when it has none.
  */
 export function LegendPanel() {
-  const layers = visibleLayers(useAgentLayerStore((s) => s.layers));
+  const order = useLayerOrder();
+  const layers = visibleLayers(useAgentLayerStore((s) => s.layers)).sort(
+    (left, right) => order.indexOf(right.id) - order.indexOf(left.id),
+  );
   const { columnLabel } = useColumnLabels();
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
   const loadedVoxels = useTiles3dLayerStore((s) => s.loadedVoxels);

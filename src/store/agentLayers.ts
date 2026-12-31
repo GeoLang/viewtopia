@@ -188,8 +188,6 @@ interface AgentLayerState {
   /** Add one layer (add_geojson / sql_query / plugin); a known id replaces that layer, fit reframes the view. */
   addLayer: (layer: AgentLayer, fit?: boolean) => void;
   addLayers: (layers: AgentLayer[]) => void;
-  /** Stack the named layers in this order, the last one on top, in the places they have now. */
-  orderLayers: (ids: string[]) => void;
   /** Drop one layer by id (a panel taking back what it added). */
   removeLayer: (id: string) => void;
   /** Fill opacity of one layer, which every renderer reads through layerStyle. */
@@ -211,8 +209,6 @@ interface AgentLayerState {
   setRasterCorners: (id: string, corners: Corners) => void;
   /** Show or hide one layer, vector or image, in whichever list holds the id. */
   setLayerVisible: (id: string, visible: boolean) => void;
-  /** Later in the list draws on top, so this is the stacking order. */
-  reorderRasterLayers: (from: number, to: number) => void;
   /** The image whose corner handles are on the map, or null for none. */
   setEditingRaster: (id: string | null) => void;
   addMarker: (marker: Omit<AgentMarker, 'id'>) => void;
@@ -310,13 +306,6 @@ function sanitizeMarkers(markers: AgentMarker[]): AgentMarker[] {
 // renderers move the view to the layers when the generation is not the last one they framed
 export const FRAMED_AT_START_GENERATION = -1;
 
-// the other layers stay where they are
-export function inOrder<Layer extends { id: string }>(layers: Layer[], ids: string[]): Layer[] {
-  const ordered = ids.flatMap((id) => layers.filter((layer) => layer.id === id));
-  let next = 0;
-  return layers.map((layer) => (ids.includes(layer.id) ? ordered[next++] : layer));
-}
-
 export const useAgentLayerStore = create<AgentLayerState>((set) => ({
   layers: [],
   rasterLayers: [],
@@ -353,8 +342,6 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
         frame: agentLayersBounds(clean),
       };
     }),
-  orderLayers: (ids) =>
-    set((s) => ({ layers: inOrder(s.layers, ids) })),
   removeLayer: (id) => set((s) => ({ layers: s.layers.filter((l) => l.id !== id) })),
   // generation is left alone: restyling must not reframe the view
   setLayerOpacity: (id, opacity) =>
@@ -415,15 +402,6 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
       layers: s.layers.map((l) => (l.id === id ? { ...l, visible } : l)),
       rasterLayers: s.rasterLayers.map((l) => (l.id === id ? { ...l, visible } : l)),
     })),
-  reorderRasterLayers: (from, to) =>
-    set((s) => {
-      if (from === to || from < 0 || to < 0) return s;
-      if (from >= s.rasterLayers.length || to >= s.rasterLayers.length) return s;
-      const rasterLayers = [...s.rasterLayers];
-      const [moved] = rasterLayers.splice(from, 1);
-      rasterLayers.splice(to, 0, moved);
-      return { rasterLayers };
-    }),
   setEditingRaster: (id) => set({ editingRasterId: id }),
   addMarker: (marker) =>
     set((s) => {

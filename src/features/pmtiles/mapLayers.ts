@@ -17,8 +17,6 @@ export interface VectorTileStyle {
   opacity: number;
   visible: boolean;
   lineWidth?: maplibregl.DataDrivenPropertyValueSpecification<number>;
-  /** the map layer to draw beneath, unset draws on top */
-  beneath?: string;
 }
 
 /**
@@ -30,7 +28,7 @@ export interface VectorTileStyle {
 export function addVectorTileStyleLayers(
   map: maplibregl.Map,
   id: string,
-  { sourceLayers, opacity, visible, lineWidth = 1.5, beneath }: VectorTileStyle,
+  { sourceLayers, opacity, visible, lineWidth = 1.5 }: VectorTileStyle,
 ): void {
   const visibility = visible ? 'visible' : 'none';
   sourceLayers.forEach((sourceLayer, i) => {
@@ -43,7 +41,7 @@ export function addVectorTileStyleLayers(
       filter: ['==', '$type', 'Polygon'],
       layout: { visibility },
       paint: { 'fill-color': color, 'fill-opacity': 0.3 * opacity },
-    }, beneath);
+    });
     map.addLayer({
       id: `${id}-${sourceLayer}-line`,
       type: 'line',
@@ -51,7 +49,7 @@ export function addVectorTileStyleLayers(
       'source-layer': sourceLayer,
       layout: { visibility },
       paint: { 'line-color': color, 'line-width': lineWidth, 'line-opacity': opacity },
-    }, beneath);
+    });
     map.addLayer({
       id: `${id}-${sourceLayer}-circle`,
       type: 'circle',
@@ -60,7 +58,7 @@ export function addVectorTileStyleLayers(
       filter: ['==', '$type', 'Point'],
       layout: { visibility },
       paint: { 'circle-color': color, 'circle-radius': 4, 'circle-opacity': opacity },
-    }, beneath);
+    });
   });
 }
 

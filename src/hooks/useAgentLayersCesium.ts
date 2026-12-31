@@ -39,9 +39,11 @@ import {
   type TitleSide,
   titleSides,
 } from '../lib/markerLayout';
+import { useLayerOrder } from '../store/layerOrder';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { measuredLabels, type MeasuredLabel } from '../features/featureDisplay/featureLabels';
 import { cameraZoom } from './cameraSync';
+import { addOrderedImagery, stackCesiumImagery } from './layerStackCesium';
 import { AGENT_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
 import { bboxOfCorners, cornersAxisAligned } from '../overlay/georeference';
 import { OVERLAY_ENTITY_PREFIX, quadOverlayEntity } from '../overlay/cesiumQuad';
@@ -245,6 +247,7 @@ export function useAgentLayersCesium(
   const markers = useAgentLayerStore((s) => s.markers);
   const generation = useAgentLayerStore((s) => s.generation);
   const frame = useAgentLayerStore((s) => s.frame);
+  const order = useLayerOrder();
   const hiddenLayerIds = usePaneHiddenLayerIds(paneIndex);
   const paneLayers = useMemo(
     () => visibleLayers(layers).filter((layer) => !hiddenLayerIds.includes(layer.id)),
@@ -297,7 +300,7 @@ export function useAgentLayersCesium(
           rectangle: Rectangle.fromDegrees(...bboxOfCorners(layer.corners)),
         });
         if (cancelled || viewer.isDestroyed()) return;
-        const imagery = viewer.imageryLayers.addImageryProvider(provider);
+        const imagery = addOrderedImagery(viewer, layer.id, provider);
         imagery.alpha = layer.opacity;
         added.push(imagery);
       }
@@ -317,6 +320,10 @@ export function useAgentLayersCesium(
       }
     };
   }, [rasterLayers, viewer]);
+
+  useEffect(() => {
+    if (viewer && !viewer.isDestroyed()) stackCesiumImagery(viewer, order);
+  }, [order, viewer]);
 
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return;

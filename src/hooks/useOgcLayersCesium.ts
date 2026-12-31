@@ -18,6 +18,7 @@ import {
   isDrawnOnCesium,
   type OGCLayer,
 } from '../store/ogcLayers';
+import { addOrderedImagery } from './layerStackCesium';
 import { useAppStore } from '../store/app';
 import { useAuthStore } from '../features/auth/store';
 import { authHeaders, noticeRefusal } from '../lib/apiAuth';
@@ -70,7 +71,7 @@ export function useOgcLayersCesium(viewerRef: MutableRefObject<Viewer | null>) {
             if (error instanceof RequestErrorEvent) noticeRefusal(error.statusCode);
           });
         }
-        const imagery = viewer.imageryLayers.addImageryProvider(provider);
+        const imagery = addOrderedImagery(viewer, layer.id, provider);
         imagery.alpha = ogcLayerOpacity(layer);
         imagery.show = ogcLayerVisible(layer);
         return imagery;

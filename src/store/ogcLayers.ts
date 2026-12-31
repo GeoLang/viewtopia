@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { inOrder, useAgentLayerStore, toFeatureCollection } from './agentLayers';
+import { useAgentLayerStore, toFeatureCollection } from './agentLayers';
 import { addRemotePmtiles, type PmtilesInfo } from '../features/pmtiles/source';
 import { branchLayerId, type BranchDataset } from '../lib/branchFeatures';
 import { absolute, fetchWithPlatformToken } from '../lib/platformToken';
@@ -60,7 +60,6 @@ interface OGCLayerState {
   addBranchLayer: (name: string, branchId: string, source: BranchDataset) => void;
   /** Put a layer in under its own id; a known id replaces that layer. */
   putLayer: (layer: OGCLayer) => void;
-  orderLayers: (ids: string[]) => void;
   removeLayer: (id: string) => void;
   setPmtilesInfo: (id: string, info: PmtilesInfo) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
@@ -241,7 +240,6 @@ export const useOgcLayerStore = create<OGCLayerState>((set, get) => ({
         ? s.layers.map((l) => (l.id === layer.id ? layer : l))
         : [...s.layers, layer],
     })),
-  orderLayers: (ids) => set((s) => ({ layers: inOrder(s.layers, ids) })),
   removeLayer: (id) => {
     const layer = get().layers.find((l) => l.id === id);
     // a WFS layer's geometry lives in the agent layers, so it goes with it

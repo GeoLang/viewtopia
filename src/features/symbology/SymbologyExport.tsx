@@ -75,7 +75,7 @@ export function SymbologyExport({ layer }: { layer: AgentLayer }) {
 
   return (
     <Stack gap={4}>
-      <Group gap={4} wrap="nowrap">
+      <Group gap={4}>
         {FORMATS.map((format) => (
           <Button
             key={format.testId}

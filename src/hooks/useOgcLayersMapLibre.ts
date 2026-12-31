@@ -10,16 +10,15 @@ import {
   ogcLayerVisible,
   type OGCLayer,
 } from '../store/ogcLayers';
-import {
-  AGENT_LAYER_SOURCE_PREFIX,
-  OGC_LAYER_SOURCE_PREFIX as PREFIX,
-} from '../store/agentLayerNames';
+import { OGC_LAYER_SOURCE_PREFIX as PREFIX } from '../store/agentLayerNames';
+import { layerOrder } from '../store/layerOrder';
 import { useAppStore } from '../store/app';
 import { useAuthStore } from '../features/auth/store';
 import { noticeRefusal } from '../lib/apiAuth';
 import { absolute, takesPlatformToken } from '../lib/platformToken';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { PTOLEMY_SOURCE_LAYER } from '../lib/datasetStyle';
+import { stackMapLibreLayers } from './layerStackMapLibre';
 import { addPmtilesLayers, addVectorTileStyleLayers } from '../features/pmtiles/mapLayers';
 
 const TILE_REQUEST_FAILED = 'tile request failed';
@@ -77,10 +76,6 @@ function addTilesetLayers(map: maplibregl.Map, layer: OGCLayer, id: string): voi
   });
 }
 
-function lowestFeatureLayer(map: maplibregl.Map): string | undefined {
-  return map.getStyle().layers.find(({ id }) => id.startsWith(AGENT_LAYER_SOURCE_PREFIX))?.id;
-}
-
 // MapLibre magnifies this tile past it
 const BRANCH_LAYER_MAXIMUM_ZOOM = 16;
 
@@ -97,7 +92,6 @@ function addBranchLayers(map: maplibregl.Map, layer: OGCLayer, id: string): void
     visible: ogcLayerVisible(layer),
     // a city lot is a few pixels wide at zoom 13, and full lines cover it
     lineWidth: ['interpolate', ['linear'], ['zoom'], 13, 0.3, 16, 1.5],
-    beneath: lowestFeatureLayer(map),
   });
 }
 
@@ -150,17 +144,15 @@ export function useOgcLayersMapLibre(mapRef: MutableRefObject<maplibregl.Map | n
           tiles: [rasterTileTemplate(layer)],
           tileSize: 256,
         });
-        map.addLayer(
-          {
-            id: `${id}-raster`,
-            type: 'raster',
-            source: id,
-            layout: { visibility: ogcLayerVisible(layer) ? 'visible' : 'none' },
-            paint: { 'raster-opacity': ogcLayerOpacity(layer) },
-          },
-          lowestFeatureLayer(map),
-        );
+        map.addLayer({
+          id: `${id}-raster`,
+          type: 'raster',
+          source: id,
+          layout: { visibility: ogcLayerVisible(layer) ? 'visible' : 'none' },
+          paint: { 'raster-opacity': ogcLayerOpacity(layer) },
+        });
       }
+      stackMapLibreLayers(map, layerOrder());
     };
 
     // A basemap change calls setStyle, which drops every source with it, so

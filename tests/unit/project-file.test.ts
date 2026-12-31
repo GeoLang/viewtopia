@@ -7,6 +7,7 @@ import {
 } from '../../src/features/project/projectFile';
 import { useAppStore } from '../../src/store/app';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
+import { layerOrder, stackLayers, useLayerOrderStore } from '../../src/store/layerOrder';
 import { useOgcLayerStore, wfsAgentLayerId } from '../../src/store/ogcLayers';
 import { useSplitViewStore } from '../../src/store/splitView';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
@@ -53,6 +54,7 @@ function resetStores() {
     generation: 0,
   });
   useOgcLayerStore.setState({ layers: [] });
+  useLayerOrderStore.setState({ ids: [] });
   useTiles3dLayerStore.setState({ layers: [], loaded: {} });
   useSplitViewStore.setState({
     active: false,
@@ -164,6 +166,29 @@ describe('project round trip', () => {
     const split = useSplitViewStore.getState();
     expect(split.active).toBe(true);
     expect(split.comparePanes).toEqual([{ renderer: 'cesium', basemap: 'satellite' }]);
+  });
+
+  it('keeps the drawing order, with a picture that arrives after the other layers', () => {
+    const plan = {
+      id: 'plan',
+      name: 'Plan',
+      url: 'data:image/png;base64,AAA',
+      corners: cornersOfBbox([12, 45, 13, 46]),
+      visible: true,
+      opacity: 1,
+    };
+    useAgentLayerStore.setState({ layers: [venice], rasterLayers: [plan] });
+    useOgcLayerStore.setState({ layers: [{ id: 'photo', name: 'Photo', type: 'wms', url: 'https://maps.example/wms' }] });
+    stackLayers(['venice', 'plan', 'photo']);
+    const saved = JSON.stringify(serializeProject('order'));
+
+    stackLayers(['photo', 'plan', 'venice']);
+    applyProject(parseProject(saved));
+    flushCameraPoll();
+    expect(serializeProject('order').layerOrder).toEqual(['venice', 'plan', 'photo']);
+
+    useAgentLayerStore.setState({ missingOverlays: [], rasterLayers: [plan] });
+    expect(layerOrder()).toEqual(['venice', 'plan', 'photo']);
   });
 
   it('keeps a 2D compare pane and drops one naming no renderer', () => {

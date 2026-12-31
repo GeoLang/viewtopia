@@ -58,6 +58,11 @@ function fakeMap() {
         1,
       );
     },
+    moveLayer: (id: string, beneath?: string) => {
+      const [moved] = layers.splice(layers.findIndex((l) => l.id === id), 1);
+      const index = layers.findIndex((l) => l.id === beneath);
+      layers.splice(index < 0 ? layers.length : index, 0, moved);
+    },
     hasImage: () => false,
     addImage: () => undefined,
     fitBounds: () => undefined,

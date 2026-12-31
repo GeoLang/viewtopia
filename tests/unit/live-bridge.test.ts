@@ -15,6 +15,8 @@ import {
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAnnotationStore, type Annotation } from '../../src/store/annotations';
 import { useAppStore, type Bookmark, type LayerItem } from '../../src/store/app';
+import { useOgcLayerStore } from '../../src/store/ogcLayers';
+import { layerOrder, stackLayers, useLayerOrderStore } from '../../src/store/layerOrder';
 import { setLayerVisible } from '../../src/store/layerControls';
 import { FakeAgoraServer } from './stubs/fakeAgoraServer';
 
@@ -115,6 +117,8 @@ describe('live document bridge', () => {
     vi.useFakeTimers();
     localStorage.clear();
     useAppStore.setState({ layers: [], bookmarks: [] });
+    useLayerOrderStore.setState({ ids: [] });
+    useOgcLayerStore.setState({ layers: [] });
     useAnnotationStore.setState({ annotations: [] });
     useAgentLayerStore.setState({ layers: [], rasterLayers: [] });
     server = new FakeAgoraServer();
@@ -168,11 +172,25 @@ describe('live document bridge', () => {
     goLive();
     for (const id of ['a', 'b', 'c']) useAppStore.getState().addLayer(appLayer(id));
     const before = server.connection.operationsSent.length;
-    useAppStore.getState().reorderLayers(2, 0);
+    stackLayers(['c', 'a', 'b']);
     const sent = server.connection.operationsSent.slice(before);
     expect(sent).toHaveLength(1);
     expect(sent[0].key).toBe('layers/c');
     expect(orderedLayerIds()).toEqual(['c', 'a', 'b']);
+  });
+
+  it('keeps one order of services and features for everyone', () => {
+    goLive();
+    useAgentLayerStore.getState().addLayer(agentLayer('roads'));
+    const { id: photo } = useOgcLayerStore.getState().addLayer('photo', 'https://maps.example/{z}/{x}/{y}', 'xyz');
+    expect(orderedLayerIds()).toEqual([photo, 'roads']);
+
+    stackLayers(['roads', photo]);
+    expect(orderedLayerIds()).toEqual(['roads', photo]);
+
+    useAgentLayerStore.getState().addLayer(agentLayer('kept'));
+    server.applyFromPeer('peer', 'layers/kept', { ...documentLayers().kept, order: '1' });
+    expect(layerOrder()).toEqual(['kept', 'roads', photo]);
   });
 
   it('sends one batch when a single store change touches several layers', () => {
@@ -188,13 +206,12 @@ describe('live document bridge', () => {
     ]);
     expect(orderedLayerIds()).toEqual(['a', 'b', 'c']);
 
-    // a removal and the reorder it forces also travel together
     const before = server.connection.batchesSent.length;
-    useAppStore.setState({ layers: ['c', 'a'].map((id) => appLayer(id)) });
+    stackLayers(['c', 'b', 'a']);
     const sent = server.connection.batchesSent.slice(before);
     expect(sent).toHaveLength(1);
     expect(sent[0].ops.map((operation) => operation.key)).toEqual(['layers/b', 'layers/a']);
-    expect(orderedLayerIds()).toEqual(['c', 'a']);
+    expect(orderedLayerIds()).toEqual(['c', 'b', 'a']);
   });
 
   it('writes visibility and opacity changes to the document', () => {

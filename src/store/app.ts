@@ -219,7 +219,6 @@ interface AppState {
   removeLayer: (id: string) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
   setLayerOpacity: (id: string, opacity: number) => void;
-  reorderLayers: (from: number, to: number) => void;
 
   // Bookmarks
   bookmarks: Bookmark[];
@@ -376,13 +375,6 @@ export const useAppStore = create<AppState>()(
         set((s) => ({
           layers: s.layers.map((l) => (l.id === id ? { ...l, opacity } : l)),
         })),
-      reorderLayers: (from, to) =>
-        set((s) => {
-          const layers = [...s.layers];
-          const [item] = layers.splice(from, 1);
-          layers.splice(to, 0, item);
-          return { layers };
-        }),
 
       // Bookmarks
       bookmarks: [],

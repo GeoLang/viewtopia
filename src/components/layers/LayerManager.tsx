@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Paper,
   Text,
@@ -12,14 +12,10 @@ import {
   Button,
   Box,
 } from '@mantine/core';
-import {
-  IconArrowDown,
-  IconArrowUp,
-  IconChevronRight,
-  IconDownload,
-} from '@tabler/icons-react';
+import { IconChevronRight, IconDownload } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { LayerLoadError } from './LayerLoadError';
+import { OrderedRows } from './OrderedRows';
 import { ShareLayerButton } from './ShareLayerButton';
 import { LayerReportButton } from '../../features/rasterTools/LayerReportPanel';
 import { downloadOutput } from '../../features/workflow/plan';
@@ -32,8 +28,9 @@ import {
 import { agentLayersBounds } from '../../hooks/agentLayerBounds';
 import { flyToBounds } from '../../lib/flyToBounds';
 import { isAssetImagery, readAssetImageryBounds } from '../../lib/tiletopiaAssets';
-import { useAppStore } from '../../store/app';
-import { ogcLayerOpacity, ogcLayerVisible, useOgcLayerStore } from '../../store/ogcLayers';
+import { useAppStore, type LayerItem } from '../../store/app';
+import { ogcLayerOpacity, ogcLayerVisible, useOgcLayerStore, type OGCType } from '../../store/ogcLayers';
+import { useLayerOrder } from '../../store/layerOrder';
 import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
@@ -65,10 +62,28 @@ function exportPmtiles(layer: AgentLayer): void {
   }
 }
 
+const SERVICE_BADGES: Record<OGCType, string> = {
+  wms: 'WMS',
+  wmts: 'WMTS',
+  wfs: 'WFS',
+  xyz: 'XYZ',
+  pmtiles: 'PMTiles',
+  tileset: 'Tileset',
+  branch: 'Branch',
+};
+
+const LISTED_BADGES: Record<LayerItem['type'], string> = {
+  raster: 'Image',
+  vector: 'Features',
+  geojson: 'Features',
+  tiles3d: '3D tiles',
+  terrain: 'Terrain',
+};
+
 interface ListedLayer {
   id: string;
   name: string;
-  type: string;
+  badge: string;
   visible: boolean;
   opacity: number;
 }
@@ -138,8 +153,8 @@ function ListedLayerRow({
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <LayerReportButton layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
-          <Badge size="xs" variant="light" color="gray">
-            {layer.type}
+          <Badge size="xs" variant="light" color="gray" tt="none">
+            {layer.badge}
           </Badge>
         </Group>
       </Group>
@@ -248,8 +263,8 @@ function AgentLayerRow({
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <LayerReportButton layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
-          <Badge size="xs" variant="light" color="gray">
-            agent
+          <Badge size="xs" variant="light" color="gray" tt="none">
+            Features
           </Badge>
           {/* on the header, not in the expanded block: a download nobody can see
               is a download nobody uses */}
@@ -333,21 +348,16 @@ function AgentLayerRow({
  */
 function RasterLayerRow({
   layer,
-  index,
-  count,
   expanded,
   onExpand,
   onRemove,
 }: {
   layer: AgentRasterLayer;
-  index: number;
-  count: number;
   expanded: boolean;
   onExpand: () => void;
   onRemove: () => void;
 }) {
   const setOpacity = useAgentLayerStore((s) => s.setRasterOpacity);
-  const reorder = useAgentLayerStore((s) => s.reorderRasterLayers);
   const editingRasterId = useAgentLayerStore((s) => s.editingRasterId);
   const setEditingRaster = useAgentLayerStore((s) => s.setEditingRaster);
   const editing = editingRasterId === layer.id;
@@ -388,8 +398,8 @@ function RasterLayerRow({
         <Group gap={4} wrap="nowrap">
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
-          <Badge size="xs" variant="light" color="gray">
-            raster
+          <Badge size="xs" variant="light" color="gray" tt="none">
+            Image
           </Badge>
         </Group>
       </Group>
@@ -414,32 +424,6 @@ function RasterLayerRow({
             </Text>
           </Group>
           <Group gap="xs">
-            <ActionIcon
-              size="sm"
-              variant="subtle"
-              color="gray"
-              title={`Move ${layer.name} down`} aria-label={`Move ${layer.name} down`}
-              disabled={index === 0}
-              onClick={(e) => {
-                e.stopPropagation();
-                reorder(index, index - 1);
-              }}
-            >
-              <IconArrowDown size={14} />
-            </ActionIcon>
-            <ActionIcon
-              size="sm"
-              variant="subtle"
-              color="gray"
-              title={`Move ${layer.name} up`} aria-label={`Move ${layer.name} up`}
-              disabled={index === count - 1}
-              onClick={(e) => {
-                e.stopPropagation();
-                reorder(index, index + 1);
-              }}
-            >
-              <IconArrowUp size={14} />
-            </ActionIcon>
             <Button
               size="xs"
               variant={editing ? 'filled' : 'subtle'}
@@ -523,8 +507,8 @@ function Tiles3dLayerRow({
         <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
           <LayerLoadError layerId={layer.id} layerName={layer.name} />
           <ShareLayerButton layerId={layer.id} layerName={layer.name} />
-          <Badge size="xs" variant="light" color="gray">
-            {voxels ? 'voxels' : '3D tiles'}
+          <Badge size="xs" variant="light" color="gray" tt="none">
+            {voxels ? 'Voxels' : '3D tiles'}
           </Badge>
         </Group>
       </Group>
@@ -558,8 +542,8 @@ export function useLayerRows() {
   const rasterLayers = useAgentLayerStore((s) => s.rasterLayers);
   const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
   const services = useOgcLayerStore((s) => s.layers);
-  // the features of a wfs layer have a row as an agent layer, and a tileset has one under Server tilesets
-  const serviceLayers = services.filter(({ type }) => type !== 'wfs' && type !== 'tileset');
+  // the features of a wfs layer have a row as an agent layer
+  const serviceLayers = services.filter(({ type }) => type !== 'wfs');
   // one row per layer: a plugin or live-document layer sits in both this list
   // and the store the renderers draw from, and only that store's row reaches
   // the map
@@ -585,6 +569,85 @@ export function LayerManager() {
   const unreadableLayerIds = useUnreadableLayerIds();
   const viewOnly = useViewOnlyLive();
 
+  const order = useLayerOrder();
+  const onGlobe = useAppStore((s) => s.activeTab === 'globe' && s.renderer === 'cesium');
+  const expansion = (id: string) => ({
+    expanded: expandedId === id,
+    onExpand: () => setExpandedId(expandedId === id ? null : id),
+  });
+
+  const rows = new Map<string, { name: string; row: ReactNode }>();
+  for (const layer of listedLayers) {
+    rows.set(layer.id, {
+      name: layer.name,
+      row: (
+        <ListedLayerRow
+          layer={{ ...layer, badge: LISTED_BADGES[layer.type] }}
+          hasNoAccess={unreadableLayerIds.includes(layer.id)}
+          {...expansion(layer.id)}
+          onRemove={() => removeLayer(layer.id)}
+        />
+      ),
+    });
+  }
+  for (const layer of serviceLayers) {
+    rows.set(layer.id, {
+      name: layer.name,
+      row: (
+        <ListedLayerRow
+          layer={{
+            id: layer.id,
+            name: layer.name,
+            badge: isAssetImagery(layer.url) ? 'Image' : SERVICE_BADGES[layer.type],
+            visible: ogcLayerVisible(layer),
+            opacity: ogcLayerOpacity(layer),
+          }}
+          hasNoAccess={unreadableLayerIds.includes(layer.id)}
+          {...expansion(layer.id)}
+          onZoom={isAssetImagery(layer.url) ? () => zoomToAssetImagery(layer.url) : undefined}
+          onRemove={() => {
+            removeServiceLayer(layer.id);
+            removeLayer(layer.id);
+          }}
+        />
+      ),
+    });
+  }
+  for (const layer of agentLayers) {
+    rows.set(layer.id, {
+      name: layer.name,
+      row: (
+        <AgentLayerRow
+          layer={layer}
+          {...expansion(layer.id)}
+          onRemove={() => {
+            removeAgentLayer(layer.id);
+            removeLayer(layer.id);
+          }}
+        />
+      ),
+    });
+  }
+  for (const layer of rasterLayers) {
+    rows.set(layer.id, {
+      name: layer.name,
+      row: (
+        <RasterLayerRow
+          layer={layer}
+          {...expansion(layer.id)}
+          onRemove={() => {
+            removeRasterLayer(layer.id);
+            removeLayer(layer.id);
+          }}
+        />
+      ),
+    });
+  }
+  const orderedRows = [...order].reverse().flatMap((id) => {
+    const listed = rows.get(id);
+    return listed ? [{ id, ...listed }] : [];
+  });
+
   return (
     <>
       {count === 0 && (
@@ -594,73 +657,28 @@ export function LayerManager() {
       )}
       <ScrollArea flex={1}>
         <Stack gap={4}>
-          {listedLayers.map((layer) => (
-            <ListedLayerRow
-              key={layer.id}
-              layer={layer}
-              hasNoAccess={unreadableLayerIds.includes(layer.id)}
-              expanded={expandedId === layer.id}
-              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
-              onRemove={() => removeLayer(layer.id)}
-            />
-          ))}
-          {serviceLayers.map((layer) => (
-            <ListedLayerRow
-              key={layer.id}
-              layer={{
-                ...layer,
-                type: isAssetImagery(layer.url) ? 'raster' : layer.type,
-                visible: ogcLayerVisible(layer),
-                opacity: ogcLayerOpacity(layer),
-              }}
-              hasNoAccess={unreadableLayerIds.includes(layer.id)}
-              expanded={expandedId === layer.id}
-              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
-              onZoom={isAssetImagery(layer.url) ? () => zoomToAssetImagery(layer.url) : undefined}
-              onRemove={() => {
-                removeServiceLayer(layer.id);
-                removeLayer(layer.id);
-              }}
-            />
-          ))}
-          {agentLayers.map((layer) => (
-            <AgentLayerRow
-              key={layer.id}
-              layer={layer}
-              expanded={expandedId === layer.id}
-              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
-              onRemove={() => {
-                removeAgentLayer(layer.id);
-                removeLayer(layer.id);
-              }}
-            />
-          ))}
-          {rasterLayers.map((layer, index) => (
-            <RasterLayerRow
-              key={layer.id}
-              layer={layer}
-              index={index}
-              count={rasterLayers.length}
-              expanded={expandedId === layer.id}
-              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
-              onRemove={() => {
-                removeRasterLayer(layer.id);
-                removeLayer(layer.id);
-              }}
-            />
-          ))}
           {tiles3dLayers.map((layer) => (
             <Tiles3dLayerRow
               key={layer.id}
               layer={layer}
-              expanded={expandedId === layer.id}
-              onExpand={() => setExpandedId(expandedId === layer.id ? null : layer.id)}
+              {...expansion(layer.id)}
               onRemove={() => {
                 removeTiles3dLayer(layer.id);
                 removeLayer(layer.id);
               }}
             />
           ))}
+          {tiles3dLayers.length > 0 && orderedRows.length > 0 && (
+            <Text size="xs" c="dimmed">
+              3D layers are drawn by their height. The layers below are in drawing order.
+            </Text>
+          )}
+          {onGlobe && orderedRows.length > 1 && (
+            <Text size="xs" c="dimmed" data-testid="globe-order-note">
+              The globe draws services and images beneath features. Features that overlap have no order there.
+            </Text>
+          )}
+          <OrderedRows rows={orderedRows} canMove={!viewOnly && orderedRows.length > 1} />
           {!viewOnly && <TilesetsSection />}
         </Stack>
       </ScrollArea>

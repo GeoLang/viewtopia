@@ -23,6 +23,7 @@ import {
 import { liveDocumentTakesScreen, useLiveStore } from '../live/liveStore';
 import { useAppStore } from '../store/app';
 import { FRAMED_AT_START_GENERATION, useAgentLayerStore, type AgentRasterLayer } from '../store/agentLayers';
+import { useLayerOrderStore } from '../store/layerOrder';
 import { useOgcLayerStore } from '../store/ogcLayers';
 import { useSplitViewStore } from '../store/splitView';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
@@ -280,6 +281,7 @@ export function restoreMapOnScreen({ map, project }: MapOnScreen): void {
 export function clearMap(): void {
   projectOnScreen = null;
   useAgentLayerStore.getState().clear();
+  useLayerOrderStore.setState({ ids: [] });
   const services = useOgcLayerStore.getState();
   for (const layer of services.layers) services.removeLayer(layer.id);
   const models = useTiles3dLayerStore.getState();
@@ -591,6 +593,7 @@ export function watchMapForSaving(activeProject: () => SavableProject | null): (
     useAppStore.subscribe(onChange),
     useAgentLayerStore.subscribe(onChange),
     useOgcLayerStore.subscribe(onChange),
+    useLayerOrderStore.subscribe(onChange),
     useTiles3dLayerStore.subscribe(onChange),
     useSplitViewStore.subscribe(onChange),
     useDealStore.subscribe(onChange),

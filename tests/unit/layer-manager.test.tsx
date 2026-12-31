@@ -6,6 +6,8 @@ import { MapCard } from '../../src/components/MapCard';
 import { layerStyle, useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 import { useSpaceTimeStore } from '../../src/features/spacetime/store';
+import { layerOrder, useLayerOrderStore } from '../../src/store/layerOrder';
+import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { buildGraduated } from '../../src/features/symbology/symbology';
 import { cornersOfBbox } from '../../src/overlay/georeference';
@@ -66,6 +68,8 @@ describe('LayerManager agent layers', () => {
     useAgentLayerStore.setState({ layers: [], rasterLayers: [], markers: [], generation: 0 });
     useAppStore.setState({ layers: [] });
     useOgcLayerStore.setState({ layers: [] });
+    useTiles3dLayerStore.setState({ layers: [] });
+    useLayerOrderStore.setState({ ids: [] });
   });
 
   afterEach(cleanup);
@@ -132,7 +136,7 @@ describe('LayerManager agent layers', () => {
     useAgentLayerStore.getState().setLayers([layer('a', 'outputs/a.gpkg'), layer('b')]);
 
     renderPanel();
-    fireEvent.click(screen.getAllByTestId('agent-layer-row')[0]);
+    fireEvent.click(screen.getByText('a'));
     fireEvent.click(screen.getByText('Remove'));
 
     expect(useAgentLayerStore.getState().layers.map((l) => l.id)).toEqual(['b']);
@@ -236,7 +240,7 @@ describe('LayerManager agent layers', () => {
 
     expect(screen.getByText('Layers (1)')).toBeInTheDocument();
     expect(screen.getByText('hillshade')).toBeInTheDocument();
-    expect(screen.getByText('raster')).toBeInTheDocument();
+    expect(screen.getByText('Image')).toBeInTheDocument();
 
     await act(async () => fireEvent.click(screen.getByTestId('raster-layer-row')));
     // an image has no data to shade by, so there is no symbology to offer
@@ -308,6 +312,28 @@ describe('LayerManager agent layers', () => {
     fireEvent.click(screen.getByLabelText('Show roads'));
     expect(useOgcLayerStore.getState().layers[0].visible).toBe(false);
     expect(useAppStore.getState().layers[0].visible).toBe(false);
+  });
+
+  it('lists the top layer of the map first, and moves a layer with the arrow keys', () => {
+    useAgentLayerStore.getState().setLayers([layer('roads'), layer('towns')]);
+    const { id: photo } = useOgcLayerStore.getState().addLayer('photo', 'https://maps.example/{z}/{x}/{y}', 'xyz');
+    useTiles3dLayerStore.setState({
+      layers: [{ id: 'campus', name: 'campus', url: 'https://maps.example/tileset.json', visible: true }],
+    });
+    renderPanel();
+    const listed = () => screen.getAllByTestId('ordered-layer').map((row) => row.textContent);
+    expect(listed()).toEqual(['townsFeatures', 'roadsFeatures', 'photoXYZ']);
+    expect(screen.queryByRole('button', { name: 'Move campus' })).not.toBeInTheDocument();
+
+    const handle = screen.getByRole('button', { name: 'Move photo' });
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
+    expect(listed()).toEqual(['photoXYZ', 'townsFeatures', 'roadsFeatures']);
+    expect(layerOrder()).toEqual(['roads', 'towns', photo]);
+    expect(screen.getByRole('button', { name: 'Move photo' })).toHaveFocus();
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(layerOrder()).toEqual(['roads', photo, 'towns']);
   });
 
   it('counts vector and raster layers together', () => {

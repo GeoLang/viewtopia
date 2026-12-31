@@ -15,6 +15,7 @@ import { GisProjectReport } from '../../src/features/gisProject/GisProjectReport
 import { useGisProjectStore } from '../../src/features/gisProject/store';
 import { importFiles } from '../../src/lib/importFiles';
 import { useAgentLayerStore } from '../../src/store/agentLayers';
+import { layerOrder } from '../../src/store/layerOrder';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { writeArrayBuffer } from 'geotiff';
 
@@ -76,6 +77,10 @@ function answer(url: string, init?: RequestInit): Response {
 
 const importProject = (...files: File[]) => act(() => importFiles([new File([PROJECT], 'town.mapx'), ...files], vi.fn()));
 const layerNames = () => useAgentLayerStore.getState().layers.map(({ name }) => name);
+const drawnNames = () => {
+  const layers = [...useAgentLayerStore.getState().layers, ...useOgcLayerStore.getState().layers];
+  return layerOrder().map((id) => layers.find((layer) => layer.id === id)?.name);
+};
 const states = () => screen.getAllByTestId('gis-project-layer').map((line) => line.dataset.state);
 
 beforeEach(() => {
@@ -113,7 +118,7 @@ it('draws what it can, names the missing files, and takes them later in the orde
   await waitFor(() => expect(states()).toEqual(['onMap', 'onMap', 'onMap']));
 
   // the last layer is drawn on top
-  expect(layerNames()).toEqual(['parcels', 'trees', 'roads']);
+  expect(drawnNames()).toEqual(['parcels', 'trees', 'roads']);
   expect(conversions).toHaveLength(1);
   expect(conversions[0].getAll('layer').sort()).toEqual(['parcels', 'roads']);
 });
@@ -177,10 +182,9 @@ it('uploads rasters with their colours and placement, and stacks a late one wher
   expect(uploaded.relief.get('name')).toBe('relief.zip');
   expect(uploaded.relief.has('crs')).toBe(false);
 
-  const { layers } = useOgcLayerStore.getState();
   // the last layer is drawn on top
-  expect(layers.map(({ name }) => name)).toEqual(['relief', 'photo', 'depth']);
-  expect(layers[2]).toMatchObject({ type: 'xyz', opacity: 0.5, url: '/tiles/v1/assets/depth/imagery/{z}/{x}/{y}.png?tile_key=k' });
+  expect(drawnNames()).toEqual(['relief', 'photo', 'depth']);
+  expect(useOgcLayerStore.getState().layers.find(({ name }) => name === 'depth')).toMatchObject({ type: 'xyz', opacity: 0.5, url: '/tiles/v1/assets/depth/imagery/{z}/{x}/{y}.png?tile_key=k' });
 });
 
 it('shows why a raster is not on the map', async () => {

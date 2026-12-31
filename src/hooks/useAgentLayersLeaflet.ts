@@ -16,6 +16,7 @@ import {
   simplestyleColor,
   simplestyleNumber,
 } from '../features/symbology/symbology';
+import { useLayerOrder } from '../store/layerOrder';
 import { usePaneHiddenLayerIds, VIEWER_PANE } from '../store/splitView';
 import { agentLayersBounds } from './agentLayerBounds';
 import {
@@ -104,6 +105,21 @@ function labelMarker({ text, position: [lng, lat], gap, width }: MeasuredLabel):
   });
 }
 
+const ORDERED_PANE = 'ordered-layers';
+// leaflet draws base tiles at 200, and annotations and markers from 400
+const ORDERED_PANE_Z_INDEX = 300;
+
+function paneAt(map: L.Map, place: number): string {
+  if (!map.getPane(ORDERED_PANE)) {
+    map.createPane(ORDERED_PANE).style.zIndex = String(ORDERED_PANE_Z_INDEX);
+  }
+  const name = `${ORDERED_PANE}-${place}`;
+  if (!map.getPane(name)) {
+    map.createPane(name, map.getPane(ORDERED_PANE)).style.zIndex = String(place);
+  }
+  return name;
+}
+
 /**
  * Draws the agent's ui_spec layers and markers on a Leaflet map, the 2D Map tab
  * or a compare pane, so the set stays on screen when the user switches away
@@ -121,6 +137,7 @@ export function useAgentLayersLeaflet(
   const markers = useAgentLayerStore((s) => s.markers);
   const generation = useAgentLayerStore((s) => s.generation);
   const frame = useAgentLayerStore((s) => s.frame);
+  const order = useLayerOrder();
   const hiddenLayerIds = usePaneHiddenLayerIds(paneIndex);
   const paneLayers = useMemo(
     () => visibleLayers(layers).filter((layer) => !hiddenLayerIds.includes(layer.id)),
@@ -165,13 +182,13 @@ export function useAgentLayersLeaflet(
           [south, west],
           [north, east],
         ],
-        { opacity: layer.opacity },
+        { opacity: layer.opacity, pane: paneAt(map, order.indexOf(layer.id)) },
       ).addTo(map);
     });
     return () => {
       for (const o of overlays) o.remove();
     };
-  }, [rasterLayers, map]);
+  }, [rasterLayers, order, map]);
 
   useEffect(() => {
     if (!map) return;
@@ -180,7 +197,9 @@ export function useAgentLayersLeaflet(
       const style = layerStyle(layer);
       const color = layerColor(layer);
       const numbered: NumberedMarker[] = [];
+      const pane = paneAt(map, order.indexOf(layer.id));
       const object = L.geoJSON(layer.geojson, {
+        pane,
         // a callback, not an object, so a classified layer's per-feature colour
         // is read off the feature's simplestyle properties
         style: (feature) => ({
@@ -200,6 +219,7 @@ export function useAgentLayersLeaflet(
             return site.marker;
           }
           return L.circleMarker(latlng, {
+            pane,
             radius: simplestyleNumber(feature, MARKER_RADIUS_KEY, POINT_RADIUS),
             color: '#ffffff',
             weight: 1,
@@ -271,5 +291,5 @@ export function useAgentLayersLeaflet(
       // remove() is a no-op once the layer is detached
       for (const { object } of drawn) object.remove();
     };
-  }, [paneLayers, generation, frame, map]);
+  }, [paneLayers, order, generation, frame, map]);
 }

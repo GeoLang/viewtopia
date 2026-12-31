@@ -7,6 +7,7 @@ import { useHeatmapStore } from '../../src/lib/mapHeatmap';
 import type { PointRecord } from '../../src/lib/pointData';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
+import { layerOrder, useLayerOrderStore } from '../../src/store/layerOrder';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
 
@@ -37,6 +38,7 @@ const ROAD_WORKS: AgentLayer = {
 const SHARED_ID = 'ptolemy-branch-b1';
 
 function seed(): void {
+  useLayerOrderStore.setState({ ids: [] });
   useAppStore.setState({
     layers: [
       { id: 'map-contours', name: 'Contours', type: 'geojson', visible: true, opacity: 1 },
@@ -166,30 +168,18 @@ describe('layers.remove', () => {
 describe('layers.move', () => {
   beforeEach(seed);
 
-  it('moves a map layer up its list', async () => {
-    await runAction('layers.move', { layer: 'Contours', position: 'top' });
-    expect(useAppStore.getState().layers.map((layer) => layer.id)).toEqual([
-      SHARED_ID,
-      'map-contours',
-    ]);
+  it('moves a layer of any kind among the others', async () => {
+    const plan = 'raster-plan';
+    const [works, contours] = ['agent-road-works', 'map-contours'];
+    expect(layerOrder()).toEqual(['ogc-weather', plan, contours, 'agent-roads', works, SHARED_ID]);
+    await runAction('layers.move', { layer: 'Site plan', position: 'top' });
+    await runAction('layers.move', { layer: 'Rainfall', position: 'up' });
+    await runAction('layers.move', { layer: 'Road works', position: 'bottom' });
+    expect(layerOrder()).toEqual([works, contours, 'ogc-weather', 'agent-roads', SHARED_ID, plan]);
   });
 
-  it('moves an image layer, which has its own order', async () => {
-    useAgentLayerStore.setState({
-      rasterLayers: [
-        { id: 'raster-a', name: 'Plan A', url: 'data:,', corners: {} as never, opacity: 1, visible: true },
-        { id: 'raster-b', name: 'Plan B', url: 'data:,', corners: {} as never, opacity: 1, visible: true },
-      ],
-    });
-    await runAction('layers.move', { layer: 'Plan B', position: 'down' });
-    expect(useAgentLayerStore.getState().rasterLayers.map((layer) => layer.id)).toEqual([
-      'raster-b',
-      'raster-a',
-    ]);
-  });
-
-  it('says a service layer has no drawing order', async () => {
-    await expect(runAction('layers.move', { layer: 'Rainfall', position: 'top' })).rejects.toThrow(
+  it('says a 3D layer has no drawing order', async () => {
+    await expect(runAction('layers.move', { layer: 'Campus', position: 'top' })).rejects.toThrow(
       'has no drawing order',
     );
   });

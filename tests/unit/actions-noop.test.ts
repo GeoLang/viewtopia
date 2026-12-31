@@ -24,6 +24,7 @@ import { useProjectsStore } from '../../src/projects/projectsStore';
 import type { Project } from '../../src/projects/types';
 import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
+import { useLayerOrderStore } from '../../src/store/layerOrder';
 import { useOgcLayerStore } from '../../src/store/ogcLayers';
 import { useSplitViewStore, type Pane } from '../../src/store/splitView';
 import { useTiles3dLayerStore } from '../../src/store/tiles3dLayers';
@@ -114,6 +115,7 @@ const STORES = [
   useAppStore,
   useSplitViewStore,
   useAgentLayerStore,
+  useLayerOrderStore,
   useOgcLayerStore,
   useTiles3dLayerStore,
   useProjectsStore,
@@ -205,8 +207,8 @@ const NOOP_CASES: NoopCase[] = [
   {
     action: 'layers.move',
     setup: seed,
-    args: { layer: 'Branch main', position: 'up' },
-    message: 'Branch main is already at the top of the drawing order.',
+    args: { layer: 'Roads', position: 'up' },
+    message: 'Roads is already at the top of the drawing order.',
   },
   {
     action: 'layers.set_color',

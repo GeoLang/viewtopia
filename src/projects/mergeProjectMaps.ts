@@ -83,6 +83,23 @@ function mergeOverlays(versions: Versions<ImageOverlayEntry[] | undefined>): Ima
   });
 }
 
+function mergeLayerOrders({ base, ours, theirs }: Versions<string[]>, layerIds: Set<string>): string[] {
+  const oursIsMoved = !isSame(
+    base.filter((id) => ours.includes(id)),
+    ours.filter((id) => base.includes(id)),
+  );
+  const [kept, other] = oursIsMoved ? [ours, theirs] : [theirs, ours];
+  const merged = [...kept];
+  other.forEach((id, place) => {
+    if (merged.includes(id)) return;
+    const beneath = other.slice(0, place).reverse().find((candidate) => merged.includes(candidate));
+    const above = other.slice(place + 1).find((candidate) => merged.includes(candidate));
+    if (beneath !== undefined) merged.splice(merged.indexOf(beneath) + 1, 0, id);
+    else if (above !== undefined) merged.splice(merged.indexOf(above), 0, id);
+  });
+  return merged.filter((id) => layerIds.has(id));
+}
+
 function basemapOf(map: ViewtopiaProject | undefined) {
   if (!map) return undefined;
   const { basemap, customBasemap, localBasemap } = map;
@@ -107,6 +124,23 @@ export function mergeProjectMaps({
     theirs: new Map(Object.entries(theirs.modelStatesByAsset ?? {})),
   });
   const idOf = (entry: { id: string }) => entry.id;
+  const agentLayers = mergeLists(
+    { base: base?.agentLayers, ours: ours.agentLayers, theirs: theirs.agentLayers },
+    idOf,
+  );
+  const ogcLayers = mergeLists(
+    { base: base?.ogcLayers, ours: ours.ogcLayers, theirs: theirs.ogcLayers },
+    idOf,
+  );
+  const imageOverlays = mergeOverlays({
+    base: base?.imageOverlays,
+    ours: ours.imageOverlays,
+    theirs: theirs.imageOverlays,
+  });
+  const layerOrder = mergeLayerOrders(
+    { base: base?.layerOrder ?? [], ours: ours.layerOrder ?? [], theirs: theirs.layerOrder ?? [] },
+    new Set([...agentLayers, ...ogcLayers, ...imageOverlays].map(idOf)),
+  );
   return {
     ...rest,
     renderer: isSame(base?.renderer, ours.renderer) ? theirs.renderer : ours.renderer,
@@ -114,25 +148,16 @@ export function mergeProjectMaps({
     ...(basemap.customBasemap ? { customBasemap: basemap.customBasemap } : {}),
     ...(basemap.localBasemap ? { localBasemap: basemap.localBasemap } : {}),
     splitView: isSame(base?.splitView, ours.splitView) ? theirs.splitView : ours.splitView,
-    agentLayers: mergeLists(
-      { base: base?.agentLayers, ours: ours.agentLayers, theirs: theirs.agentLayers },
-      idOf,
-    ),
+    agentLayers,
     markers: mergeLists({ base: base?.markers, ours: ours.markers, theirs: theirs.markers }, idOf),
-    ogcLayers: mergeLists(
-      { base: base?.ogcLayers, ours: ours.ogcLayers, theirs: theirs.ogcLayers },
-      idOf,
-    ),
+    ogcLayers,
+    layerOrder,
     tiles3dLayers: mergeLists(
       { base: base?.tiles3dLayers, ours: ours.tiles3dLayers, theirs: theirs.tiles3dLayers },
       idOf,
     ),
     modelStatesByAsset: Object.fromEntries(modelStates),
-    imageOverlays: mergeOverlays({
-      base: base?.imageOverlays,
-      ours: ours.imageOverlays,
-      theirs: theirs.imageOverlays,
-    }),
+    imageOverlays,
     ...(deal ? { deal } : {}),
   };
 }
@@ -145,6 +170,7 @@ export function addToProjectMap(added: ViewtopiaProject, map: ViewtopiaProject):
     ogcLayers: [],
     tiles3dLayers: [],
     imageOverlays: [],
+    layerOrder: [],
     modelStatesByAsset: {},
     deal: added.deal && map.deal ? { ...added.deal, shortlist: [], commentIds: [] } : undefined,
   };

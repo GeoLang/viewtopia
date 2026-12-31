@@ -3,10 +3,12 @@ import { renderHook, cleanup } from '@testing-library/react';
 import { useOgcLayersMapLibre } from '../../src/hooks/useOgcLayersMapLibre';
 import { useOgcLayersCesium } from '../../src/hooks/useOgcLayersCesium';
 import { useOgcLayerStore, type OGCLayer } from '../../src/store/ogcLayers';
+import { useAgentLayerStore, type AgentLayer } from '../../src/store/agentLayers';
 import { useAppStore } from '../../src/store/app';
 
 interface FakeStyleLayer {
   id: string;
+  source?: string;
   layout?: { visibility?: string };
   paint?: Record<string, unknown>;
 }
@@ -26,9 +28,13 @@ function fakeMap() {
     removeSource: (id: string) => {
       delete sources[id];
     },
-    addLayer: (layer: FakeStyleLayer, beneath?: string) => {
+    addLayer: (layer: FakeStyleLayer) => {
+      layers.push(layer);
+    },
+    moveLayer: (id: string, beneath?: string) => {
+      const [moved] = layers.splice(layers.findIndex((l) => l.id === id), 1);
       const index = layers.findIndex((l) => l.id === beneath);
-      layers.splice(index < 0 ? layers.length : index, 0, layer);
+      layers.splice(index < 0 ? layers.length : index, 0, moved);
     },
     removeLayer: (id: string) => {
       layers.splice(
@@ -80,6 +86,8 @@ const archive = (over: Partial<OGCLayer> = {}): OGCLayer => ({
   ...over,
 });
 
+const featureLayer = (id: string): AgentLayer => ({ id, name: id, geojson: { type: 'FeatureCollection', features: [] } });
+
 const mountMapLibre = (map: ReturnType<typeof fakeMap>) => {
   const ref = { current: map } as unknown as Parameters<typeof useOgcLayersMapLibre>[0];
   return renderHook(() => useOgcLayersMapLibre(ref));
@@ -94,6 +102,7 @@ describe('an OGC layer switch and slider reach the renderers', () => {
   beforeEach(() => {
     cleanup();
     useOgcLayerStore.setState({ layers: [] });
+    useAgentLayerStore.setState({ layers: [] });
     useAppStore.setState({ renderer: 'maplibre', activeTab: 'globe' });
   });
 
@@ -111,7 +120,10 @@ describe('an OGC layer switch and slider reach the renderers', () => {
   it('draws a raster beneath the features it was made from', () => {
     useOgcLayerStore.setState({ layers: [wms({ id: 'terrain' }), wms({ id: 'surface', type: 'xyz' })] });
     const map = fakeMap();
-    for (const id of ['basemap', 'agent-layer-samples-circle', 'agent-layer-roads-line']) map.addLayer({ id });
+    map.addLayer({ id: 'basemap' });
+    map.addLayer({ id: 'agent-layer-samples-circle', source: 'agent-layer-samples' });
+    map.addLayer({ id: 'agent-layer-roads-line', source: 'agent-layer-roads' });
+    useAgentLayerStore.setState({ layers: ['samples', 'roads'].map(featureLayer) });
     mountMapLibre(map);
 
     expect(map.getStyle().layers.map(({ id }) => id)).toEqual([
