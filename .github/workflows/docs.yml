@@ -29,9 +29,10 @@ jobs:
       - run: cp -r dist-ifc docs/ifc
       - run: pnpm run build:scan
       - run: cp -r dist-scan docs/scan
-      # Serve the static landing page in docs/ as-is. (Do NOT build the app and
-      # deploy dist/ here: the app is a backend-driven viewer, not the public
-      # GitHub Pages site.)
+      - run: pnpm run build:static
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:e2e:static --retries=1
+      - run: cp -r dist-static docs/app
       - uses: actions/configure-pages@1f0c5cde4bc74cd7e1254d0cb4de8d49e9068c7d # v4
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
