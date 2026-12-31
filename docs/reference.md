@@ -280,9 +280,10 @@ Data Sources > Live takes the address of a feed and draws it as a layer that is 
   A key in the address is saved and shared with it.
 
 The browser reads the feed itself, so the server has to allow other sites (`Access-Control-Allow-Origin`). Metro Transit
-in Minneapolis and the French national proxy `proxy.transport.data.gouv.fr` do. MBTA, TTC, King County, OVapi and
-TransLink Queensland did not on 2026-12-31. For one of those, add a forwarding rule with a fixed host to
-`deploy/nginx-platform.conf` like `/open-data/toronto/`, and paste its path as the address. Feeds that need a key in a
+in Minneapolis and the French national proxy `proxy.transport.data.gouv.fr` do. The TTC in Toronto does not, and is read
+through the viewer's web server at `/live-feeds/ttc/vehicles`. MBTA, King County, OVapi and TransLink Queensland did not
+on 2026-12-31. For one of those, add a forwarding rule with a fixed host to
+`deploy/nginx-platform.conf` like `/live-feeds/ttc/vehicles`, and paste its path as the address. Feeds that need a key in a
 request header cannot be read.
 
 ### Raster files on your computer

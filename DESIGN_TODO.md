@@ -81,7 +81,7 @@ order of its slices.
 3. [ ] **CSV coloured by area**, what is left: files separated by semicolons and with decimal commas, World Bank downloads with
    lines above the header, and state and county codes in two columns. Small counts can be mistaken for US state numbers when
    nothing matches better.
-4. [ ] **Live feeds in standard formats**, what is left: feeds that refuse browsers (MBTA, TTC, King County, OVapi, TransLink
+4. [ ] **Live feeds in standard formats**, what is left: feeds that refuse browsers (MBTA, King County, OVapi, TransLink
    Queensland) need a forwarding rule for each agency, keys in request headers, MultiDatastreams, route names, a chat action,
    and a colour by value where the datastream names differ per station. Not tried: the 2D map, and a live map between two
    browsers.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { HAS_SERVER } from '../../lib/deployment';
 import type { ImportStatus } from '../../lib/importFiles';
 import { addLiveFeed, type NewLiveFeed } from './addLiveFeed';
 import { FEED_KINDS } from './feedStore';
@@ -20,6 +21,17 @@ const EXAMPLES: NewLiveFeed[] = [
     url: 'https://proxy.transport.data.gouv.fr/resource/divia-dijon-gtfs-rt-vehicle-position',
     attribution: 'Divia Mobilités, transport.data.gouv.fr',
   },
+  // bustime.ttc.ca answers no browser on another site
+  ...(HAS_SERVER
+    ? [
+        {
+          name: 'Buses and streetcars, Toronto',
+          kind: 'gtfsRealtime' as const,
+          url: '/live-feeds/ttc/vehicles',
+          attribution: 'Toronto Transit Commission',
+        },
+      ]
+    : []),
   {
     name: 'Bicycle counts, Hamburg',
     kind: 'sensorThings',
