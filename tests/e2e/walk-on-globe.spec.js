@@ -19,6 +19,11 @@ const camera = (page) =>
     };
   });
 
+const eyeHeight = async (page) => {
+  const { height, groundHeight } = await camera(page);
+  return height - groundHeight;
+};
+
 test('a person walks on the globe from another renderer, and Escape returns to the view from before', async ({ page }) => {
   await serveEmptyServices(page);
   await page.addInitScript(() => localStorage.setItem('viewtopia-first-run', 'dismissed'));
@@ -45,16 +50,16 @@ test('a person walks on the globe from another renderer, and Escape returns to t
     await page.mouse.click(middle.x, middle.y);
     await expect(page.getByTestId('walk-hint')).toContainText('W A S D or the arrow keys walk', { timeout: 2000 });
   }).toPass({ timeout: 60000 });
+  // finer terrain loads after the click, and walking corrects the height twice a second
+  await expect.poll(() => eyeHeight(page), { timeout: 30000 }).toBeCloseTo(EYE_HEIGHT, 1);
   const standing = await camera(page);
-  expect(standing.height - standing.groundHeight).toBeCloseTo(EYE_HEIGHT, 1);
   expect(standing.pitch).toBeCloseTo(0, 5);
   expect(standing.canRotate).toBe(false);
 
   await page.keyboard.down('w');
   await expect.poll(async () => (await camera(page)).latitude, { timeout: 30000 }).toBeGreaterThan(standing.latitude);
   await page.keyboard.up('w');
-  const walked = await camera(page);
-  expect(walked.height - walked.groundHeight).toBeCloseTo(EYE_HEIGHT, 1);
+  await expect.poll(() => eyeHeight(page), { timeout: 30000 }).toBeCloseTo(EYE_HEIGHT, 1);
 
   await page.mouse.move(middle.x, middle.y);
   await page.mouse.down();
