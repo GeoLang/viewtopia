@@ -56,9 +56,10 @@ jobs:
         run: |
           curl -sSf http://localhost:5174/ | grep -qF '<title>ViewTopia</title>'
           curl -sSf 'http://localhost:5174/api/geocode/forward?q=Monte%20Carlo' | tee /dev/stderr | grep -qi 'monte'
-          token=$(curl -sSf http://localhost:5174/api/v1/auth/login -H 'Content-Type: application/json' \
-            -d '{"email":"ci@example.com","password":"ci-throwaway-password"}' | jq -er .token)
-          curl -sSf http://localhost:5174/api/v1/auth/me -H "Authorization: Bearer $token" | jq -e '.role == "admin"'
+          login=$(curl -sSf http://localhost:5174/api/v1/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-throwaway-password"}')
+          jq -e '.user.role == "admin"' <<< "$login"
+          token=$(jq -er .token <<< "$login")
           curl -sSf http://localhost:5174/api/v1/assets -H "Authorization: Bearer $token" |
             jq -e '[.[].name] | contains(["sample-heights.tif", "sample-building.ifc"])'
           curl -sSf http://localhost:5174/api/v1/datasets -H "Authorization: Bearer $token" |
