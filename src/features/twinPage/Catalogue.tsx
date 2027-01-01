@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { IconChevronDown, IconChevronRight, IconFolder } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconFolder, IconFolderSymlink } from '@tabler/icons-react';
 import { PanelEmptyState } from '../../components/PanelStates';
 import { hasEveryWord } from '../dataSources/serviceListing';
 import { addEntryToMap } from './addEntry';
@@ -8,14 +8,14 @@ import { catalogueRows, type CatalogueRow } from './catalogueEdits';
 import { isFolder, type CatalogueEntry, type CatalogueFolder, type CatalogueItem, type TwinPageContent } from './content';
 import { layerWithSource, useDescribedLayers } from './layerSources';
 import { MarkdownText } from './MarkdownText';
+import { notAvailableText } from './notAvailableText';
+import { PortalContent } from './PortalContent';
 import { showStartView } from './startView';
 
 const LEVEL_INDENT = 16;
 const NO_FOLDERS: ReadonlySet<string> = new Set();
 
-const failureText = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
-
-function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: boolean }) {
+function AddToMap({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: boolean }) {
   const [isAdding, setIsAdding] = useState(false);
   const [outcome, setOutcome] = useState<{ text: string; hasFailed: boolean } | null>(null);
 
@@ -25,21 +25,14 @@ function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: bool
     try {
       setOutcome({ text: await addEntryToMap(entry), hasFailed: false });
     } catch (failure) {
-      setOutcome({ text: `This layer is not available at the moment. ${failureText(failure)}`, hasFailed: true });
+      setOutcome({ text: notAvailableText('layer', failure), hasFailed: true });
     } finally {
       setIsAdding(false);
     }
   };
 
   return (
-    <Stack gap={4} py={4} data-testid="entry-details">
-      <MarkdownText text={entry.description} />
-      {entry.credit && (
-        <Text size="xs" c="dimmed">
-          Credit: {entry.credit}
-        </Text>
-      )}
-      {entry.licence && <MarkdownText label="Licence:" text={entry.licence} />}
+    <>
       <Group>
         <Button size="compact-xs" color="violet" loading={isAdding} disabled={isOnMap} onClick={() => void add()}>
           {isOnMap ? 'On the map' : 'Add to map'}
@@ -49,6 +42,28 @@ function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: bool
         <Text size="xs" c={outcome.hasFailed ? 'red' : 'dimmed'} data-testid="entry-outcome">
           {outcome.text}
         </Text>
+      )}
+    </>
+  );
+}
+
+function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: boolean }) {
+  const { description, credit, licence, source } = entry;
+  return (
+    <Stack gap={4} py={4} data-testid="entry-details">
+      <MarkdownText text={description} />
+      {credit && (
+        <Text size="xs" c="dimmed">
+          Credit: {credit}
+        </Text>
+      )}
+      {licence && <MarkdownText label="Licence:" text={licence} />}
+      {source.kind === 'portal' ? (
+        <div style={{ paddingLeft: LEVEL_INDENT }}>
+          <PortalContent source={source} credit={credit} />
+        </div>
+      ) : (
+        <AddToMap entry={entry} isOnMap={isOnMap} />
       )}
     </Stack>
   );
@@ -64,14 +79,16 @@ interface ItemRowProps {
 
 function ItemRow({ item, isOpen, onToggle, isOnMap, folderNames }: ItemRowProps) {
   const Chevron = isOpen ? IconChevronDown : IconChevronRight;
+  const isPortal = !isFolder(item) && item.source.kind === 'portal';
   return (
     <>
       <UnstyledButton w="100%" py={4} aria-expanded={isOpen} onClick={onToggle} data-testid={isFolder(item) ? 'catalogue-folder' : 'catalogue-entry'}>
         <Group gap={4} wrap="nowrap">
           <Chevron size={14} style={{ flexShrink: 0 }} />
           {isFolder(item) && <IconFolder size={14} style={{ flexShrink: 0 }} />}
+          {isPortal && <IconFolderSymlink size={14} style={{ flexShrink: 0 }} />}
           <Stack gap={0} miw={0}>
-            <Text size="sm" fw={isFolder(item) ? 600 : undefined} style={{ overflowWrap: 'anywhere' }}>
+            <Text size="sm" fw={isFolder(item) || isPortal ? 600 : undefined} style={{ overflowWrap: 'anywhere' }}>
               {item.name}
             </Text>
             {folderNames && (

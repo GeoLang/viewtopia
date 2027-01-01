@@ -1,6 +1,6 @@
 import { notifications } from '@mantine/notifications';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
-import { HAS_SERVER } from '../../lib/deployment';
+import { takesUploads } from '../../lib/deployment';
 import { useChatStore } from '../../store/chat';
 
 const UPLOAD_URL = '/agent/upload';
@@ -24,7 +24,7 @@ async function refusalReason(response: Response): Promise<string> {
 }
 
 export async function uploadFileToAgent(file: File): Promise<void> {
-  if (!HAS_SERVER || !AGENT_UPLOAD_FORMATS.includes(extensionOf(file.name))) return;
+  if (!takesUploads() || !AGENT_UPLOAD_FORMATS.includes(extensionOf(file.name))) return;
   const headers = authHeaders();
   if (!headers.Authorization) {
     showNotInChat(file.name, 'sign in, then import it again.');

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ActionIcon, Box, Group, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronDown, IconChevronRight, IconFolder, IconGripVertical } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconFolder, IconFolderSymlink, IconGripVertical } from '@tabler/icons-react';
 import { catalogueRows, findItem, type CatalogueRow, type ItemPlace } from './catalogueEdits';
 import { isFolder, type CatalogueItem } from './content';
 
@@ -164,6 +164,7 @@ export function CatalogueTree({ catalogue, selectedId, onSelect, onMove, warning
                 </ActionIcon>
               )}
               {isFolder(item) && <IconFolder size={14} style={{ flexShrink: 0 }} />}
+              {!isFolder(item) && item.source.kind === 'portal' && <IconFolderSymlink size={14} style={{ flexShrink: 0 }} />}
               <UnstyledButton
                 flex={1}
                 miw={0}

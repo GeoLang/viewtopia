@@ -25,7 +25,7 @@ export interface FoundItems {
   nextStart: number | null;
 }
 
-const PAGE_SIZE = 20;
+export const PAGE_SIZE = 20;
 const isReadType = (type: unknown): type is PortalItemType => String(type) in PORTAL_ITEM_TYPES;
 
 export function portalAddress(typed: string): string {
@@ -46,7 +46,7 @@ export async function searchPortal({ portal, words, types, start }: PortalSearch
   const wantedTypes = types.map((type) => `type:"${type}"`).join(' OR ');
   const parameters = new URLSearchParams({
     // arcgis finds "Web Mapping Application" for the type "Web Map" too
-    q: `(${words}) AND (${wantedTypes}) AND access:public -type:"Web Mapping Application"`,
+    q: `${words === '' ? '' : `(${words}) AND `}(${wantedTypes}) AND access:public -type:"Web Mapping Application"`,
     num: String(PAGE_SIZE),
     start: String(start),
     f: 'json',

@@ -1,9 +1,7 @@
-import type { ImportStatus } from '../../lib/importFiles';
+import { addFeatureLayer } from '../dataSources/arcgisListing';
 import { importUrlIntoViewer } from '../dataSources/importIntoViewer';
 import { formatBytes } from '../tilesets/api';
 import { asNumber, asObject, asObjects, asText, type Json } from '../gisProject/esriRenderer';
-import { serviceLayer } from '../gisProject/portalItem';
-import { useGisProjectStore } from '../gisProject/store';
 import { plainText, portalJson, requireBrowserSize, type OpenDataFile, type OpenDataPage, type OpenDataset } from './openData';
 
 const PAGE_SIZE = 20;
@@ -45,12 +43,6 @@ function textIn(value: unknown): string | null {
   return asText(translations.en) ?? Object.values(translations).map(asText).find((text) => text !== null) ?? null;
 }
 
-async function addArcgisLayer(name: string, url: string): Promise<ImportStatus> {
-  const layer = serviceLayer(name, { kind: 'arcgisFeatures', url, where: '1=1' });
-  await useGisProjectStore.getState().open({ program: 'ArcGIS', maps: [{ name, layers: [layer], extent: null }] }, []);
-  return { text: `${name}: opened, the report says what was drawn`, failed: false };
-}
-
 function readableFiles({ address, forwardedHost }: CkanPortal, title: string, attribution: string, resources: Json[]): OpenDataFile[] {
   const addresses = new Set<string>();
   return FILE_FORMATS.flatMap(({ label, names, extension }) =>
@@ -67,7 +59,7 @@ function readableFiles({ address, forwardedHost }: CkanPortal, title: string, at
       const addToMap = async () => {
         requireBrowserSize(size);
         return extension === null
-          ? addArcgisLayer(title, url.replace(/\/$/, ''))
+          ? { text: await addFeatureLayer(title, url.replace(/\/$/, ''), attribution), failed: false }
           : importUrlIntoViewer(readUrl, `${title.replaceAll('/', ' ')}${ZIP_FILE.test(url) ? '.zip' : extension}`, (layer) => ({ ...layer, name: title, attribution }));
       };
       return [{ label: `${label}: ${name}${size > 0 ? `, ${formatBytes(size)}` : ''}`, addToMap }];

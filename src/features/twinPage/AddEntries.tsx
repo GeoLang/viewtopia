@@ -10,7 +10,8 @@ import { MAXIMUM_LISTINGS, searchListings } from '../listings/listings';
 import type { CatalogueEntry } from './content';
 import { isAddable, useDescribedLayers } from './layerSources';
 import type { SaveResult } from './useTwinDraft';
-import { assetForm, entryFromAsset, entryFromLayer, entryFromListing, entryFromLiveLayer, entryFromService } from './newEntries';
+import { assetForm, entryFromAsset, entryFromLayer, entryFromListing, entryFromList, entryFromLiveLayer, entryFromService } from './newEntries';
+import { PortalAddressForm } from './PortalAddressForm';
 
 type AddEntry = (entry: CatalogueEntry) => Promise<SaveResult>;
 
@@ -193,6 +194,7 @@ const CHOICES = [
   { value: 'assets', label: 'Assets' },
   { value: 'live', label: 'Live layers of this server' },
   { value: 'service', label: 'Address of a map service' },
+  { value: 'portal', label: 'Open data portal or catalogue server' },
 ] as const;
 type ChoiceKind = (typeof CHOICES)[number]['value'];
 
@@ -208,7 +210,7 @@ export function AddEntries({ onAdd }: { onAdd: AddEntry }) {
       setProblem(failureText(failure));
     }
   };
-  const addService = async (entry: CatalogueEntry) => {
+  const addNamed = async (entry: CatalogueEntry) => {
     const { state } = await onAdd(entry);
     if (state !== 'saved') throw new Error('It was not added.');
     return `${entry.name} is in the catalogue`;
@@ -252,10 +254,14 @@ export function AddEntries({ onAdd }: { onAdd: AddEntry }) {
       )}
       {kind === 'service' && (
         <ServiceAddressForm
-          addAddress={async (name, url, type) => addService(entryFromService({ name, url, type }))}
-          addRow={async ({ service }) => addService(entryFromService(service))}
+          addAddress={async (name, url, type) => addNamed(entryFromService({ name, url, type }))}
+          addRow={async ({ service }) => addNamed(entryFromService(service))}
+          addList={async ({ title, address, words }) =>
+            addNamed(entryFromList(title, { kind: 'portal', type: 'map_service', url: address, query: words }))
+          }
         />
       )}
+      {kind === 'portal' && <PortalAddressForm addEntry={addNamed} />}
       {problem && (
         <Text size="xs" c="red" data-testid="add-problem">
           {problem}

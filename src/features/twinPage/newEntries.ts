@@ -5,8 +5,9 @@ import type { ReadyAsset } from '../../lib/tiletopiaAssets';
 import { webLink } from '../../lib/webLink';
 import type { ListedService } from '../dataSources/serviceListing';
 import type { DatasetListing } from '../listings/listings';
-import { serviceAddressProblem, type CatalogueEntry, type EntrySource } from './content';
+import { serviceAddressProblem, type CatalogueEntry, type EntrySource, type PortalSource } from './content';
 import { sourceOfService, type AddableLayer } from './layerSources';
+import { openPortal } from './openPortal';
 
 function newEntry(name: string, source: EntrySource, texts: Partial<CatalogueEntry> = {}): CatalogueEntry {
   return { id: randomUuid(), name, description: '', credit: '', licence: '', ...texts, source };
@@ -46,8 +47,25 @@ export function entryFromAsset(asset: ReadyAsset, form: 'imagery' | 'tiles3d'): 
   return newEntry(asset.name, { kind: 'asset', asset_id: asset.id, form });
 }
 
-export function entryFromService(service: ListedService): CatalogueEntry {
-  const problem = serviceAddressProblem(service.url);
+function requireOpenAddress(address: string): void {
+  const problem = serviceAddressProblem(address);
   if (problem) throw new Error(problem);
+}
+
+export async function entryFromPortal(source: PortalSource): Promise<CatalogueEntry> {
+  requireOpenAddress(source.url);
+  const { title, readPage } = await openPortal(source, '');
+  const { datasets, hasMore } = await readPage(0);
+  if (datasets.length === 0 && !hasMore) throw new Error('Nothing found that the map can show');
+  return newEntry(title, source);
+}
+
+export function entryFromList(title: string, source: PortalSource): CatalogueEntry {
+  requireOpenAddress(source.url);
+  return newEntry(title, source);
+}
+
+export function entryFromService(service: ListedService): CatalogueEntry {
+  requireOpenAddress(service.url);
   return newEntry(service.name, sourceOfService(service), { credit: service.attribution ?? '' });
 }

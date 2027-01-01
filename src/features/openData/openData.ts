@@ -14,6 +14,8 @@ export type AddedToMap = ImportStatus | { serviceToOpen: ServiceToOpen };
 export interface OpenDataFile {
   label: string;
   addToMap: () => Promise<AddedToMap>;
+  // set for a folder or a service, which has a list and no layer
+  opensList?: true;
 }
 
 export interface OpenDataset {
@@ -23,7 +25,7 @@ export interface OpenDataset {
   place: string;
   summary: string | null;
   licence?: string | null;
-  pageUrl: string;
+  pageUrl: string | null;
   files: OpenDataFile[];
   // the values are chosen before a table of statistics is added
   openTable?: () => Promise<StatisticsTable>;
@@ -47,13 +49,19 @@ export async function portalJson(url: string, headers: Record<string, string> = 
   return response.json();
 }
 
+export class FileTooLargeError extends Error {}
+
 export function requireBrowserSize(size: number): void {
   if (size > BROWSER_IMPORT_LIMIT_BYTES) {
-    throw new Error(
-      `the file has ${formatBytes(size)}, and at most ${formatBytes(BROWSER_IMPORT_LIMIT_BYTES)} are read from a portal. Download it by the title of the dataset, and drop it on the map to have it tiled on the server.`,
+    throw new FileTooLargeError(
+      `the file has ${formatBytes(size)}, and at most ${formatBytes(BROWSER_IMPORT_LIMIT_BYTES)} are read from a portal.`,
     );
   }
 }
+
+// two maps of a portal can draw the same dataset
+export const withoutRepeats = (datasets: OpenDataset[]) =>
+  datasets.filter(({ id }, at) => datasets.findIndex((other) => other.id === id) === at);
 
 export function plainText(html: string | null): string | null {
   if (html === null) return null;

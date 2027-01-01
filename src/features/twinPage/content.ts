@@ -86,6 +86,7 @@ const style = z.strictObject({
     .optional(),
 } satisfies Record<Exclude<keyof LiveLayerStyleOverrides, 'resultUrl' | 'liveFeed'>, z.ZodType>);
 
+const PORTAL_TYPES = ['ckan', 'socrata', 'csw', 'arcgis', 'map_service'] as const;
 const LAYER_IN_ADDRESS = ['wmts', 'xyz', 'pmtiles', 'arcgis'] as const;
 const serviceAddress = z.string().superRefine((address, context) => {
   const problem = serviceAddressProblem(address);
@@ -97,6 +98,7 @@ const source = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('dataset'), dataset_id: id }),
   z.strictObject({ kind: z.literal('asset'), asset_id: id, form: z.enum(['tiles3d', 'imagery']) }),
   z.strictObject({ kind: z.literal('live_raster'), layer: name }),
+  z.strictObject({ kind: z.literal('portal'), type: z.enum(PORTAL_TYPES), url: serviceAddress, query: text }),
   z.discriminatedUnion('type', [
     z.strictObject({ kind: z.literal('service'), type: z.enum(['wms', 'wfs']), url: serviceAddress, layer: name, bounds }),
     z.strictObject({
@@ -122,6 +124,7 @@ const entry = z.strictObject({
 export type EntryStyle = z.infer<typeof style>;
 export type EntrySource = z.infer<typeof source>;
 export type ServiceSource = Extract<EntrySource, { kind: 'service' }>;
+export type PortalSource = Extract<EntrySource, { kind: 'portal' }>;
 export type CatalogueEntry = z.infer<typeof entry>;
 
 export interface CatalogueFolder {

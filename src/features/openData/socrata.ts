@@ -5,7 +5,7 @@ import { addRowsToMap } from './addRows';
 import { plainText, portalJson, type OpenDataPage, type OpenDataset } from './openData';
 
 const CATALOGUE = 'https://api.us.socrata.com/api/catalog/v1';
-const PAGE_SIZE = 40;
+const PAGE_SIZE = 20;
 const PLACE_TYPES = ['point', 'multipoint', 'line', 'multiline', 'polygon', 'multipolygon', 'location'];
 const isPlaceType = (type: unknown) => PLACE_TYPES.includes(String(type).toLowerCase());
 
@@ -64,9 +64,16 @@ function socrataDataset(result: Json): OpenDataset | null {
   };
 }
 
-export async function searchSocrata(words: string, page: number): Promise<OpenDataPage> {
+// without a domain the datasets of every portal are searched
+export async function searchSocrata(words: string, page: number, domain?: string): Promise<OpenDataPage> {
   const offset = page * PAGE_SIZE;
-  const parameters = new URLSearchParams({ q: words, only: 'map,dataset', limit: String(PAGE_SIZE), offset: String(offset) });
+  const parameters = new URLSearchParams({
+    q: words,
+    only: 'map,dataset',
+    limit: String(PAGE_SIZE),
+    offset: String(offset),
+    ...(domain ? { domains: domain } : {}),
+  });
   const answer = asObject(await portalJson(`${CATALOGUE}?${parameters}`));
   return {
     datasets: asObjects(answer?.results)

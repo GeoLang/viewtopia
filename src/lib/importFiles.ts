@@ -4,7 +4,7 @@ import {
   VECTOR_IMPORT_FORMATS,
   parseImport,
 } from './importGeoJson';
-import { HAS_SERVER } from './deployment';
+import { HAS_SERVER, takesUploads } from './deployment';
 import { isInFolder } from './folderFiles';
 import { parseCsv, skippedRowsNote } from './csv';
 import { hasPlaceColumns, placeCsvRows, placedRowsNote } from './placeCsvRows';
@@ -214,7 +214,7 @@ export async function importFiles(
   // whatever its size
   const forServer = readable.filter(
     (f) =>
-      HAS_SERVER &&
+      takesUploads() &&
       tilesetFormat(f.name) &&
       (tooLargeForBrowser(f) || !ALL_IMPORT_FORMATS.includes(extOf(f.name))),
   );

@@ -56,6 +56,14 @@ export function withScheme(address: string): string {
   return /^([a-z][a-z0-9+.-]*:)?\//i.test(trimmed) || trimmed === '' ? trimmed : `https://${trimmed}`;
 }
 
+export function addressFailureText(failure: unknown): string {
+  // fetch throws a TypeError without a reason when a server is missing or does not allow other sites
+  if (failure instanceof TypeError) {
+    return 'No answer. The address is wrong, or the server does not let other websites read it.';
+  }
+  return failure instanceof Error ? failure.message : String(failure);
+}
+
 const LISTINGS: Record<CapabilitiesService, (address: string, root: Element) => ServiceListing> = {
   wms: wmsListing,
   wmts: wmtsListing,
@@ -84,7 +92,7 @@ async function rowsOf(address: string): Promise<ServiceListing> {
   return { title: listings[0].title, rows: listings.flatMap(({ rows }) => rows) };
 }
 
-const isDrawable = ({ action }: ServiceRow) => !('notDrawable' in action);
+export const isDrawable = ({ action }: ServiceRow) => !('notDrawable' in action);
 
 export async function listService(address: string): Promise<ServiceListing> {
   const { title, rows } = await rowsOf(address);

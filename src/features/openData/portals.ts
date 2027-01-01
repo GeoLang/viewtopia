@@ -65,7 +65,7 @@ export const CATALOGUE_SERVERS: OpenDataPortal[] = CSW_SERVERS.map(cswPortal);
 export const STATISTICS_PORTALS: OpenDataPortal[] = [EUROSTAT, OECD].map(statisticsPortal);
 
 export const DATASET_PORTALS: OpenDataPortal[] = [
-  { name: 'Cities and states, US and Canada', search: searchSocrata },
+  { name: 'Cities and states, US and Canada', search: (words, page) => searchSocrata(words, page) },
   ...CKAN_PORTALS.map((portal) => ({
     name: portal.name,
     search: (words: string, page: number) => searchCkan(portal, words, page),

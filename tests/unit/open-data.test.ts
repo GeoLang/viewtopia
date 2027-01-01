@@ -52,7 +52,7 @@ describe('a search of the socrata portals', () => {
     expect(datasets.map(({ id }) => id)).toEqual(['data.town.example/aaaa-1111', 'data.town.example/cccc-3333']);
     expect(datasets[0].summary).toBe('Street trees');
     expect(hasMore).toBe(true);
-    expect((await searchSocrata('trees', 2)).hasMore).toBe(false);
+    expect((await searchSocrata('trees', 4)).hasMore).toBe(false);
   });
 
   it('adds every row of a small dataset with its credit', async () => {

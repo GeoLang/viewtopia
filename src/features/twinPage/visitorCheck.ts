@@ -6,6 +6,7 @@ import { rasterTileTemplate, wfsFeatureUrl } from '../../store/ogcLayers';
 import { BRANCH_TILES_NOTE } from '../scenario/branchLayer';
 import type { CatalogueEntry, EntrySource, ServiceSource } from './content';
 import { serviceOfSource } from './layerSources';
+import { openPortal } from './openPortal';
 
 type SourceOf<Kind extends EntrySource['kind']> = Extract<EntrySource, { kind: Kind }>;
 export type ClosedSource = SourceOf<'dataset'> | SourceOf<'asset'>;
@@ -104,6 +105,17 @@ async function checkLiveLayer({ layer }: SourceOf<'live_raster'>): Promise<Outco
   return isServed ? OPEN : { problem: 'This server does not have the live layer.' };
 }
 
+async function checkPortal(source: SourceOf<'portal'>): Promise<Outcome> {
+  try {
+    await (await openPortal(source, '')).readPage(0);
+    return OPEN;
+  } catch (failure) {
+    if (failure instanceof TypeError) return { problem: NO_ANSWER };
+    if (failure instanceof Error) return { problem: failure.message };
+    throw failure;
+  }
+}
+
 function checkSource(source: EntrySource): Promise<Outcome> {
   switch (source.kind) {
     case 'dataset':
@@ -114,6 +126,8 @@ function checkSource(source: EntrySource): Promise<Outcome> {
       return checkLiveLayer(source);
     case 'service':
       return checkService(source);
+    case 'portal':
+      return checkPortal(source);
   }
 }
 

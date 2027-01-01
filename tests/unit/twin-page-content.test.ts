@@ -13,6 +13,7 @@ import { serviceOfSource, sourceOfService } from '../../src/features/twinPage/la
 
 const id = (number: number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const WMS: EntrySource = { kind: 'service', type: 'wms', url: 'https://maps.example/wms?map=city', layer: 'trees' };
+const CKAN: EntrySource = { kind: 'portal', type: 'ckan', url: 'https://data.example', query: '' };
 
 const entry = (number: number, changes: object = {}): CatalogueEntry => ({
   id: id(number),
@@ -54,6 +55,9 @@ describe('the content of a twin page', () => {
         ]),
         entry(4, { source: { kind: 'live_raster', layer: 'hillshade' } }),
         entry(5),
+        ...(['ckan', 'socrata', 'csw', 'arcgis', 'map_service'] as const).map((type, index) =>
+          entry(6 + index, { source: { kind: 'portal', type, url: 'https://data.example/csw?map=city', query: 'trees' } }),
+        ),
       ],
       { start: start([id(2)]), logo: id(92) },
     );
@@ -79,6 +83,12 @@ describe('the content of a twin page', () => {
     ['a key in a style', page([entry(1, { style: { labelField: '?api_key=abc' } })]), 'access key'],
     ['an address of this server', withSource({ ...WMS, url: `${window.location.origin}/ogc/wms` }), 'address of this server'],
     ['another port of this server', withSource({ ...WMS, url: `https://${window.location.hostname}:8443/wms` }), 'address of this server'],
+    ['a portal on http', withSource({ ...CKAN, url: 'http://data.example' }), 'https'],
+    ['a portal with a password', withSource({ ...CKAN, url: 'https://ada:secret@data.example' }), 'password'],
+    ['a portal with a key', withSource({ ...CKAN, url: 'https://data.example?token=abc' }), 'access key'],
+    ['a key in the search words of a portal', withSource({ ...CKAN, query: '?apikey=abc' }), 'access key'],
+    ['a portal on this server', withSource({ ...CKAN, url: `https://${window.location.hostname}/open-data/toronto` }), 'address of this server'],
+    ['an unknown kind of portal', withSource({ ...CKAN, type: 'opendatasoft' }), 'source.type'],
     ['a logo that is an address', page([], { logo: 'https://a.example/logo.png' }), 'logo'],
     ['a key in a description', page([entry(1, { description: '[x](https://a.example/t?tile_key=abc)' })]), 'access key'],
     ['the same id twice', page([entry(1), folder(2, [entry(1)])]), 'same id'],

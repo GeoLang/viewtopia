@@ -5,6 +5,7 @@ import type { ServiceToOpen } from '../openData/openData';
 import { SERVICE_TYPE_LABELS } from './ogcService';
 import { ServiceLayerList } from './ServiceLayerList';
 import {
+  addressFailureText,
   drawnDirectlyAs,
   listService,
   withScheme,
@@ -17,22 +18,15 @@ interface OpenedService extends ServiceListing {
   address: string;
 }
 
-function failureText(failure: unknown): string {
-  // fetch throws a TypeError without a reason when a server is missing or does not allow other sites
-  if (failure instanceof TypeError) {
-    return 'No answer. The address is wrong, or the server does not let other websites read it.';
-  }
-  return failure instanceof Error ? failure.message : String(failure);
-}
-
 interface ServiceAddressFormProps {
   // both answer what to show about the added layer
   addAddress: (name: string, address: string, type: DirectType) => Promise<string>;
   addRow: (row: AddableRow, credit?: string) => Promise<string>;
+  addList?: (list: { title: string; address: string; words: string }) => Promise<string>;
   serviceToOpen?: ServiceToOpen;
 }
 
-export function ServiceAddressForm({ addAddress, addRow, serviceToOpen }: ServiceAddressFormProps) {
+export function ServiceAddressForm({ addAddress, addRow, addList, serviceToOpen }: ServiceAddressFormProps) {
   const [name, setName] = useState('');
   const [url, setUrl] = useState(serviceToOpen?.address ?? '');
   const [credit, setCredit] = useState(serviceToOpen?.credit);
@@ -51,7 +45,7 @@ export function ServiceAddressForm({ addAddress, addRow, serviceToOpen }: Servic
       const text = await task();
       setStatus(text === null ? null : { text, failed: false });
     } catch (failure) {
-      setStatus({ text: `${label}: ${failureText(failure)}`, failed: true });
+      setStatus({ text: `${label}: ${addressFailureText(failure)}`, failed: true });
     } finally {
       setLoading(false);
     }
@@ -162,6 +156,7 @@ export function ServiceAddressForm({ addAddress, addRow, serviceToOpen }: Servic
           listing={shown}
           isBusy={loading}
           onAdd={(title, row) => void run(title, () => addRow(row, credit))}
+          onAddList={addList && ((words) => void run(shown.title, () => addList({ title: shown.title, address: shown.address, words })))}
           onOpen={(service) => void open(service, opened)}
           onBack={opened.length > 1 ? () => setOpened(opened.slice(0, -1)) : undefined}
           onClose={() => setOpened([])}

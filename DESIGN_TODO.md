@@ -77,9 +77,9 @@ order of its slices.
 1. [ ] **Published catalogue.** An organisation arranges its layers, services, portals and files in folders with descriptions,
    and visitors browse them and add them to the map. Project members have it since 2026-12-31 (slice 1). Open in it: a live
    feed cannot be an entry, two entries of one source with different styles count as the same layer, and an ArcGIS layer
-   added by another member of a live map is not recognised. Not tried on real servers: imagery assets, WFS, WMTS and ArcGIS
-   entries, and a dataset over 50,000 features.
-2. [ ] **Public twin page**, what is left: stories, portals, files, and a sample page on the website (slices 3 to 6). A logo
+   added by another member of a live map is not recognised. A row of a portal does not show that it is on the map already. Not
+   tried on real servers: imagery assets, WFS, WMTS and ArcGIS entries, and a dataset over 50,000 features.
+2. [ ] **Public twin page**, what is left: files, stories, and a sample page on the website (slices 4 to 6). A logo
    that was replaced stays stored in the project.
 3. [ ] **CSV coloured by area**, what is left: accents of files saved as Windows-1252, `.tsv` files, the headers Breitengrad and
    Längengrad, and chart files of Destatis, whose title line becomes the header. Coordinates with exactly three decimals in

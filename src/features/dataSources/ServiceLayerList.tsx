@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ActionIcon, Badge, Button, Group, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
 import { IconArrowLeft, IconX } from '@tabler/icons-react';
-import { filteredRows, type AddableRow, type ServiceListing, type ServiceRow } from './serviceListing';
+import { filteredRows, isDrawable, type AddableRow, type ServiceListing, type ServiceRow } from './serviceListing';
 
 const ROWS_PER_PAGE = 50;
 
@@ -53,11 +53,12 @@ function ServiceRowItem({ row, isBusy, onAdd, onOpen }: ServiceRowItemProps) {
 
 interface ServiceLayerListProps extends Omit<ServiceRowItemProps, 'row'> {
   listing: ServiceListing;
+  onAddList?: (words: string) => void;
   onBack?: () => void;
   onClose: () => void;
 }
 
-export function ServiceLayerList({ listing, isBusy, onAdd, onOpen, onBack, onClose }: ServiceLayerListProps) {
+export function ServiceLayerList({ listing, isBusy, onAdd, onAddList, onOpen, onBack, onClose }: ServiceLayerListProps) {
   const [words, setWords] = useState('');
   const [rowLimit, setRowLimit] = useState(ROWS_PER_PAGE);
   const found = useMemo(() => filteredRows(listing.rows, words), [listing, words]);
@@ -90,6 +91,11 @@ export function ServiceLayerList({ listing, isBusy, onAdd, onOpen, onBack, onClo
       <Text size="xs" c="dimmed" data-testid="service-layer-count">
         {words.trim() === '' ? `${total} in the list` : `${found.length.toLocaleString()} of ${total}`}
       </Text>
+      {onAddList && (
+        <Button size="compact-xs" variant="light" disabled={isBusy || !found.some(isDrawable)} onClick={() => onAddList(words.trim())}>
+          Add this list as a folder
+        </Button>
+      )}
       {/* mantine makes the content as wide as its longest name when min-width is not set */}
       <ScrollArea.Autosize mah={320} type="auto" scrollbars="y" offsetScrollbars styles={{ content: { minWidth: 0 } }}>
         <Stack gap={8}>

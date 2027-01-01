@@ -4,7 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../src/features/auth/store';
-import { EMPTY_TWIN_PAGE, type CatalogueEntry, type EntrySource } from '../../src/features/twinPage/content';
+import { EMPTY_TWIN_PAGE, type CatalogueEntry, type EntrySource, type PortalSource } from '../../src/features/twinPage/content';
 import { datasetOpens } from '../../src/features/twinPage/makePublic';
 import { PublishTab } from '../../src/features/twinPage/PublishTab';
 import { checkAsVisitor } from '../../src/features/twinPage/visitorCheck';
@@ -27,6 +27,7 @@ function entry(name: string, source: EntrySource): CatalogueEntry {
 }
 const service = (type: 'xyz' | 'arcgis' | 'wmts', url: string): EntrySource => ({ kind: 'service', type, url });
 const wms = (layer: string): EntrySource => ({ kind: 'service', type: 'wms', url: 'https://wms.example/ows', layer });
+const portal = (type: PortalSource['type'], url: string): EntrySource => ({ kind: 'portal', type, url, query: '' });
 const DATASET: EntrySource = { kind: 'dataset', dataset_id: DATASET_ID };
 
 interface Asked {
@@ -46,6 +47,7 @@ function answer({ url, method, isSigned, body }: Asked): Response {
   if (host === 'refusing.example') return new Response('', { status: 403 });
   if (host === 'empty.example') return new Response('', { status: 404 });
   if (host === 'arcgis.example') return Response.json({ error: { code: 499, message: 'Token Required' } });
+  if (host === 'ckan.example') return Response.json({ result: { count: 0, results: [] } });
   if (host.endsWith('.example')) return new Response('');
   if (pathname.endsWith('/twin-page')) {
     if (method === 'DELETE') return new Response(null, { status: 204 });
@@ -104,6 +106,11 @@ describe('the check of what visitors can open', () => {
       entry('Refused', service('xyz', 'https://refusing.example/{z}/{x}/{y}.png')),
       entry('Empty tile', service('xyz', 'https://empty.example/{z}/{x}/{y}.png')),
       entry('Zones', service('arcgis', 'https://arcgis.example/rest/services/zones/FeatureServer/0')),
+      entry('Open portal', portal('ckan', 'https://ckan.example')),
+      entry('Portal for its website only', portal('ckan', 'https://closed.example')),
+      entry('Refusing portal', portal('ckan', 'https://refusing.example')),
+      entry('Portal with accounts', portal('arcgis', 'https://arcgis.example')),
+      entry('Services with accounts', portal('map_service', 'https://arcgis.example/rest/services')),
     ]);
     expect(asked.some(({ isSigned }) => isSigned)).toBe(false);
     expect(checked.map(({ entry: { name }, problem, closedSource }) => [name, problem, closedSource?.kind])).toEqual([
@@ -116,6 +123,11 @@ describe('the check of what visitors can open', () => {
       ['Refused', expect.stringContaining('403'), undefined],
       ['Empty tile', null, undefined],
       ['Zones', expect.stringContaining('Token Required'), undefined],
+      ['Open portal', null, undefined],
+      ['Portal for its website only', expect.stringContaining('other websites'), undefined],
+      ['Refusing portal', expect.stringContaining('403'), undefined],
+      ['Portal with accounts', expect.stringContaining('Token Required'), undefined],
+      ['Services with accounts', expect.stringContaining('Token Required'), undefined],
     ]);
   });
 

@@ -424,7 +424,8 @@ Editors fill it in under **Public page** in the project menu. Members open it un
 | Catalogue | Folders and entries. Each entry has a name, a description, a credit and a licence |
 | Publish | The address of the public page and the check of what visitors can open |
 
-- Entries come from the layers on the map, published datasets, assets, the live layers of the server, or the address of a WMS, WFS, WMTS, ArcGIS or tile service. Select a folder first to add into it.
+- Entries come from the layers on the map, published datasets, assets, the live layers of the server, the address of a WMS, WFS, WMTS, ArcGIS or tile service, or an open data portal. Select a folder first to add into it.
+- **A portal or a whole service as one entry** opens like a folder, see [Portals in a catalogue](#portals-in-a-catalogue).
 - Drag an item by its handle, or press the arrow keys on it: up and down in the folder, right into the folder above, left out of it.
 - An entry has the id of a dataset or asset, or the address of the service, with the style of the layer. Features are never saved in it. Drawings, results and files of this browser cannot be added, nor a service whose address is `http`, is on this server, or has a password or a parameter whose name ends in `key`, `token`, `sig`, `signature`, `secret` or `password`, such as `apikey` or `X-Amz-Signature`.
 - An entry gives nobody access. A private dataset has to be attached to the project, and a private asset has to be made public in the Assets panel. The editor marks the entries that other members cannot open.
@@ -433,6 +434,21 @@ Editors fill it in under **Public page** in the project menu. Members open it un
 - Descriptions, the introduction and licences take Markdown: paragraphs, bold, lists and `http` or `https` links. HTML and images are not drawn.
 - A logo is a PNG, JPEG or WebP image. The browser draws it again as a PNG of at most 512 pixels a side, which leaves out its metadata.
 - Limits: 500 entries, 5 levels of folders, 1 MB.
+
+#### Portals in a catalogue
+
+An editor adds one under Add entries, and it is saved with its address and search words only. Its rows are read from the portal each time somebody opens it, 20 at a time.
+
+| Add from | What is listed |
+|---|---|
+| Open data portal or catalogue server: CKAN, Socrata, CSW 2.0.2 | The datasets that [Open data](#open-data-portals) lists for the same words. A Socrata address lists its own domain |
+| Open data portal or catalogue server: ArcGIS Online or Enterprise | Public web maps, web scenes, feature layers and 3D layers. The address of an organisation, such as `https://city.maps.arcgis.com`, lists only its items |
+| Address of a map service, then **Add this list as a folder** | The layers of a WMS, WFS, WMTS or ArcGIS service, or the folders of an ArcGIS server. Words in the filter stay with the entry |
+
+- The address follows the rules for services above, and the search words cannot have a key in them either. The server has to let other websites read it (CORS).
+- Layers that the map cannot draw are not listed.
+- The credit of a whole service replaces the one of its layers. Datasets of the other portals keep their publisher as credit.
+- Portal entries cannot be part of the start view, and a row does not show that it is on the map already.
 
 ### Public page of a project
 
@@ -444,10 +460,10 @@ An owner of a project publishes its catalogue at `/twin/<address>`, where everyo
 
 - **Take down** ends the page within a minute. The address stays with the project. Data that was made public stays public.
 - The checks are repeated in ptolemy when a page is published, except the ones for assets and outside servers.
-- An entry whose dataset is made private or deleted leaves the public page within a minute. An entry whose asset or service is gone stays, and Add to map says that it is not available.
+- An entry whose dataset is made private or deleted leaves the public page within a minute. An entry whose asset, service or portal is gone stays, and says that it is not available when it is added or opened.
 - The page does not use the session, settings or annotations of a person who is signed in, and stores nothing in the browser.
 - `?embed=1` shows the page without its header. Every page has the link "Made with GeoLang".
-- An entry's server gets no request before a visitor adds the entry, unless it is on the map at the start. That server then sees the visitor's IP address.
+- An entry's server gets no request before a visitor adds the entry or opens the portal, unless it is on the map at the start. That server then sees the visitor's IP address.
 - A server administrator takes a page down with `ptolemy twin-page remove <address>`. An owner can publish it again.
 
 ### Terrain heights

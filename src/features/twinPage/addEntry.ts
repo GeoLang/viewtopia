@@ -84,6 +84,8 @@ function addSource(entry: CatalogueEntry): Promise<string> {
       return addLiveRaster({ ...entry, source });
     case 'service':
       return addService({ ...entry, source });
+    case 'portal':
+      throw new Error('It is a portal, and its layers are added one by one.');
   }
 }
 

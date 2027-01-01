@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Anchor, Button, Checkbox, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Checkbox, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 import type { ImportStatus } from '../../lib/importFiles';
 import { getViewBounds, type ViewBounds } from '../../lib/viewBounds';
-import { StatisticsChoices } from '../statistics/StatisticsChoices';
+import { addressFailureText } from '../dataSources/serviceListing';
 import { openCswServer } from './csw';
-import type { OpenDataFile, OpenDataPortal, OpenDataset, ServiceToOpen } from './openData';
+import { DatasetRow } from './DatasetRow';
+import { FileTooLargeError, withoutRepeats, type OpenDataFile, type OpenDataPortal, type OpenDataset, type ServiceToOpen } from './openData';
 import { CATALOGUE_SERVERS, cswPortal, DATASET_PORTALS, searchOpenData, STATISTICS_PORTALS, type OpenDataResults } from './portals';
 
 const ALL_PORTALS = 'All portals';
@@ -19,73 +20,15 @@ const PORTAL_CHOICES = [
   { group: 'Catalogue servers (CSW), not in All portals', items: [...names(CATALOGUE_SERVERS), OTHER_SERVER] },
 ];
 
-interface DatasetRowProps {
-  dataset: OpenDataset;
-  isAdding: boolean;
-  onAdd: (file: OpenDataFile) => void;
-}
-
-function DatasetRow({ dataset, isAdding, onAdd }: DatasetRowProps) {
-  const [fileIndex, setFileIndex] = useState(0);
-  const [isChoosing, setIsChoosing] = useState(false);
-  const { title, place, publisher, summary, licence, pageUrl, files, openTable } = dataset;
-  return (
-    <Stack gap={2} data-testid="open-dataset">
-      <Group gap="xs" wrap="nowrap" justify="space-between">
-        <Anchor size="sm" lineClamp={1} href={pageUrl} target="_blank" rel="noreferrer">
-          {title}
-        </Anchor>
-        {openTable ? (
-          <Button size="compact-xs" color="violet" variant="light" style={{ flexShrink: 0 }} aria-label={`Choose values of ${title}`} onClick={() => setIsChoosing(!isChoosing)}>
-            {isChoosing ? 'Close' : 'Choose'}
-          </Button>
-        ) : (
-          <Button size="compact-xs" color="violet" style={{ flexShrink: 0 }} loading={isAdding} aria-label={`Add ${title}`} onClick={() => onAdd(files[fileIndex])}>
-            Add
-          </Button>
-        )}
-      </Group>
-      <Text size="xs" c="dimmed" truncate>
-        {publisher && publisher !== place ? `${place}, ${publisher}` : place}
-      </Text>
-      {summary && (
-        <Text size="xs" c="dimmed" lineClamp={2}>
-          {summary}
-        </Text>
-      )}
-      {licence && (
-        <Text size="xs" c="dimmed" lineClamp={2} title={licence}>
-          Use: {licence}
-        </Text>
-      )}
-      {files.length === 1 && files[0].label !== 'Rows' && (
-        <Text size="xs" c="dimmed" truncate>
-          {files[0].label}
-        </Text>
-      )}
-      {files.length > 1 && (
-        <Select
-          size="xs"
-          aria-label={`File of ${title}`}
-          allowDeselect={false}
-          data={files.map(({ label }, index) => ({ value: String(index), label }))}
-          value={String(fileIndex)}
-          onChange={(chosen) => setFileIndex(Number(chosen))}
-        />
-      )}
-      {openTable && isChoosing && <StatisticsChoices officeName={place} openTable={openTable} />}
-    </Stack>
-  );
-}
-
-const isUnreadable = (failure: unknown) => failure instanceof TypeError;
-
 function addFailure(failure: unknown): string {
   // fetch throws a TypeError without a reason when the server does not allow other sites
-  if (isUnreadable(failure)) {
+  if (failure instanceof TypeError) {
     return 'The server does not let the viewer read it. Choose another file of the dataset if it has one, or open the dataset by its title, download a file and drop it on the map.';
   }
-  return failure instanceof Error ? failure.message : String(failure);
+  const reason = failure instanceof Error ? failure.message : String(failure);
+  return failure instanceof FileTooLargeError
+    ? `${reason} Download it by the title of the dataset, and drop it on the map to have it tiled on the server.`
+    : reason;
 }
 
 export function OpenDataTab({ onOpenService }: { onOpenService: (service: ServiceToOpen) => void }) {
@@ -116,10 +59,8 @@ export function OpenDataTab({ onOpenService }: { onOpenService: (service: Servic
     setSearchedBounds(bounds);
     const results = await searchOpenData(portals, words.trim(), wantedPage, bounds);
     setFound((earlier) => {
-      const all = [...(wantedPage > 0 && earlier ? earlier.datasets : []), ...results.datasets];
-      // two maps of a portal can draw the same dataset
-      const datasets = all.filter(({ id }, at) => all.findIndex((other) => other.id === id) === at);
-      return { ...results, datasets };
+      const shown = wantedPage > 0 && earlier ? earlier.datasets : [];
+      return { ...results, datasets: withoutRepeats([...shown, ...results.datasets]) };
     });
     setPage(wantedPage);
     setIsSearching(false);
@@ -138,8 +79,7 @@ export function OpenDataTab({ onOpenService }: { onOpenService: (service: Servic
       setOtherServer(portal);
       await search([portal], isViewOnly);
     } catch (failure) {
-      const reason = isUnreadable(failure) ? 'No answer. The address is wrong, or the server does not let other websites read it.' : addFailure(failure);
-      setStatus({ text: reason, failed: true });
+      setStatus({ text: addressFailureText(failure), failed: true });
     } finally {
       setIsSearching(false);
     }
@@ -248,6 +188,7 @@ export function OpenDataTab({ onOpenService }: { onOpenService: (service: Servic
         <DatasetRow
           key={dataset.id}
           dataset={dataset}
+          buttonText="Add"
           isAdding={addingIds.includes(dataset.id)}
           onAdd={(file) => void add(dataset, file)}
         />

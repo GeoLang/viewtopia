@@ -57,6 +57,7 @@ export default defineConfig({
     'live-feeds.spec.js',
     'project-catalogue.spec.js',
     'public-page.spec.js',
+    'public-page-portals.spec.js',
     'terrain-without-server.spec.js',
     'local-ifc.spec.js',
     'local-ifc-issues.spec.js',

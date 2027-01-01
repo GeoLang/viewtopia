@@ -1,6 +1,6 @@
 # Published catalogue and public twin page
 
-Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slices 1 and 2 are built.
+Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slices 1 to 3 are built.
 Service code was read at `origin/HEAD` on 2026-12-31, because the local checkouts are up to 153 commits behind: ptolemy `14d0a4f`,
 tiletopia `c697258`, agora `6ff3a80`, fenestra `ddc86da`, geolang `1754d23`, geoplumb `3507dfe`. ViewTopia is `aedd9e67`.
 
@@ -97,6 +97,10 @@ Differences in slice 2: `GET /api/v1/projects/{id}/twin-page` answers editors wi
 text is refused when it has a parameter whose name ends in `key`, `token`, `sig`, `signature`, `secret` or `password`, in drafts too. The introduction is a card at the top of the
 catalogue. A page that a server admin removed can be published again by its owner.
 
+Differences in slice 3: a whole service is a portal of the type `map_service`, and its `query` is the filter of the layer list. The other
+types are `ckan`, `socrata`, `csw` and `arcgis`. Layers that cannot be drawn are not listed to visitors. An ArcGIS portal is limited to
+the organisation of its address. A portal cannot be in the start view.
+
 ## The editor's screens
 
 1. The Project menu gets **Public page**. It opens a panel with four tabs: Page, Catalogue, Stories, Publish. Editors can fill it in, only owners see the Publish button enabled.
@@ -125,7 +129,7 @@ A private entry may stay in the draft. Publishing with entries that visitors can
 - The page and its files answer `Cache-Control: public, max-age=60`. A taken-down page is gone after a minute at most.
 - Data already in a browser stays longer: ptolemy tiles 5 minutes (`routes.rs:583`), tiletopia imagery up to a day.
 - **Dataset made private or deleted:** `GET` compares the dataset ids with `datasets` and leaves those entries out, name included. This needs no new publishing.
-- **Asset, service or portal gone:** ptolemy cannot know. The entry stays, and Add to map says "This layer is not available at the moment." The name of an asset made private therefore stays visible until the page is published again. The editor's check lists all of these.
+- **Asset, service or portal gone:** ptolemy cannot know. The entry stays, and Add to map says "This layer is not available at the moment.", and an opened portal "This list is not available at the moment." The name of an asset made private therefore stays visible until the page is published again. The editor's check lists all of these.
 - **Project deleted:** the page goes with it.
 
 ## Security
