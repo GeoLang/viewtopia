@@ -463,7 +463,7 @@ An editor adds one under Add entries, and it is saved with its address and searc
 - **Replace file** in the form of an entry takes a file of the same format. A file that was replaced or removed is open until the page is published again, and a minute longer in the cache.
 - A layer is copied when it is added. Later changes on the map are not in the file.
 - Drawn circles are saved as polygons, and all drawn shapes get the colour and width of the first one.
-- Files that were replaced or removed stay stored in the project.
+- Publishing deletes uploaded files and logos that the page does not use any more. Those uploaded less than ten minutes before the last change are kept until the next publishing.
 
 ### Public page of a project
 

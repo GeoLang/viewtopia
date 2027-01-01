@@ -86,6 +86,9 @@ const style = z.strictObject({
     .optional(),
 } satisfies Record<Exclude<keyof LiveLayerStyleOverrides, 'resultUrl' | 'liveFeed'>, z.ZodType>);
 
+// ptolemy deletes attachments with this when a published page does not name them
+export const PAGE_FILE = { twin_page: true };
+
 export const FILE_FORMATS = ['geojson', 'csv', 'pdf'] as const;
 const PORTAL_TYPES = ['ckan', 'socrata', 'csw', 'arcgis', 'map_service'] as const;
 const LAYER_IN_ADDRESS = ['wmts', 'xyz', 'pmtiles', 'arcgis'] as const;

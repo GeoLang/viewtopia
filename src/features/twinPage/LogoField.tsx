@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, FileButton, Group, Text } from '@mantine/core';
 import { IconPhoto } from '@tabler/icons-react';
 import { getProjectAttachmentDataUrl, uploadProjectAttachment } from '../../projects/api';
+import { PAGE_FILE } from './content';
 import type { SavePage } from './useTwinDraft';
 
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -52,7 +53,7 @@ export function LogoField({ projectId, logo, isSaving, save }: LogoFieldProps) {
     setProblem(null);
     setIsUploading(true);
     try {
-      const uploaded = await uploadProjectAttachment(projectId, 'logo.png', await redrawnAsPng(file));
+      const uploaded = await uploadProjectAttachment(projectId, 'logo.png', await redrawnAsPng(file), PAGE_FILE);
       await save((page) => ({ ...page, logo: uploaded }));
     } catch (failure) {
       showProblem(failure);

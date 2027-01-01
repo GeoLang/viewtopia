@@ -433,6 +433,7 @@ export async function uploadProjectAttachment(
   projectId: string,
   name: string,
   dataUrl: string,
+  metadata: Record<string, unknown> = {},
 ): Promise<string> {
   const { contentType, base64 } = splitDataUrl(dataUrl);
   const created = await ptolemyRequest<AttachmentMetaResponse>(attachmentsPath(projectId), {
@@ -442,6 +443,7 @@ export async function uploadProjectAttachment(
       content_type: contentType,
       data: base64,
       created_by: 'viewtopia',
+      metadata,
     }),
   });
   return created.id;

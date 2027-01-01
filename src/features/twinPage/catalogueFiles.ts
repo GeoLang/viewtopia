@@ -3,7 +3,7 @@ import { parseImport } from '../../lib/importGeoJson';
 import { twinPageAddress } from '../../lib/twinPageAddress';
 import { blobToDataUrl, getProjectAttachment, uploadProjectAttachment } from '../../projects/api';
 import { useProjectsStore } from '../../projects/projectsStore';
-import type { FileFormat, FileSource } from './content';
+import { PAGE_FILE, type FileFormat, type FileSource } from './content';
 
 export const FILE_KINDS: Record<FileFormat, { label: string; extensions: string[] }> = {
   geojson: { label: 'GeoJSON', extensions: ['.geojson', '.json'] },
@@ -32,7 +32,7 @@ export async function uploadCatalogueFile(projectId: string, file: File, formats
   if (!format) throw new Error(`Choose a ${formatLabels(formats)} file.`);
   if (file.size > MOST_FILE_BYTES) throw new Error(`${file.name} is too large. Files can have up to ${MOST_FILE_MEGABYTES} MB.`);
   await requireReadable(file, format);
-  return { kind: 'file', file_id: await uploadProjectAttachment(projectId, file.name, await blobToDataUrl(file)), format };
+  return { kind: 'file', file_id: await uploadProjectAttachment(projectId, file.name, await blobToDataUrl(file), PAGE_FILE), format };
 }
 
 export async function readCatalogueFile({ file_id: fileId }: FileSource): Promise<ArrayBuffer> {

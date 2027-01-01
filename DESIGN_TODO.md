@@ -79,8 +79,7 @@ order of its slices.
    feed cannot be an entry, two entries of one source with different styles count as the same layer, and an ArcGIS layer
    added by another member of a live map is not recognised. A row of a portal does not show that it is on the map already. Not
    tried on real servers: imagery assets, WFS, WMTS and ArcGIS entries, and a dataset over 50,000 features.
-2. [ ] **Public twin page**, what is left: stories, and a sample page on the website (slices 5 and 6). Logos and
-   files that were replaced or removed stay stored in the project. Many CSV files of Toronto have their positions in a `geometry`
+2. [ ] **Public twin page**, what is left: stories, and a sample page on the website (slices 5 and 6). Many CSV files of Toronto have their positions in a `geometry`
    column with GeoJSON in it, which the CSV import does not read.
 3. [ ] **CSV coloured by area**, what is left: accents of files saved as Windows-1252, `.tsv` files, the headers Breitengrad and
    Längengrad, and chart files of Destatis, whose title line becomes the header. Coordinates with exactly three decimals in

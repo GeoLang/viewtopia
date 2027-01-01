@@ -27,7 +27,7 @@ const PDF = '%PDF-1.7\n';
 const ENTRY_ID = '11111111-1111-4111-8111-111111111111';
 const fileId = (number: number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 
-const files = new Map<string, { name: string; text: string }>();
+const files = new Map<string, { name: string; text: string; metadata?: unknown }>();
 const requests: { path: string; isSigned: boolean }[] = [];
 let stored: { value: TwinPageContent; updated_at: string } | null = null;
 
@@ -38,9 +38,9 @@ function answer(path: string, init?: RequestInit): Response {
     return Response.json(stored);
   }
   if (path === '/api/v1/projects/p-1/attachments') {
-    const { name, data } = JSON.parse(String(init?.body)) as { name: string; data: string };
+    const { name, data, metadata } = JSON.parse(String(init?.body)) as { name: string; data: string; metadata: unknown };
     const id = fileId(files.size + 1);
-    files.set(id, { name, text: new TextDecoder().decode(Uint8Array.from(atob(data), (character) => character.charCodeAt(0))) });
+    files.set(id, { name, metadata, text: new TextDecoder().decode(Uint8Array.from(atob(data), (character) => character.charCodeAt(0))) });
     return Response.json({ id });
   }
   const [, id] = /^\/api\/v1\/(?:projects\/p-1\/attachments|twin-pages\/town\/files)\/([^/]+)$/.exec(path) ?? [];
@@ -130,7 +130,7 @@ describe('an editor', () => {
       { name: 'Town trees', source: { kind: 'file', file_id: fileId(1), format: 'csv' } },
       { name: 'Plan', source: { kind: 'file', file_id: fileId(2), format: 'pdf' } },
     ]);
-    expect(files.get(fileId(1))).toEqual({ name: 'Town trees.csv', text: CSV });
+    expect(files.get(fileId(1))).toEqual({ name: 'Town trees.csv', text: CSV, metadata: { twin_page: true } });
   });
 
   it('adds drawings and results as files with every feature and column, after a warning', async () => {
@@ -161,6 +161,7 @@ describe('an editor', () => {
 
     const [drawing, oaks] = savedEntries();
     expect(drawing.style).toEqual({ color: '#ff0000', style: { lineWidth: 3 } });
+    expect(uploaded(drawing)?.metadata).toEqual({ twin_page: true });
     const drawn = JSON.parse(uploaded(drawing)?.text ?? '') as GeoJSON.FeatureCollection;
     expect(drawn.features.map(({ geometry, properties }) => [geometry.type, properties?.use])).toEqual([['Polygon', 'park'], ['Polygon', undefined]]);
     expect(oaks).toMatchObject({ credit: 'Parks office', style: { color: '#00ff00', filter: result.filter } });
