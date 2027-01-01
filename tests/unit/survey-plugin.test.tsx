@@ -74,7 +74,10 @@ async function typeDeed() {
 }
 
 const layer = (id: string) => useAgentLayerStore.getState().layers.find((l) => l.id.startsWith(id));
-const report = () => screen.findByTestId('survey-report');
+const report = async () => {
+  await waitFor(() => expect(layer('survey-deed')).toBeDefined());
+  return screen.findByTestId('survey-report');
+};
 
 let unmount: () => void;
 
