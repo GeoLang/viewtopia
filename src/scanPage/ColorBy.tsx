@@ -1,4 +1,4 @@
-import { Box, ColorSwatch, Group, Stack, Text } from '@mantine/core';
+import { Box, ColorSwatch, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { type ColorMode, HEIGHT_COLORS, classColor, classNamed } from './scanColors';
 import type { ScanSummary } from './worker';
 
@@ -14,7 +14,7 @@ function Ramp({ colors, low, high }: { colors: string[]; low: string; high: stri
   );
 }
 
-export function ColorLegend({ mode, summary, unit }: { mode: ColorMode; summary: ScanSummary; unit: string }) {
+function ColorLegend({ mode, summary, unit }: { mode: ColorMode; summary: ScanSummary; unit: string }) {
   if (mode === 'own') return null;
   if (mode === 'height') {
     const [low, high] = summary.commonHeights;
@@ -38,5 +38,35 @@ export function ColorLegend({ mode, summary, unit }: { mode: ColorMode; summary:
         </Group>
       ))}
     </Stack>
+  );
+}
+
+export function ColorBy({
+  mode,
+  onChange,
+  summary,
+  unit,
+}: {
+  mode: ColorMode;
+  onChange: (mode: ColorMode) => void;
+  summary: ScanSummary;
+  unit: string;
+}) {
+  return (
+    <>
+      <SegmentedControl
+        size="xs"
+        aria-label="Colour by"
+        value={mode}
+        onChange={(chosen) => onChange(chosen as ColorMode)}
+        data={[
+          ...(summary.hasColor ? [{ value: 'own', label: 'Colour' }] : []),
+          { value: 'height', label: 'Height' },
+          { value: 'class', label: 'Class' },
+          { value: 'intensity', label: 'Intensity' },
+        ]}
+      />
+      <ColorLegend mode={mode} summary={summary} unit={unit} />
+    </>
   );
 }

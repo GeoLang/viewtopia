@@ -51,6 +51,7 @@ export type ToolPanel =
   | 'clipping'
   | 'modelSection'
   | 'modelElements'
+  | 'localScan'
   | 'crossSection'
   | 'heatmap'
   | 'timelapse'

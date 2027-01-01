@@ -112,7 +112,7 @@ function orientedRootBox({ root }: Cesium3DTileset): OrientedBoundingBox | null 
   return shape instanceof OrientedBoundingBox ? shape : null;
 }
 
-function rootBox(tileset: Cesium3DTileset): OrientedBoundingBox {
+export function rootBox(tileset: Cesium3DTileset): OrientedBoundingBox {
   const { center, radius } = tileset.boundingSphere;
   return orientedRootBox(tileset) ?? new OrientedBoundingBox(center, Matrix3.fromUniformScale(radius));
 }

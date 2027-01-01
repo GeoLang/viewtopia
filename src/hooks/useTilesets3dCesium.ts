@@ -10,6 +10,7 @@ import {
   type Viewer,
   type VoxelPrimitive,
 } from 'cesium';
+import { standOnGround } from '../features/localScans/standOnGround';
 import { joinTilesets, moveTileset } from '../features/scene/tilesetSection';
 import { applyVoxelStyle, isVoxelTileset, loadVoxelPrimitive } from '../features/voxels/voxelPrimitive';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
@@ -222,7 +223,9 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
           clearError(layer.id);
           placeTileset(current, loaded.tileset);
           drawn.tilesets.set(layer.id, loaded.tileset);
-          setLoaded(layer.id, loaded.tileset);
+          if (current.isLocalScan) await standOnGround(viewer, layer.id, loaded.tileset);
+          const isStillDrawn = drawnRef.current === drawn && drawn.tilesets.get(layer.id) === loaded.tileset;
+          if (isStillDrawn) setLoaded(layer.id, loaded.tileset);
         }
       } catch (failure) {
         if (!listed()) return;

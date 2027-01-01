@@ -1,7 +1,6 @@
 import {
   ArcType,
   type Cartesian2,
-  Cartesian2 as ScreenPoint,
   Cartesian3,
   Cesium3DTileset,
   Cesium3DTileStyle,
@@ -15,6 +14,7 @@ import {
   Viewer,
 } from 'cesium';
 import { BASEMAP_TILES } from '../hooks/basemapTiles';
+import { drawMarks, scanPositionAt } from './scanScene';
 
 export interface MapPlace {
   longitude: number;
@@ -27,18 +27,6 @@ const FIRST_VIEW_HEADING_DEGREES = 30;
 const FIRST_VIEW_PITCH_DEGREES = -35;
 const FIRST_VIEW_RANGE_IN_RADII = 2;
 const WORLD_VIEW_HEIGHT_METRES = 12_000_000;
-const PICK_REACH_PIXELS = 5;
-const MARK_COLOR = Color.YELLOW;
-
-function offsetsByDistance(reach: number): [number, number][] {
-  const offsets: [number, number][] = [];
-  for (let x = -reach; x <= reach; x++) {
-    for (let y = -reach; y <= reach; y++) offsets.push([x, y]);
-  }
-  return offsets.sort(([ax, ay], [bx, by]) => Math.hypot(ax, ay) - Math.hypot(bx, by));
-}
-
-const PICK_OFFSETS = offsetsByDistance(PICK_REACH_PIXELS);
 
 export class ScanViewer {
   private readonly viewer: Viewer;
@@ -175,54 +163,21 @@ export class ScanViewer {
   }
 
   scanPositionAt(position: Cartesian2): [number, number, number] | null {
-    const { scene } = this.viewer;
-    const isScanAt = (at: Cartesian2, width: number) => scene.pick(at, width, width)?.primitive === this.scan;
-    if (!this.scan || !isScanAt(position, 2 * PICK_REACH_PIXELS + 1)) return null;
-    for (const [x, y] of PICK_OFFSETS) {
-      const at = new ScreenPoint(position.x + x, position.y + y);
-      if (!isScanAt(at, 1)) continue;
-      const picked = scene.pickPosition(at);
-      if (picked) return [picked.x, picked.y, picked.z];
-    }
-    return null;
+    const picked = this.scan && scanPositionAt(this.viewer.scene, this.scan, position);
+    return picked && [picked.x, picked.y, picked.z];
   }
 
   mark(points: [number, number, number][]): void {
-    this.drawMarks(points.map((point) => Cartesian3.fromArray(point)), ArcType.NONE);
+    this.viewer.entities.removeAll();
+    drawMarks(this.viewer.entities, points.map((point) => Cartesian3.fromArray(point)), ArcType.NONE);
   }
 
   markPlaces(places: MapPlace[]): void {
-    this.drawMarks(
+    this.viewer.entities.removeAll();
+    drawMarks(
+      this.viewer.entities,
       places.map(({ longitude, latitude }) => Cartesian3.fromDegrees(longitude, latitude)),
       ArcType.GEODESIC,
     );
-  }
-
-  private drawMarks(positions: Cartesian3[], arcType: ArcType): void {
-    const { entities } = this.viewer;
-    entities.removeAll();
-    for (const position of positions) {
-      entities.add({
-        position,
-        point: {
-          pixelSize: 9,
-          color: MARK_COLOR,
-          outlineColor: Color.BLACK,
-          outlineWidth: 2,
-          disableDepthTestDistance: arcType === ArcType.NONE ? Number.POSITIVE_INFINITY : 0,
-        },
-      });
-    }
-    if (positions.length > 1) {
-      entities.add({
-        polyline: {
-          positions,
-          width: 3,
-          arcType,
-          material: MARK_COLOR,
-          depthFailMaterial: MARK_COLOR.withAlpha(0.6),
-        },
-      });
-    }
   }
 }

@@ -5,7 +5,7 @@ import { useAgentLayerStore, type AgentLayer, type AgentRasterLayer } from './ag
 import { useAppStore, type LayerItem } from './app';
 import { layerOrder, useLayerOrderStore } from './layerOrder';
 import { useOgcLayerStore, type OGCLayer } from './ogcLayers';
-import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from './tiles3dLayers';
+import { isLocalFileLayer, useTiles3dLayerStore, type Tiles3dLayer } from './tiles3dLayers';
 
 interface LayersOnMap {
   listed: LayerItem[];
@@ -126,8 +126,8 @@ function stepBetween(before: LayersOnMap, after: LayersOnMap): HistoryStep {
       (layers) => useOgcLayerStore.setState({ layers }),
     ),
     ...listReversals(
-      // a removed ifc layer has released its model
-      before.models.filter((model) => !isLocalIfcLayer(model) || after.models.some(({ id }) => id === model.id)),
+      // a removed layer of a local file has released its tiles
+      before.models.filter((model) => !isLocalFileLayer(model) || after.models.some(({ id }) => id === model.id)),
       after.models,
       () => useTiles3dLayerStore.getState().layers,
       (layers) => useTiles3dLayerStore.setState({ layers }),

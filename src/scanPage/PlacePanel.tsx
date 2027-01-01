@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Group, NumberInput, Radio, Stack, Text } from '@mantine/core';
 import type { ProjectionChoice } from './worker';
 
+export const MOST_CHOICES = 5;
 const FAR_FROM_CLICK_KILOMETRES = 100;
 
 const kilometres = (distance: number) => (distance < 10 ? distance.toFixed(1) : distance.toFixed(0));

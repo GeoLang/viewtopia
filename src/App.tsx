@@ -25,6 +25,8 @@ import { AreaTableDialog } from './features/areaTable/AreaTableDialog';
 import { LayerChoiceDialog } from './features/geodatabase/LayerChoiceDialog';
 import { LocalIfcReading } from './features/localIfc/LocalIfcReading';
 import { LocalIfcUploadOffer } from './features/localIfc/LocalIfcUploadOffer';
+import { LocalScanReading } from './features/localScans/LocalScanReading';
+import { LocalScanUploadOffer } from './features/localScans/LocalScanUploadOffer';
 import { RasterUploadOffer } from './features/localRasters/RasterUploadOffer';
 import { TilesetOffer } from './features/tilesets/TilesetOffer';
 import { FirstRunOverlay } from './onboarding/FirstRunOverlay';
@@ -330,11 +332,13 @@ export function App() {
             <OpenOnlyReportForVisitors />
             {!embed && <WindowDropZone />}
             <LocalIfcReading />
+            <LocalScanReading />
             {!embed && !viewOnly && <TilesetOffer />}
             {!viewOnly && <AreaTableDialog />}
             {!viewOnly && <LayerChoiceDialog />}
             {!embed && !viewOnly && <RasterUploadOffer />}
             {!embed && !viewOnly && <LocalIfcUploadOffer />}
+            {!embed && !viewOnly && <LocalScanUploadOffer />}
             {!embed && !viewOnly && <GisProjectReport />}
             {!chromeHidden && <FirstRunOverlay />}
             {!chromeHidden && <TourOverlay />}

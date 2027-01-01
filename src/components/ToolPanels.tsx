@@ -34,6 +34,7 @@ import { BookmarkPanel } from './tools/BookmarkPanel';
 import { LayerManager, useLayerRows } from './layers/LayerManager';
 import { PanelCard, PanelHeader } from './PanelCard';
 import { SiteRankingPanel } from '../features/siteRanking/SiteRankingPanel';
+import { LocalScanPanel } from '../features/localScans/LocalScanPanel';
 import { opensInViewOnly } from './viewOnlyPanels';
 import { LegendPanel } from '../features/symbology/LegendPanel';
 import { ClippingPanel } from './tools/ClippingPanel';
@@ -215,6 +216,8 @@ export function ToolPanels() {
       return <TilesetSectionPanel onClose={close} />;
     case 'modelElements':
       return <ElementPanel onClose={close} />;
+    case 'localScan':
+      return <LocalScanPanel onClose={close} />;
     case 'crossSection':
       return <CrossSectionPanel onClose={close} />;
     case 'heatmap':

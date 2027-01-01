@@ -8,7 +8,6 @@ import {
   FileButton,
   Group,
   Paper,
-  Progress,
   SegmentedControl,
   Stack,
   Text,
@@ -20,40 +19,35 @@ import { saveDownloadedFile } from '../features/coordination/api';
 import { BASEMAP_TILES } from '../hooks/basemapTiles';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
 import { isPhone } from '../lib/isPhone';
-import { ColorLegend } from './ColorLegend';
+import { ColorBy } from './ColorBy';
 import { METRES_PER_FOOT, distanceBetween, unitName } from './lengths';
-import { PlacePanel } from './PlacePanel';
-import { DistanceDetails, PointDetails } from './Readout';
+import { MOST_CHOICES, PlacePanel } from './PlacePanel';
+import { DistanceDetails, POINT_HINT, PointDetails } from './Readout';
+import { readScan, scanName, thinningNote, type ReadScan } from './readScan';
 import { type ColorMode, colorStyle } from './scanColors';
-import { type DrawnTileset, OutOfMemory, ScanReader, drawnTileset } from './scanReader';
+import { type Reading, ScanReading } from './ScanReading';
+import { type DrawnTileset, drawnTileset } from './scanReader';
 import { type Background, type MapPlace, ScanViewer } from './scanViewer';
 import { SlicePanel } from './SlicePanel';
 import { tilesetZip } from './tilesetZip';
-import type { Placement, PointReadout, ProjectionChoice, ScanAnswers, ScanSlice, ScanSummary } from './worker';
+import type { Placement, PointReadout, ProjectionChoice, ScanAnswers, ScanSlice } from './worker';
 
 const SOURCE_URL = 'https://github.com/GeoLang/viewtopia';
 const MAP_CREDIT_URLS = { osm: 'https://www.openstreetmap.org/copyright', satellite: 'https://www.esri.com' };
-const MOST_POINTS = 100_000_000;
-const MOST_POINTS_ON_A_PHONE = 20_000_000;
-const FEWEST_POINTS_TRIED = 5_000_000;
 
-const MOST_CHOICES = 5;
 const FIRST_SLICE_WIDTH_METRES = 1;
 
 type Tool = 'point' | 'distance' | 'slice';
 const TOOL_HINTS: Record<Tool, string> = {
-  point: 'Click a point of the scan.',
+  point: POINT_HINT,
   distance: 'Click two points of the scan.',
   slice: 'Click two points of the scan to see the slice between them from the side.',
 };
 
 type AssumedUnit = 'm' | 'ft';
 
-interface OpenScan {
+interface OpenScan extends ReadScan {
   kind: 'open';
-  name: string;
-  reader: ScanReader;
-  summary: ScanSummary;
   onEarth: boolean;
   content: ScanAnswers['place'];
   drawn: DrawnTileset;
@@ -61,30 +55,15 @@ interface OpenScan {
 
 type PageState =
   | { kind: 'start'; failure: string | null }
-  | { kind: 'reading'; name: string; step: string; fractionRead: number | null }
+  | ({ kind: 'reading' } & Reading)
   | OpenScan;
 
 const failureText = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
 
-function thinningNote({ onePointIn, pointsInFiles, filesLeftOut, coordinateSystemProblem }: ScanSummary): string | null {
-  const notes: string[] = [];
-  if (onePointIn > 1) {
-    const millions = Math.round(pointsInFiles / 1e6);
-    notes.push(`This is 1 in every ${onePointIn} of the scan's ${millions} million points.`);
-  }
-  if (filesLeftOut.length > 0) {
-    notes.push(`Left out, in another coordinate system than the first file: ${filesLeftOut.join(', ')}.`);
-  }
-  if (coordinateSystemProblem) {
-    notes.push(`The scan's coordinate system cannot be read: ${coordinateSystemProblem}`);
-  }
-  return notes.length > 0 ? notes.join(' ') : null;
-}
-
 export function ScanPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<ScanViewer | null>(null);
-  const readerRef = useRef<ScanReader | null>(null);
+  const readingRef = useRef<AbortController | null>(null);
   const [state, setState] = useState<PageState>({ kind: 'start', failure: null });
   const [background, setBackground] = useState<Background>('osm');
   const [colorMode, setColorMode] = useState<ColorMode>('height');
@@ -134,8 +113,10 @@ export function ScanPage() {
   };
 
   const forgetOpenScan = () => {
-    readerRef.current?.stop(new DOMException('The scan was closed.', 'AbortError'));
-    readerRef.current = null;
+    const closed = new DOMException('The scan was closed.', 'AbortError');
+    readingRef.current?.abort(closed);
+    readingRef.current = null;
+    openScan?.reader.stop(closed);
     openScan?.drawn.release();
     viewerRef.current?.clear();
     setPoints([]);
@@ -151,7 +132,7 @@ export function ScanPage() {
   };
 
   const draw = async (
-    scan: Pick<OpenScan, 'name' | 'reader' | 'summary'>,
+    scan: ReadScan,
     placement: Placement,
     mode: ColorMode,
   ) => {
@@ -164,50 +145,46 @@ export function ScanPage() {
     setState({ kind: 'open', ...scan, onEarth: placement.on === 'earth', content, drawn });
   };
 
-  const readWithin = async (files: File[], name: string, mostPoints: number): Promise<void> => {
-    setState({ kind: 'reading', name, step: 'Step 1 of 2: reading points', fractionRead: 0 });
-    const reader = new ScanReader({
-      onProgress: (fractionRead) =>
-        setState({ kind: 'reading', name, step: 'Step 1 of 2: reading points', fractionRead }),
-      onPreview: (url) => {
+  const read = async (files: File[]): Promise<void> => {
+    const name = scanName(files);
+    const reading = new AbortController();
+    readingRef.current = reading;
+    const showProgress = (fractionRead: number | null) => setState({ kind: 'reading', name, fractionRead });
+    showProgress(0);
+    const watcher = {
+      signal: reading.signal,
+      onProgress: showProgress,
+      onPreview: (url: string) => {
         viewerRef.current
           ?.addPreview(url)
           .catch((failure: unknown) => setNotice(`The preview is not drawn: ${failureText(failure)}`));
       },
-    });
-    readerRef.current = reader;
-    try {
-      const summary = await reader.ask({ kind: 'open', files, mostPoints });
-      setState({ kind: 'reading', name, step: 'Step 2 of 2: preparing the view', fractionRead: null });
-      const mode = summary.hasColor ? 'own' : 'height';
-      setColorMode(mode);
-      const placement: Placement = summary.coordinateSystem
-        ? { on: 'earth', epsgCode: null }
-        : { on: 'empty background' };
-      await draw({ name, reader, summary }, placement, mode);
-    } catch (failure) {
-      if (readerRef.current !== reader) return;
-      const fewerPoints = mostPoints / 2;
-      if (failure instanceof OutOfMemory && fewerPoints >= FEWEST_POINTS_TRIED) {
-        reader.stop(failure);
+      onRestart: () => {
         viewerRef.current?.clear();
-        await readWithin(files, name, fewerPoints);
-        return;
-      }
+        showProgress(0);
+      },
+    };
+    try {
+      await readScan(files, watcher, (scan) => {
+        showProgress(null);
+        const mode = scan.summary.hasColor ? 'own' : 'height';
+        setColorMode(mode);
+        const placement: Placement = scan.summary.coordinateSystem
+          ? { on: 'earth', epsgCode: null }
+          : { on: 'empty background' };
+        return draw(scan, placement, mode);
+      });
+    } catch (failure) {
+      if (reading.signal.aborted) return;
       forgetOpenScan();
-      const reason =
-        failure instanceof OutOfMemory
-          ? `${name} needs more memory than this browser tab has.`
-          : failureText(failure);
-      setState({ kind: 'start', failure: reason });
+      setState({ kind: 'start', failure: failureText(failure) });
     }
   };
 
   const open = (files: File[]) => {
     if (files.length === 0) return;
     forgetOpenScan();
-    const name = files.length === 1 ? files[0].name : `${files[0].name} and ${files.length - 1} more`;
-    void readWithin(files, name, isPhone ? MOST_POINTS_ON_A_PHONE : MOST_POINTS);
+    void read(files);
   };
   const { dragging } = useWindowFileDrop(open);
 
@@ -382,19 +359,7 @@ export function ScanPage() {
             />
           ) : (
             <Stack gap="xs">
-              <SegmentedControl
-                size="xs"
-                aria-label="Colour by"
-                value={colorMode}
-                onChange={(mode) => colorBy(mode as ColorMode)}
-                data={[
-                  ...(openScan.summary.hasColor ? [{ value: 'own', label: 'Colour' }] : []),
-                  { value: 'height', label: 'Height' },
-                  { value: 'class', label: 'Class' },
-                  { value: 'intensity', label: 'Intensity' },
-                ]}
-              />
-              <ColorLegend mode={colorMode} summary={openScan.summary} unit={unit} />
+              <ColorBy mode={colorMode} onChange={colorBy} summary={openScan.summary} unit={unit} />
               <Divider />
               <SegmentedControl
                 size="xs"
@@ -524,26 +489,8 @@ export function ScanPage() {
           p="sm"
           withBorder
           style={{ zIndex: 300 }}
-          data-testid="scan-reading"
         >
-          <Stack gap="xs">
-            <Text fw={600} truncate="end">
-              {state.name}
-            </Text>
-            <Progress
-              value={state.fractionRead === null ? 100 : state.fractionRead * 100}
-              animated={state.fractionRead === null}
-              aria-label={state.step}
-            />
-            <Group justify="space-between">
-              <Text size="xs" c="dimmed">
-                {state.step}
-              </Text>
-              <Button size="compact-xs" variant="subtle" color="gray" onClick={close}>
-                Cancel
-              </Button>
-            </Group>
-          </Stack>
+          <ScanReading {...state} onCancel={close} />
         </Paper>
       )}
 

@@ -1,12 +1,11 @@
 import { notifications } from '@mantine/notifications';
 import { create } from 'zustand';
 import { failureText, findOpenIfc, type OpenIfcModel } from '../../ifcPage/openIfcModels';
-import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { assetUrlWithTileKey, modelTileset } from '../../lib/tiletopiaAssets';
 import { uploadForm } from '../../lib/uploadForm';
 import { useTiles3dLayerStore, type ModelPlacement, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useElementStore } from '../elements/store';
-import { jobErrorText, newestAssetJob } from '../elements/assetJobs';
+import { untilTiled } from '../elements/assetJobs';
 import { placementBeside, placementFromFile } from './placementFromFile';
 
 const ASSETS_URL = '/tiles/v1/assets';
@@ -61,23 +60,6 @@ export async function offerIfcUpload({ id, name, placement }: Tiles3dLayer): Pro
   // files whose coordinates cannot be used were placed by hand
   const fromFile = place ? await placementFromFile(place, center).catch(() => null) : null;
   useIfcUploadStore.setState({ ...NO_UPLOAD, offer: { layerId: id, name, place: uploadedPlaceOf(placement, fromFile, center) } });
-}
-
-const POLL_MS = 3000;
-
-async function untilTiled(assetId: string): Promise<void> {
-  for (;;) {
-    const response = await fetch(`${ASSETS_URL}/${assetId}`, { headers: authHeaders() }).catch(() => null);
-    if (response) noticeRefusal(response.status);
-    // tiling outlasts network drops and restarts of the server
-    if (response && response.status < 500) {
-      if (!response.ok) throw new Error(`the asset service answered HTTP ${response.status}`);
-      const { status } = (await response.json()) as { status: string };
-      if (status === 'ready') return;
-      if (status === 'error') throw new Error(jobErrorText(await newestAssetJob(assetId)) ?? 'the server could not tile it');
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
 }
 
 async function replaceByAsset({ layerId, name, latestIfc }: OpenIfcModel, assetId: string): Promise<string> {

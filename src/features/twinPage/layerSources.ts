@@ -15,7 +15,7 @@ import {
   wmsLayerNames,
   type OGCLayer,
 } from '../../store/ogcLayers';
-import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { isLocalFileLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { completeFeatures } from '../featureDisplay/featureFilter';
 import type { ListedService } from '../dataSources/serviceListing';
 import { serviceAddressProblem, type EntrySource, type EntryStyle, type FileSource, type ServiceSource } from './content';
@@ -153,7 +153,7 @@ function describeService(layer: OGCLayer, features: AgentLayer | undefined): Add
 function describeModel(layer: Tiles3dLayer): AddableLayer | OtherLayer {
   const about = { id: layer.id, name: layer.name, credit: layer.attribution ?? '', isVisible: layer.visible };
   const assetId = modelAssetIn(layer.url);
-  if (isLocalIfcLayer(layer)) return { ...about, problem: 'It is a file in this browser.' };
+  if (isLocalFileLayer(layer)) return { ...about, problem: 'It is a file in this browser.' };
   if (!assetId) return { ...about, problem: 'It is a 3D layer of another server.' };
   const style = layer.voxelStyle && { voxels: layer.voxelStyle };
   return { ...about, source: { kind: 'asset', asset_id: assetId, form: 'tiles3d' }, style, branchId: null };

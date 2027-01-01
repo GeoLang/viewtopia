@@ -23,7 +23,7 @@ import {
 import { useLayerHistoryStore } from '../../store/layerHistory';
 import { layerOrder, useLayerOrderStore } from '../../store/layerOrder';
 import { isFromLocalFile, useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
-import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { isLocalFileLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useSplitViewStore, asPaneRenderer, type Pane } from '../../store/splitView';
 import { reduceMotionEnabled } from '../../store/accessibility';
 import { CAMERA_FLIGHT_SECONDS, captureCameraState, flyToCameraState, type CameraState } from '../../store/cameraViews';
@@ -147,7 +147,7 @@ export function serializeProject(name: string): ViewtopiaProject {
     imageOverlays,
     ogcLayers,
     layerOrder: layerOrder().filter((id) => savedIds.has(id)),
-    tiles3dLayers: useTiles3dLayerStore.getState().layers.filter((layer) => !isLocalIfcLayer(layer)),
+    tiles3dLayers: useTiles3dLayerStore.getState().layers.filter((layer) => !isLocalFileLayer(layer)),
     modelStatesByAsset: captureModelStates(),
     ...(deal ? { deal } : {}),
   };

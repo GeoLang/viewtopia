@@ -18,6 +18,7 @@ import type { Cartesian2, Cesium3DTileset } from 'cesium';
 import { useBimModeStore } from '../features/bim/store';
 import { elementIdOf, useElementStore } from '../features/elements/store';
 import { isPlacingLocalIfc } from '../features/localIfc/localIfc';
+import { isPlacingLocalScan } from '../features/localScans/localScans';
 import { SectionCapPick } from '../features/scene/sectionCut';
 import { armedFaceClipTileset } from '../features/scene/tilesetSection';
 import type { LonLat } from '../features/rasterTools/rasterOps';
@@ -153,7 +154,7 @@ export function useFeaturePickerCesium(
       if (handlerRef.current) return;
       const handler = new ScreenSpaceEventHandler(v.scene.canvas);
       const onClick = (position: Cartesian2, additive: boolean) => {
-        if (armedFaceClipTileset() || isPlacingLocalIfc()) return;
+        if (armedFaceClipTileset() || isPlacingLocalIfc() || isPlacingLocalScan()) return;
         if (useMeasureStore.getState().mode !== null) return;
         // walking takes every left click as a floor to stand on
         if (useBimModeStore.getState().navigation === 'walk') return;

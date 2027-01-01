@@ -20,7 +20,7 @@ const placingClicks: ToolClickHandlers = {
   onDoubleClick: () => {},
 };
 
-const groundUnder = (viewer: Viewer, x: number, y: number) => groundAt(viewer, new Cartesian2(x, y));
+export const groundUnder = (viewer: Viewer, x: number, y: number) => groundAt(viewer, new Cartesian2(x, y));
 
 export function usePlaceLocalIfcCesium(viewerRef: MutableRefObject<Viewer | null>): void {
   useToolClicksCesium(viewerRef, placingMode, placingClicks, groundUnder);

@@ -3,6 +3,8 @@ import { distanceBetween, lengthText } from './lengths';
 import { classNamed } from './scanColors';
 import type { PointReadout } from './worker';
 
+export const POINT_HINT = 'Click a point of the scan.';
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <Group justify="space-between" gap="md" wrap="nowrap">

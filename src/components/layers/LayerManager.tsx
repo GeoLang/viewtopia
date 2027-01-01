@@ -36,19 +36,22 @@ import { setLayerOpacity, setLayerVisible } from '../../store/layerControls';
 import { NO_DATASET_ACCESS, useUnreadableLayerIds } from '../../features/datasetAccess/unreadableLayers';
 import { useViewOnlyLive } from '../../live/liveStore';
 import { twinPageAddress } from '../../lib/twinPageAddress';
-import { HAS_SERVER } from '../../lib/deployment';
+import { HAS_SERVER, takesUploads } from '../../lib/deployment';
 import { FeatureDisplayEditor } from '../../features/featureDisplay/FeatureDisplayEditor';
 import { shownFeatures } from '../../features/featureDisplay/featureFilter';
 import { LiveFeedStatus } from '../../features/liveFeeds/LiveFeedStatus';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { LineHeightsEditor } from '../../features/lineHeights/LineHeightsEditor';
 import { offerIfcUpload } from '../../features/localIfc/uploadLocalIfc';
+import { selectLocalScan } from '../../features/localScans/localScans';
+import { offerScanUpload } from '../../features/localScans/uploadLocalScan';
 import { localRasterIn } from '../../features/localRasters/drawLocalRaster';
 import { localRaster } from '../../features/localRasters/localRasters';
 import { offerUpload } from '../../features/localRasters/uploadOffer';
 import { geojsonToPmtiles } from '../../features/pmtiles/writer';
 import { TilesetsSection } from '../../features/tilesets/TilesetsSection';
 import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { flyToModel } from '../../viewer/addModelToGlobe';
 import { VoxelStyleEditor } from '../../features/voxels/VoxelStyleEditor';
 
 /** Tile and download the layer's features as a .pmtiles archive. */
@@ -490,6 +493,23 @@ function RasterLayerRow({
   );
 }
 
+function badgeOfModel(layer: Tiles3dLayer): string {
+  if (layer.isLocalScan) return 'Local scan';
+  return isLocalIfcLayer(layer) ? 'Local IFC' : '3D tiles';
+}
+
+function zoomToModel(layerId: string): void {
+  flyToModel(layerId).catch((failure: Error) =>
+    notifications.show({ title: 'Zoom failed', message: failure.message, color: 'red' }),
+  );
+}
+
+function modelUploadOf(layer: Tiles3dLayer): (() => void) | undefined {
+  if (!takesUploads()) return undefined;
+  if (layer.isLocalScan) return () => offerScanUpload(layer.id);
+  return isLocalIfcLayer(layer) ? () => void offerIfcUpload(layer) : undefined;
+}
+
 /**
  * A 3D tileset on the globe, drawn by the Cesium hook from the layer store. It
  * has no opacity of its own: what a tile feature is painted comes from the
@@ -509,7 +529,7 @@ function Tiles3dLayerRow({
   onRemove: () => void;
 }) {
   const voxels = useTiles3dLayerStore((s) => s.loadedVoxels[layer.id]);
-  const drawnFrom = isLocalIfcLayer(layer) ? 'Local IFC' : '3D tiles';
+  const drawnFrom = badgeOfModel(layer);
   return (
     <Paper
       p="xs"
@@ -559,6 +579,19 @@ function Tiles3dLayerRow({
       )}
       {expanded && (
         <Group gap="xs" mt="xs">
+          <ZoomButton onZoom={() => zoomToModel(layer.id)} />
+          {layer.isLocalScan && (
+            <Button
+              size="xs"
+              variant="subtle"
+              onClick={(e) => {
+                e.stopPropagation();
+                selectLocalScan(layer.id);
+              }}
+            >
+              Colours and points
+            </Button>
+          )}
           {onUpload && (
             <Button
               size="xs"
@@ -722,7 +755,7 @@ export function LayerManager() {
               key={layer.id}
               layer={layer}
               {...expansion(layer.id)}
-              onUpload={HAS_SERVER && isLocalIfcLayer(layer) ? () => void offerIfcUpload(layer) : undefined}
+              onUpload={modelUploadOf(layer)}
               onRemove={() =>
                 changeLayers(() => {
                   removeTiles3dLayer(layer.id);

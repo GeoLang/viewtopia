@@ -66,6 +66,10 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    heights can be off by up to 70 m where a tile mixes ArcticDEM with another source.
    Surface from points is done. Open in it: a result of the browser is not stored in the account, and Firefox, Safari and
    phones were not tried.
+   LAS and LAZ scans in the main viewer are done. Open in them: slices are on the scan page only, a scan placed by hand cannot
+   be moved afterwards, the Upload button was not tried against a real server, and Firefox, Safari and phones were not tried. With `pnpm dev`, here
+   and on the scan page, colouring by height stops the globe and the other colours are wrong: our CesiumJS patch changes
+   the files of the build only.
    The viewer without an install is at <https://geolang.github.io/viewtopia/app/>. Open in it: a try in Safari, on phones and
    with an ArcGIS project.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".

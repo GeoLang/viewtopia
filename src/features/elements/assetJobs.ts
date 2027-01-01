@@ -36,3 +36,20 @@ export async function readTilingWarning(assetId: string): Promise<string | null>
   // tiletopia keeps the tiles of the job before a cancelled one
   return jobErrorText(jobs.find((job) => !isCancelledJob(job)) ?? null);
 }
+
+const POLL_MS = 3000;
+
+export async function untilTiled(assetId: string): Promise<void> {
+  for (;;) {
+    const response = await fetch(`/tiles/v1/assets/${assetId}`, { headers: authHeaders() }).catch(() => null);
+    if (response) noticeRefusal(response.status);
+    // tiling outlasts network drops and restarts of the server
+    if (response && response.status < 500) {
+      if (!response.ok) throw new Error(`the asset service answered HTTP ${response.status}`);
+      const { status } = (await response.json()) as { status: string };
+      if (status === 'ready') return;
+      if (status === 'error') throw new Error(jobErrorText(await newestAssetJob(assetId)) ?? 'the server could not tile it');
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}

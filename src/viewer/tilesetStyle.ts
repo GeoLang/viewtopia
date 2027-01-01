@@ -12,6 +12,7 @@ export function tileHighlightColor(): Color {
 }
 
 export interface TileStyleDefinition {
+  defines?: Record<string, string>;
   color?: string | { conditions: string[][] };
   pointSize?: string | number;
   lineWidth?: number;

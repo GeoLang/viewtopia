@@ -2,10 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { test as unguardedTest } from '@playwright/test';
 import { allowConsoleError, test as guardedTest, expect } from './console-guard';
 import { clickElement, clickPlace, dropIfc, expectModelAt, WITH_COORDINATES, WITHOUT_COORDINATES } from './local-ifc-helpers';
+import { clickRoof, dropScan, expectRoofColor, expectRoofPoint } from './local-scan-helpers';
 import { PANEL, openMapCardTab, openPreference, openTool } from './panel-helpers';
 import { expectDrawnFills, importSld, LAND_USE, LAND_USE_COLOURS, sldFixture } from './sld-helpers';
 import { chooseSamples, SOIL } from './surface-helpers';
 import { TOOL_MENU_GROUPS } from '../../src/components/toolMenus';
+import { CORNER } from '../lasFile';
 
 /** The build of `pnpm build:static` on a plain file server, under a sub-path and without any service. */
 
@@ -279,6 +281,27 @@ test('an IFC is edited and downloaded, and its layer has no Upload', async ({ pa
   const download = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Download the changed IFC' }).click({ timeout: 30000 });
   expect(await readFile(await (await download).path(), 'utf8')).toContain('Changed without a server');
+
+  await openMapCardTab(page, 'Layers');
+  const row = page.getByTestId('tiles3d-layer-row');
+  await row.click();
+  await expect(row.getByRole('button', { name: 'Remove' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Upload' })).toHaveCount(0);
+});
+
+test('a scan is drawn, read by a click and coloured, and its layer has no Upload', async ({ page }) => {
+  allowConsoleError(page, OUTSIDE_HOST_REFUSED);
+  await openViewer(page);
+  await dropScan(page, 'roof.las', { epsgCode: CORNER.epsgCode });
+  const panel = page.getByTestId('local-scan-panel');
+  await expect(panel).toContainText('6,400 points', { timeout: 60000 });
+  await clickRoof(page);
+  await expectRoofPoint(page);
+  await expectRoofColor(page, [255, 64, 32]);
+  for (const [label, color] of [['Height', [217, 72, 43]], ['Class', [224, 72, 62]], ['Intensity', [255, 255, 255]]]) {
+    await panel.getByText(label, { exact: true }).first().click();
+    await expectRoofColor(page, color);
+  }
 
   await openMapCardTab(page, 'Layers');
   const row = page.getByTestId('tiles3d-layer-row');

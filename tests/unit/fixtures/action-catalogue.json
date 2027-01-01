@@ -517,6 +517,8 @@
             ".tif",
             ".tiff",
             ".ifc",
+            ".las",
+            ".laz",
             ".qgz",
             ".qgs",
             ".qlr",

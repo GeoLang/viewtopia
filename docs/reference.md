@@ -205,7 +205,7 @@ projicio's, in the browser.
 | **Statistics** | Under Data Sources > Open data, choose Eurostat or OECD as the portal and search their tables by words. Choose opens a table: pick the areas, the measure, groups and unit, and a year, and Add to map draws the areas in five colours with a legend. Eurostat has countries and the European regions NUTS 1 to 3, OECD has countries. The status lists areas without an outline. Region outlines are read from Eurostat, which allows non-commercial use only, country outlines are from Natural Earth, in the public domain. OECD limits the number of requests per hour |
 | **Live feeds** | Under Data Sources > Live, paste the address of a GTFS-Realtime feed of vehicle positions or of an OGC SensorThings service, or press one of the examples. See [Live feeds](#live-feeds) |
 | **Image Overlay** | Drop a site plan image or PDF, place it by world file + `.prj` (projicio wasm) or two clicks, keep it as a layer |
-| **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import, or an ArcGIS file geodatabase (see [File geodatabases](#file-geodatabases)). GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
+| **Drag & Drop** | Drop GeoJSON, GPX, KML, CSV, GeoPackage, Shapefile (loose or zipped), FlatGeobuf and GeoParquet files to import, or an ArcGIS file geodatabase (see [File geodatabases](#file-geodatabases)). LAS and LAZ scans are drawn on the globe (see [Scans on your computer](#scans-on-your-computer)). GeoPackage, Shapefile, FlatGeobuf and GeoParquet are read by DuckDB spatial and stay queryable as tables in SQL |
 | **CSV by area** | A CSV without coordinates or addresses opens a dialog that colours areas by one of its columns. It finds the column with codes or names of countries, US states and counties, or the European regions NUTS 1 to 3, and shows how many rows matched and which did not. The column, the kind of area, the values and the year can be changed. A table with several rows for an area, such as one for each sex, asks which one to draw. For other areas, such as postcodes, add a polygon layer first and choose it with its column of codes. Leading zeros that a spreadsheet removed do not matter. Country outlines are from Natural Earth and US outlines from the Census Bureau, both in the public domain. Region outlines are read from Eurostat, which allows non-commercial use only. State and county numbers in two columns are joined. Columns can be separated by commas, semicolons or tabs, numbers can have decimal commas, and titles above the header are left out, as in downloads of the World Bank. If the file does not show whether 1,234 is a thousand or a decimal, the dialog says how it was read and lets you change it. Columns of small numbers are suggested as US states or countries only when their header has a word like state, FIPS, country or code. The chat does not get these files |
 | **QGIS and ArcGIS projects** | Drop a project with its data files, or their folder or zip (see [Projects of other GIS programs](#projects-of-other-gis-programs)) |
 | **PMTiles** | Drop a `.pmtiles` archive and it is registered on the pmtiles protocol as a tile layer, MapLibre only |
@@ -311,6 +311,20 @@ Drop an `.ifc` file on the map or pick it under Data Sources > Files. The browse
 - Upload in its row in the Layers panel stores the file with its edits under Assets, and the layer from there replaces it when the tiles are ready. The server keeps the place, height and rotation you chose. Issues are not uploaded.
 - The file, its edits, issues and the chosen place stay in this browser. After a reload, open it again from the list under Data Sources > Files, which it shares with the IFC page.
 - Projects and live maps leave the layer out. Undo does not bring back a removed one, open it from the list instead.
+
+### Scans on your computer
+
+Drop `.las` or `.laz` files on the map or pick them under Data Sources > Files. The browser reads them, without an account or an upload, and draws them on the CesiumJS globe as one 3D layer. Files dropped later open as another scan.
+
+- At most 100 million points are drawn, 20 million on a phone, and half as many each time the memory of the tab runs out. A scan with more is thinned evenly, and the Scan panel says "1 in every N".
+- Files in another coordinate system than the first one are left out and named.
+- For files without a coordinate system, move the map to where the scan was made, click there and choose one of the coordinate systems that put the scan near the click, or type an EPSG code.
+- The ground of the scan, which is the height that 1% of its points are below, stands on the lowest terrain under the scan. Without terrain it stands on the flat globe. The heights in the file are not used for this, because most are above sea level and the globe measures from the ellipsoid, up to 100 m apart. A scan that has no ground, such as one of a roof, therefore stands too low.
+- The Scan panel colours the points by their own colour, height, class or intensity. A click on a point shows its height, position, class and intensity as in the file. Colours and points in the row in the Layers panel opens it again.
+- Model Section cuts a scan like other 3D layers.
+- Upload in the row stores each file under Assets, with the coordinate system you chose. The layers from there replace this one when the tiles are ready, and are drawn at the heights in the file.
+- The layer is gone after a reload, and projects and live maps leave it out. Undo does not bring back a removed one.
+- Slices, distances between points and a download as 3D Tiles are on the scan page only.
 
 ### File geodatabases
 
@@ -1298,7 +1312,7 @@ hosts, and saves the map as a project file.
   Fly to place and Route take a latitude and a longitude. Route asks the public OSRM server.
 - The basemaps are OpenFreeMap, OpenStreetMap and OpenTopoMap. A Carto key in the environment is
   not put into the build.
-- File geodatabases, raster files, IFC models and SLD styles are read in the browser. IFC layers have no Upload. Raster tools has the tools that the browser computes.
+- File geodatabases, raster files, IFC models, LAS and LAZ scans and SLD styles are read in the browser. IFC and scan layers have no Upload. Raster tools has the tools that the browser computes.
 - Surface from points has all its methods, within the limits of the browser.
 - `pnpm test:e2e:static` serves `dist-static/` under `/viewtopia/app/`, opens every tool, and fails
   on a request that leaves this path.

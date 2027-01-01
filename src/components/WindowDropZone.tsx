@@ -55,7 +55,7 @@ export function WindowDropZone() {
           </Text>
           <Text size="xs" c="dimmed">
             GeoJSON, KML, GPX, CSV, GeoPackage, file geodatabases, Shapefile, FlatGeobuf, Parquet, PMTiles,
-            GeoTIFF, IFC, images and PDFs
+            GeoTIFF, IFC, LAS and LAZ scans, images and PDFs
           </Text>
         </>
       )}

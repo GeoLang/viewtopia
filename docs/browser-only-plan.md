@@ -23,7 +23,7 @@ How to read the evidence: "tested" means I ran it in a browser on 2026-12-31, "c
 | fenestra-sld | SLD import | `src/features/symbology/sld-wasm`, 180 kB (78 kB compressed) |
 | nubis-surfaces | Surface from points | `src/features/surfaces/browser/surfaces-wasm`, 357 kB (141 kB compressed), in the worker of the raster tools |
 | tiletopia-wasm | IFC page only: read, tile, cut, edit | `src/ifcPage/wasm`, 8.3 MB |
-| tiletopia-scan-wasm | Scan page only: read, place, tile, slice LAS and LAZ | `src/scanPage/wasm`, 11.3 MB (2.9 MB from GitHub Pages, checked) |
+| tiletopia-scan-wasm | Scan page and main viewer: read, place, tile, slice LAS and LAZ | `src/scanPage/wasm`, 11.3 MB (2.9 MB from GitHub Pages, checked) |
 | DuckDB with spatial | GeoPackage, Shapefile, FlatGeobuf, GeoParquet, SQL, Convert, SQL cells | npm package and `public/duckdb-extensions`, 14.7 MB compressed on first use (tested) |
 | JavaScript | k-means plugin, PMTiles writer, PDF, networks, eight space-time analyses, BCF and IDS of the IFC page (`@ifc-lite`) | npm |
 
@@ -56,7 +56,7 @@ Paths are below `src/`, `features/` left out where it is clear. "crate" means it
 | 13 | Assets: IFC upload, Model Elements tree, properties, property edit, section fill, drawing | `AssetsPanel.tsx:78`, `elements/elementService.ts:147`, `elements/elementEdits.ts:81`, `scene/sectionCut.ts:78`, `scene/DrawingView.tsx:28` | tiletopia-ingest with ifc-lite, tiles and an element table in SQLite | Large models, sharing, versions | crate | tiletopia-wasm. The IFC page already opens, tiles, cuts, edits and saves an IFC with no server. Blocker: the main viewer reads elements by asset id over HTTP, the page from memory |
 | 14 | Model Elements: IDS check, issues (BCF), comparison of two versions | `coordination/api.ts:300-498` | Python ifctester for IDS, tiletopia `bcf.rs` and `change_reports.rs` | Issues are shared by a team | crate | Code of the IFC page: `checkIds.ts`, `issues.ts`, `compareModels.ts`. Team issues and stored reports stay on the server |
 | 15 | Model Elements: quantities, clash tests, schedule, combined models, alignments, DXF export | `elements/quantities.ts:46`, `clashes/`, `schedule/schedule.ts:54`, `combinedModels/combinedModelsApi.ts:9`, `scene/AlignmentScrub.tsx:30`, `coordination/api.ts:467` | tiletopia-server `groupings.rs`, `clash.rs` (632 lines), `dxf_export.rs` (1,131 lines) | Results shared by versions and guests, long runs | write | The code is in the server crate and reads its database. Low priority |
-| 16 | Assets: LAS and LAZ to look at | `AssetsPanel.tsx:78` | tiletopia-ingest `las_reader`, tiles | Scans of many GB | crate | tiletopia-scan-wasm. The scan page draws up to 100 million points with no server |
+| 16 | LAS and LAZ to look at | None, `features/localScans` | `tiletopia-scan-wasm`, the same reader as on the scan page | Scans to share or with more than 100 million points | done | 11.3 MB, 2.9 MB compressed, loaded with the first scan |
 | 17 | Analysis > Lidar: terrain model, surface model, heights, cleaned, cut and joined scans | `lidar/scanOps.ts:92,97` tiletopia `POST /scan-ops` | nubis-core, terrano for the GeoTIFF | Full scans, results in the account | write | nubis-core reads and writes files by path (`scan.rs`, `scan_cleaning.rs`, `scan_cutting.rs`). It needs byte input, and a limit on points |
 | 18 | Assets: other models and splats (OBJ, FBX, DAE, PLY, E57, SPZ, DWG, DXF, LandXML) | `AssetsPanel.tsx:78` | tiletopia-ingest readers | Tiles for large files | crate | tiletopia-ingest is compiled into both wasm crates already. Each format needs an export and a test. DGN: `dgn-read` states that it builds for wasm |
 | 19 | Construction > cut and fill | `scene/earthworks.ts:102` tiletopia `/earthworks` | tiletopia-server `earthworks.rs` (642 lines) on LandXML or IFC surfaces | Reads uploaded surveys | write | Code has to leave the server crate |
@@ -130,7 +130,7 @@ Groups of the website: P is questions about a place, G is GIS and environmental 
 | 5 | File geodatabase | 12 | some | often | some | some | M |
 | 6 | SLD import | 11 | rare | some | rare | some | S, done |
 | 7 | Surface from points | 10 | some | some | rare | rare | S to M, done |
-| 8 | Scans to look at in the main viewer | 16 | rare | some | often | some | M |
+| 8 | Scans to look at in the main viewer | 16 | rare | some | often | some | M, done |
 | 9 | Chat tools on layers | 24 | often | some | rare | some | L |
 | 10 | JPEG 2000 | 8 | rare | some | rare | rare | S after rank 2 |
 | 11 | Python cells | 23 | rare | some | rare | some | M |

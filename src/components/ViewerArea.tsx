@@ -49,6 +49,8 @@ import { useFeaturePickerMapLibre } from '../hooks/useFeaturePickerMapLibre';
 import { useMeasureMapLibre } from '../hooks/useMeasureMapLibre';
 import { LocalIfcPlacePrompt, usePlaceLocalIfcCesium } from '../features/localIfc/LocalIfcPlacePrompt';
 import { useLocalIfcRooms } from '../features/localIfc/useLocalIfcRooms';
+import { LocalScanPlacePrompt } from '../features/localScans/LocalScanPlacePrompt';
+import { useLocalScansCesium } from '../features/localScans/useLocalScansCesium';
 import { useMapPointPickStore } from '../features/rasterTools/mapPointPick';
 import { usePlacesOnMap } from '../features/rasterTools/usePlacesOnMap';
 import { useShareLinkHash } from '../hooks/useShareLinkHash';
@@ -197,6 +199,7 @@ export function ViewerArea() {
 
   usePlacesOnMap(cesiumRef, maplibreRef);
   usePlaceLocalIfcCesium(cesiumRef);
+  useLocalScansCesium(cesiumRef);
 
   // Feature picker — inspect clicked features (the MapLibre binding also picks
   // the deck overlay's layers)
@@ -351,6 +354,7 @@ export function ViewerArea() {
         {activeTab === 'globe' && renderer === 'cesium' && <CesiumNavControl />}
         {activeTab === 'globe' && renderer === 'cesium' && <BimModeBadge />}
         {activeTab === 'globe' && renderer === 'cesium' && <LocalIfcPlacePrompt />}
+        {activeTab === 'globe' && renderer === 'cesium' && <LocalScanPlacePrompt />}
         {activePanel === 'walk' && <WalkOnGlobe />}
         <UndergroundView viewer={cesiumRef.current} />
         {activeTab === 'globe' && renderer === 'cesium' && <SectionCapsOnGlobe />}

@@ -25,7 +25,7 @@ import {
 } from '../store/ogcLayers';
 import { useLayerHistoryStore } from '../store/layerHistory';
 import { layerOrder, stackLayers, useLayerOrderStore } from '../store/layerOrder';
-import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { isLocalFileLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
 import { withoutDrawnFeatures, type Symbology } from '../features/symbology/symbology';
 import { agoraErrorText, attachmentSourceUrl, uploadAttachment } from './api';
 import { decodeDataUrl, MAXIMUM_ATTACHMENT_BYTES } from './attachments';
@@ -104,7 +104,7 @@ function layerIdsOnScreen(): Set<string> {
       ...agent.layers,
       ...agent.rasterLayers,
       ...useOgcLayerStore.getState().layers.filter((layer) => serviceSourceOf(layer) !== null),
-      ...useTiles3dLayerStore.getState().layers.filter((layer) => !isLocalIfcLayer(layer)),
+      ...useTiles3dLayerStore.getState().layers.filter((layer) => !isLocalFileLayer(layer)),
     ].map((layer) => layer.id),
   );
 }
@@ -609,7 +609,7 @@ function syncTiles3dLayersToDocument(layers: Tiles3dLayer[]): void {
 
   const orderOf = documentOrders();
   for (const layer of layers) {
-    if (isUnshared(layer.id) || isLocalIfcLayer(layer)) continue;
+    if (isUnshared(layer.id) || isLocalFileLayer(layer)) continue;
     const source: LiveLayerTiles3dSource = { kind: 'tiles3d', url: layer.url };
     const current = entries[layer.id];
     const entry = tiles3dLayerEntry(layer, orderOf(layer.id), source);
