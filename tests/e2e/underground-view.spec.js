@@ -65,6 +65,8 @@ test('a pipe is drawn at its depth, and the camera goes below the ground and com
       const { camera, scene } = window.__viewtopiaViewer;
       const longitude = (7.455 * Math.PI) / 180;
       const latitude = (43.549 * Math.PI) / 180;
+      // cesium moves the camera back when a flight is still running
+      camera.cancelFlight();
       camera.setView({
         destination: scene.globe.ellipsoid.cartographicToCartesian({ longitude, latitude, height: -40 }),
         orientation: { heading: 0, pitch: 0.3, roll: 0 },
