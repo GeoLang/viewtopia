@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconChevronRight, IconFolder, IconFolderSymlink } from '@tabler/icons-react';
 import { PanelEmptyState } from '../../components/PanelStates';
+import { downloadBytes } from '../../lib/downloadBytes';
 import { hasEveryWord } from '../dataSources/serviceListing';
 import { addEntryToMap } from './addEntry';
+import { readCatalogueFile } from './catalogueFiles';
 import { catalogueRows, type CatalogueRow } from './catalogueEdits';
-import { isFolder, type CatalogueEntry, type CatalogueFolder, type CatalogueItem, type TwinPageContent } from './content';
+import { isFolder, type CatalogueEntry, type CatalogueFolder, type CatalogueItem, type FileSource, type TwinPageContent } from './content';
 import { layerWithSource, useDescribedLayers } from './layerSources';
 import { MarkdownText } from './MarkdownText';
 import { notAvailableText } from './notAvailableText';
@@ -47,8 +49,42 @@ function AddToMap({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: boolean 
   );
 }
 
+function DownloadPdf({ name, source }: { name: string; source: FileSource }) {
+  const [isReading, setIsReading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const download = async () => {
+    setIsReading(true);
+    setProblem(null);
+    try {
+      const file = await readCatalogueFile(source);
+      downloadBytes(new Uint8Array(file), `${name.replace(/[/\\]/g, '_')}.pdf`, 'application/pdf');
+    } catch (failure) {
+      setProblem(notAvailableText('file', failure));
+    } finally {
+      setIsReading(false);
+    }
+  };
+
+  return (
+    <>
+      <Group>
+        <Button size="compact-xs" color="violet" loading={isReading} onClick={() => void download()}>
+          Download PDF
+        </Button>
+      </Group>
+      {problem && (
+        <Text size="xs" c="red" data-testid="entry-outcome">
+          {problem}
+        </Text>
+      )}
+    </>
+  );
+}
+
 function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: boolean }) {
-  const { description, credit, licence, source } = entry;
+  const { name, description, credit, licence, source } = entry;
+  const isPdf = source.kind === 'file' && source.format === 'pdf';
   return (
     <Stack gap={4} py={4} data-testid="entry-details">
       <MarkdownText text={description} />
@@ -58,13 +94,13 @@ function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: bool
         </Text>
       )}
       {licence && <MarkdownText label="Licence:" text={licence} />}
-      {source.kind === 'portal' ? (
+      {source.kind === 'portal' && (
         <div style={{ paddingLeft: LEVEL_INDENT }}>
           <PortalContent source={source} credit={credit} />
         </div>
-      ) : (
-        <AddToMap entry={entry} isOnMap={isOnMap} />
       )}
+      {isPdf && <DownloadPdf name={name} source={source} />}
+      {source.kind !== 'portal' && !isPdf && <AddToMap entry={entry} isOnMap={isOnMap} />}
     </Stack>
   );
 }

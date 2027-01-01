@@ -5,8 +5,9 @@ import type { ReadyAsset } from '../../lib/tiletopiaAssets';
 import { webLink } from '../../lib/webLink';
 import type { ListedService } from '../dataSources/serviceListing';
 import type { DatasetListing } from '../listings/listings';
-import { serviceAddressProblem, type CatalogueEntry, type EntrySource, type PortalSource } from './content';
-import { sourceOfService, type AddableLayer } from './layerSources';
+import { serviceAddressProblem, type CatalogueEntry, type EntrySource, type FileSource, type PortalSource } from './content';
+import { FILE_KINDS, uploadCatalogueFile } from './catalogueFiles';
+import { sourceOfService, type AddableLayer, type CopiedLayer } from './layerSources';
 import { openPortal } from './openPortal';
 
 function newEntry(name: string, source: EntrySource, texts: Partial<CatalogueEntry> = {}): CatalogueEntry {
@@ -30,6 +31,16 @@ export async function entryFromLayer({ name, credit, source, style, branchId }: 
     throw new Error(`${name} shows the branch ${branch?.name ?? branchId}. Catalogues show the branch ${DEFAULT_BRANCH_NAME} only.`);
   }
   return newEntry(name, source, { ...datasetTexts(await fetchDatasetMetadata(source.dataset_id)), ...styled });
+}
+
+export async function entryFromFeatures(projectId: string, { name, credit, features, style }: CopiedLayer): Promise<CatalogueEntry> {
+  const file = new File([JSON.stringify(features)], `${name}.geojson`, { type: 'application/geo+json' });
+  return newEntry(name, await uploadCatalogueFile(projectId, file, ['geojson']), { credit, ...(style ? { style } : {}) });
+}
+
+export function entryFromFile(source: FileSource, { name }: File): CatalogueEntry {
+  const extension = FILE_KINDS[source.format].extensions.find((candidate) => name.toLowerCase().endsWith(candidate)) ?? '';
+  return newEntry(name.slice(0, name.length - extension.length), source);
 }
 
 export const entryFromListing = (listing: DatasetListing): CatalogueEntry =>

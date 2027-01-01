@@ -1,8 +1,10 @@
+import { circle } from '@turf/turf';
 import { canonicalJson } from '../../projects/mergeProjectMaps';
 import { branchIdOfLayer } from '../../lib/branchFeatures';
 import { layerOfTileUrl } from '../../lib/geoplumb';
 import { imageryAssetIn, modelAssetIn } from '../../lib/tiletopiaAssets';
 import { overridesFor } from '../../live/documentBridge';
+import { featuresToGeoJSON, type DrawnFeature } from '../../store/draw';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
 import {
   isFromLocalFile,
@@ -14,8 +16,9 @@ import {
   type OGCLayer,
 } from '../../store/ogcLayers';
 import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { completeFeatures } from '../featureDisplay/featureFilter';
 import type { ListedService } from '../dataSources/serviceListing';
-import { serviceAddressProblem, type EntrySource, type EntryStyle, type ServiceSource } from './content';
+import { serviceAddressProblem, type EntrySource, type EntryStyle, type FileSource, type ServiceSource } from './content';
 
 interface MapLayer {
   id: string;
@@ -29,6 +32,12 @@ export interface AddableLayer extends MapLayer {
   style: EntryStyle | undefined;
   // a branch layer can draw another branch than the one a catalogue draws
   branchId: string | null;
+}
+
+export interface CopiedLayer extends MapLayer {
+  features: GeoJSON.FeatureCollection;
+  style: EntryStyle | undefined;
+  source?: FileSource;
 }
 
 export interface OtherLayer extends MapLayer {
@@ -80,18 +89,40 @@ function styleOfFeatures(layer: AgentLayer): EntryStyle | undefined {
   return Object.keys(shared).length === 0 ? undefined : JSON.parse(JSON.stringify(shared));
 }
 
+export function drawnLayer(drawn: DrawnFeature[]): CopiedLayer {
+  const { features } = featuresToGeoJSON(drawn);
+  const [{ color, lineWidth }] = drawn;
+  return {
+    id: 'drawn-features',
+    name: 'Drawn features',
+    credit: '',
+    isVisible: true,
+    features: {
+      type: 'FeatureCollection',
+      features: features.map((feature, index) => {
+        const { coords, radius } = drawn[index];
+        return radius === undefined ? feature : circle(coords[0], radius, { units: 'meters', properties: feature.properties });
+      }),
+    },
+    style: { color, style: { lineWidth } },
+  };
+}
+
 const styleOfImages = ({ opacity }: OGCLayer): EntryStyle | undefined =>
   opacity === undefined || opacity === 1 ? undefined : { style: { opacity } };
 
-function describeFeatures(layer: AgentLayer): AddableLayer | OtherLayer {
+function describeFeatures(layer: AgentLayer): DescribedLayer {
   const about = { id: layer.id, name: layer.name, credit: layer.attribution ?? '', isVisible: layer.visible !== false };
   if (layer.liveFeed) return { ...about, problem: 'It is a live feed.' };
+  if (layer.staysInBrowser) return { ...about, problem: 'Its features stay in this browser.' };
   const style = styleOfFeatures(layer);
   const branchId = branchIdOfLayer(layer.id);
   if (branchId && layer.datasetIds?.length === 1) {
     return { ...about, source: { kind: 'dataset', dataset_id: layer.datasetIds[0] }, style, branchId };
   }
-  if (!layer.arcgisLayerUrl) return { ...about, problem: 'Its features are only in the map.' };
+  if (!layer.arcgisLayerUrl) {
+    return { ...about, features: completeFeatures(layer), style, ...(layer.catalogueFile ? { source: layer.catalogueFile } : {}) };
+  }
   const problem = serviceAddressProblem(layer.arcgisLayerUrl);
   if (problem) return { ...about, problem };
   return { ...about, source: { kind: 'service', type: 'arcgis', url: layer.arcgisLayerUrl }, style, branchId: null };
@@ -128,9 +159,10 @@ function describeModel(layer: Tiles3dLayer): AddableLayer | OtherLayer {
   return { ...about, source: { kind: 'asset', asset_id: assetId, form: 'tiles3d' }, style, branchId: null };
 }
 
-export type DescribedLayer = AddableLayer | OtherLayer;
+export type DescribedLayer = AddableLayer | CopiedLayer | OtherLayer;
 
-export const isAddable = (layer: DescribedLayer): layer is AddableLayer => 'source' in layer;
+export const isCopied = (layer: DescribedLayer): layer is CopiedLayer => 'features' in layer;
+export const isAddable = (layer: DescribedLayer): layer is AddableLayer => 'branchId' in layer;
 
 interface LayersOnMap {
   features: AgentLayer[];
@@ -164,9 +196,9 @@ export const describedLayers = () =>
     models: useTiles3dLayerStore.getState().layers,
   });
 
-export function layerWithSource(layers: DescribedLayer[], source: EntrySource): AddableLayer | undefined {
+export function layerWithSource(layers: DescribedLayer[], source: EntrySource): DescribedLayer | undefined {
   const wanted = sourceKey(source);
-  return layers.filter(isAddable).find((layer) => sourceKey(layer.source) === wanted);
+  return layers.find((layer) => 'source' in layer && layer.source && sourceKey(layer.source) === wanted);
 }
 
 function sourceKey(source: EntrySource): string {

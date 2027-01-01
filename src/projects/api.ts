@@ -419,7 +419,7 @@ function splitDataUrl(dataUrl: string): { contentType: string; base64: string } 
   return { contentType: match[1] || 'application/octet-stream', base64: match[2] };
 }
 
-function blobToDataUrl(blob: Blob): Promise<string> {
+export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -453,12 +453,16 @@ export function deleteProjectAttachment(projectId: string, attachmentId: string)
   });
 }
 
+export async function getProjectAttachment(projectId: string, attachmentId: string): Promise<Blob> {
+  const response = await ptolemyFetch(
+    `${attachmentsPath(projectId)}/${encodeURIComponent(attachmentId)}`,
+  );
+  return response.blob();
+}
+
 export async function getProjectAttachmentDataUrl(
   projectId: string,
   attachmentId: string,
 ): Promise<string> {
-  const response = await ptolemyFetch(
-    `${attachmentsPath(projectId)}/${encodeURIComponent(attachmentId)}`,
-  );
-  return blobToDataUrl(await response.blob());
+  return blobToDataUrl(await getProjectAttachment(projectId, attachmentId));
 }

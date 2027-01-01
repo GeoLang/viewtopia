@@ -1,6 +1,6 @@
 # Published catalogue and public twin page
 
-Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slices 1 to 3 are built.
+Design for items 1 and 2 of "Digital twin platform" in `DESIGN_TODO.md`. Slices 1 to 4 are built.
 Service code was read at `origin/HEAD` on 2026-12-31, because the local checkouts are up to 153 commits behind: ptolemy `14d0a4f`,
 tiletopia `c697258`, agora `6ff3a80`, fenestra `ddc86da`, geolang `1754d23`, geoplumb `3507dfe`. ViewTopia is `aedd9e67`.
 
@@ -101,6 +101,11 @@ Differences in slice 3: a whole service is a portal of the type `map_service`, a
 types are `ckan`, `socrata`, `csw` and `arcgis`. Layers that cannot be drawn are not listed to visitors. An ArcGIS portal is limited to
 the organisation of its address. A portal cannot be in the start view.
 
+Differences in slice 4: `file` has a `format`, which is `geojson`, `csv` or `pdf`, so the page shows **Add to map** or **Download PDF** without
+a request for the file. ptolemy compares it with the first bytes. A request of 32 MB has room for a file of 24 MB. The editor's check does not
+ask for files, because they are closed until the page is published. A file is replaced by one of the same format. Everything drawn with the
+Draw tool is one file. A PDF is downloaded and not shown on the page.
+
 ## The editor's screens
 
 1. The Project menu gets **Public page**. It opens a panel with four tabs: Page, Catalogue, Stories, Publish. Editors can fill it in, only owners see the Publish button enabled.
@@ -152,7 +157,7 @@ Each has a script against a real stack with auth on, a browser test, a changelog
 1. **Catalogue for project members** (viewtopia). The draft, the Page and Catalogue tabs, the visitor's catalogue panel, sources `dataset`, `asset`, `live_raster` and `service`. *Proof:* Toronto parcels, an IFC, a geoplumb layer and a public WMS in two folders. A second member adds all four to the map. A search of the saved draft finds no `tile_key`.
 2. **Public page** (ptolemy, viewtopia). Table, routes, logo, address, check, take down. *Proof:* a browser with no account opens the page and draws each layer. The script then makes the dataset private and expects the entry gone, takes the page down and expects 404 after a minute, and expects a refusal for: an editor publishing, a private dataset, a key in an address, an SVG, a file of another project.
 3. **Portals and whole services** (viewtopia). After "Layers of a service address" and CSW are merged, with their search code. *Proof:* one real CKAN, ArcGIS, WMS and CSW address each.
-4. **Files** (ptolemy, viewtopia). GeoJSON, CSV and PDF up to the existing 32 MB request limit. *Proof:* a CSV from Toronto's portal, added by a visitor.
+4. **Files** (ptolemy, viewtopia). Built. GeoJSON, CSV and PDF up to the existing 32 MB request limit. *Proof:* a CSV from Toronto's portal, added by a visitor.
 5. **Stories** (viewtopia). *Proof:* a story of three steps that switches layers, played without an account. The published content has no speaker notes.
 6. **Website and quick start** (GeoLang.github.io). A sample twin page in the sample data and a page per user group, after the owner has read the wording.
 

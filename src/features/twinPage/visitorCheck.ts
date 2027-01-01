@@ -116,7 +116,7 @@ async function checkPortal(source: SourceOf<'portal'>): Promise<Outcome> {
   }
 }
 
-function checkSource(source: EntrySource): Promise<Outcome> {
+async function checkSource(source: EntrySource): Promise<Outcome> {
   switch (source.kind) {
     case 'dataset':
       return checkDataset(source);
@@ -128,6 +128,9 @@ function checkSource(source: EntrySource): Promise<Outcome> {
       return checkService(source);
     case 'portal':
       return checkPortal(source);
+    case 'file':
+      // ptolemy checks a file when the page is published, and opens it to visitors then
+      return OPEN;
   }
 }
 

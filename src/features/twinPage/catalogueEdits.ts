@@ -1,4 +1,4 @@
-import { isFolder, type CatalogueFolder, type CatalogueItem, type TwinPageContent } from './content';
+import { isFolder, type CatalogueFolder, type CatalogueItem, type FileSource, type TwinPageContent } from './content';
 
 export class EditConflict extends Error {}
 
@@ -87,6 +87,12 @@ export function removeItem(content: TwinPageContent, id: string): TwinPageConten
   if (!start) return { ...content, catalogue };
   const entries = start.entries.filter((entryId) => findItem(catalogue, entryId));
   return { ...content, catalogue, start: { ...start, entries } };
+}
+
+export function replaceFile(content: TwinPageContent, id: string, source: FileSource): TwinPageContent {
+  requiredItem(content.catalogue, id);
+  const catalogue = mapItems(content.catalogue, (item) => (item.id === id && !isFolder(item) ? [{ ...item, source }] : [item]));
+  return { ...content, catalogue };
 }
 
 export type ItemTexts = Pick<CatalogueFolder, 'name' | 'description'> & { credit?: string; licence?: string };

@@ -4,14 +4,19 @@ import { IconSearch } from '@tabler/icons-react';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
 import { listLayers } from '../../lib/geoplumb';
 import { listReadyAssets } from '../../lib/tiletopiaAssets';
+import { useDrawStore } from '../../store/draw';
 import { ServiceAddressForm } from '../dataSources/ServiceAddressForm';
 import { hasEveryWord } from '../dataSources/serviceListing';
 import { MAXIMUM_LISTINGS, searchListings } from '../listings/listings';
-import type { CatalogueEntry } from './content';
-import { isAddable, useDescribedLayers } from './layerSources';
+import { formatLabels, MOST_FILE_MEGABYTES } from './catalogueFiles';
+import { FILE_FORMATS, type CatalogueEntry } from './content';
+import { drawnLayer, isAddable, isCopied, useDescribedLayers } from './layerSources';
 import type { SaveResult } from './useTwinDraft';
-import { assetForm, entryFromAsset, entryFromLayer, entryFromListing, entryFromList, entryFromLiveLayer, entryFromService } from './newEntries';
+import { assetForm, entryFromAsset, entryFromFeatures, entryFromFile, entryFromLayer, entryFromListing, entryFromList, entryFromLiveLayer, entryFromService } from './newEntries';
 import { PortalAddressForm } from './PortalAddressForm';
+import { UploadFileButton } from './UploadFileButton';
+
+const OPEN_TO_EVERYONE = 'Everyone can download all features and columns of this layer.';
 
 type AddEntry = (entry: CatalogueEntry) => Promise<SaveResult>;
 
@@ -21,11 +26,12 @@ interface ChoiceRowProps {
   name: string;
   details?: string;
   badge?: string;
+  warning?: string;
   problem?: string;
   onAdd?: () => Promise<void>;
 }
 
-function ChoiceRow({ name, details, badge, problem, onAdd }: ChoiceRowProps) {
+function ChoiceRow({ name, details, badge, warning, problem, onAdd }: ChoiceRowProps) {
   const [isAdding, setIsAdding] = useState(false);
   return (
     <Group gap="xs" wrap="nowrap" justify="space-between" data-testid="entry-choice">
@@ -36,6 +42,11 @@ function ChoiceRow({ name, details, badge, problem, onAdd }: ChoiceRowProps) {
         {details && (
           <Text size="xs" c="dimmed" truncate title={details}>
             {details}
+          </Text>
+        )}
+        {warning && (
+          <Text size="xs" c="orange">
+            {warning}
           </Text>
         )}
         {problem && (
@@ -131,14 +142,22 @@ function Choices({ rows }: { rows: (ChoiceRowProps & { id: string })[] }) {
   );
 }
 
-function MapLayerChoices({ add }: { add: (entry: Promise<CatalogueEntry>) => Promise<void> }) {
-  const layers = useDescribedLayers();
+interface MapLayerChoicesProps {
+  projectId: string;
+  add: (entry: Promise<CatalogueEntry>) => Promise<void>;
+}
+
+function MapLayerChoices({ projectId, add }: MapLayerChoicesProps) {
+  const drawn = useDrawStore((s) => s.features);
+  const onMap = useDescribedLayers();
+  const layers = drawn.length === 0 ? onMap : [drawnLayer(drawn), ...onMap];
   if (layers.length === 0) return <PanelEmptyState message="The map has no layers." />;
-  const rows = layers.map((layer) =>
-    isAddable(layer)
-      ? { id: layer.id, name: layer.name, onAdd: () => add(entryFromLayer(layer)) }
-      : { id: layer.id, name: layer.name, problem: layer.problem },
-  );
+  const rows = layers.map((layer) => {
+    const { id, name } = layer;
+    if (isCopied(layer)) return { id, name, warning: OPEN_TO_EVERYONE, onAdd: () => add(entryFromFeatures(projectId, layer)) };
+    if (isAddable(layer)) return { id, name, onAdd: () => add(entryFromLayer(layer)) };
+    return { id, name, problem: layer.problem };
+  });
   return <Choices rows={rows} />;
 }
 
@@ -195,10 +214,11 @@ const CHOICES = [
   { value: 'live', label: 'Live layers of this server' },
   { value: 'service', label: 'Address of a map service' },
   { value: 'portal', label: 'Open data portal or catalogue server' },
+  { value: 'file', label: 'File from this computer' },
 ] as const;
 type ChoiceKind = (typeof CHOICES)[number]['value'];
 
-export function AddEntries({ onAdd }: { onAdd: AddEntry }) {
+export function AddEntries({ projectId, onAdd }: { projectId: string; onAdd: AddEntry }) {
   const [kind, setKind] = useState<ChoiceKind>('map');
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -229,7 +249,7 @@ export function AddEntries({ onAdd }: { onAdd: AddEntry }) {
           if (value) setKind(value);
         }}
       />
-      {kind === 'map' && <MapLayerChoices add={add} />}
+      {kind === 'map' && <MapLayerChoices projectId={projectId} add={add} />}
       {kind === 'datasets' && <DatasetChoices addNow={onAdd} />}
       {kind === 'assets' && (
         <ChoiceList
@@ -262,6 +282,17 @@ export function AddEntries({ onAdd }: { onAdd: AddEntry }) {
         />
       )}
       {kind === 'portal' && <PortalAddressForm addEntry={addNamed} />}
+      {kind === 'file' && (
+        <>
+          <Text size="xs" c="dimmed">
+            {formatLabels(FILE_FORMATS)}, up to {MOST_FILE_MEGABYTES} MB. A CSV needs a longitude and a latitude column.
+          </Text>
+          <Text size="xs" c="orange">
+            Everyone can download the whole file after the page is published.
+          </Text>
+          <UploadFileButton projectId={projectId} label="Choose a file" formats={FILE_FORMATS} onUploaded={(source, file) => addNamed(entryFromFile(source, file))} />
+        </>
+      )}
       {problem && (
         <Text size="xs" c="red" data-testid="add-problem">
           {problem}

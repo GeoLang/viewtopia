@@ -1,4 +1,4 @@
-export function notAvailableText(what: 'layer' | 'list', failure: unknown): string {
+export function notAvailableText(what: 'layer' | 'list' | 'file', failure: unknown): string {
   const text = `This ${what} is not available at the moment.`;
   // fetch throws a TypeError without a reason when a server does not answer
   if (failure instanceof TypeError) return text;

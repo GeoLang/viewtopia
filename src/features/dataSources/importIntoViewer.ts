@@ -33,6 +33,8 @@ export function addImportedLayer(name: string, geojson: GeoJSON.FeatureCollectio
   addLayerAndShowIt(importedLayer(name, geojson));
 }
 
+type FinishLayer = (layer: AgentLayer) => AgentLayer;
+
 /**
  * Fetch a file and import it under `fileName`, whose extension picks the
  * reader. Answers what the files tab would have shown about it.
@@ -40,13 +42,16 @@ export function addImportedLayer(name: string, geojson: GeoJSON.FeatureCollectio
 export async function importUrlIntoViewer(
   url: string,
   fileName: string,
-  finished: (layer: AgentLayer) => AgentLayer = (layer) => layer,
+  finished: FinishLayer = (layer) => layer,
 ): Promise<ImportStatus> {
   const response = await fetchWithPlatformToken(url);
   if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`);
-  const file = new File([await response.arrayBuffer()], fileName);
+  return importFileIntoViewer(new File([await response.arrayBuffer()], fileName), finished);
+}
+
+export async function importFileIntoViewer(file: File, finished: FinishLayer): Promise<ImportStatus> {
   // importFiles reports nothing for a file it sends to the tileset builder
-  let status: ImportStatus = { text: `${fileName}: offered to the tileset builder`, failed: false };
+  let status: ImportStatus = { text: `${file.name}: offered to the tileset builder`, failed: false };
   const add: ImportHandler = (name, geojson) => addLayerAndShowIt(finished(importedLayer(name, geojson)));
   await importFiles([file], add, (reported) => {
     status = reported;

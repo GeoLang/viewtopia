@@ -84,7 +84,7 @@ export function CatalogueTab({ projectId, content: { catalogue }, isSaving, save
       <Text size="xs" c="dimmed" data-testid="add-place">
         {openFolder ? `New items go into ${openFolder.name}.` : 'New items go to the end. Select a folder to put them into it.'}
       </Text>
-      {isAdding && <AddEntries onAdd={add} />}
+      {isAdding && <AddEntries projectId={projectId} onAdd={add} />}
       {catalogue.length === 0 && <PanelEmptyState message="The catalogue is empty." />}
       <CatalogueTree
         catalogue={catalogue}
@@ -96,6 +96,7 @@ export function CatalogueTab({ projectId, content: { catalogue }, isSaving, save
         {selected && (
           <ItemForm
             key={selected.id}
+            projectId={projectId}
             item={selected}
             isSaving={isSaving}
             save={save}

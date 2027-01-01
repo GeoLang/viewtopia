@@ -14,6 +14,7 @@ import type { LineHeights } from '../features/lineHeights/lineHeights';
 import type { Corners } from '../overlay/georeference';
 import { randomUuid } from '../lib/randomUuid';
 import { NO_FEATURES, type LiveFeed } from '../features/liveFeeds/liveFeed';
+import type { FileSource } from '../features/twinPage/content';
 
 /** Fallback for a layer or marker colour the browser cannot read. */
 export const DEFAULT_LAYER_COLOR = '#38bdf8';
@@ -91,6 +92,7 @@ export interface AgentLayer extends FeatureDisplay {
   /** The features file of the tool run in tiletopia that made the layer, with its tile key. */
   resultUrl?: string;
   arcgisLayerUrl?: string;
+  catalogueFile?: FileSource;
 }
 
 export function withoutFeedFeatures(layer: AgentLayer): AgentLayer {

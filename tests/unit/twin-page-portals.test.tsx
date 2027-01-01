@@ -187,6 +187,7 @@ describe('an editor', () => {
     render(
       <MantineProvider>
         <AddEntries
+          projectId="p-1"
           onAdd={async (entry) => {
             saved.push(entry);
             return { state: 'saved', content: EMPTY_TWIN_PAGE };

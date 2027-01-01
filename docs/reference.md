@@ -424,10 +424,11 @@ Editors fill it in under **Public page** in the project menu. Members open it un
 | Catalogue | Folders and entries. Each entry has a name, a description, a credit and a licence |
 | Publish | The address of the public page and the check of what visitors can open |
 
-- Entries come from the layers on the map, published datasets, assets, the live layers of the server, the address of a WMS, WFS, WMTS, ArcGIS or tile service, or an open data portal. Select a folder first to add into it.
+- Entries come from the layers on the map, published datasets, assets, the live layers of the server, the address of a WMS, WFS, WMTS, ArcGIS or tile service, an open data portal, or a file. Select a folder first to add into it.
 - **A portal or a whole service as one entry** opens like a folder, see [Portals in a catalogue](#portals-in-a-catalogue).
+- **Files, drawings and results** are stored in the project, see [Files in a catalogue](#files-in-a-catalogue).
 - Drag an item by its handle, or press the arrow keys on it: up and down in the folder, right into the folder above, left out of it.
-- An entry has the id of a dataset or asset, or the address of the service, with the style of the layer. Features are never saved in it. Drawings, results and files of this browser cannot be added, nor a service whose address is `http`, is on this server, or has a password or a parameter whose name ends in `key`, `token`, `sig`, `signature`, `secret` or `password`, such as `apikey` or `X-Amz-Signature`.
+- An entry has the id of a dataset or asset, or the address of the service, with the style of the layer. Live feeds, GPS tracks matched to roads, rasters and IFC files of this browser cannot be added, nor a service whose address is `http`, is on this server, or has a password or a parameter whose name ends in `key`, `token`, `sig`, `signature`, `secret` or `password`, such as `apikey` or `X-Amz-Signature`.
 - An entry gives nobody access. A private dataset has to be attached to the project, and a private asset has to be made public in the Assets panel. The editor marks the entries that other members cannot open.
 - A dataset is drawn from its `main` branch. An added entry is a layer like any other. Two entries of the same source, or another branch of the dataset, count as the same layer.
 - When two editors save at the same time, both changes are kept and a message says so. A text that both changed is not saved until the second editor confirms it.
@@ -450,6 +451,20 @@ An editor adds one under Add entries, and it is saved with its address and searc
 - The credit of a whole service replaces the one of its layers. Datasets of the other portals keep their publisher as credit.
 - Portal entries cannot be part of the start view, and a row does not show that it is on the map already.
 
+#### Files in a catalogue
+
+| Add from | What is stored |
+|---|---|
+| File from this computer | A GeoJSON file, a CSV with a longitude and a latitude column, or a PDF, up to 24 MB |
+| Layers on the map | A layer without a source, such as a result of the chat, or everything drawn with the Draw tool, as a GeoJSON file with its style |
+
+- Everyone can download the whole file after the page is published, also features that a filter hides and columns that a click does not show. Before that, only members of the project can read it.
+- A GeoJSON or CSV is added to the map like any other file, and a PDF is downloaded.
+- **Replace file** in the form of an entry takes a file of the same format. A file that was replaced or removed is open until the page is published again, and a minute longer in the cache.
+- A layer is copied when it is added. Later changes on the map are not in the file.
+- Drawn circles are saved as polygons, and all drawn shapes get the colour and width of the first one.
+- Files that were replaced or removed stay stored in the project.
+
 ### Public page of a project
 
 An owner of a project publishes its catalogue at `/twin/<address>`, where everyone opens it without an account.
@@ -459,7 +474,7 @@ An owner of a project publishes its catalogue at `/twin/<address>`, where everyo
 3. **Publish** is enabled when visitors can open every entry. The tab then has the link and an embed code. Later changes stay in the project until **Publish changes**.
 
 - **Take down** ends the page within a minute. The address stays with the project. Data that was made public stays public.
-- The checks are repeated in ptolemy when a page is published, except the ones for assets and outside servers.
+- The checks are repeated in ptolemy when a page is published, except the ones for assets and outside servers. Files are checked only there: each one has to belong to the project and have the content of its format.
 - An entry whose dataset is made private or deleted leaves the public page within a minute. An entry whose asset, service or portal is gone stays, and says that it is not available when it is added or opened.
 - The page does not use the session, settings or annotations of a person who is signed in, and stores nothing in the browser.
 - `?embed=1` shows the page without its header. Every page has the link "Made with GeoLang".

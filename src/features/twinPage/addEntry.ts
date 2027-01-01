@@ -9,9 +9,11 @@ import { useAgentLayerStore } from '../../store/agentLayers';
 import { useOgcLayerStore } from '../../store/ogcLayers';
 import { addModelToGlobe } from '../../viewer/addModelToGlobe';
 import { addFeatureLayer } from '../dataSources/arcgisListing';
+import { importFileIntoViewer } from '../dataSources/importIntoViewer';
 import { addListedService } from '../dataSources/ogcService';
 import { drawDatasetBranch, drawnDatasetText } from '../scenario/branchLayer';
 import { withDrawnFeatures } from '../symbology/symbology';
+import { readCatalogueFile } from './catalogueFiles';
 import type { CatalogueEntry, EntrySource } from './content';
 import { describedLayers, layerWithSource, serviceOfSource } from './layerSources';
 
@@ -73,6 +75,19 @@ async function addService({ name, credit, style, source }: EntryOf<'service'>): 
   return addListedService({ ...service, type, attribution: credit || undefined, opacity });
 }
 
+async function addFile({ name, credit, source }: EntryOf<'file'>): Promise<string> {
+  if (source.format === 'pdf') throw new Error('It is a PDF, which is downloaded.');
+  const file = new File([await readCatalogueFile(source)], `${name}.${source.format}`);
+  const { text, failed } = await importFileIntoViewer(file, (layer) => ({
+    ...layer,
+    name,
+    catalogueFile: source,
+    ...(credit ? { attribution: credit } : {}),
+  }));
+  if (failed) throw new Error(text);
+  return text;
+}
+
 function addSource(entry: CatalogueEntry): Promise<string> {
   const { source } = entry;
   switch (source.kind) {
@@ -86,6 +101,8 @@ function addSource(entry: CatalogueEntry): Promise<string> {
       return addService({ ...entry, source });
     case 'portal':
       throw new Error('It is a portal, and its layers are added one by one.');
+    case 'file':
+      return addFile({ ...entry, source });
   }
 }
 

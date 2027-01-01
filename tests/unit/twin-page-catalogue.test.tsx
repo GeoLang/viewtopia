@@ -130,7 +130,7 @@ afterEach(() => {
 
 describe('a layer of the map in the catalogue', () => {
   it('is saved by its id, without the key, the features or an address of this server', async () => {
-    useAgentLayerStore.setState({ layers: [parcels({ resultUrl: `/tiles/v1/assets/x/f?tile_key=${TILE_KEY}` }), parcels({ id: 'drawing', name: 'Drawing', datasetIds: undefined })] });
+    useAgentLayerStore.setState({ layers: [parcels({ resultUrl: `/tiles/v1/assets/x/f?tile_key=${TILE_KEY}` }), parcels({ id: 'track', name: 'Track', datasetIds: undefined, staysInBrowser: true })] });
     useTiles3dLayerStore.getState().putLayer({ id: ASSET_ID, name: 'Office', url: `/tiles/v1/assets/${ASSET_ID}/tileset.json?tile_key=${TILE_KEY}`, visible: true });
     const services = useOgcLayerStore.getState();
     services.addXyzLayer('Aerial', `${window.location.origin}/tiles/v1/assets/${IMAGE_ID}/imagery/{z}/{x}/{y}.png?tile_key=${TILE_KEY}`);
@@ -140,7 +140,7 @@ describe('a layer of the map in the catalogue', () => {
     openPanel('editor');
     fireEvent.click(await screen.findByRole('tab', { name: 'Catalogue' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add entries' }));
-    expect(screen.getByText('Cannot be added. Its features are only in the map.')).toBeInTheDocument();
+    expect(screen.getByText('Cannot be added. Its features stay in this browser.')).toBeInTheDocument();
     for (const name of ['Office', 'Parcels', 'Aerial', 'Relief', 'Trees']) {
       fireEvent.click(screen.getByRole('button', { name: `Add ${name}` }));
       expect(await screen.findByRole('button', { name: `Edit ${name}` })).toBeInTheDocument();

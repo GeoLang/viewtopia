@@ -58,6 +58,7 @@ describe('the content of a twin page', () => {
         ...(['ckan', 'socrata', 'csw', 'arcgis', 'map_service'] as const).map((type, index) =>
           entry(6 + index, { source: { kind: 'portal', type, url: 'https://data.example/csw?map=city', query: 'trees' } }),
         ),
+        ...(['geojson', 'csv', 'pdf'] as const).map((format, index) => entry(11 + index, { source: { kind: 'file', file_id: id(93), format } })),
       ],
       { start: start([id(2)]), logo: id(92) },
     );
@@ -67,7 +68,9 @@ describe('the content of a twin page', () => {
   it.each([
     ['an unknown field', page([], { stories: [] }), 'stories'],
     ['an unknown field deep in a folder', page([folder(1, [entry(2, { features: [] })])]), 'features'],
-    ['an unknown source', withSource({ kind: 'file', file_id: id(9) }), 'source.kind'],
+    ['an unknown source', withSource({ kind: 'result', file_id: id(9) }), 'source.kind'],
+    ['a file of another format', withSource({ kind: 'file', file_id: id(9), format: 'html' }), 'source.format'],
+    ['a file that is an address', withSource({ kind: 'file', file_id: 'https://a.example/trees.csv', format: 'csv' }), 'source.file_id'],
     ['an address beside an id', withSource({ kind: 'asset', asset_id: id(9), form: 'tiles3d', url: '/tiles' }), 'url'],
     ['an id that is an address', withSource({ kind: 'dataset', dataset_id: '/api/v1/datasets/1' }), 'dataset_id'],
     ['copied features in a style', page([entry(1, { style: { geojson: {} } })]), 'geojson'],
