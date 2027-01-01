@@ -23,6 +23,7 @@ import {
   IconDownload,
   IconGlobe,
   IconLayoutNavbarCollapse,
+  IconLock,
   IconLogout,
   IconMaximize,
   IconMessage,
@@ -57,6 +58,7 @@ import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
 import { FlyToSearch } from './FlyToSearch';
 import { exportMapPng } from './mapExport';
 import { AVAILABLE_TOOL_GROUPS } from './availableTools';
+import { LOCKED_TOOL_HINT, openToolAfterLogin, useToolLocks } from './lockedTools';
 import type { ToolMenuItem } from './toolMenus';
 import { UndoRedo } from './UndoRedo';
 import { RendererTabs, SiteRankingButton } from './PhoneToolbar';
@@ -72,6 +74,7 @@ interface HeaderTool {
   label: string;
   icon: ReactNode;
   run: () => void;
+  isLocked?: boolean;
 }
 
 interface HeaderToolGroup {
@@ -83,6 +86,7 @@ function useHeaderTools() {
   const togglePanel = useAppStore((s) => s.togglePanel);
   const toggleSpaceTime = useSpaceTimeStore((s) => s.togglePanel);
   const viewOnly = useViewOnlyLive();
+  const isLocked = useToolLocks();
   usePluginRegistryVersion();
 
   const tool = (id: string, label: string, icon: ReactNode, run: () => void): HeaderTool => ({
@@ -95,7 +99,8 @@ function useHeaderTools() {
     id: item.panel,
     label: item.label,
     icon: <item.icon size={18} />,
-    run: () => togglePanel(item.panel),
+    run: () => (isLocked(item) ? openToolAfterLogin(item.panel) : togglePanel(item.panel)),
+    isLocked: isLocked(item),
   });
 
   const map: HeaderToolGroup = {
@@ -288,13 +293,17 @@ function PeopleAndAccount() {
   );
 }
 
-function RibbonButton({ label, icon, active = false, ...button }: { label: string; icon: ReactNode; active?: boolean } & ComponentPropsWithRef<'button'>) {
-  return (
-    <UnstyledButton {...button} miw={RIBBON_BUTTON_MIN_WIDTH} px={6} py={4} bg={active ? 'violet.7' : undefined} style={{ borderRadius: 6, textAlign: 'center', whiteSpace: 'nowrap', flexShrink: 0 }}>
-      <Box c={active ? 'white' : 'gray.3'} h={20}>{icon}</Box>
+function RibbonButton({ label, icon, active = false, isLocked = false, ...button }: { label: string; icon: ReactNode; active?: boolean; isLocked?: boolean } & ComponentPropsWithRef<'button'>) {
+  const ribbonButton = (
+    <UnstyledButton {...button} aria-description={isLocked ? LOCKED_TOOL_HINT : undefined} miw={RIBBON_BUTTON_MIN_WIDTH} px={6} py={4} bg={active ? 'violet.7' : undefined} style={{ borderRadius: 6, textAlign: 'center', whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <Box c={active ? 'white' : 'gray.3'} h={20} w="max-content" mx="auto" pos="relative">
+        {icon}
+        {isLocked && <IconLock size={12} style={{ position: 'absolute', top: -3, right: -12 }} />}
+      </Box>
       <Text size="11px" lh="13px" c={active ? 'white' : 'gray.4'}>{label}</Text>
     </UnstyledButton>
   );
+  return isLocked ? <Tooltip label={LOCKED_TOOL_HINT}>{ribbonButton}</Tooltip> : ribbonButton;
 }
 
 function RibbonTools({ tools, activePanel, width }: { tools: HeaderTool[]; activePanel: ToolPanel; width: number }) {
@@ -315,7 +324,7 @@ function RibbonTools({ tools, activePanel, width }: { tools: HeaderTool[]; activ
   return (
     <Group ref={buttonsRef} h={TOOL_ROW_HEIGHT} gap={RIBBON_BUTTON_GAP} wrap="nowrap" pos="relative">
       {tools.slice(0, shownCount).map((tool) => (
-        <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
+        <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} isLocked={tool.isLocked} onClick={tool.run} />
       ))}
       {folded.length > 0 && (
         <Menu shadow="md" position="bottom-end">
@@ -324,7 +333,7 @@ function RibbonTools({ tools, activePanel, width }: { tools: HeaderTool[]; activ
           </Menu.Target>
           <Menu.Dropdown>
             {folded.map((tool) => (
-              <Menu.Item key={tool.id} leftSection={tool.icon} onClick={tool.run}>
+              <Menu.Item key={tool.id} leftSection={tool.icon} rightSection={tool.isLocked && <IconLock size={12} />} aria-description={tool.isLocked ? LOCKED_TOOL_HINT : undefined} onClick={tool.run}>
                 {tool.label}
               </Menu.Item>
             ))}
@@ -343,7 +352,7 @@ function ToolRow({ group, isMap, activePanel }: { group: HeaderToolGroup; isMap:
         <ScrollArea type="auto" scrollbars="x" scrollbarSize={10}>
           <Group h={TOOL_ROW_HEIGHT} gap={RIBBON_BUTTON_GAP} wrap="nowrap">
             {group.tools.map((tool) => (
-              <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} onClick={tool.run} />
+              <RibbonButton key={tool.id} label={tool.label} icon={tool.icon} active={activePanel === tool.id} isLocked={tool.isLocked} onClick={tool.run} />
             ))}
             <Group gap="sm" mx="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
               <RendererTabs />

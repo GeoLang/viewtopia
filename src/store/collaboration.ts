@@ -126,7 +126,7 @@ export const useCollabStore = create<CollabState>()((set, get) => ({
 
     const token = getAuthToken();
     if (!token) {
-      set({ error: 'Sign in to join a room.' });
+      set({ error: 'Log in to join a room.' });
       return;
     }
 
@@ -138,7 +138,7 @@ export const useCollabStore = create<CollabState>()((set, get) => ({
     // the realtime route rejects such a token anyway: it is not a session JWT.
     const userId = jwtSubject(token);
     if (!userId) {
-      set({ error: 'This session cannot join a room. Sign in again.' });
+      set({ error: 'This session cannot join a room. Log in again.' });
       return;
     }
 

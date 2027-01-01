@@ -100,7 +100,7 @@ function leaveLiveMap(): void {
   useLiveStore.getState().disconnect();
   notifications.show({
     title: 'Live map closed',
-    message: 'Another account signed in. Open the live map link again to go back to it.',
+    message: 'Another account logged in. Open the live map link again to go back to it.',
     color: 'yellow',
   });
 }

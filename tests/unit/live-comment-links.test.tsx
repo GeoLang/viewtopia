@@ -42,7 +42,7 @@ describe('joining from a deep link', () => {
     vi.unstubAllGlobals();
   });
 
-  it('joins by document id and queues the comment focus when signed in', () => {
+  it('joins by document id and queues the comment focus when logged in', () => {
     useAuthStore.setState({ token: 'jwt-token' });
     setUrl('/?doc=doc-9&comment=c1');
     renderHook(() => useJoinLiveFromLink());

@@ -416,7 +416,7 @@ describe('TilesetSectionPanel', () => {
     ['road.xml', true, true],
     ['road.xml', false, false],
     ['model.glb', true, false],
-  ])('shows the earthworks fields of %s when signed in is %s: %s', async (name, loggedIn, shown) => {
+  ])('shows the earthworks fields of %s when logged in is %s: %s', async (name, loggedIn, shown) => {
     vi.stubGlobal('fetch', async () => Response.json([]));
     useAuthStore.setState({ token: loggedIn ? 'jwt-token' : null, loggedIn });
     useTiles3dLayerStore.setState({
@@ -1148,13 +1148,13 @@ describe('TilesetSectionPanel', () => {
       expect(screen.getByTestId('alignment-error')).toHaveTextContent('the alignment request was refused');
     });
 
-    it('ask a signed-out user to sign in, without a request', async () => {
+    it('ask a signed-out user to log in, without a request', async () => {
       useAuthStore.setState({ token: null, loggedIn: false });
       useTiles3dLayerStore.setState({ layers: [IFC_MODEL], loaded: { model: transformedTileset() } });
       await renderPanel();
 
       expect(alignmentCalls()).toBe(0);
-      expect(screen.getByTestId('alignment-error')).toHaveTextContent('Sign in to read the alignments of this model.');
+      expect(screen.getByTestId('alignment-error')).toHaveTextContent('Log in to read the alignments of this model.');
     });
   });
 });

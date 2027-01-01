@@ -17,7 +17,7 @@ import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState } from '../../components/PanelStates';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { readAccount } from '../auth/accountApi';
-import { useAccountDialogStore } from '../auth/accountDialog';
+import { openLogin } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
 import { RunStatus } from '../rasterTools/RunStatus';
 import { followRun, useRasterOpRunStore } from '../rasterTools/runStore';
@@ -283,8 +283,8 @@ export function RawScenePanel({ onClose }: { onClose: () => void }) {
       ) : (
         <PanelEmptyState
           message="Scenes need an account. The uploads and the results are stored in it."
-          actionLabel="Sign in"
-          onAction={() => useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' })}
+          actionLabel="Log in"
+          onAction={openLogin}
         />
       )}
     </PanelCard>

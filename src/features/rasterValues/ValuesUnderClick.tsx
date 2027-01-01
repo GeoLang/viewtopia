@@ -108,7 +108,7 @@ export function ValuesUnderClick({ place }: { place: LonLat }) {
       {isSignedIn && <ValuesOfRaster raster={TERRAIN} place={place} />}
       {needsAccount && (
         <Text size="xs" c="dimmed">
-          Sign in to read the values of your rasters.
+          Log in to read the values of your rasters.
         </Text>
       )}
       <Group gap={4}>

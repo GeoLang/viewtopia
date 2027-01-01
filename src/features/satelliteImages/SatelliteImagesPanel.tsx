@@ -5,7 +5,7 @@ import { PanelCard, PanelHeader } from '../../components/PanelCard';
 import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
 import { currentBbox } from '../../lib/bbox';
 import { readAccount } from '../auth/accountApi';
-import { useAccountDialogStore } from '../auth/accountDialog';
+import { openLogin } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
 import { RunStatus } from '../rasterTools/RunStatus';
 import { followRun, useRasterOpRunStore } from '../rasterTools/runStore';
@@ -306,14 +306,13 @@ export function SatelliteImagesPanel({ onClose }: { onClose: () => void }) {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
 
-  const signIn = () => useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' });
   const content = () => {
     if (!isSignedIn) {
       return (
         <PanelEmptyState
           message="Satellite images need an account. The results are stored in it."
-          actionLabel="Sign in"
-          onAction={signIn}
+          actionLabel="Log in"
+          onAction={openLogin}
         />
       );
     }

@@ -316,11 +316,11 @@ describe('Networks panel, network', () => {
     expect(useAgentLayerStore.getState().layers).toEqual([]);
   });
 
-  it('asks a visitor to sign in before saving', async () => {
+  it('asks a visitor to log in before saving', async () => {
     useAuthStore.setState({ loggedIn: false, token: null });
     await openPanel();
     await press('New network from a layer');
-    expect(shownPanel().getByText('Sign in to save lines.')).toBeInTheDocument();
+    expect(shownPanel().getByText('Log in to save lines.')).toBeInTheDocument();
     expect(shownPanel().queryByRole('button', { name: 'Save network' })).toBeNull();
   });
 });

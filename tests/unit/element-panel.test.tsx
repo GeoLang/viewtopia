@@ -630,13 +630,13 @@ describe('ElementPanel', () => {
     expect(Math.asin(sphere.radius / distance)).toBeCloseTo((frustum.fovy ?? 0) / 2, 6);
   });
 
-  it('asks someone signed out to sign in when the server refuses the model', async () => {
+  it('asks someone signed out to log in when the server refuses the model', async () => {
     useAuthStore.setState({ token: null, loggedIn: false });
     server.answer = () => ({ status: 401, body: '' });
 
     await renderPanel();
 
-    expect(await screen.findByTestId('elements-error')).toHaveTextContent('Sign in to browse the elements');
+    expect(await screen.findByTestId('elements-error')).toHaveTextContent('Log in to browse the elements');
   });
 
   it("shows no error for the jobs of another account's model", async () => {

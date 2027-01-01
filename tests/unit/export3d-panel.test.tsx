@@ -92,7 +92,7 @@ describe('Export3DPanel', () => {
     useAuthStore.setState({ token: null, loggedIn: false });
     await renderPanel();
 
-    expect(screen.getByTestId('export3d-signin')).toHaveTextContent('Sign in to export an asset.');
+    expect(screen.getByTestId('export3d-signin')).toHaveTextContent('Log in to export an asset.');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Start export' })).toBeNull();
   });

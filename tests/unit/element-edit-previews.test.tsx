@@ -96,7 +96,7 @@ describe('ElementEditPreviews', () => {
 
   it.each([
     ['signed out', null, 0],
-    ['signed in to another account', 'jwt-token', 2],
+    ['logged in to another account', 'jwt-token', 2],
   ])('shows a guest no error when %s', async (_guest, token, requests) => {
     useAuthStore.setState({ token, loggedIn: token !== null });
     const refuse = vi.fn(async () => json({ code: 'ResourceNotFound', message: 'no asset' }, 404));

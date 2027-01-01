@@ -128,7 +128,7 @@ describe('collaboration handshake', () => {
     expect(FakeSocket.instances).toHaveLength(0);
     expect(useCollabStore.getState().connected).toBe(false);
     expect(useCollabStore.getState().userId).toBeNull();
-    expect(useCollabStore.getState().error).toMatch(/sign in/i);
+    expect(useCollabStore.getState().error).toMatch(/log in/i);
   });
 
   it('opens no socket for a session token that carries no subject', () => {
@@ -136,7 +136,7 @@ describe('collaboration handshake', () => {
     useCollabStore.getState().connect('room-1');
     expect(FakeSocket.instances).toHaveLength(0);
     expect(useCollabStore.getState().userId).toBeNull();
-    expect(useCollabStore.getState().error).toMatch(/sign in again/i);
+    expect(useCollabStore.getState().error).toMatch(/log in again/i);
   });
 
   it('reports a rejected handshake instead of showing a room', () => {
@@ -411,7 +411,7 @@ describe('CollaborationPanel', () => {
     expect(screen.queryByRole('button', { name: 'Join Room' })).not.toBeInTheDocument();
   });
 
-  it('offers the join form once signed in, and shows a failed join', () => {
+  it('offers the join form once logged in, and shows a failed join', () => {
     signIn();
     useCollabStore.setState({ error: 'Could not reach the realtime service.' });
     renderPanel();

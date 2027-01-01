@@ -302,7 +302,7 @@ describe('the first sign-in of a browser', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save to a file' }));
     await projectOpened(HARBOUR);
 
-    expect(downloads).toEqual(['map-before-sign-in.viewtopia.json']);
+    expect(downloads).toEqual(['map-before-login.viewtopia.json']);
     expect(layerIdsOnScreen()).toEqual(['docks']);
   });
 });

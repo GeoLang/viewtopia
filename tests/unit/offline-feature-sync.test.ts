@@ -377,7 +377,7 @@ describe('a refused commit is shown once and never retried', () => {
     expect(getSyncState().lastError).toBe('you do not have write access to this branch');
   });
 
-  it('keeps every edit on a 401 and sends them after the next sign in', async () => {
+  it('keeps every edit on a 401 and sends them after the next log in', async () => {
     vi.useFakeTimers();
     try {
       initSync();
@@ -387,7 +387,7 @@ describe('a refused commit is shown once and never retried', () => {
 
       expect(db.ops.size).toBe(2);
       expect(db.ops.get(OP_ID)!.attempts).toBe(0);
-      expect(getSyncState().lastError).toBe('Sign in to send the edits waiting here.');
+      expect(getSyncState().lastError).toBe('Log in to send the edits waiting here.');
       expect(shownNotifications).not.toHaveBeenCalled();
 
       const { calls } = serveBranch(null);

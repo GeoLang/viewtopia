@@ -218,7 +218,7 @@ describe('geolang chat run', () => {
     expect(error).toContain('model refused');
   });
 
-  it('asks the user to sign in on a 401 instead of dumping the token error', async () => {
+  it('asks the user to log in on a 401 instead of dumping the token error', async () => {
     const error = await runError(
       async () =>
         new Response(JSON.stringify({ detail: 'missing bearer token' }), {
@@ -226,6 +226,6 @@ describe('geolang chat run', () => {
           headers: { 'Content-Type': 'application/json' },
         }),
     );
-    expect(error).toBe('Sign in to chat with the agent.');
+    expect(error).toBe('Log in to chat with the agent.');
   });
 });

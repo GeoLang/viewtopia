@@ -62,7 +62,7 @@ describe('AG-UI subscriber mapping', () => {
       ...ctx,
       event: { type: 'RUN_ERROR', message: 'HTTP 401: {"detail":"missing bearer token"}' },
     } as unknown as P<'onRunErrorEvent'>);
-    expect(setLastError).toHaveBeenCalledWith('Sign in to chat with the agent.');
+    expect(setLastError).toHaveBeenCalledWith('Log in to chat with the agent.');
   });
 
   it('rewrites a refused local model as a settings prompt', () => {
@@ -293,7 +293,7 @@ describe('AG-UI channel', () => {
     expect((await runHeaders())?.Authorization).toBe('Bearer jwt-abc');
   });
 
-  it('sends no Authorization when nobody is signed in', async () => {
+  it('sends no Authorization when nobody is logged in', async () => {
     useAuthStore.setState({ loggedIn: false, token: null, user: null });
     const headers = await runHeaders();
     expect(headers).toBeDefined();

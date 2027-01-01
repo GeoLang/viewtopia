@@ -147,10 +147,10 @@ describe('live actions', () => {
     expect(useLiveStore.getState().documentId).toBeNull();
   });
 
-  it('says a session with no sign in cannot join', async () => {
+  it('says nobody can join without a login', async () => {
     useAuthStore.setState({ token: null });
     fetchMock.mockResolvedValueOnce(jsonResponse(DOCUMENTS));
-    await expect(runAction('live.join', { map: 'doc-3' })).rejects.toThrow('has no sign in');
+    await expect(runAction('live.join', { map: 'doc-3' })).rejects.toThrow('nobody is logged in');
   });
 
   it('leaves the document it is in, and says so when it is in none', async () => {

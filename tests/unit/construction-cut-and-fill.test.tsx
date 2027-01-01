@@ -130,6 +130,6 @@ it('asks for the missing account or renderer in place of the fields', async () =
   expect(screen.getByText(/Switch to the CesiumJS renderer/)).toBeInTheDocument();
 
   act(() => useAuthStore.setState({ token: null, loggedIn: false }));
-  expect(screen.getByText('Sign in to run this analysis')).toBeInTheDocument();
+  expect(screen.getByText('Log in to run this analysis')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Compute cut and fill' })).toBeNull();
 });

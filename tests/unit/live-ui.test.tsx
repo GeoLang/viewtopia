@@ -413,7 +413,7 @@ describe('live session ui', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('shows no members section to a signed in user who joined by edit link', async () => {
+  it('shows no members section to a logged in user who joined by edit link', async () => {
     useAuthStore.setState({ token: 'jwt-token' });
     useLiveStore.setState({ documentId: 'doc-1', role: 'edit', guest: true });
     draw(<LiveShareDialog documentId="doc-1" opened onClose={() => {}} />);

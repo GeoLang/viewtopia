@@ -36,7 +36,7 @@ export function FinishSignOn({ code, verifier }: { code: string; verifier: strin
         joinLiveMapInUrl();
         finishSignIn();
         notifications.show({
-          title: 'Signed in',
+          title: 'Logged in',
           message: useAuthStore.getState().user?.email ?? '',
           color: 'green',
         });

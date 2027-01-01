@@ -12,6 +12,7 @@ export default defineConfig({
     'react-smoke.spec.js',
     'panels-smoke.spec.js',
     'phone-panels.spec.js',
+    'locked-tools.spec.js',
     'agent-layers.spec.js',
     'layer-controls.spec.js',
     'tools-across-renderers.spec.js',

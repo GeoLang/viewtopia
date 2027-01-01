@@ -107,7 +107,7 @@ describe('TiletopiaElementService over a server that is not Ion', () => {
     });
   });
 
-  it('reads one element with a dollar sign in its id', async () => {
+  it('reads one element with a dollar log in its id', async () => {
     const properties = {
       'Pset_WallCommon.FireRating': { displayValue: 'REI60', value: 'REI60', units: null },
     };
@@ -174,7 +174,7 @@ describe('refusals', () => {
   it('asks for a sign-in on the empty 401 the auth middleware answers', async () => {
     server.answer = () => ({ status: 401, body: '' });
 
-    await expect(service.getElementTreeChildren()).rejects.toThrow(/Sign in/);
+    await expect(service.getElementTreeChildren()).rejects.toThrow(/Log in/);
   });
 
   it('names tiletopia as unreachable on a 502 page of html and on a dropped connection', async () => {

@@ -6,6 +6,7 @@ import {
   IconDownload,
   IconGlobe,
   IconListDetails,
+  IconLock,
   IconMap,
   IconMessageChatbot,
   IconPlug,
@@ -22,6 +23,7 @@ import { useViewOnlyLive } from '../live/liveStore';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
 import { AVAILABLE_TOOL_GROUPS } from './availableTools';
+import { LOCKED_TOOL_HINT, openToolAfterLogin, useToolLocks } from './lockedTools';
 import { HAS_SERVER } from '../lib/deployment';
 import type { ToolMenuItem } from './toolMenus';
 import { exportMapPng } from './mapExport';
@@ -34,6 +36,7 @@ export function CommandPalette() {
   const setChatMode = useAppStore((s) => s.setChatMode);
   const toggleSpaceTime = useSpaceTimeStore((s) => s.togglePanel);
   const viewOnly = useViewOnlyLive();
+  const isLocked = useToolLocks();
   const pluginRegistryVersion = usePluginRegistryVersion();
 
   const actionGroups = useMemo<SpotlightActionGroupData[]>(() => {
@@ -42,7 +45,9 @@ export function CommandPalette() {
       label: item.label,
       keywords: item.keywords,
       leftSection: <item.icon size={18} />,
-      onClick: () => togglePanel(item.panel),
+      rightSection: isLocked(item) && <IconLock size={14} />,
+      description: isLocked(item) ? LOCKED_TOOL_HINT : undefined,
+      onClick: () => (isLocked(item) ? openToolAfterLogin(item.panel) : togglePanel(item.panel)),
     });
 
     const groups: SpotlightActionGroupData[] = [
@@ -169,6 +174,7 @@ export function CommandPalette() {
     setChatMode,
     toggleSpaceTime,
     viewOnly,
+    isLocked,
     // getPlugins() is read inside, so a runtime install has to rebuild the list
     pluginRegistryVersion,
   ]);

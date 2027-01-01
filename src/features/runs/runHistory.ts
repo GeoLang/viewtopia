@@ -107,7 +107,7 @@ export async function fetchRunHistory(): Promise<PipelineRun[]> {
   const response = await fetch(RUNS_URL, { headers: apiHeaders() }).catch(() => null);
   if (!response) throw new Error('The pipeline runner is unreachable.');
   noticeRefusal(response.status);
-  if (response.status === UNAUTHORIZED) throw new Error('Sign in to read run history.');
+  if (response.status === UNAUTHORIZED) throw new Error('Log in to read run history.');
   if (!response.ok) throw new Error(`${refusalText('The pipeline runner', response.status)}.`);
   const records = (await response.json()) as RunRecordJson[];
   return newestFirst(records.map(toRun));

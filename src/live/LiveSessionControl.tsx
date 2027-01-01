@@ -161,7 +161,7 @@ export function LiveSessionControl() {
         <Stack gap="sm">
           {!signedIn && (
             <Text size="xs" c="orange">
-              Sign in to start or join a live map.
+              Log in to start or join a live map.
             </Text>
           )}
           <Group gap="xs" wrap="nowrap">

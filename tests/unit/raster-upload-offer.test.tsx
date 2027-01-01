@@ -69,8 +69,8 @@ it('puts the uploaded raster in the place of the local one, and undo brings the 
   expect(useOgcLayerStore.getState().layers[0]).toMatchObject({ type: 'local-raster', url: LOCAL.url });
 });
 
-it('asks for a sign in, and shows why an upload failed', async () => {
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+it('asks for a log in, and shows why an upload failed', async () => {
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
   act(() => useAuthStore.setState({ token: 'jwt-token' }));
   uploadForm.mockRejectedValue(new Error('Your storage is full.'));
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Upload' })));

@@ -70,13 +70,13 @@ describe('uploadFileToAgent', () => {
     expect(sentBody().has('thread_id')).toBe(false);
   });
 
-  it('asks for a sign in instead of sending without a token', async () => {
+  it('asks for a log in instead of sending without a token', async () => {
     openSession(BACKEND_ID);
 
     await uploadFileToAgent(new File(['{}'], 'sites.geojson'));
 
     expect(fetch).not.toHaveBeenCalled();
-    expect(shownMessages()).toEqual([expect.stringMatching(/sites\.geojson.*sign in/)]);
+    expect(shownMessages()).toEqual([expect.stringMatching(/sites\.geojson.*log in/)]);
   });
 
   it('sends nothing for a format the upload route cannot read', async () => {

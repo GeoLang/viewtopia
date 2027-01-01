@@ -23,3 +23,7 @@ export const useAccountDialogStore = create<AccountDialogState>((set) => ({
   open: (dialog) => set({ dialog }),
   close: () => set({ dialog: null }),
 }));
+
+export function openLogin(): void {
+  useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' });
+}

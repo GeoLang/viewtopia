@@ -14,6 +14,7 @@ import { IconUsers, IconSend } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../PanelCard';
 import { MAX_USER_NAME_CHARS, useCollabStore } from '../../store/collaboration';
 import { useAuthStore } from '../../features/auth/store';
+import { LogInPrompt } from '../../features/auth/LogInPrompt';
 
 export function CollaborationPanel({ onClose }: { onClose: () => void }) {
   const {
@@ -73,9 +74,7 @@ export function CollaborationPanel({ onClose }: { onClose: () => void }) {
 
       <Stack gap="xs">
         {!loggedIn ? (
-          <Text size="xs" c="dimmed" py="md" ta="center" data-testid="collab-signin">
-            Sign in to join a collaboration room.
-          </Text>
+          <LogInPrompt message="Log in to join a collaboration room." testId="collab-signin" />
         ) : !connected ? (
           <>
             {error && (

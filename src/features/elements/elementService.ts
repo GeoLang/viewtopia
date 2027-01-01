@@ -9,7 +9,7 @@ import { ELEMENT_ID_LIMIT, requireWithinElementLimit, tiletopiaAssetId } from '.
 
 const UNAUTHORIZED = 401;
 const NO_RESPONSE = 0;
-const SIGN_IN_MESSAGE = 'Sign in to browse the elements of this model.';
+const SIGN_IN_MESSAGE = 'Log in to browse the elements of this model.';
 const ROLE_REFUSAL_MESSAGE = 'Your role cannot make this change. It needs the editor or admin role.';
 // tiletopia refuses a larger page
 const LARGEST_PAGE = 1000;

@@ -73,6 +73,7 @@ import {
 import { addOutlineLayer, startOutline } from '../../features/modelCuts/outline';
 import { withTileKey } from '../../lib/tiletopiaAssets';
 import { STORAGE_FULL, readUserStorage, storageRefusal, storageSize, type UserStorage } from '../../lib/userStorage';
+import { LogInPrompt } from '../../features/auth/LogInPrompt';
 
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
 const API = '/tiles/v1';
@@ -1194,9 +1195,7 @@ export function AssetsPanel({ onClose }: { onClose: () => void }) {
       />
 
       {needsSignIn ? (
-        <Text size="xs" c="dimmed" py="lg" ta="center" data-testid="assets-signin">
-          Sign in to browse and upload assets.
-        </Text>
+        <LogInPrompt message="Log in to browse and upload assets." testId="assets-signin" />
       ) : (
         <>
           <FileButton onChange={chooseFile} accept={ACCEPT} resetRef={resetFileInput}>

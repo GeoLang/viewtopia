@@ -124,7 +124,7 @@ registerAction({
     }
     const created = await startLiveDocument(name);
     if (useLiveStore.getState().documentId !== created.id) {
-      throw new ActionError(`could not join ${created.name}: this session has no sign in`);
+      throw new ActionError(`could not join ${created.name}: nobody is logged in`);
     }
     return { text: `Started ${created.name}.` };
   },
@@ -144,7 +144,7 @@ registerAction({
     useLiveStore.getState().connect({ documentId: document.id });
     // connect answers nothing, and without a bearer it opens no socket at all
     if (useLiveStore.getState().documentId !== document.id) {
-      throw new ActionError(`could not join ${document.name}: this session has no sign in`);
+      throw new ActionError(`could not join ${document.name}: nobody is logged in`);
     }
     return { text: `Joined ${document.name}.` };
   },

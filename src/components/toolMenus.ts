@@ -94,6 +94,8 @@ export interface ToolMenuItem {
   keywords?: string[];
   /** the service of the platform without which the tool cannot work */
   service?: Service;
+  /** the service answers nothing without a login */
+  needsAccount?: true;
 }
 
 export interface ToolMenuGroup {
@@ -160,6 +162,7 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       label: 'Satellite images',
       icon: IconSatellite,
       service: 'tiletopia',
+      needsAccount: true,
       keywords: ['sentinel', 'landsat', 'ndvi', 'vegetation', 'burn', 'fire', 'water', 'moisture', 'built-up', 'temperature', 'change'],
     },
     {
@@ -167,6 +170,7 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       label: 'Lidar',
       icon: IconScan,
       service: 'tiletopia',
+      needsAccount: true,
       keywords: ['las', 'laz', 'point cloud', 'scan', 'terrain model', 'dtm', 'dsm', 'canopy', 'ground', 'thin'],
     },
     {
@@ -174,6 +178,7 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       label: 'Raw satellite scene',
       icon: IconSatellite,
       service: 'tiletopia',
+      needsAccount: true,
       keywords: ['orthorectify', 'rpc', 'pleiades', 'spot', 'worldview', 'dimap', 'ortho', 'radar', 'sar', 'sentinel-1', 'grd'],
     },
     { panel: 'terrainProfile', label: 'Profile', icon: IconChartAreaLine },
@@ -187,7 +192,7 @@ export const SIMULATE_MENU: ToolMenuItem[][] = [
     { panel: 'flood', label: 'Flood', icon: IconDroplet },
     { panel: 'wind', label: 'Wind', icon: IconWind },
     { panel: 'lighting', label: 'Lighting', icon: IconSun },
-    { panel: 'solar', label: 'Solar', icon: IconSolarPanel, service: 'tiletopia' },
+    { panel: 'solar', label: 'Solar', icon: IconSolarPanel, service: 'tiletopia', needsAccount: true },
     { panel: 'traffic', label: 'Traffic', icon: IconCar },
   ],
 ];
@@ -196,10 +201,10 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
   [
     { panel: 'photo', label: 'Photo', icon: IconCamera },
     { panel: 'offline', label: 'Offline', icon: IconDeviceFloppy },
-    { panel: 'indoor', label: 'Indoor', icon: IconBuildingBank, service: 'interiora' },
+    { panel: 'indoor', label: 'Indoor', icon: IconBuildingBank, service: 'interiora', needsAccount: true },
     { panel: 'drone', label: 'Drone', icon: IconDrone },
     { panel: 'accessibility', label: 'A11y', icon: IconAccessible },
-    { panel: 'export3d', label: 'Export', icon: IconPackageExport, service: 'tiletopia' },
+    { panel: 'export3d', label: 'Export', icon: IconPackageExport, service: 'tiletopia', needsAccount: true },
     { panel: 'flythrough', label: 'Flythrough', icon: IconMovie },
     { panel: 'walk', label: 'Walk', icon: IconWalk, keywords: ['first person', 'street level', 'eye height', 'pedestrian', 'run'] },
   ],
@@ -215,12 +220,13 @@ export const TOOLS_MENU: ToolMenuItem[][] = [
       icon: IconTable,
       keywords: ['attributes', 'raster values', 'zonal statistics', 'sample points', 'join'],
     },
-    { panel: 'collaboration', label: 'Collaborate', icon: IconUsers, service: 'agora' },
+    { panel: 'collaboration', label: 'Collaborate', icon: IconUsers, service: 'agora', needsAccount: true },
     {
       panel: 'regionWatch',
       label: 'Region Watch',
       icon: IconEyeCheck,
       service: 'geoplumb',
+      needsAccount: true,
       keywords: ['watch', 'alert', 'threshold', 'zonal', 'geoplumb', 'webhook'],
     },
     {
@@ -247,11 +253,11 @@ export const DATA_MENU: ToolMenuItem[][] = [
       service: 'ptolemy',
       keywords: ['parcels', 'zoning', 'census', 'licence', 'ptolemy'],
     },
-    { panel: 'projectCatalogue', label: 'Catalogue', icon: IconBooks, service: 'ptolemy', keywords: ['project', 'layers', 'folders', 'public page'] },
+    { panel: 'projectCatalogue', label: 'Catalogue', icon: IconBooks, service: 'ptolemy', needsAccount: true, keywords: ['project', 'layers', 'folders', 'public page'] },
     { panel: 'stacBrowser', label: 'STAC Browser', icon: IconWorldSearch },
   ],
   [
-    { panel: 'assets', label: 'Assets', icon: IconPackage, service: 'tiletopia' },
+    { panel: 'assets', label: 'Assets', icon: IconPackage, service: 'tiletopia', needsAccount: true },
     {
       panel: 'modelElements',
       label: 'Model Elements',
@@ -272,12 +278,13 @@ export const DATA_MENU: ToolMenuItem[][] = [
       label: 'Field Data',
       icon: IconClipboardList,
       service: 'collecta',
+      needsAccount: true,
       keywords: ['collecta', 'odk', 'openrosa', 'submissions', 'forms'],
     },
     { panel: 'vectorTiles', label: 'Vector Tiles', icon: IconVectorTriangle },
     { panel: 'imageOverlay', label: 'Image Overlay', icon: IconPhotoPlus },
     { panel: 'toolbox', label: 'Geoprocessing', icon: IconTools },
-    { panel: 'runHistory', label: 'Run History', icon: IconHistory, service: 'geodukt' },
+    { panel: 'runHistory', label: 'Run History', icon: IconHistory, service: 'geodukt', needsAccount: true },
     { panel: 'convert', label: 'Convert', icon: IconTransform },
   ],
   [

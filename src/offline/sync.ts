@@ -396,7 +396,7 @@ function isRetryableError(err: unknown): boolean {
 
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
-const SIGN_IN_TO_SYNC = 'Sign in to send the edits waiting here.';
+const SIGN_IN_TO_SYNC = 'Log in to send the edits waiting here.';
 
 function isSignInNeeded(err: unknown): boolean {
   return err instanceof PtolemyRequestError && err.status === UNAUTHORIZED;

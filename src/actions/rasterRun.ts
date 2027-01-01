@@ -18,7 +18,7 @@ export async function finishedRasterRun(
   result: string,
   start: () => Promise<StartedRasterOp>,
 ): Promise<Extract<RasterOpRun, { phase: 'done' }>> {
-  if (useAuthStore.getState().token === null) throw new ActionError(`${result} needs an account, so sign in first`);
+  if (useAuthStore.getState().token === null) throw new ActionError(`${result} needs an account, so log in first`);
   checkThatNoneRuns();
   await followRun(start);
   const { run } = useRasterOpRunStore.getState();

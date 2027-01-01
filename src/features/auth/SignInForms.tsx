@@ -92,7 +92,7 @@ export function finishSignIn({ offersConnection = false } = {}): void {
 }
 
 function requireSignIn(signedIn: boolean): void {
-  if (!signedIn) throw new Error(useAuthStore.getState().error ?? 'The server refused the sign-in.');
+  if (!signedIn) throw new Error(useAuthStore.getState().error ?? 'The server refused the login.');
 }
 
 function LoginForm({ dialog, methods }: { dialog: SignInDialog; methods: SignInMethods }) {
@@ -117,7 +117,7 @@ function LoginForm({ dialog, methods }: { dialog: SignInDialog; methods: SignInM
           onSubmit={async () => {
             requireSignIn(await useAuthStore.getState().login(email, password));
             finishSignIn({ offersConnection: dialog.offersConnection && provider !== null });
-            notifications.show({ title: 'Signed in', message: email, color: 'green' });
+            notifications.show({ title: 'Logged in', message: email, color: 'green' });
           }}
         >
           <TextInput
@@ -179,7 +179,7 @@ function RegisterForm({ onBack }: { onBack: () => void }) {
         if (password !== confirmation) throw new Error('The passwords do not match.');
         requireSignIn(await useAuthStore.getState().register(name, email, password));
         finishSignIn();
-        notifications.show({ title: 'Account created', message: 'You are signed in.', color: 'green' });
+        notifications.show({ title: 'Account created', message: 'You are logged in.', color: 'green' });
       }}
     >
       <TextInput
@@ -271,7 +271,7 @@ export function SignInForms({ dialog }: { dialog: SignInDialog }) {
           {asSentence(dialog.notice)}
         </Alert>
       )}
-      <Refusal>{refusal && `The sign-in methods could not be read: ${refusal}`}</Refusal>
+      <Refusal>{refusal && `The login methods could not be read: ${refusal}`}</Refusal>
       {dialog.view === 'login' && <LoginForm dialog={dialog} methods={methods} />}
       {dialog.view === 'register' && <RegisterForm onBack={showLogin} />}
       {dialog.view === 'forgot-password' && <ForgotPasswordForm onBack={showLogin} />}

@@ -75,7 +75,7 @@ async function uploadFormOf(data: DataFile, files: DataFile[], { crs, style }: R
 }
 
 async function upload(data: DataFile, files: DataFile[], source: RasterSource): Promise<ProjectRaster> {
-  if (!authHeaders().Authorization) throw new Error('Sign in to add a raster, the server makes its tiles.');
+  if (!authHeaders().Authorization) throw new Error('Log in to add a raster, the server makes its tiles.');
   const form = await uploadFormOf(data, files, source);
   const { id } = (await uploadForm(ASSETS_URL, form, () => {})) as { id: string };
   const tilesUrl = await assetUrlWithTileKey(`${ASSETS_URL}/${id}/imagery/{z}/{x}/{y}.png`);

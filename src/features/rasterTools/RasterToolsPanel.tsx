@@ -21,7 +21,7 @@ import { PanelEmptyState, PanelSkeleton } from '../../components/PanelStates';
 import { currentBbox } from '../../lib/bbox';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { readAccount } from '../auth/accountApi';
-import { useAccountDialogStore } from '../auth/accountDialog';
+import { openLogin } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
 import { HAS_SERVER } from '../../lib/deployment';
 import { EqualClassesFields } from './EqualClassesFields';
@@ -109,10 +109,6 @@ function pickedPlaces(op: RasterOp, values: SettingValues): PickedPlace[] {
     if (shape !== 'points') return [];
     return (values[name] as LonLat[]).map((point) => ({ title: setting.title, point }));
   });
-}
-
-function signIn(): void {
-  useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' });
 }
 
 function RasterToolsForm({ ops, isViewer, isSignedIn, firstOp, webAddress = '' }: Loaded & FirstChoices) {
@@ -288,8 +284,8 @@ function RasterToolsForm({ ops, isViewer, isSignedIn, firstOp, webAddress = '' }
           {HAS_SERVER && (
             <>
               {" The server's terrain and the other tools need an account. "}
-              <Anchor component="button" size="xs" onClick={signIn}>
-                Sign in
+              <Anchor component="button" size="xs" onClick={openLogin}>
+                Log in
               </Anchor>
             </>
           )}

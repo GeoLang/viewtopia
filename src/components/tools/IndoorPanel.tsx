@@ -25,6 +25,7 @@ import {
   type RoutePoint,
   type Venue,
 } from '../../lib/indoorMaps';
+import { LogInPrompt } from '../../features/auth/LogInPrompt';
 
 const FLOOR_LAYER = 'indoor-floor';
 const ROUTE_LAYER = 'indoor-route';
@@ -212,9 +213,7 @@ export function IndoorPanel({ onClose }: { onClose: () => void }) {
       />
 
       {needsSignIn ? (
-        <Text size="xs" c="dimmed" py="lg" ta="center" data-testid="indoor-signin">
-          Sign in to browse indoor venues.
-        </Text>
+        <LogInPrompt message="Log in to browse indoor venues." testId="indoor-signin" />
       ) : (
         <ScrollArea flex={1}>
           <Stack gap="xs">

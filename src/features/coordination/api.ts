@@ -8,7 +8,7 @@ const UNAUTHORIZED = 401;
 // tiletopia's require_editor answers a viewer-role token with an empty 403
 const FORBIDDEN = 403;
 const NO_RESPONSE = 0;
-const SIGN_IN_MESSAGE = 'Sign in to use the issues, versions and IDS checks of this model.';
+const SIGN_IN_MESSAGE = 'Log in to use the issues, versions and IDS checks of this model.';
 const ROLE_REFUSAL_MESSAGE = 'Your role cannot make this change. It needs the editor or admin role.';
 const POLL_MILLISECONDS = 2000;
 // tiletopia refuses a larger page

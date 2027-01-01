@@ -55,7 +55,7 @@ export class SectionCapPick {
 
 const UNAUTHORIZED = 401;
 const NO_RESPONSE = 0;
-const SIGN_IN_MESSAGE = 'Sign in to fill the cut of this model.';
+const SIGN_IN_MESSAGE = 'Log in to fill the cut of this model.';
 
 export async function fetchSectionCut(
   assetId: string,

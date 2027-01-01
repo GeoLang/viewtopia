@@ -49,7 +49,7 @@ export function ProjectCataloguePanel({ onClose }: { onClose: () => void }) {
       {project ? (
         <ProjectCatalogue key={`${project.id} ${reads}`} projectId={project.id} />
       ) : (
-        <PanelEmptyState message="Sign in and open a project to see its catalogue." />
+        <PanelEmptyState message="Log in and open a project to see its catalogue." />
       )}
     </PanelCard>
   );

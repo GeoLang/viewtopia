@@ -112,8 +112,8 @@ export async function renderUISpec(spec: UiSpec): Promise<void> {
   // a silently empty map reads as "history is broken", so name the reason
   if (unauthorized) {
     notifications.show({
-      title: 'Sign in required',
-      message: 'Sign in to load analysis layers.',
+      title: 'Login required',
+      message: 'Log in to load analysis layers.',
       color: 'yellow',
     });
   } else if (missing) {

@@ -26,7 +26,7 @@ function requestRender(): void {
 }
 
 async function fetchAlignments(assetId: string, signal: AbortSignal): Promise<ModelAlignments> {
-  if (!getAuthToken()) throw new ElementApiError('Sign in to read the alignments of this model.', 401, null);
+  if (!getAuthToken()) throw new ElementApiError('Log in to read the alignments of this model.', 401, null);
   const response = await fetch(`/v1/assets/${encodeURIComponent(assetId)}/alignments`, {
     headers: authHeaders(),
     signal,

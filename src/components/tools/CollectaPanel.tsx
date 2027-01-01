@@ -32,6 +32,7 @@ import {
 } from '../../lib/collecta';
 import { BRANCH_TRUNCATED_NOTE } from '../../lib/branchFeatures';
 import { drawBranchLayer } from '../../features/scenario/branchLayer';
+import { LogInPrompt } from '../../features/auth/LogInPrompt';
 
 const SUBMISSIONS_LAYER = 'collecta-submissions';
 const LAYER_COLOR = '#0ca678';
@@ -214,9 +215,7 @@ export function CollectaPanel({ onClose }: { onClose: () => void }) {
       />
 
       {needsSignIn ? (
-        <Text size="xs" c="dimmed" py="lg" ta="center" data-testid="collecta-signin">
-          Sign in to browse field data forms.
-        </Text>
+        <LogInPrompt message="Log in to browse field data forms." testId="collecta-signin" />
       ) : (
         <ScrollArea flex={1}>
           <Stack gap="xs">

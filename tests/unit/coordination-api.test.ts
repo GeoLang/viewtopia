@@ -185,10 +185,10 @@ describe('coordination api', () => {
     expect(sent(0).path).toBe('/v1/assets/a1b2/dxf?axis=y&position=1.25');
   });
 
-  it('refuses before any request when nobody is signed in', async () => {
+  it('refuses before any request when nobody is logged in', async () => {
     useAuthStore.setState({ token: null, loggedIn: false });
 
-    await expect(exportDxf('a1b2')).rejects.toThrow('Sign in');
+    await expect(exportDxf('a1b2')).rejects.toThrow('Log in');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

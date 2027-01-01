@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { completeFeatures } from '../featureDisplay/featureFilter';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { useAgentLayerStore, type AgentLayer } from '../../store/agentLayers';
-import { useAccountDialogStore } from '../auth/accountDialog';
+import { openLogin } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
 import { placeCounts, withRasterColumns, type NamedRaster } from './rasterColumns';
 import { STATISTIC_LABELS, type Statistic } from './rasterValues';
@@ -58,9 +58,9 @@ export function RasterColumnsSection({
           size="compact-xs"
           variant="light"
           color="violet"
-          onClick={() => useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' })}
+          onClick={openLogin}
         >
-          Sign in
+          Log in
         </Button>
       </Group>
     );

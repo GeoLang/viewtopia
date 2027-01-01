@@ -138,7 +138,7 @@ test('a local raster can be faded, removed and brought back, and is not saved', 
 
   await row.click();
   await row.getByRole('button', { name: 'Upload', exact: true }).click();
-  await expect(page.getByTestId('raster-upload-offer').getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByTestId('raster-upload-offer').getByRole('button', { name: 'Log in' })).toBeVisible();
 });
 
 test('a picked GeoTIFF is drawn, and a click shows its cells', async ({ page }, testInfo) => {

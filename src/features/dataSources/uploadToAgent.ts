@@ -27,7 +27,7 @@ export async function uploadFileToAgent(file: File): Promise<void> {
   if (!takesUploads() || !AGENT_UPLOAD_FORMATS.includes(extensionOf(file.name))) return;
   const headers = authHeaders();
   if (!headers.Authorization) {
-    showNotInChat(file.name, 'sign in, then import it again.');
+    showNotInChat(file.name, 'log in, then import it again.');
     return;
   }
 

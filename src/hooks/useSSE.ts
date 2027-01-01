@@ -15,7 +15,7 @@ import { randomUuid } from '../lib/randomUuid';
 /** a run whose request never got a reply, so there is no status to name */
 const NO_RESPONSE = 0;
 
-export const SIGN_IN_TO_CHAT = 'Sign in to chat with the agent.';
+export const SIGN_IN_TO_CHAT = 'Log in to chat with the agent.';
 export const LOCAL_MODEL_DOWN =
   "The local model isn't running. Start it, or pick a cloud model in Settings.";
 

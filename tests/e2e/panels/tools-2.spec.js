@@ -241,24 +241,20 @@ test.describe('Tools panels (batch 2)', () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test('Collaborate: signed out, the panel asks for sign-in and opens no socket', async ({
-    page,
-  }) => {
-    // no credential is a 401 before the upgrade, so the panel never offers a join
+  test('Collaborate: signed out, the tool asks for a login and opens no socket', async ({ page }) => {
+    // no credential is a 401 before the upgrade, so the tool never offers a join
     const socketUrls = [];
     await page.routeWebSocket(/\/api\/v1\/realtime\//, (ws) => socketUrls.push(ws.url()));
 
     await openApp(page);
-    await openPanel(page, 'Collaborate');
+    await openTool(page, 'Tools', 'Collaborate');
 
-    const panel = page.locator(PANEL).filter({ hasText: 'Collaboration' });
-    await expect(panel.getByTestId('collab-signin')).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Join Room' })).toHaveCount(0);
-    await expect(panel.getByLabel('Room ID')).toHaveCount(0);
-    expect(socketUrls).toEqual([]);
-
+    const login = page.getByRole('dialog', { name: 'Login' });
+    await expect(login).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
+    await expect(login).toHaveCount(0);
+    await expect(page.locator(PANEL)).toHaveCount(0);
+    expect(socketUrls).toEqual([]);
   });
 
   // The console guard is off for these two: Chrome logs a failed WebSocket

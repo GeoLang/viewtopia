@@ -194,7 +194,7 @@ it('names the limit of the browser, and a server takes the run of an editor', as
   fireEvent.change(screen.getByLabelText('Cell size, m'), { target: { value: '0.5' } });
   const failure = (end: RegExp) => screen.findByText(end, {}, { timeout: 20_000 });
   await makeSurface();
-  await failure(/takes too long\. The finest cell size .* in the browser\. Sign in to compute it on the server\.$/);
+  await failure(/takes too long\. The finest cell size .* in the browser\. Log in to compute it on the server\.$/);
   expect(screen.getByRole('button', { name: /^Use cells of .* m$/ })).toBeInTheDocument();
 
   signIn();
@@ -231,7 +231,7 @@ it('tells the chat which columns have numbers and why a surface is refused', asy
     'Known number columns: lead',
   );
   const tooFine = { layer: 'wells', column: 'lead', cell_size_m: 0.5 };
-  await expect(runAction('analysis.surface', tooFine)).rejects.toThrow('Sign in to compute it on the server.');
+  await expect(runAction('analysis.surface', tooFine)).rejects.toThrow('Log in to compute it on the server.');
   signIn();
   refusal = 'The queue of the server is full';
   await expect(runAction('analysis.surface', tooFine)).rejects.toThrow(refusal);

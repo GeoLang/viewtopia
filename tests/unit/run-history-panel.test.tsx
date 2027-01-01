@@ -193,11 +193,11 @@ describe('RunHistoryPanel', () => {
     expect(screen.queryAllByTestId(/^run-\d+$/)).toHaveLength(0);
   });
 
-  it('ends the session and asks the user to sign in when geodukt refuses the token', async () => {
+  it('ends the session and asks the user to log in when geodukt refuses the token', async () => {
     answerWith({ error: 'invalid or expired token' }, 401);
     await renderPanel();
 
-    expect(screen.getByTestId('run-history-error')).toHaveTextContent('Sign in to read run history.');
+    expect(screen.getByTestId('run-history-error')).toHaveTextContent('Log in to read run history.');
     expect(screen.queryAllByTestId(/^run-\d+$/)).toHaveLength(0);
     expect(useAuthStore.getState().loggedIn).toBe(false);
     expect(localStorage.getItem(AUTH_KEY)).toBeNull();

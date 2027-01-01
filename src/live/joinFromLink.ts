@@ -76,8 +76,8 @@ export function useJoinLiveFromLink(): void {
     if (!documentId) return;
     if (getAuthToken() === null) {
       notifications.show({
-        title: 'Sign in to open this live map',
-        message: 'This link needs a signed in member of the document.',
+        title: 'Log in to open this live map',
+        message: 'This link needs a logged in member of the document.',
         color: 'orange',
       });
       return;

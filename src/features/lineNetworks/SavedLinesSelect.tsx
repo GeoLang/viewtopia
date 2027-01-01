@@ -116,7 +116,7 @@ export function SavedLinesSelect({
       </Button>
       {isFormOpen && !isLoggedIn && (
         <Text size="xs" c="dimmed">
-          Sign in to save lines.
+          Log in to save lines.
         </Text>
       )}
       {isFormOpen && isLoggedIn && (

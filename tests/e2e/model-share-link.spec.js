@@ -177,7 +177,7 @@ for (const shape of ['full page', 'embed']) {
       expect(replaced.status()).toBe(200);
       expect((await guest.request.get(url)).status()).toBe(401);
       await featureInfo.getByRole('button', { name: 'Model tree and properties' }).click();
-      await expect(model.getByTestId('elements-error')).toHaveText('Sign in to browse the elements of this model.');
+      await expect(model.getByTestId('elements-error')).toHaveText('Log in to browse the elements of this model.');
     } finally {
       await guestContext.close();
       await page.request.delete(`${ASSETS}/${modelId}`, { headers: editorHeaders(EDITOR) });

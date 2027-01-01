@@ -19,7 +19,7 @@ import { distanceLabel } from '../../components/tools/distanceLabel';
 import { useGeoJsonSources } from '../../lib/geojsonSources';
 import { listReadyAssets, type ReadyAsset } from '../../lib/tiletopiaAssets';
 import { readAccount } from '../auth/accountApi';
-import { useAccountDialogStore } from '../auth/accountDialog';
+import { openLogin } from '../auth/accountDialog';
 import { useAuthStore } from '../auth/store';
 import { RunStatus } from '../rasterTools/RunStatus';
 import { OutlineField } from '../rasterTools/InputFields';
@@ -457,14 +457,13 @@ export function LidarPanel({ onClose }: { onClose: () => void }) {
     if (isSignedIn) load();
   }, [isSignedIn, load]);
 
-  const signIn = () => useAccountDialogStore.getState().open({ kind: 'sign-in', view: 'login' });
   const content = () => {
     if (!isSignedIn) {
       return (
         <PanelEmptyState
           message="Lidar tools need an account. The scans and results are stored in it."
-          actionLabel="Sign in"
-          onAction={signIn}
+          actionLabel="Log in"
+          onAction={openLogin}
         />
       );
     }

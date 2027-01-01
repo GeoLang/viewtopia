@@ -10,7 +10,7 @@ import { OverBrowserLimit } from './browserLimits';
 // null when the server takes the run
 async function serverProblem(): Promise<string | null> {
   if (!HAS_SERVER) return '';
-  if (useAuthStore.getState().token === null) return ' Sign in to compute it on the server.';
+  if (useAuthStore.getState().token === null) return ' Log in to compute it on the server.';
   const { role } = await readAccount();
   return role === 'viewer' ? ' To compute it on the server, your account needs the editor role.' : null;
 }

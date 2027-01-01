@@ -109,7 +109,7 @@ describe('renderUISpec', () => {
 
     expect(useAgentLayerStore.getState().layers).toHaveLength(0);
     expect(notifications.show).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Sign in required' }),
+      expect.objectContaining({ title: 'Login required' }),
     );
   });
 

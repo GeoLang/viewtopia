@@ -18,7 +18,7 @@ const RIBBON_GROUPS = TOOL_MENU_GROUPS.filter(({ group }) => group !== 'More');
 const itemsOf = ({ sections }) => sections.flat();
 const HIDDEN_LABELS = TOOL_MENU_GROUPS.flatMap(itemsOf).filter(({ service }) => service).map(({ label }) => label);
 
-const SERVER_WORDS = /sign in|HTTP \d{3}|agent|is not on this server/i;
+const SERVER_WORDS = /log in|HTTP \d{3}|agent|is not on this server/i;
 const OUTSIDE_HOST_REFUSED = /Failed to load resource: net::ERR_NAME_NOT_RESOLVED/;
 // PluginHost puts a plugin's panel into a plain box beside the map
 const PLUGIN_PANEL = 'main > div > [class*="mantine-Paper-root"], .panel-dock [class*="mantine-Paper-root"]';

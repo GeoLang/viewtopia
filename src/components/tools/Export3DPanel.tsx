@@ -16,6 +16,7 @@ import { PanelCard, PanelHeader } from '../PanelCard';
 import { getAuthToken } from '../../features/auth/store';
 import { CutOutPiece } from '../../features/modelCuts/CutOutPiece';
 import { noticeRefusal } from '../../lib/apiAuth';
+import { LogInPrompt } from '../../features/auth/LogInPrompt';
 
 // nginx /api/ is ptolemy; /tiles/ rewrites to tiletopia /api/
 const API = '/tiles/v1';
@@ -266,9 +267,7 @@ export function Export3DPanel({ onClose }: { onClose: () => void }) {
       />
 
       {needsSignIn ? (
-        <Text size="xs" c="dimmed" py="lg" ta="center" data-testid="export3d-signin">
-          Sign in to export an asset.
-        </Text>
+        <LogInPrompt message="Log in to export an asset." testId="export3d-signin" />
       ) : (
         <SegmentedControl
           size="xs"

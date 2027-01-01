@@ -2,7 +2,7 @@ import { apiHeaders, authHeaders, noticeRefusal } from '../../lib/apiAuth';
 import { getAuthToken } from '../auth/store';
 import { ElementApiError, errorBodyOf } from './elementService';
 
-const SIGN_IN_MESSAGE = 'Sign in to browse the elements of this model.';
+const SIGN_IN_MESSAGE = 'Log in to browse the elements of this model.';
 const ROLE_REFUSAL_MESSAGE = 'Your role cannot make this change. It needs the editor or admin role.';
 
 export type ElementEditRequest =

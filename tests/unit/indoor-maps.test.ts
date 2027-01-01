@@ -222,7 +222,7 @@ describe('uploadVenue', () => {
     expect(error.message).toBe('editor or admin role required');
   });
 
-  it('sends no bearer when nobody is signed in', async () => {
+  it('sends no bearer when nobody is logged in', async () => {
     useAuthStore.setState({ loggedIn: false, token: null, user: null });
     fetchMock.mockResolvedValue(jsonResponse({ id: VENUE_ID }));
     await uploadVenue('{}');

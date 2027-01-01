@@ -172,7 +172,7 @@ describe('bim.enter', () => {
 
     const result = await runAction('bim.enter', {});
 
-    expect(result.text).toContain('Its storeys could not be listed: Sign in');
+    expect(result.text).toContain('Its storeys could not be listed: Log in');
     expect(useBimModeStore.getState().session).not.toBeNull();
   });
 

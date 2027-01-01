@@ -22,7 +22,7 @@ async function fetchDrawing(
   { axis, position, flip }: { axis: ClipAxis; position: number | null; flip: boolean },
   signal: AbortSignal,
 ): Promise<PaperLine[]> {
-  if (!getAuthToken()) throw new ElementApiError('Sign in to draw this model.', 401, null);
+  if (!getAuthToken()) throw new ElementApiError('Log in to draw this model.', 401, null);
   const query = new URLSearchParams({ axis, flip: String(flip) });
   if (position !== null) query.set('position', String(position));
   const response = await fetch(`/v1/assets/${encodeURIComponent(assetId)}/drawing?${query}`, {

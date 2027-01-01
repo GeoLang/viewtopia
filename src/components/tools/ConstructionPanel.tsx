@@ -58,7 +58,7 @@ interface ConstructionPanelProps {
 function CutAndFillSection() {
   const signedIn = useAuthStore((state) => state.loggedIn);
   const renderer = useAppStore((state) => state.renderer);
-  if (!signedIn) return <Text size="xs" c="dimmed">Sign in to run this analysis</Text>;
+  if (!signedIn) return <Text size="xs" c="dimmed">Log in to run this analysis</Text>;
   if (renderer !== 'cesium') {
     return (
       <Text size="xs" c="dimmed">

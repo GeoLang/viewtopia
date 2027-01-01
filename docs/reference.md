@@ -45,6 +45,10 @@ calls. Several surfaces are local-only or depend on configured services:
 | **Leaflet** | The Map tab: 2D map with drawing and marker clustering. The globe area itself switches between Cesium and MapLibre |
 | **Split View** | Two panes across or a four-pane grid, with synced cameras. Each pane picks its own renderer |
 
+Logged out, a tool that needs an account has a lock in the menus and the command palette. A click
+opens the login, and the tool opens after it, except when the login goes through single sign-on.
+`needsAccount` in `src/components/toolMenus.ts` marks these tools.
+
 ### AI Agent
 | Feature | Description |
 |---------|-------------|

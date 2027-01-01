@@ -8,7 +8,7 @@ describe('apiHeaders', () => {
     useAuthStore.setState({ loggedIn: false, user: null, token: null, error: null });
   });
 
-  it('omits Authorization when nobody is signed in', () => {
+  it('omits Authorization when nobody is logged in', () => {
     const headers = apiHeaders();
     expect(headers.has('Authorization')).toBe(false);
     expect(headers.get('Content-Type')).toBe('application/json');
@@ -34,7 +34,7 @@ describe('authHeaders', () => {
     useAuthStore.setState({ loggedIn: false, user: null, token: null, error: null });
   });
 
-  it('is empty when nobody is signed in, so no empty credential goes out', () => {
+  it('is empty when nobody is logged in, so no empty credential goes out', () => {
     expect(authHeaders()).toEqual({});
   });
 

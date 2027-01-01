@@ -191,7 +191,7 @@ describe('analysis.viewshed', () => {
   it('tells the chat why a viewshed on an uploaded dem has no result', async () => {
     const onDem = { lon: 7.42, lat: 43.73, asset_id: DEM };
     useAuthStore.setState({ token: null });
-    await expect(runAction('analysis.viewshed', onDem)).rejects.toThrow('sign in');
+    await expect(runAction('analysis.viewshed', onDem)).rejects.toThrow('log in');
     await expect(runAction('analysis.viewshed', { ...onDem, asset_id: 'my dem' })).rejects.toThrow('uuid');
     expect(requests).toEqual([]);
 

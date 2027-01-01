@@ -13,6 +13,7 @@ import {
   IconClick,
   IconClockHour4,
   IconPlug,
+  IconLock,
 } from '@tabler/icons-react';
 import { useAppStore, type ToolPanel, type ViewerTab } from '../store/app';
 import { useActivePaneTab, useSplitViewStore } from '../store/splitView';
@@ -21,6 +22,7 @@ import { useViewOnlyLive } from '../live/liveStore';
 import { useSpaceTimeStore } from '../features/spacetime/store';
 import { getPlugins, usePluginRegistryVersion } from '../plugins/registry';
 import { AVAILABLE_TOOL_GROUPS } from './availableTools';
+import { LOCKED_TOOL_HINT, openToolAfterLogin, useToolLocks } from './lockedTools';
 import type { ToolMenuItem } from './toolMenus';
 import { siteShortlist } from '../features/siteRanking/siteRanking';
 import { useAgentLayerStore } from '../store/agentLayers';
@@ -87,6 +89,7 @@ export function PhoneToolbar() {
   const togglePanel = useAppStore((s) => s.togglePanel);
   const toggleSpaceTime = useSpaceTimeStore((s) => s.togglePanel);
   const viewOnly = useViewOnlyLive();
+  const isLocked = useToolLocks();
   usePluginRegistryVersion();
   const plugins = getPlugins();
 
@@ -95,7 +98,9 @@ export function PhoneToolbar() {
       <Menu.Item
         key={item.panel}
         leftSection={<item.icon size={14} />}
-        onClick={() => togglePanel(item.panel)}
+        rightSection={isLocked(item) && <IconLock size={12} />}
+        aria-description={isLocked(item) ? LOCKED_TOOL_HINT : undefined}
+        onClick={() => (isLocked(item) ? openToolAfterLogin(item.panel) : togglePanel(item.panel))}
       >
         {item.label}
       </Menu.Item>

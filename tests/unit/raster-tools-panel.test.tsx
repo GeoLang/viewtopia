@@ -515,7 +515,7 @@ it('tells a viewer account which role is missing', async () => {
   expect(screen.getByRole('button', { name: 'Upload a GeoTIFF' })).toBeDisabled();
 });
 
-it('offers to sign in without an account', () => {
+it('offers to log in without an account', () => {
   useAuthStore.setState({ token: null, loggedIn: false });
   render(
     <MantineProvider env="test">
@@ -523,5 +523,5 @@ it('offers to sign in without an account', () => {
     </MantineProvider>,
   );
   expect(screen.getByText(/need an account/)).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
 });

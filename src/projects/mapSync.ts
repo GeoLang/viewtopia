@@ -213,7 +213,7 @@ function hasWorkOutsideProjects(): boolean {
   return projectOnScreen === null || contentOf(onScreen) !== projectOnScreen.savedContent;
 }
 
-const UNSAVED_MAP_FILE_NAME = 'map before sign in';
+const UNSAVED_MAP_FILE_NAME = 'map before login';
 
 type UnsavedMapAnswer = 'add' | 'drop';
 

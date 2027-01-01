@@ -154,7 +154,7 @@ async function drawLocalRaster(layer: GisProjectLayer, source: RasterSource, fil
     return { state: 'onMap', layerId: raster.id, losses: [...losses, ...colorLoss, ...zoomLoss], bounds: raster.bounds };
   } catch (failure) {
     if (!(HAS_SERVER && failure instanceof RasterNotDrawnError && failure.fitsServer)) throw failure;
-    throw new Error(`${failure.message} Sign in and open the project again to upload it.`);
+    throw new Error(`${failure.message} Log in and open the project again to upload it.`);
   }
 }
 

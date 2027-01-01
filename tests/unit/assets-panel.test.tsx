@@ -209,7 +209,7 @@ describe('AssetsPanel', () => {
     await renderPanel();
 
     expect(screen.getByTestId('assets-signin')).toHaveTextContent(
-      'Sign in to browse and upload assets.',
+      'Log in to browse and upload assets.',
     );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(document.querySelector('input[type="file"]')).toBeNull();

@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2027-01-01: **Locks on tools that need an account.** Logged out, twelve tools such as Assets, Lidar and Satellite images have a lock. A click opens the login, and the tool opens after it. Assets, Export, Indoor, Field Data and Collaborate have a login button when the session ends. The viewer says "Log in" everywhere, no longer "Sign in".
 - 2027-01-01: **Viewshed and kriging on several processor cores.** In the browser a viewshed over 1500 cells takes 5 s where it took 22 s, and kriging from 200 points onto 2048 x 2048 cells 5 s where it took 37 s, with the same cells. Kriging and inverse distance take finer cells before they need the server.
 - 2027-01-01: **Less work for the graphics card on a still globe.** CesiumJS draws a new picture only when the view or the map changes. Before, it drew all the time.
 - 2027-01-01: **Raster tools on several processor cores.** In the browser slope, aspect, hillshade, neighbourhood statistics, band math and reclassify are 2.6 to 5.6 times as fast on 4096 x 4096 cells with 8 cores, with the same result.

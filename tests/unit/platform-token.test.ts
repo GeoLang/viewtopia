@@ -202,7 +202,7 @@ describe('a MapLibre tile request', () => {
     return { map, addSource, refuse, settle };
   }
 
-  it('is made again after a sign in', () => {
+  it('is made again after a log in', () => {
     useOgcLayerStore.setState({ layers: [PLATFORM_LAYERS[0]] });
     const { addSource } = mountMapLibre();
     expect(addSource).toHaveBeenCalledTimes(1);
@@ -210,7 +210,7 @@ describe('a MapLibre tile request', () => {
     expect(addSource).toHaveBeenCalledTimes(2);
   });
 
-  it('is made again after a sign in while tiles are still loading', () => {
+  it('is made again after a log in while tiles are still loading', () => {
     useOgcLayerStore.setState({ layers: [PLATFORM_LAYERS[0]] });
     const { map, addSource, settle } = mountMapLibre();
     map.getStyle = () => ({ layers: [], sources: { 'ogc-layer-wms': {} } });
@@ -239,7 +239,7 @@ describe('a MapLibre tile request', () => {
 });
 
 describe('a Cesium imagery layer', () => {
-  it('requests platform tiles with the current token, after a new sign in too', () => {
+  it('requests platform tiles with the current token, after a new log in too', () => {
     signIn(JWT);
     useOgcLayerStore.setState({ layers: PLATFORM_LAYERS });
     const drawn = mountCesium();

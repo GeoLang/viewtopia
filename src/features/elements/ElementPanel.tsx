@@ -484,7 +484,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
     if (layer) useElementStore.getState().openModel(layer);
   };
 
-  const assetsHint = signedIn ? 'add a ready IFC asset in the Assets panel' : 'sign in to add one from Assets';
+  const assetsHint = signedIn ? 'add a ready IFC asset in the Assets panel' : 'log in to add one from Assets';
   const onCesium = activeTab === 'globe' && renderer === 'cesium';
   const assetId = model?.assetId ?? null;
   const tileset = model ? loaded[model.layerId] : undefined;
