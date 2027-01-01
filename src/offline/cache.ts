@@ -172,6 +172,7 @@ export function tileUrlFromTemplate(
 }
 
 const DEFAULT_TILE_CONTENT_TYPE = 'image/png';
+const LONGEST_TILE_DOWNLOAD_MILLISECONDS = 10_000;
 
 export interface TileBytes {
   bytes: ArrayBuffer;
@@ -193,8 +194,12 @@ export async function loadTile(
   const key = tileCacheKey(tileUrlTemplate, z, x, y);
 
   if (isOnline()) {
+    const timeLimit = AbortSignal.timeout(LONGEST_TILE_DOWNLOAD_MILLISECONDS);
     try {
-      const resp = await fetch(tileUrlFromTemplate(tileUrlTemplate, z, x, y), { signal });
+      const resp = await fetch(tileUrlFromTemplate(tileUrlTemplate, z, x, y), {
+        // openstreetmap leaves some requests without an answer
+        signal: signal ? AbortSignal.any([signal, timeLimit]) : timeLimit,
+      });
       if (resp.ok) {
         const bytes = await resp.arrayBuffer();
         const contentType = resp.headers.get('content-type') || DEFAULT_TILE_CONTENT_TYPE;

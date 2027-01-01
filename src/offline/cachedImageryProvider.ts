@@ -1,4 +1,4 @@
-import { UrlTemplateImageryProvider, type Credit, type ImageryTypes, type Request } from 'cesium';
+import { RequestScheduler, UrlTemplateImageryProvider, type Credit, type ImageryTypes, type Request } from 'cesium';
 import { loadTile } from './cache';
 
 /**
@@ -10,6 +10,7 @@ import { loadTile } from './cache';
  */
 export class CachedImageryProvider extends UrlTemplateImageryProvider {
   private readonly tileUrlTemplate: string;
+  private activeRequests = 0;
 
   constructor(options: { url: string; maximumLevel?: number; credit?: Credit }) {
     super(options);
@@ -22,7 +23,12 @@ export class CachedImageryProvider extends UrlTemplateImageryProvider {
     level: number,
     _request?: Request,
   ): Promise<ImageryTypes> | undefined {
-    return cachedTileImage(this.tileUrlTemplate, level, x, y);
+    // cesium asks for the tile again in a later frame after undefined
+    if (this.activeRequests >= RequestScheduler.maximumRequestsPerServer) return undefined;
+    this.activeRequests += 1;
+    return cachedTileImage(this.tileUrlTemplate, level, x, y).finally(() => {
+      this.activeRequests -= 1;
+    });
   }
 }
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { RequestScheduler } from 'cesium';
 import L from 'leaflet';
 import type { CachedTile } from '../../src/offline/db';
 
@@ -213,6 +214,42 @@ describe('offline tile cache across renderers', () => {
 
     expect(offlineFetch).not.toHaveBeenCalled();
     expect(new Uint8Array(await fromLeaflet.arrayBuffer())).toEqual(new Uint8Array(bytes));
+  });
+
+  it('postpones a cesium tile while the most requests for one server are active', async () => {
+    const answers: (() => void)[] = [];
+    const response = await respondWith(new Uint8Array([1]).buffer)();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => answers.push(() => resolve(response)))));
+    const provider = new CachedImageryProvider({ url: TEMPLATE, maximumLevel: 19 });
+
+    const active = Array.from({ length: RequestScheduler.maximumRequestsPerServer }, (_, x) =>
+      provider.requestImage(x, TILE.y, TILE.z),
+    );
+    expect(active).not.toContain(undefined);
+    expect(provider.requestImage(100, TILE.y, TILE.z)).toBeUndefined();
+
+    answers[0]();
+    await active[0];
+    expect(provider.requestImage(100, TILE.y, TILE.z)).toBeDefined();
+  });
+
+  it('gives up on a tile the server never answers', async () => {
+    const timeLimit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeLimit.signal);
+    vi.stubGlobal('fetch', vi.fn((_: string, { signal }: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+      }),
+    ));
+
+    const tiles = [
+      cesiumTile(TEMPLATE, TILE.z, TILE.x, TILE.y),
+      maplibreTile(TEMPLATE, TILE.z, TILE.x, TILE.y),
+    ];
+    timeLimit.abort(new DOMException('timed out', 'TimeoutError'));
+
+    for (const tile of tiles) await expect(tile).rejects.toThrow('tile not cached');
+    timeout.mockRestore();
   });
 
   it('keys a y/x template by z/x/y all the same', async () => {
