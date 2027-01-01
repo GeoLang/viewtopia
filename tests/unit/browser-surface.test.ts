@@ -49,8 +49,8 @@ const NATIVE: [SurfaceMethod, { size: number[]; cells: number[]; typicalError: n
 
 describe('a surface computed in the browser', () => {
   it.each(NATIVE)('has the cells of %s that tiletopia computes', async (method, expected) => {
-    const { bytes, summary } = await computeSurface(request(method));
-    const file = await openTiff(new Blob([bytes]));
+    const { geotiff, summary } = await computeSurface(request(method));
+    const file = await openTiff(new Blob(geotiff));
     const [level] = file.levels;
     const { width, height } = level;
     const cells = await readWindow(file, level, 0, { left: 0, top: 0, width, height });

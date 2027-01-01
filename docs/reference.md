@@ -527,7 +527,10 @@ ground, flood depth, remove depressions, flow direction, contributing area and d
 - They need no account. Open a GeoTIFF in the panel, or pick a raster file that is on the map. With an account a file on your
   computer is computed in the browser too, and a raster under Assets on the server.
 - They compute at full size, up to 4096 x 4096 cells at once, counted over all bands that the tool reads. Of a larger raster
-  compute the current view. A run on 4096 x 4096 heights takes 2 to 20 seconds and up to 1 GB of memory.
+  compute the current view.
+- Slope, aspect, hillshade, neighbourhood statistics, band math and reclassify use up to 8 processor cores, 2 on a phone. On a fast
+  computer they take about a second for 4096 x 4096 heights. Flow direction and contributing area take 11 to 14 seconds, and visible
+  ground from a high place more than 20. A run takes up to 1.1 GB of memory.
 - The values are those of the server. The cells have to be square, and tools that measure in metres need a coordinate system in
   metres, such as a UTM zone. The server also takes other rasters.
 - Shapes to raster takes areas only, and Statistics for each class needs both rasters on the same cells.

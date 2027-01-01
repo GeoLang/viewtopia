@@ -19,6 +19,7 @@ import { Cesium3DTileStyle } from 'cesium';
 import { saveDownloadedFile } from '../features/coordination/api';
 import { BASEMAP_TILES } from '../hooks/basemapTiles';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
+import { isPhone } from '../lib/isPhone';
 import { ColorLegend } from './ColorLegend';
 import { METRES_PER_FOOT, distanceBetween, unitName } from './lengths';
 import { PlacePanel } from './PlacePanel';
@@ -35,7 +36,6 @@ const MAP_CREDIT_URLS = { osm: 'https://www.openstreetmap.org/copyright', satell
 const MOST_POINTS = 100_000_000;
 const MOST_POINTS_ON_A_PHONE = 20_000_000;
 const FEWEST_POINTS_TRIED = 5_000_000;
-const PHONE_SCREEN_PIXELS = 600;
 
 const MOST_CHOICES = 5;
 const FIRST_SLICE_WIDTH_METRES = 1;
@@ -65,8 +65,6 @@ type PageState =
   | OpenScan;
 
 const failureText = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
-
-const isPhone = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < PHONE_SCREEN_PIXELS;
 
 function thinningNote({ onePointIn, pointsInFiles, filesLeftOut, coordinateSystemProblem }: ScanSummary): string | null {
   const notes: string[] = [];

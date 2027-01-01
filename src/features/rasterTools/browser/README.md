@@ -9,3 +9,6 @@ node scripts/write-browser-raster-ops.mjs [server address] [kind of a new tool].
 ```
 
 The address is http://localhost:5174 without one.
+
+`node scripts/raster-tool-bench/run.mjs` times the tools in Chromium and prints a table. `--sides 1024,4096`, `--tools slope,focal`,
+`--repeats 5`, `--cores 4` and `--limit 8192` change what is run. `--limit` replaces the largest side that the tools accept.

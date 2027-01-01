@@ -3,16 +3,17 @@ import { test, expect } from './console-guard';
 import { tiff } from './local-files';
 import { MAP_CARD, openMapCardTab, openTool } from './panel-helpers';
 import { serveEmptyServices, signIn } from './terrain-heights';
+import { initSync, slope, writeGeotiff } from '../../src/features/rasterTools/browser/terrano-wasm/terrano_wasm';
 
 const SERVED_OPS = readFileSync(new URL('../unit/fixtures/raster-ops.json', import.meta.url), 'utf8');
 
-async function openPanel(page) {
+async function openPanel(page, file = tiff('mountain-utm13.tif')) {
   await page.goto('/');
   await page.waitForFunction(() => window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: 60000 });
   await openTool(page, 'Analysis', 'Raster tools');
   const panel = page.getByTestId('raster-tools-panel');
-  await panel.locator('input[type="file"]').first().setInputFiles(tiff('mountain-utm13.tif'));
-  await expect(panel.getByRole('combobox', { name: 'Raster' })).toHaveValue('mountain-utm13');
+  await panel.locator('input[type="file"]').first().setInputFiles(file);
+  await expect(panel.getByRole('combobox', { name: 'Raster' })).toHaveValue(file.name.replace('.tif', ''));
   return panel;
 }
 
@@ -77,4 +78,29 @@ test('with an account a file is computed in the browser too, and a server tool a
   await panel.getByRole('button', { name: 'Run' }).click();
   await expect(panel.getByTestId('raster-tools-result')).toContainText('Hillshade of mountain-utm13', { timeout: 30000 });
   expect(sent).toEqual([]);
+});
+
+test('a tall raster is computed in several workers at once, with the bytes of one', async ({ page }) => {
+  initSync({ module: readFileSync(new URL('../../src/features/rasterTools/browser/terrano-wasm/terrano_wasm_bg.wasm', import.meta.url)) });
+  const [width, height] = [600, 1300];
+  const heights = Float64Array.from({ length: width * height }, (_, cell) => 500 + 90 * Math.sin((cell % width) / 40) * Math.cos(cell / width / 60));
+  const written = (cells) => Buffer.from(writeGeotiff(cells, width, height, 32632, false, 400_000, 5_200_000, 2, 'f32', Number.NaN));
+  const file = { name: 'hills.tif', mimeType: 'image/tiff', buffer: written(heights) };
+
+  await serveEmptyServices(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 4 }));
+  const workers = [];
+  page.on('worker', (worker) => {
+    if (worker.url().includes('toolWorker')) workers.push(worker);
+  });
+  const panel = await openPanel(page, file);
+  await choose(page, panel, 'Tool', 'Slope');
+  await panel.getByRole('button', { name: 'Run' }).click();
+  const result = panel.getByTestId('raster-tools-result');
+  await expect(result).toContainText('Slope of hills', { timeout: 30000 });
+  expect(workers).toHaveLength(3);
+  const download = page.waitForEvent('download');
+  await result.getByRole('button', { name: 'Download GeoTIFF' }).click();
+  const downloaded = readFileSync(await (await download).path());
+  expect(downloaded.equals(written(slope(Float64Array.from(heights, Math.fround), width, height, 2, 'degrees')))).toBe(true);
 });

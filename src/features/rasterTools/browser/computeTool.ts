@@ -2,6 +2,7 @@ import { readWindow, type CellWindow } from '../../localRasters/cellReader';
 import { openRaster, type RasterDescription } from '../../localRasters/openRaster';
 import type { CellFormat, RasterFile } from '../../localRasters/rasterFile';
 import type { ClassStatistics, RasterOpSummary } from '../rasterOps';
+import { joinStrips, type BandTotals, type ClassAreas, type RasterStrip } from './joinStrips';
 import {
   aspect,
   bandMath,
@@ -48,6 +49,8 @@ export interface ToolJob {
   kind: string;
   settings: ToolSettings;
   input: RasterDescription;
+  // rows of the input that are decoded together
+  chunkHeight: number;
   // that the result covers
   window: CellWindow;
   cellSize: number;
@@ -66,7 +69,8 @@ export interface ToolJob {
 
 export interface ToolRaster {
   kind: 'raster';
-  bytes: Uint8Array<ArrayBuffer>;
+  // one after the other
+  geotiff: Uint8Array<ArrayBuffer>[];
   format: CellFormat;
   summary: RasterOpSummary;
   // null for measurements
@@ -86,8 +90,8 @@ interface Grid {
 }
 
 interface ToolOfBrowser {
-  // cells around the window that the result depends on
-  reach: (settings: ToolSettings) => number;
+  // rows and columns around a cell that its result depends on, null for a tool that needs the whole window
+  reach: ((settings: ToolSettings) => number) | null;
   readsEveryBand: boolean;
   isOfClasses: boolean;
   format: (settings: ToolSettings) => CellFormat;
@@ -96,7 +100,6 @@ interface ToolOfBrowser {
   compute: (grid: Grid, job: ToolJob) => Float64Array;
 }
 
-const NONE = () => 0;
 const WHOLE_NUMBERS: [CellFormat, low: number, high: number][] = [
   ['u8', 0, 2 ** 8],
   ['i8', -(2 ** 7), 2 ** 7],
@@ -118,7 +121,7 @@ function noDataOf(format: CellFormat): number {
   return end - 1;
 }
 
-const measured = { readsEveryBand: false, isOfClasses: false, reach: NONE };
+const measured = { readsEveryBand: false, isOfClasses: false, reach: null };
 const classed = { ...measured, isOfClasses: true };
 
 export const RASTER_TOOLS: Record<string, ToolOfBrowser> = {
@@ -140,11 +143,14 @@ export const RASTER_TOOLS: Record<string, ToolOfBrowser> = {
     format: () => 'u8',
     // as gdaldem writes it, 1 is the darkest shade
     noData: 0,
-    compute: ({ cells, width, height }, { cellSize, settings: { azimuth, altitude } }) =>
-      Float64Array.from(hillshade(cells, width, height, cellSize, azimuth, altitude), (shade) => shade || Number.NaN),
+    compute: ({ cells, width, height }, { cellSize, settings: { azimuth, altitude } }) => {
+      // Float64Array.from with a function takes 0.5 s longer than map for 4096 x 4096 cells
+      return new Float64Array(hillshade(cells, width, height, cellSize, azimuth, altitude)).map((shade) => shade || Number.NaN);
+    },
   },
   reclassify: {
     ...classed,
+    reach: () => 0,
     readsEveryBand: true,
     format: ({ classes }) => formatOfClasses(classes.map(({ value }) => value)),
     compute: ({ cells, width, height }, { settings: { classes } }) =>
@@ -213,26 +219,29 @@ export const RASTER_TOOLS: Record<string, ToolOfBrowser> = {
 // tools that do not go band by band
 export const OTHER_TOOLS = ['bandmath', 'class_statistics', 'contours', 'polygonize'];
 
-const MOST_CLASSES_COUNTED = 65_536;
-const MOST_CLASSES_LISTED = 256;
+export const canBeComputedInStrips = (kind: string) => kind === 'bandmath' || Boolean(RASTER_TOOLS[kind]?.reach);
 
-function summaryOfValues(result: Float64Array, cellsOfABand: number): RasterOpSummary {
-  const bands = Array.from({ length: result.length / cellsOfABand }, (_, band) => {
-    let [lowest, highest, sum, count] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, 0];
-    for (let cell = band * cellsOfABand; cell < (band + 1) * cellsOfABand; cell++) {
-      const value = result[cell];
-      if (!Number.isFinite(value)) continue;
-      lowest = Math.min(lowest, value);
-      highest = Math.max(highest, value);
-      sum += value;
-      count += 1;
+function totalsOfBands(result: Float64Array, { width, height }: CellWindow): BandTotals[] {
+  return Array.from({ length: result.length / (width * height) }, (_, band) => {
+    const totals = { lowest: Number.POSITIVE_INFINITY, highest: Number.NEGATIVE_INFINITY, count: 0, rowSums: new Float64Array(height) };
+    for (let row = 0; row < height; row++) {
+      const first = (band * height + row) * width;
+      for (let cell = first; cell < first + width; cell++) {
+        const value = result[cell];
+        if (!Number.isFinite(value)) continue;
+        totals.lowest = Math.min(totals.lowest, value);
+        totals.highest = Math.max(totals.highest, value);
+        totals.rowSums[row] += value;
+        totals.count += 1;
+      }
     }
-    return count > 0 ? { lowest, highest, mean: sum / count } : null;
+    return totals;
   });
-  return { kind: 'values', bands };
 }
 
-function summaryOfClasses(result: Float64Array, { window, squareMetres }: ToolJob): { summary: RasterOpSummary; classValues: number[] } {
+const MOST_CLASSES_COUNTED = 65_536;
+
+function areasOfClasses(result: Float64Array, { window, squareMetres }: ToolJob): ClassAreas {
   const areas = new Map<number, number>();
   let notCounted = 0;
   for (let cell = 0; cell < result.length; cell++) {
@@ -243,17 +252,7 @@ function summaryOfClasses(result: Float64Array, { window, squareMetres }: ToolJo
     if (known === undefined && areas.size === MOST_CLASSES_COUNTED) notCounted += area;
     else areas.set(value, (known ?? 0) + area);
   }
-  const largestFirst = [...areas].sort(([one, area], [other, otherArea]) => otherArea - area || one - other);
-  const listed = largestFirst.slice(0, MOST_CLASSES_LISTED).sort(([one], [other]) => one - other);
-  const notListed = largestFirst.slice(MOST_CLASSES_LISTED).reduce((sum, [, area]) => sum + area, 0);
-  return {
-    summary: {
-      kind: 'classes',
-      areas: listed.map(([value, area]) => ({ value, square_metres: area })),
-      other_square_metres: notListed + notCounted,
-    },
-    classValues: [...areas.keys()],
-  };
+  return { areas, notCounted };
 }
 
 interface NumberFormat {
@@ -265,11 +264,6 @@ function geotiffOf(result: Float64Array, { format, noData }: NumberFormat, job: 
   const { window, epsg, isDegrees, origin, cellSize } = job;
   const bytes = writeGeotiff(result, window.width, window.height, epsg, isDegrees, ...origin, cellSize, format, noData);
   return bytes as Uint8Array<ArrayBuffer>;
-}
-
-function valuesRaster(result: Float64Array, numbers: NumberFormat, job: ToolJob): ToolRaster {
-  const summary = summaryOfValues(result, job.window.width * job.window.height);
-  return { kind: 'raster', summary, classValues: null, format: numbers.format, bytes: geotiffOf(result, numbers, job) };
 }
 
 function widened({ left, top, width, height }: CellWindow, reach: number, whole: { width: number; height: number }): CellWindow {
@@ -290,7 +284,7 @@ async function heights(file: RasterFile, band: number, window: CellWindow, facto
 
 async function computeBands(tool: ToolOfBrowser, file: RasterFile, job: ToolJob): Promise<Float64Array> {
   const { window, settings, metresPerHeightUnit } = job;
-  const read = widened(window, tool.reach(settings), file.levels[0]);
+  const read = widened(window, tool.reach?.(settings) ?? 0, file.levels[0]);
   const bandCount = tool.readsEveryBand ? file.bandCount : 1;
   const cellsOfABand = window.width * window.height;
   const isWindow = read.width * read.height === cellsOfABand;
@@ -382,7 +376,8 @@ async function classStatistics(grid: Grid, job: ToolJob): Promise<ToolAnswer> {
   const column = { mean: 'mean', min: 'lowest', max: 'highest', sum: 'sum', standard_deviation: 'standard_deviation' } as const;
   const painted = new Map(rows.map((row) => [row.value, row[column[job.settings.statistic]]]));
   const result = classes.map((value, cell) => (Number.isNaN(grid.cells[cell]) ? Number.NaN : (painted.get(value) ?? Number.NaN)));
-  return { ...valuesRaster(result, MEASUREMENTS, job), summary: { kind: 'class_statistics', classes: rows } };
+  const summary: RasterOpSummary = { kind: 'class_statistics', classes: rows };
+  return { kind: 'raster', geotiff: [geotiffOf(result, MEASUREMENTS, job)], format: MEASUREMENTS.format, summary, classValues: null };
 }
 
 async function computedFormula(file: RasterFile, { window, settings: { expr } }: ToolJob): Promise<Float64Array> {
@@ -403,17 +398,29 @@ export function bandsOfFormula(formula: string): number {
   return Math.max(1, ...[...formula.matchAll(/\bb(\d+)\b/g)].map(([, band]) => Number(band) + 1));
 }
 
-export async function computeTool(job: ToolJob): Promise<ToolAnswer> {
-  const { kind, window, settings, metresPerHeightUnit } = job;
-  const { file } = await openRaster(job.input);
-  if (kind === 'bandmath') return valuesRaster(await computedFormula(file, job), MEASUREMENTS, job);
-  if (kind === 'contours') return contourLines(await heights(file, 0, window, metresPerHeightUnit), settings);
-  if (kind === 'polygonize') return outlines(await heights(file, 0, window, 1));
-  if (kind === 'class_statistics') return classStatistics(await heights(file, 0, window, 1), job);
+async function stripOf(file: RasterFile, job: ToolJob): Promise<RasterStrip> {
+  const { kind, window, settings } = job;
+  if (kind === 'bandmath') {
+    const result = await computedFormula(file, job);
+    return { bands: totalsOfBands(result, window), format: MEASUREMENTS.format, geotiff: geotiffOf(result, MEASUREMENTS, job) };
+  }
   const tool = RASTER_TOOLS[kind];
   const result = await computeBands(tool, file, job);
   const format = tool.format(settings);
-  const numbers = { format, noData: tool.noData ?? noDataOf(format) };
-  if (!tool.isOfClasses) return valuesRaster(result, numbers, job);
-  return { kind: 'raster', format, ...summaryOfClasses(result, job), bytes: geotiffOf(result, numbers, job) };
+  const totals = tool.isOfClasses ? { classes: areasOfClasses(result, job) } : { bands: totalsOfBands(result, window) };
+  return { ...totals, format, geotiff: geotiffOf(result, { format, noData: tool.noData ?? noDataOf(format) }, job) };
+}
+
+export async function computeStrip(job: ToolJob): Promise<RasterStrip> {
+  const { file } = await openRaster(job.input);
+  return stripOf(file, job);
+}
+
+export async function computeTool(job: ToolJob): Promise<ToolAnswer> {
+  const { kind, window, settings, metresPerHeightUnit } = job;
+  const { file } = await openRaster(job.input);
+  if (kind === 'contours') return contourLines(await heights(file, 0, window, metresPerHeightUnit), settings);
+  if (kind === 'polygonize') return outlines(await heights(file, 0, window, 1));
+  if (kind === 'class_statistics') return classStatistics(await heights(file, 0, window, 1), job);
+  return joinStrips([await stripOf(file, job)]);
 }

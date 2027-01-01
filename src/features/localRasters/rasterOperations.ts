@@ -8,6 +8,7 @@ import { tilePicture, type TileMesh } from './tilePicture';
 export interface RasterFacts {
   width: number;
   height: number;
+  chunkHeight: number;
   bandCount: number;
   format: CellFormat;
   placement: Placement;
@@ -55,9 +56,9 @@ async function open(id: string, description: RasterDescription): Promise<OpenAns
     const { bandCount, format, hasLostNumbers, levels } = file;
     const colors = await cellColors(hasLostNumbers ? null : description.style, file, (bands) => rangeOf(file, bands));
     rasters.set(id, { file, colors });
-    const [{ width, height }] = levels;
+    const [{ width, height, chunkHeight }] = levels;
     const { legend } = colors;
-    return { facts: { width, height, bandCount, format, placement, crs, legend, hasLostNumbers } };
+    return { facts: { width, height, chunkHeight, bandCount, format, placement, crs, legend, hasLostNumbers } };
   } catch (failure) {
     if (failure instanceof NotDrawnLocallyError) return { problem: failure.message, fitsServer: true };
     return { problem: failure instanceof Error ? failure.message : String(failure), fitsServer: false };

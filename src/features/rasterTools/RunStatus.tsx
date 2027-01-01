@@ -3,7 +3,7 @@ import { IconPlayerStop } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { DownloadButton, FailureText, ReportDownloadButton } from './DownloadButtons';
 import { saveDownloadedFile } from '../coordination/api';
-import { cancelBrowserRun } from './browser/browserRun';
+import { cancelBrowserRun } from './browser/toolWorkers';
 import { downloadRasterOpResult } from './rasterOps';
 import { hasOneColorRamp, ResultColors } from './ResultColors';
 import { ResultSummary } from './ResultSummary';

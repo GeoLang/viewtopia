@@ -21,8 +21,8 @@ export async function computeSurface({ points, method, cell_size: cellSize }: Su
     const surface = samples.computeSurface(utmPlaces, cellSize, mostCells(method, count));
     const summary: RasterOpSummary = JSON.parse(surface.summary);
     const { columns, rows, west, north, cellSize: side } = surface;
-    const bytes = writeGeotiff(surface.takeCells(), columns, rows, epsg, false, west, north, side, 'f32', Number.NaN);
-    return { kind: 'raster', bytes: bytes as Uint8Array<ArrayBuffer>, format: 'f32', summary, classValues: null };
+    const geotiff = writeGeotiff(surface.takeCells(), columns, rows, epsg, false, west, north, side, 'f32', Number.NaN);
+    return { kind: 'raster', geotiff: [geotiff as Uint8Array<ArrayBuffer>], format: 'f32', summary, classValues: null };
   } catch (refusal) {
     throw failureOf(refusal);
   }

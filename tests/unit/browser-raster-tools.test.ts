@@ -46,7 +46,7 @@ async function job(kind: string, input: LocalRaster, settings: object = {}, more
 async function computed(...given: Parameters<typeof job>): Promise<ToolRaster & { cells: Float64Array; width: number }> {
   const answer = await computeTool(await job(...given));
   if (answer.kind !== 'raster') throw new Error(`${given[0]} gave ${answer.kind}`);
-  const file = await openTiff(new Blob([answer.bytes]));
+  const file = await openTiff(new Blob(answer.geotiff));
   const [level] = file.levels;
   const { width, height } = level;
   return { ...answer, width, cells: await readWindow(file, level, 0, { left: 0, top: 0, width, height }) };
@@ -146,8 +146,8 @@ describe('tools for classes', () => {
   it('reads the result of another tool', async () => {
     const mountain = await open('mountain-utm13.tif');
     const steps = [{ min: 0, max: 2760, value: 1 }, { min: 2760, max: 9000, value: 2 }];
-    const { bytes, summary } = await computed('reclassify', mountain, { classes: steps });
-    const classes = await openLocalRaster({ name: 'classes', data: namedFile('classes.tif', bytes), files: [] });
+    const { geotiff, summary } = await computed('reclassify', mountain, { classes: steps });
+    const classes = await openLocalRaster({ name: 'classes', data: namedFile('classes.tif', new Blob(geotiff)), files: [] });
     if (summary.kind !== 'classes') throw new Error('no classes');
     expect(summary.areas.reduce((sum, { square_metres: squareMetres }) => sum + squareMetres, 0)).toBeCloseTo(48 * 40, 6);
 
@@ -180,8 +180,8 @@ describe('refusals', () => {
   it('names what the browser cannot compute on', async () => {
     const photo = await open('photo-jpeg.tif');
     await expect(job('slope', photo)).rejects.toThrow('with one band, and this one has 3');
-    const { bytes } = await computed('bandmath', photo, { expr: 'b0' });
-    const degrees = await openLocalRaster({ name: 'red', data: namedFile('red.tif', bytes), files: [] });
+    const { geotiff } = await computed('bandmath', photo, { expr: 'b0' });
+    const degrees = await openLocalRaster({ name: 'red', data: namedFile('red.tif', new Blob(geotiff)), files: [] });
     await expect(job('slope', degrees)).rejects.toThrow('measures in metres, and the raster is in degrees');
     await expect(job('bandmath', { ...photo, width: 5000, height: 5000 }, { expr: 'b0' })).rejects.toThrow('up to 4096 x 4096');
     await expect(job('focal', { ...photo, placement: [7, 0.01, 0, 47, 0, -0.02] })).rejects.toThrow('square cells only');

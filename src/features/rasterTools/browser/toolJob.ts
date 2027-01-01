@@ -116,9 +116,18 @@ function sizeProblem({ width, height }: CellWindow, bands: number): string | nul
   return `The area has ${size}, and the browser computes up to ${MOST_SIDE} x ${MOST_SIDE} at once. Choose the current view and zoom in.${OR_ON_THE_SERVER}`;
 }
 
+const BINARY_DIGITS_OF_A_SUM = 53;
+
+// sums of strips then equal the sum of the whole raster to the last digit
+function addedWithoutRounding(areas: Float64Array): Float64Array {
+  const largest = areas.reduce((one, other) => Math.max(one, other));
+  const step = 2 ** (Math.ceil(Math.log2(largest * MOST_CELLS)) - BINARY_DIGITS_OF_A_SUM);
+  return areas.map((area) => Math.round(area / step) * step);
+}
+
 async function squareMetresByRow({ placement, crs, unit }: LocalRaster, window: CellWindow): Promise<Float64Array> {
   const cellSize = placement[1];
-  if (unit === 'metres' && crs !== WEB_MERCATOR) return new Float64Array(window.height).fill(cellSize * cellSize);
+  if (unit === 'metres' && crs !== WEB_MERCATOR) return addedWithoutRounding(new Float64Array(window.height).fill(cellSize * cellSize));
   const middle = window.left + window.width / 2;
   const sides = Array.from({ length: window.height }, (_, index) => window.top + index + 0.5).flatMap((row) => [
     ...positionOf(placement, [middle - 0.5, row]),
@@ -127,10 +136,11 @@ async function squareMetresByRow({ placement, crs, unit }: LocalRaster, window: 
     ...positionOf(placement, [middle, row + 0.5]),
   ]);
   const places = await coordinatesToLonLat(crs, new Float64Array(sides));
-  return Float64Array.from({ length: window.height }, (_, row) => {
+  const areas = Float64Array.from({ length: window.height }, (_, row) => {
     const [west, east, north, south] = [0, 2, 4, 6].map((at): LonLat => [places[row * 8 + at], places[row * 8 + at + 1]]);
     return squareMetresOfCell(west, east, north, south);
   });
+  return addedWithoutRounding(areas);
 }
 
 const LONGEST_SIDE_DEGREES = 0.01;
@@ -215,6 +225,7 @@ export async function toolJob({ op, input, settings, region, metresPerHeightUnit
     kind: op.kind,
     settings: settings as unknown as ToolSettings,
     input: descriptionOf(input),
+    chunkHeight: input.chunkHeight,
     window,
     cellSize,
     metresPerHeightUnit: op['x-input'] === 'elevation' ? metresPerHeightUnit : 1,

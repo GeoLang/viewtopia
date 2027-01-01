@@ -1,7 +1,8 @@
 import { HAS_SERVER } from '../../../lib/deployment';
 import { readAccount } from '../../auth/accountApi';
 import { useAuthStore } from '../../auth/store';
-import { computed, showRaster } from '../../rasterTools/browser/browserRun';
+import { showRaster } from '../../rasterTools/browser/browserRun';
+import { computed } from '../../rasterTools/browser/toolWorkers';
 import { startSurface, type SurfaceRequest } from '../../rasterTools/rasterOps';
 import { followRun, useRasterOpRunStore } from '../../rasterTools/runStore';
 import { OverBrowserLimit } from './browserLimits';
