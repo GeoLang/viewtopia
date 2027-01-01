@@ -9,7 +9,7 @@ import ops from './browserRasterOps.json';
 import type { ToolAnswer, ToolJob, ToolRaster } from './computeTool';
 import { toolJob, type BrowserRun } from './toolJob';
 import { contourFeatures, namedClasses, outlineFeatures, styleOfResult } from './toolResult';
-import { computed } from './toolWorkers';
+import { computedTool } from './toolWorkers';
 
 export const BROWSER_OPS = ops as unknown as RasterOp[];
 
@@ -43,7 +43,7 @@ export async function followBrowserRun(run: BrowserRun): Promise<void> {
   setState({ run: { phase: 'computing' } });
   try {
     const job = await toolJob(run);
-    const answer = await computed({ tool: job });
+    const answer = await computedTool(job);
     if (!answer) setState({ run: { phase: 'cancelled' } });
     else setState({ run: { phase: 'computed', name: run.name, ...(await show(answer, job, run)) } });
   } catch (failure) {

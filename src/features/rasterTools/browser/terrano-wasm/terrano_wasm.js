@@ -411,9 +411,11 @@ export function slope(heights, width, height, cell_size, unit) {
  * @param {number} row
  * @param {number} eye_height
  * @param {number} radius
+ * @param {number} first_row
+ * @param {number} row_count
  * @returns {Float64Array}
  */
-export function viewshed(heights, width, height, cell_size, column, row, eye_height, radius) {
+export function viewshed(heights, width, height, cell_size, column, row, eye_height, radius, first_row, row_count) {
     const val2 = +width;
     const val3 = +height;
     const val4 = +cell_size;
@@ -421,15 +423,17 @@ export function viewshed(heights, width, height, cell_size, column, row, eye_hei
     const val6 = +row;
     const val7 = +eye_height;
     const val8 = +radius;
+    const val9 = +first_row;
+    const val10 = +row_count;
     const ptr0 = passArrayF64ToWasm0(heights, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.viewshed(ptr0, len0, val2, val3, val4, val5, val6, val7, val8);
+    const ret = wasm.viewshed(ptr0, len0, val2, val3, val4, val5, val6, val7, val8, val9, val10);
     if (ret[3]) {
         throw takeFromExternrefTable0(ret[2]);
     }
-    var v9 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+    var v11 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
     wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
-    return v9;
+    return v11;
 }
 
 /**

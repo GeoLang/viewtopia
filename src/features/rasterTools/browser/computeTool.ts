@@ -97,7 +97,9 @@ interface ToolOfBrowser {
   format: (settings: ToolSettings) => CellFormat;
   // the highest number of a whole number format without it
   noData?: number;
-  compute: (grid: Grid, job: ToolJob) => Float64Array;
+  // a row of the window that every result also depends on, with the rows up to it. The tool then returns the rows of the window only
+  observerRow?: (job: ToolJob) => number;
+  compute: (grid: Grid, job: ToolJob, windowAt: { column: number; row: number }) => Float64Array;
 }
 
 const WHOLE_NUMBERS: [CellFormat, low: number, high: number][] = [
@@ -171,9 +173,13 @@ export const RASTER_TOOLS: Record<string, ToolOfBrowser> = {
   },
   viewshed: {
     ...classed,
+    reach: () => 1,
+    observerRow: ({ points: [, row] }) => Math.floor(row),
     format: () => 'u8',
-    compute: ({ cells, width, height }, { cellSize, points: [column, row], settings }) =>
-      viewshed(cells, width, height, cellSize, Math.floor(column), Math.floor(row), settings.height, settings.radius),
+    compute: ({ cells, width, height }, { cellSize, window, points, settings }, windowAt) => {
+      const [column, row] = [windowAt.column + Math.floor(points[0]), windowAt.row + Math.floor(points[1])];
+      return viewshed(cells, width, height, cellSize, column, row, settings.height, settings.radius, windowAt.row, window.height);
+    },
   },
   flood_depth: {
     ...measured,
@@ -221,7 +227,7 @@ export const OTHER_TOOLS = ['bandmath', 'class_statistics', 'contours', 'polygon
 
 export const canBeComputedInStrips = (kind: string) => kind === 'bandmath' || Boolean(RASTER_TOOLS[kind]?.reach);
 
-function totalsOfBands(result: Float64Array, { width, height }: CellWindow): BandTotals[] {
+export function totalsOfBands(result: Float64Array, { width, height }: { width: number; height: number }): BandTotals[] {
   return Array.from({ length: result.length / (width * height) }, (_, band) => {
     const totals = { lowest: Number.POSITIVE_INFINITY, highest: Number.NEGATIVE_INFINITY, count: 0, rowSums: new Float64Array(height) };
     for (let row = 0; row < height; row++) {
@@ -276,6 +282,13 @@ function widened({ left, top, width, height }: CellWindow, reach: number, whole:
   };
 }
 
+function withRow(window: CellWindow, row: number, whole: { height: number }): CellWindow {
+  const top = Math.min(window.top, row);
+  // a height between two rows is read from both
+  const end = Math.max(window.top + window.height, Math.min(whole.height, row + 2));
+  return { ...window, top, height: end - top };
+}
+
 async function heights(file: RasterFile, band: number, window: CellWindow, factor: number): Promise<Grid> {
   const cells = await readWindow(file, file.levels[0], band, window);
   if (factor !== 1) for (let cell = 0; cell < cells.length; cell++) cells[cell] *= factor;
@@ -284,16 +297,19 @@ async function heights(file: RasterFile, band: number, window: CellWindow, facto
 
 async function computeBands(tool: ToolOfBrowser, file: RasterFile, job: ToolJob): Promise<Float64Array> {
   const { window, settings, metresPerHeightUnit } = job;
-  const read = widened(window, tool.reach?.(settings) ?? 0, file.levels[0]);
+  const around = widened(window, tool.reach?.(settings) ?? 0, file.levels[0]);
+  const read = tool.observerRow ? withRow(around, window.top + tool.observerRow(job), file.levels[0]) : around;
+  const windowAt = { column: window.left - read.left, row: window.top - read.top };
+  const firstRow = tool.observerRow ? 0 : windowAt.row;
   const bandCount = tool.readsEveryBand ? file.bandCount : 1;
   const cellsOfABand = window.width * window.height;
   const isWindow = read.width * read.height === cellsOfABand;
   const result = bandCount === 1 && isWindow ? null : new Float64Array(bandCount * cellsOfABand);
   for (let band = 0; band < bandCount; band++) {
-    const computed = tool.compute(await heights(file, band, read, metresPerHeightUnit), job);
+    const computed = tool.compute(await heights(file, band, read, metresPerHeightUnit), job, windowAt);
     if (!result) return computed;
     for (let row = 0; row < window.height; row++) {
-      const from = (row + window.top - read.top) * read.width + window.left - read.left;
+      const from = (row + firstRow) * read.width + windowAt.column;
       result.set(computed.subarray(from, from + window.width), band * cellsOfABand + row * window.width);
     }
   }

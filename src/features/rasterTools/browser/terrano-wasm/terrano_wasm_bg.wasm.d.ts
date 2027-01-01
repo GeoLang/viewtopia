@@ -15,7 +15,7 @@ export const rasterize: (a: number, b: number, c: number, d: number) => [number,
 export const reclassify: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const removeDepressions: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
 export const slope: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
-export const viewshed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+export const viewshed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
 export const writeGeotiff: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number, number];
 export const zonalStats: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const __wbindgen_externrefs: WebAssembly.Table;

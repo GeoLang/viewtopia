@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2027-01-01: **Viewshed and kriging on several processor cores.** In the browser a viewshed over 1500 cells takes 5 s where it took 22 s, and kriging from 200 points onto 2048 x 2048 cells 5 s where it took 37 s, with the same cells. Kriging and inverse distance take finer cells before they need the server.
 - 2027-01-01: **Raster tools on several processor cores.** In the browser slope, aspect, hillshade, neighbourhood statistics, band math and reclassify are 2.6 to 5.6 times as fast on 4096 x 4096 cells with 8 cores, with the same result.
 - 2026-12-31: **Stories on the public page.** An editor makes steps with a text, a view and the catalogue layers that are on, and visitors play them with Next and Back, also on a phone and in an embedded page. Speaker notes are not published. Publishing a story needs a ptolemy that accepts stories. The presenter window has Back instead of Previous.
 - 2026-12-31: **Lidar scans on the globe without an account.** Drop `.las` or `.laz` files on the map. The browser reads them as one scan and draws it at its coordinates, or where you place it, on the terrain when that is on. It can be coloured by its own colours, height, class or intensity, and a click reads a point. Upload stores the files under Assets. The viewer without a server has all of it except the upload.

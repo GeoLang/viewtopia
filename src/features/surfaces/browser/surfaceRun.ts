@@ -2,7 +2,7 @@ import { HAS_SERVER } from '../../../lib/deployment';
 import { readAccount } from '../../auth/accountApi';
 import { useAuthStore } from '../../auth/store';
 import { showRaster } from '../../rasterTools/browser/browserRun';
-import { computed } from '../../rasterTools/browser/toolWorkers';
+import { computedSurface } from '../../rasterTools/browser/toolWorkers';
 import { startSurface, type SurfaceRequest } from '../../rasterTools/rasterOps';
 import { followRun, useRasterOpRunStore } from '../../rasterTools/runStore';
 import { OverBrowserLimit } from './browserLimits';
@@ -25,7 +25,7 @@ export async function followSurface(request: SurfaceRequest): Promise<void> {
   const { setState } = useRasterOpRunStore;
   setState({ run: { phase: 'computing' } });
   try {
-    const answer = await computed({ surface: request });
+    const answer = await computedSurface(request);
     if (!answer) setState({ run: { phase: 'cancelled' } });
     else setState({ run: { phase: 'computed', name: request.name, ...(await showRaster(answer, 'surface', request.name)) } });
   } catch (failure) {

@@ -1,19 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export class ComputedSurface {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    takeCells(): Float64Array;
-    readonly cellSize: number;
-    readonly columns: number;
-    readonly north: number;
-    readonly rows: number;
-    readonly summary: string;
-    readonly west: number;
-}
-
 export class Refusal {
     private constructor();
     free(): void;
@@ -25,39 +12,52 @@ export class Refusal {
 export class Samples {
     free(): void;
     [Symbol.dispose](): void;
-    computeSurface(utmPlaces: Float64Array | number[], cellSize: number | null | undefined, mostCells: number): ComputedSurface;
     constructor(longitudesLatitudesValues: Float64Array | number[], method: string);
+    planSurface(utmPlaces: Float64Array | number[], cellSize: number | null | undefined, mostCells: number): Surface;
     readonly count: number;
     readonly epsg: number;
     readonly longitudesLatitudes: Float64Array;
+}
+
+export class Surface {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    checks(): string;
+    computeRows(firstRow: number, rowCount: number): Float64Array;
+    readonly cellSize: number;
+    readonly columns: number;
+    readonly north: number;
+    readonly rows: number;
+    readonly west: number;
 }
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly __wbg_computedsurface_free: (a: number, b: number) => void;
-    readonly __wbg_get_computedsurface_cellSize: (a: number) => number;
-    readonly __wbg_get_computedsurface_columns: (a: number) => number;
-    readonly __wbg_get_computedsurface_north: (a: number) => number;
-    readonly __wbg_get_computedsurface_rows: (a: number) => number;
-    readonly __wbg_get_computedsurface_summary: (a: number) => [number, number];
-    readonly __wbg_get_computedsurface_west: (a: number) => number;
     readonly __wbg_get_refusal_finestCellSize: (a: number) => [number, number];
     readonly __wbg_get_refusal_reason: (a: number) => [number, number];
     readonly __wbg_refusal_free: (a: number, b: number) => void;
     readonly __wbg_samples_free: (a: number, b: number) => void;
-    readonly computedsurface_takeCells: (a: number) => [number, number];
-    readonly samples_computeSurface: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly __wbg_surface_free: (a: number, b: number) => void;
     readonly samples_count: (a: number) => number;
     readonly samples_epsg: (a: number) => number;
     readonly samples_longitudesLatitudes: (a: number) => [number, number];
     readonly samples_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly samples_planSurface: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly surface_cellSize: (a: number) => number;
+    readonly surface_checks: (a: number) => [number, number, number, number];
+    readonly surface_columns: (a: number) => number;
+    readonly surface_computeRows: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly surface_north: (a: number) => number;
+    readonly surface_rows: (a: number) => number;
+    readonly surface_west: (a: number) => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
-    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

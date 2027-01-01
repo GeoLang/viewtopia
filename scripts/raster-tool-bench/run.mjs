@@ -22,6 +22,7 @@ const TOOLS = {
   viewshed: { viewshedRadius: 512, settings: { height: 300 } },
   viewshed_far: { kind: 'viewshed', viewshedRadius: 1500, settings: { height: 300 }, ...SLOW },
   kriging: { points: 200 },
+  kriging_most_points: { kind: 'kriging', points: 2000, ...SLOW },
 };
 
 const { values: options } = parseArgs({
@@ -51,10 +52,10 @@ function timedModule(name) {
   const surfaces = `
     export const { Refusal } = original;
     export const Samples = timedClass('compute', original.Samples);
-    original.Samples.prototype.computeSurface = (() => {
-      const { computeSurface } = original.Samples.prototype;
-      return function (...settings) { return timed('compute', () => computeSurface.apply(this, settings))(); };
-    })();
+    for (const name of ['computeRows', 'checks']) {
+      const work = original.Surface.prototype[name];
+      original.Surface.prototype[name] = function (...settings) { return timed('compute', () => work.apply(this, settings))(); };
+    }
     export default original.default;`;
   return [
     `import * as original from '${path}';`,

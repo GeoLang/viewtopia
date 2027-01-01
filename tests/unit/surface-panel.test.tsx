@@ -62,12 +62,22 @@ const workerScope = self as unknown as {
   postMessage: (reply: unknown) => void;
 };
 
-// vitest has no worker, so the code of the worker runs in this thread
+let lastJob = Promise.resolve();
+
+// vitest has no worker, so the code of the workers runs in this thread, one job after the other
 class WorkerInThisThread {
   onmessage: (event: { data: unknown }) => void = () => {};
   postMessage(job: unknown) {
-    workerScope.postMessage = (reply) => this.onmessage({ data: reply });
-    workerScope.onmessage({ data: job });
+    lastJob = lastJob.then(
+      () =>
+        new Promise((resolve) => {
+          workerScope.postMessage = (reply) => {
+            this.onmessage({ data: reply });
+            resolve();
+          };
+          workerScope.onmessage({ data: job });
+        }),
+    );
   }
   terminate() {}
 }

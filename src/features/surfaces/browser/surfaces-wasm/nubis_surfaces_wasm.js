@@ -1,84 +1,5 @@
 /* @ts-self-types="./nubis_surfaces_wasm.d.ts" */
 
-export class ComputedSurface {
-    static __wrap(ptr) {
-        const obj = Object.create(ComputedSurface.prototype);
-        obj.__wbg_ptr = ptr;
-        ComputedSurfaceFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        ComputedSurfaceFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_computedsurface_free(ptr, 0);
-    }
-    /**
-     * @returns {Float64Array}
-     */
-    takeCells() {
-        const ret = wasm.computedsurface_takeCells(this.__wbg_ptr);
-        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
-        return v1;
-    }
-    /**
-     * @returns {number}
-     */
-    get cellSize() {
-        const ret = wasm.__wbg_get_computedsurface_cellSize(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @returns {number}
-     */
-    get columns() {
-        const ret = wasm.__wbg_get_computedsurface_columns(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * @returns {number}
-     */
-    get north() {
-        const ret = wasm.__wbg_get_computedsurface_north(this.__wbg_ptr);
-        return ret;
-    }
-    /**
-     * @returns {number}
-     */
-    get rows() {
-        const ret = wasm.__wbg_get_computedsurface_rows(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * @returns {string}
-     */
-    get summary() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const ret = wasm.__wbg_get_computedsurface_summary(this.__wbg_ptr);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
-        } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * @returns {number}
-     */
-    get west() {
-        const ret = wasm.__wbg_get_computedsurface_west(this.__wbg_ptr);
-        return ret;
-    }
-}
-if (Symbol.dispose) ComputedSurface.prototype[Symbol.dispose] = ComputedSurface.prototype.free;
-
 export class Refusal {
     static __wrap(ptr) {
         const obj = Object.create(Refusal.prototype);
@@ -133,23 +54,6 @@ export class Samples {
         wasm.__wbg_samples_free(ptr, 0);
     }
     /**
-     * @param {Float64Array | number[]} utmPlaces
-     * @param {number | null | undefined} cellSize
-     * @param {number} mostCells
-     * @returns {ComputedSurface}
-     */
-    computeSurface(utmPlaces, cellSize, mostCells) {
-        const val2 = +(isLikeNone(cellSize) ? 0 : cellSize);
-        const val3 = +mostCells;
-        const ptr0 = passArrayF64ToWasm0(utmPlaces, wasm.__wbindgen_malloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.samples_computeSurface(this.__wbg_ptr, ptr0, len0, !isLikeNone(cellSize), val2, val3);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ComputedSurface.__wrap(ret[0]);
-    }
-    /**
      * @returns {number}
      */
     get count() {
@@ -196,8 +100,115 @@ export class Samples {
         SamplesFinalization.register(this, this.__wbg_ptr, this);
         return this;
     }
+    /**
+     * @param {Float64Array | number[]} utmPlaces
+     * @param {number | null | undefined} cellSize
+     * @param {number} mostCells
+     * @returns {Surface}
+     */
+    planSurface(utmPlaces, cellSize, mostCells) {
+        const val2 = +(isLikeNone(cellSize) ? 0 : cellSize);
+        const val3 = +mostCells;
+        const ptr0 = passArrayF64ToWasm0(utmPlaces, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.samples_planSurface(this.__wbg_ptr, ptr0, len0, !isLikeNone(cellSize), val2, val3);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Surface.__wrap(ret[0]);
+    }
 }
 if (Symbol.dispose) Samples.prototype[Symbol.dispose] = Samples.prototype.free;
+
+export class Surface {
+    static __wrap(ptr) {
+        const obj = Object.create(Surface.prototype);
+        obj.__wbg_ptr = ptr;
+        SurfaceFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        SurfaceFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_surface_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    get cellSize() {
+        const ret = wasm.surface_cellSize(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {string}
+     */
+    checks() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.surface_checks(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * @returns {number}
+     */
+    get columns() {
+        const ret = wasm.surface_columns(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} firstRow
+     * @param {number} rowCount
+     * @returns {Float64Array}
+     */
+    computeRows(firstRow, rowCount) {
+        const ret = wasm.surface_computeRows(this.__wbg_ptr, firstRow, rowCount);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {number}
+     */
+    get north() {
+        const ret = wasm.surface_north(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get rows() {
+        const ret = wasm.surface_rows(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get west() {
+        const ret = wasm.surface_west(this.__wbg_ptr);
+        return ret;
+    }
+}
+if (Symbol.dispose) Surface.prototype[Symbol.dispose] = Surface.prototype.free;
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
@@ -223,15 +234,15 @@ function __wbg_get_imports() {
     };
 }
 
-const ComputedSurfaceFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_computedsurface_free(ptr, 1));
 const RefusalFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_refusal_free(ptr, 1));
 const SamplesFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_samples_free(ptr, 1));
+const SurfaceFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_surface_free(ptr, 1));
 
 function getArrayF64FromWasm0(ptr, len) {
     ptr = ptr >>> 0;

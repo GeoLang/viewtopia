@@ -3,7 +3,7 @@ import { mercatorX, mercatorY } from '../../src/features/localRasters/mercator';
 import ops from '../../src/features/rasterTools/browser/browserRasterOps.json';
 import initTerrano, { reclassify, writeGeotiff } from '../../src/features/rasterTools/browser/terrano-wasm/terrano_wasm';
 import { toolJob } from '../../src/features/rasterTools/browser/toolJob';
-import { computed } from '../../src/features/rasterTools/browser/toolWorkers';
+import { computedSurface, computedTool } from '../../src/features/rasterTools/browser/toolWorkers';
 import { firstValues, sentSettings } from '../../src/features/rasterTools/settings';
 import { coordinatesToLonLat } from '../../src/overlay/projicio';
 
@@ -65,13 +65,13 @@ async function surfaceRequest(side, pointCount) {
 }
 
 async function jobOf({ kind, settings = {}, viewshedRadius, points }, side) {
-  if (kind === 'kriging') return { surface: await surfaceRequest(side, points) };
+  if (kind === 'kriging') return surfaceRequest(side, points);
   const op = ops.find((candidate) => candidate.kind === kind);
   const middle = [ORIGIN[0] + (side / 2 + 0.5) * CELL_SIZE, ORIGIN[1] - (side / 2 + 0.5) * CELL_SIZE];
   const observer = viewshedRadius && { observer: [...(await coordinatesToLonLat(CRS, new Float64Array(middle)))], radius: viewshedRadius * CELL_SIZE };
   const given = { ...sentSettings(op, firstValues(op)), ...settings, ...observer };
   const classes = kind === 'class_statistics' ? rasters.classes : null;
-  return { tool: await toolJob({ op, input: rasters.heights, settings: given, region: null, metresPerHeightUnit: 1, classes, name: kind }) };
+  return toolJob({ op, input: rasters.heights, settings: given, region: null, metresPerHeightUnit: 1, classes, name: kind });
 }
 
 async function drawn({ geotiff }) {
@@ -96,15 +96,16 @@ async function run(tool, side) {
   channel.onmessage = ({ data }) => parts.push(data);
   const start = performance.timeOrigin + performance.now();
   const job = await jobOf(tool, side);
-  const answer = await computed(job);
+  const answer = await (tool.kind === 'kriging' ? computedSurface : computedTool)(job);
   const end = performance.timeOrigin + performance.now();
   // messages of a stopped worker come after its answer
   await new Promise((resolve) => setTimeout(resolve, 100));
   const workers = parts.filter(({ part }) => part === 'start').length;
-  const lastOf = (part) => Math.max(...parts.filter((time) => time.part === part).map((time) => time.end));
+  // a surface starts one more worker at the end, which joins the parts
+  const firstStarted = Math.min(...parts.filter(({ part }) => part === 'start').map((time) => time.end));
   const sumOf = (part) => parts.filter((time) => time.part === part).reduce((sum, time) => sum + time.end - time.start, 0) / workers;
   const sums = Object.fromEntries(['read', 'compute', 'write'].map((part) => [part, sumOf(part)]));
-  const starting = lastOf('start') - start;
+  const starting = firstStarted - start;
   const total = end - start;
   const { opening, tiles } = await drawn(answer);
   return { workers, starting, ...sums, rest: total - starting - sums.read - sums.compute - sums.write, total, opening, tiles };

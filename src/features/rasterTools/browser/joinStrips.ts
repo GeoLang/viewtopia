@@ -78,7 +78,7 @@ function joinedGeotiff(geotiffs: Uint8Array<ArrayBuffer>[]): Uint8Array<ArrayBuf
   return [header, ...files.map((file) => file.bytes.subarray(numbersOf(file, TAGS.tileOffsets)[0]))];
 }
 
-function summaryOfValues(strips: BandTotals[][]): RasterOpSummary {
+export function summaryOfValues(strips: BandTotals[][]): Extract<RasterOpSummary, { kind: 'values' }> {
   const bands = strips[0].map((_, band) => {
     const totals = strips.map((bandsOfStrip) => bandsOfStrip[band]);
     const count = totals.reduce((sum, strip) => sum + strip.count, 0);

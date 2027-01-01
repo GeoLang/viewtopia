@@ -9,9 +9,10 @@ vi.mock('../../src/overlay/wasm/projicio_wasm', async (original) =>
 import { readWindow } from '../../src/features/localRasters/cellReader';
 import { openTiff } from '../../src/features/localRasters/rasterFile';
 import { initSync as initTerrano } from '../../src/features/rasterTools/browser/terrano-wasm/terrano_wasm';
+import type { ToolRaster } from '../../src/features/rasterTools/browser/computeTool';
 import type { SurfaceMethod, SurfaceRequest } from '../../src/features/rasterTools/rasterOps';
-import { limitsText, mostCells, OverBrowserLimit } from '../../src/features/surfaces/browser/browserLimits';
-import { computeSurface } from '../../src/features/surfaces/browser/computeSurface';
+import { limitsText, mostCells, OverBrowserLimit, partCount } from '../../src/features/surfaces/browser/browserLimits';
+import { computeSurfaceChecks, computeSurfacePart, joinSurface } from '../../src/features/surfaces/browser/computeSurface';
 import { initSync as initSurfaces } from '../../src/features/surfaces/browser/surfaces-wasm/nubis_surfaces_wasm';
 import { stubFileReader } from './local-raster-setup';
 
@@ -32,6 +33,12 @@ const request = (method: SurfaceMethod, more: Partial<SurfaceRequest> = {}): Sur
   name: method,
   ...more,
 });
+
+async function computeSurface(body: SurfaceRequest, count = 1): Promise<ToolRaster> {
+  const share = { request: body, count };
+  const parts = await Promise.all(Array.from({ length: count }, (_, part) => computeSurfacePart({ ...share, part })));
+  return joinSurface({ parts, checks: await computeSurfaceChecks(share) });
+}
 
 const refusalOf = (body: SurfaceRequest): Promise<OverBrowserLimit> =>
   computeSurface(body).then(
@@ -62,6 +69,20 @@ describe('a surface computed in the browser', () => {
     if (summary.kind !== 'values' || !summary.surface) throw new Error('no summary');
     expect(summary.surface.leave_one_out.root_mean_square_error).toBeCloseTo(expected.typicalError, 9);
     expect(summary.surface.variogram?.model).toBe(expected.model);
+  });
+
+  it.each(['kriging', 'kriging_variance', 'inverse_distance'] as const)('has the bytes of one worker for %s in parts', async (method) => {
+    const body = request(method, { cell_size: 40 });
+    const whole = await computeSurface(body);
+    const inParts = await computeSurface(body, 7);
+    expect(Buffer.concat(inParts.geotiff).equals(Buffer.concat(whole.geotiff))).toBe(true);
+    expect(inParts.summary).toEqual(whole.summary);
+  });
+
+  it('may have more cells when more workers share it, except for the spline', () => {
+    expect(mostCells('kriging', 2000, 8)).toBe(8 * mostCells('kriging', 2000, 1));
+    expect(partCount('kriging', 8)).toBe(8);
+    expect(partCount('spline', 8)).toBe(1);
   });
 
   it('averages points at the same place', async () => {
@@ -99,6 +120,6 @@ describe('a surface computed in the browser', () => {
     ['inverse_distance', 10_000],
     ['spline', 10_000],
   ] as const)('fits the default 500 x 500 cells for the most points of %s', (method, points) => {
-    expect(mostCells(method, points)).toBeGreaterThan(500 * 500);
+    expect(mostCells(method, points, 1)).toBeGreaterThan(500 * 500);
   });
 });

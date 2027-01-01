@@ -13,7 +13,7 @@ import { computeStrip, computeTool, type ToolJob, type ToolRaster } from '../../
 import { joinStrips } from '../../src/features/rasterTools/browser/joinStrips';
 import { initSync, writeGeotiff } from '../../src/features/rasterTools/browser/terrano-wasm/terrano_wasm';
 import { toolJob } from '../../src/features/rasterTools/browser/toolJob';
-import { cancelBrowserRun, computed, stripsOf } from '../../src/features/rasterTools/browser/toolWorkers';
+import { cancelBrowserRun, computedSurface, computedTool, stripsOf } from '../../src/features/rasterTools/browser/toolWorkers';
 import type { RasterOp } from '../../src/features/rasterTools/rasterOps';
 import { firstValues, sentSettings } from '../../src/features/rasterTools/settings';
 import type { Bbox } from '../../src/lib/bbox';
@@ -92,6 +92,21 @@ describe('a result computed in strips', () => {
     await expectStripsToEqualTheWhole(whole, 3, 3);
   });
 
+  it.each([
+    ['above the raster\'s middle', 0.2],
+    ['in the last rows', 0.99],
+  ])('has the visible ground of one worker from a place %s', async (_, share) => {
+    const input = await raster(530);
+    const [west, south, east, north] = input.bounds;
+    const observer = [west + (east - west) * 0.4, north - (north - south) * share];
+    const whole = await job('viewshed', input, { observer, radius: 1900, height: 25 });
+    const count = Math.ceil(whole.window.height / TILE_ROWS);
+    expect(count).toBeGreaterThan(1);
+    await expectStripsToEqualTheWhole(whole, 8, count);
+    const { summary } = (await computeTool(whole)) as ToolRaster;
+    expect(summary).toMatchObject({ kind: 'classes', areas: [{ value: 0 }, { value: 1 }] });
+  });
+
   it('covers a part of a raster', async () => {
     const input = await raster(530);
     const [west, south, east, north] = input.bounds;
@@ -128,7 +143,7 @@ describe('the workers of a run', () => {
     workers.length = 0;
     vi.stubGlobal('Worker', FakeWorker);
     vi.stubGlobal('navigator', { hardwareConcurrency: 4 });
-    const answer = computed({ tool: await job('slope', await raster(90)) });
+    const answer = computedTool(await job('slope', await raster(90)));
     expect(workers).toHaveLength(3);
     return { answer };
   }
@@ -137,6 +152,22 @@ describe('the workers of a run', () => {
 
   it('all stop when it is cancelled', async () => {
     const { answer } = await started();
+    cancelBrowserRun();
+    expect(await answer).toBeNull();
+    expect(areAllStopped()).toBe(true);
+  });
+
+  it('compute a surface in parts, check it in one more, and join it in a last one', async () => {
+    workers.length = 0;
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.stubGlobal('navigator', { hardwareConcurrency: 4 });
+    const answer = computedSurface({ points: [], method: 'kriging', name: 'rain' });
+    expect(workers).toHaveLength(4);
+    workers.forEach((worker, index) => {
+      worker.onmessage({ data: { answer: index < 3 ? { cells: new Float64Array(1) } : { checks: {} } } });
+    });
+    await vi.waitFor(() => expect(workers).toHaveLength(5));
+    expect(workers.slice(0, 4).every(({ isStopped }) => isStopped)).toBe(true);
     cancelBrowserRun();
     expect(await answer).toBeNull();
     expect(areAllStopped()).toBe(true);

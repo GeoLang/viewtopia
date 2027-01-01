@@ -29,7 +29,7 @@ export function removeDepressions(heights: Float64Array | number[], width: numbe
 
 export function slope(heights: Float64Array | number[], width: number, height: number, cell_size: number, unit: string): Float64Array;
 
-export function viewshed(heights: Float64Array | number[], width: number, height: number, cell_size: number, column: number, row: number, eye_height: number, radius: number): Float64Array;
+export function viewshed(heights: Float64Array | number[], width: number, height: number, cell_size: number, column: number, row: number, eye_height: number, radius: number, first_row: number, row_count: number): Float64Array;
 
 export function writeGeotiff(bands: Float64Array | number[], width: number, height: number, epsg: number, is_degrees: boolean, origin_x: number, origin_y: number, cell_size: number, sample_format: string, nodata: number): Uint8Array;
 
@@ -53,7 +53,7 @@ export interface InitOutput {
     readonly reclassify: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly removeDepressions: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly slope: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
-    readonly viewshed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
+    readonly viewshed: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly writeGeotiff: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number, number];
     readonly zonalStats: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;

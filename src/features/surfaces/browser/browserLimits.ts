@@ -17,6 +17,7 @@ interface MethodLimits {
   mostPointsOnServer: number;
   // chromium on one processor of a DGX Spark takes these seconds
   seconds: (points: number) => { once: number; perCell: number };
+  isOneWorker?: true;
 }
 
 const LIMITS: Record<SurfaceMethod, MethodLimits> = {
@@ -43,6 +44,7 @@ const LIMITS: Record<SurfaceMethod, MethodLimits> = {
     mostPoints: 10_000,
     mostPointsOnServer: 10_000,
     seconds: (points) => ({ once: 2 + 3e-4 * points, perCell: 6.8e-6 }),
+    isOneWorker: true,
   },
 };
 const LONGEST_SECONDS = 60;
@@ -64,7 +66,9 @@ export function checkPointCount(method: SurfaceMethod, count: number): void {
   );
 }
 
-export function mostCells(method: SurfaceMethod, count: number): number {
+export const partCount = (method: SurfaceMethod, workers: number): number => (LIMITS[method].isOneWorker ? 1 : workers);
+
+export function mostCells(method: SurfaceMethod, count: number, parts: number): number {
   const { once, perCell } = LIMITS[method].seconds(count);
-  return Math.min(MOST_CELLS, (LONGEST_SECONDS - once) / perCell);
+  return Math.min(MOST_CELLS, ((LONGEST_SECONDS - once) / perCell) * parts);
 }

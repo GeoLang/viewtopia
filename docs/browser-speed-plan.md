@@ -59,9 +59,24 @@ The slowest run with 8 workers was at most 13 % above the median, for the neighb
 - Reading gains least. A slope strip needs one row of each neighbour, and a tile is decoded as a whole, so it decodes three tile rows for one.
 - A file without tiles or short strips, such as `.asc`, `.png` or a TIFF in one piece, is computed in one worker.
 
+Visible ground and surfaces from points, measured the same way with a load of 1 to 4. The long runs were made once, the others three times:
+
+| Tool | 1 worker | Divided | Memory |
+|---|---|---|---|
+| Visible ground, 512 cells far | 2301 | 811, 3 workers | 0.1 GB |
+| Visible ground, 1500 cells far | 21818 | 5087, 6 workers | 0.6 GB, 0.4 GB in one |
+| Kriging from 200 points, 2048 x 2048 cells | 36818 | 5111, 8 workers | 0.4 GB, 0.1 GB in one |
+
+- A worker for visible ground reads the rows from its strip to the observer. The strips do not take equally long: with 6 workers the
+  mean was 3.6 s of computing and the whole run took 5.1 s. Strips are whole tile rows, so a small area has fewer strips than workers.
+- Surfaces are divided by rows of any number. One more worker computes the leave-one-out errors and the variogram, and a last one writes
+  the file. Each worker fits kriging again. The limit on the cells grows with the number of workers.
+  The largest run with 2,000 points that it allows, 2300 x 2300 cells, took 64 s in 8 workers and 0.6 GB.
+
 Left in one worker:
 
 - Flow direction: depressions are always filled or breached first, and water crosses the strips.
+- The spline from points.
 - Statistics for each class: terrano sorts the values of a class before it adds them, so the sums of strips differ in the last digits.
   It needs a terrano function that adds exactly, for example in whole numbers, and returns the sums of a strip.
 
@@ -86,16 +101,16 @@ WMS. The Rust code needs a nightly compiler and a rebuilt standard library.
 | Tools | Several workers | WebGPU |
 |---|---|---|
 | slope, aspect, hillshade, focal, band math, reclassify | Done | Little, they compute for 8 to 26 % of the time, unless the result is drawn from the GPU without a file |
-| viewshed | Possible. Each worker reads all heights and computes some of the rows, which needs a range of rows in terrano-wasm | The largest gain of the raster tools, 97 % of a long run is computing |
+| viewshed | Done | The largest gain of the raster tools, 97 % of a long run is computing |
 | class statistics | Not exactly, see "Strips" | No need |
 | fill depressions, flow direction, flow accumulation, watershed, flood depth | No, water crosses the strips | Not in the first version. Flow direction and accumulation compute for 77 to 84 % of the time |
 | contours, polygons from cells, cells from polygons | Needs joining at the strip edges | No |
-| kriging and the other surfaces from points | Possible, each strip of the result by itself. nubis-surfaces-wasm has no function for a part of the cells yet | Yes, kriging is 99 % computing, if 32-bit numbers are exact enough |
+| kriging and the other surfaces from points | Done, except for the spline | Yes, kriging is 99 % computing, if 32-bit numbers are exact enough |
 
 ## Steps
 
 1. **Measure.** Done for Chromium on spark1 without its graphics card, see above.
-2. **Strips in several workers.** Done for the tools under "Strips". Next are kriging and viewshed, see "Which tools gain".
+2. **Strips in several workers.** Done for the tools under "Strips".
 3. **WebGPU for viewshed, then kriging.** Heights are sent as the difference from a base height,
    because 32-bit numbers lose millimetres on large values. Rasters larger than a buffer go in strips. The Rust code stays, for
    browsers without WebGPU and as the reference in tests, with a stated largest difference per tool. A lost device falls back to
