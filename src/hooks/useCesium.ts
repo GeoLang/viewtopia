@@ -11,6 +11,7 @@ import {
 } from './cameraSync';
 import { rasterTiles, type CustomBasemap } from './basemapTiles';
 import { CachedImageryProvider } from '../offline/cachedImageryProvider';
+import { redrawWhenChanged, stopRedraws } from '../viewer/redrawGlobes';
 import { setActiveCesiumViewer, setPaneCesiumViewer } from '../viewer/registry';
 
 /** How often the live camera is read back for the shared camera state. */
@@ -76,6 +77,8 @@ export function useCesium(opts: UseCesiumOptions = {}) {
       cameraPollRef.current = null;
     }
     if (viewerRef.current && !viewerRef.current.isDestroyed()) {
+      // cesium raises the removed events of data sources after it has destroyed the scene
+      stopRedraws(viewerRef.current);
       viewerRef.current.destroy();
     }
     viewerRef.current = null;
@@ -116,6 +119,7 @@ export function useCesium(opts: UseCesiumOptions = {}) {
         infoBox: false,
         selectionIndicator: false,
         baseLayer: false,
+        requestRenderMode: true,
         contextOptions: {
           webgl: { preserveDrawingBuffer: true },
         },
@@ -124,6 +128,8 @@ export function useCesium(opts: UseCesiumOptions = {}) {
       console.error('[useCesium] Failed to create viewer:', err);
       return;
     }
+
+    redrawWhenChanged(viewer);
 
     // Add basemap imagery
     const imagery = cesiumImageryProvider(basemap, customBasemap);

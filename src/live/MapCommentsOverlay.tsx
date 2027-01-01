@@ -139,6 +139,7 @@ export function MapCommentsOverlay({
 
     if (activeTab === 'globe' && renderer === 'cesium' && cesiumViewer) {
       const remove = cesiumViewer.scene.postRender.addEventListener(schedule);
+      cesiumViewer.scene.requestRender();
       return () => {
         stopFrame();
         remove();

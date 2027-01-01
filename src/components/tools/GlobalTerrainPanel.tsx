@@ -15,6 +15,7 @@ import {
   type TerrainProvider,
 } from 'cesium';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { redrawGlobes } from '../../viewer/redrawGlobes';
 import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
 import { useAppStore, type Renderer } from '../../store/app';
 import { authHeaders, noticeRefusal } from '../../lib/apiAuth';
@@ -92,6 +93,7 @@ export function GlobalTerrainPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const viewer = getActiveCesiumViewer();
     if (viewer) viewer.scene.verticalExaggeration = exaggeration;
+    redrawGlobes();
     mapTerrainRef.current?.setExaggeration(exaggeration);
   }, [exaggeration]);
 

@@ -72,4 +72,5 @@ export function applyGlobeClipping(viewer: ClippingViewer, settings: ClipSetting
 export function disableGlobeClipping(viewer: ClippingViewer): void {
   const collection = viewer.scene.globe.clippingPlanes;
   if (collection) collection.enabled = false;
+  viewer.scene.requestRender();
 }

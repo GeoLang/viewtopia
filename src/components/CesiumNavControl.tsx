@@ -49,6 +49,7 @@ export function CesiumNavControl() {
         setHeadingDeg((prev) => (Math.abs(deg - prev) > 0.5 ? deg : prev));
       };
       viewer.scene.postRender.addEventListener(onRender);
+      viewer.scene.requestRender();
       detach = () => {
         if (!viewer.isDestroyed()) viewer.scene.postRender.removeEventListener(onRender);
       };

@@ -38,6 +38,7 @@ import {
 } from '../store/featurePicker';
 import { useMeasureStore } from '../store/measure';
 import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { redrawGlobes } from '../viewer/redrawGlobes';
 import { tileHighlightColor } from '../viewer/tilesetStyle';
 
 const HIGHLIGHT_COLOR = tileHighlightColor();
@@ -97,6 +98,7 @@ function pickTileFeature(picked: Cesium3DTileFeature, additive: boolean): void {
     colorBeforeHighlight = picked.color ? Color.clone(picked.color) : null;
     picked.color = HIGHLIGHT_COLOR;
     highlighted = picked;
+    redrawGlobes();
   }
   // setSelected opens Feature Info, which replaces the panel showing this element
   if (useAppStore.getState().activePanel === 'modelElements' && elementId !== undefined) return;
@@ -147,6 +149,7 @@ export function useFeaturePickerCesium(
         highlighted.color = colorBeforeHighlight ?? Color.WHITE;
         highlighted = null;
         colorBeforeHighlight = null;
+        redrawGlobes();
       }
     };
 

@@ -1,4 +1,5 @@
 import type { Viewer } from 'cesium';
+import { redrawGlobes } from './redrawGlobes';
 
 interface GroundSettings {
   depthTestAgainstTerrain: boolean;
@@ -21,6 +22,7 @@ function applyOverrides(viewer: Viewer, { settingsBefore, byFeature }: ViewerOve
   const settings = Object.assign({}, settingsBefore, ...FEATURES.map((feature) => byFeature.get(feature)));
   globe.depthTestAgainstTerrain = settings.depthTestAgainstTerrain;
   controller.enableCollisionDetection = settings.enableCollisionDetection;
+  redrawGlobes();
 }
 
 export function overrideGroundSettings(viewer: Viewer, feature: Feature, settings: Partial<GroundSettings>): void {

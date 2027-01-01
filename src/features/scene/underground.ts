@@ -1,5 +1,6 @@
 import { Cartesian3, Math as CesiumMath, NearFarScalar, type Viewer } from 'cesium';
 import { create } from 'zustand';
+import { redrawGlobes } from '../../viewer/redrawGlobes';
 import { overrideGroundSettings, restoreGroundSettings } from '../../viewer/groundSettings';
 
 export type SeeThroughArea = 'everywhere' | 'near';
@@ -32,6 +33,7 @@ export function drawSeeThroughGround(viewer: Viewer, { transparency, area, nearM
     area === 'near'
       ? new NearFarScalar(nearMetres, opacity, nearMetres * FADE_END, 1)
       : new NearFarScalar(0, opacity, 1, opacity);
+  redrawGlobes();
 }
 
 export function openGround(viewer: Viewer): void {

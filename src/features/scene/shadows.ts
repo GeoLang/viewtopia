@@ -4,6 +4,7 @@
  */
 
 import { JulianDate } from 'cesium';
+import { redrawGlobes } from '../../viewer/redrawGlobes';
 
 /** Pixels a side of the shadow map, when nobody has picked one. */
 export const DEFAULT_SHADOW_MAP_SIZE = 2048;
@@ -68,4 +69,5 @@ export function applySunAndShadows(viewer: ShadowViewer, settings: SunSettings):
   viewer.shadowMap.size = settings.shadowMapSize;
   viewer.clock.shouldAnimate = false;
   viewer.clock.currentTime = sunTime(settings.date, settings.hour);
+  redrawGlobes();
 }

@@ -9,6 +9,7 @@ import {
 import { IconSun } from '@tabler/icons-react';
 import { Cartesian3, DirectionalLight, SunLight, JulianDate } from 'cesium';
 import { PanelCard, PanelHeader } from '../PanelCard';
+import { redrawGlobes } from '../../viewer/redrawGlobes';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 
 /** A downward light direction derived from the time of day (rough sun sweep). */
@@ -45,6 +46,7 @@ export function LightingPanel({ onClose }: { onClose: () => void }) {
     viewer.clock.currentTime = JulianDate.fromDate(
       new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(hour), Math.round((hour % 1) * 60)),
     );
+    redrawGlobes();
     setStatus(`lighting ${enabled ? 'on' : 'off'} (${lightType})`);
   }, [enabled, hour, lightType, hdr, atmosphere]);
 

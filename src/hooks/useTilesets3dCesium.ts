@@ -16,6 +16,7 @@ import { applyVoxelStyle, isVoxelTileset, loadVoxelPrimitive } from '../features
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { placementOf, useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { redrawGlobes } from '../viewer/redrawGlobes';
 import { matrixToPlacement } from '../viewer/modelPlacement';
 import {
   REPLACE_TILE_COLOR_UNIFORM,
@@ -171,6 +172,7 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       drawn.voxels.set(layer.id, { primitive, style: layer.voxelStyle });
       try {
         applyVoxelStyle(primitive, layer.voxelStyle);
+        redrawGlobes();
         clearError(layer.id);
       } catch (failure) {
         setError(layer.id, firstLine(failure));
@@ -266,5 +268,6 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
       if (sameUrl && drawn.failed.get(layer.id) === reloadRequests) continue;
       void load(layer);
     }
+    redrawGlobes();
   }, [layers, viewer, reloadRequests]);
 }

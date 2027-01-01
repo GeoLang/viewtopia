@@ -2,6 +2,7 @@ import { Cesium3DTileStyle, Color } from 'cesium';
 import type { Cesium3DTile, Cesium3DTileFeature, Cesium3DTileset, StyleExpression } from 'cesium';
 import { elementIdOf } from '../features/elements/store';
 import { ASSET_ID_PROPERTY } from '../live/types';
+import { redrawGlobes } from './redrawGlobes';
 
 const TILE_HIGHLIGHT_ALPHA = 0.6;
 
@@ -127,4 +128,5 @@ export function setTilesetStyleInputs(tileset: Cesium3DTileset, changes: Tileset
   tileset.style = composedStyle(inputs);
   const onlyElementsHaveColors = inputs.elements !== undefined && !definitionWithAssetColors(inputs)?.color;
   tileset.customShader?.setUniform(REPLACE_TILE_COLOR_UNIFORM, onlyElementsHaveColors ? 1 : 0);
+  redrawGlobes();
 }

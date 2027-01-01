@@ -53,6 +53,7 @@ export default defineConfig({
     'clipping-box.spec.js',
     'service-layers.spec.js',
     'underground-view.spec.js',
+    'still-globe.spec.js',
     'csv-areas.spec.js',
     'live-feeds.spec.js',
     'project-catalogue.spec.js',

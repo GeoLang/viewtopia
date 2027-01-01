@@ -77,6 +77,8 @@ const cesium = vi.hoisted(() => {
     id: string;
   }
 
+  const silentEvent = { addEventListener: () => undefined, removeEventListener: () => undefined };
+
   class FakeViewer {
     static created: FakeViewer[] = [];
     destroyed = false;
@@ -88,6 +90,7 @@ const cesium = vi.hoisted(() => {
     }
 
     entities = {
+      collectionChanged: silentEvent,
       values: this.entityList,
       add: (entity: FakeEntity) => {
         this.entityList.push(entity);
@@ -101,6 +104,9 @@ const cesium = vi.hoisted(() => {
     };
 
     dataSources = {
+      dataSourceAdded: silentEvent,
+      dataSourceRemoved: silentEvent,
+      dataSourceMoved: silentEvent,
       get length() {
         return 0;
       },
@@ -124,8 +130,8 @@ const cesium = vi.hoisted(() => {
     };
 
     camera = {
-      changed: { addEventListener: () => undefined, removeEventListener: () => undefined },
-      moveEnd: { addEventListener: () => undefined, removeEventListener: () => undefined },
+      changed: silentEvent,
+      moveEnd: silentEvent,
       positionCartographic: { longitude: 0, latitude: 0, height: 1e7 },
       pitch: -Math.PI / 2,
       heading: 0,
@@ -133,7 +139,9 @@ const cesium = vi.hoisted(() => {
     };
 
     scene = {
-      terrainProviderChanged: { addEventListener: () => undefined, removeEventListener: () => undefined },
+      terrainProviderChanged: silentEvent,
+      primitives: { primitiveAdded: silentEvent, primitiveRemoved: silentEvent },
+      groundPrimitives: { primitiveAdded: silentEvent, primitiveRemoved: silentEvent },
     };
 
     isDestroyed = () => this.destroyed;

@@ -1,5 +1,6 @@
 import { EdgeDisplayMode } from 'cesium';
 import type { Cesium3DTile, Cesium3DTileset } from 'cesium';
+import { redrawGlobes } from '../../viewer/redrawGlobes';
 import { requireBimSession, useBimModeStore } from './store';
 
 const EDGE_EXTENSION = 'EXT_mesh_primitive_edge_visibility';
@@ -54,5 +55,6 @@ export async function readEdgeData(tileset: Cesium3DTileset): Promise<EdgeData> 
 export function setEdgesShown({ shown }: { shown: boolean }): void {
   const { tileset } = requireBimSession();
   tileset.edgeDisplayMode = shown ? EdgeDisplayMode.SURFACES_AND_EDGES : EdgeDisplayMode.SURFACES_ONLY;
+  redrawGlobes();
   useBimModeStore.setState({ edgesShown: shown });
 }
