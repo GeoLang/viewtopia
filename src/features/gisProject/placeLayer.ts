@@ -129,7 +129,7 @@ async function drawSceneLayer(layer: GisProjectLayer, url: string, credit: strin
     visible: layer.isVisible,
     ...(attribution ? { attribution } : {}),
   });
-  return { state: 'onMap', layerId: id, losses: ['It is drawn on the globe only. Colours, edges and filters of the scene are dropped.'] };
+  return { state: 'onMap', layerId: id, losses: ['It is drawn in CesiumJS only. Colours, edges and filters of the scene are dropped.'] };
 }
 
 async function wfsFeatures(name: string, url: string): Promise<GeoJSON.FeatureCollection> {

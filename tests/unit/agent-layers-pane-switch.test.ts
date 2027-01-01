@@ -131,6 +131,7 @@ const cesium = vi.hoisted(() => {
 
     camera = {
       changed: silentEvent,
+      moveStart: silentEvent,
       moveEnd: silentEvent,
       positionCartographic: { longitude: 0, latitude: 0, height: 1e7 },
       pitch: -Math.PI / 2,
@@ -140,6 +141,7 @@ const cesium = vi.hoisted(() => {
 
     scene = {
       terrainProviderChanged: silentEvent,
+      postRender: silentEvent,
       primitives: { primitiveAdded: silentEvent, primitiveRemoved: silentEvent },
       groundPrimitives: { primitiveAdded: silentEvent, primitiveRemoved: silentEvent },
     };

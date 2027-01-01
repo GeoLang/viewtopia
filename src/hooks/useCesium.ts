@@ -11,6 +11,7 @@ import {
 } from './cameraSync';
 import { rasterTiles, type CustomBasemap } from './basemapTiles';
 import { CachedImageryProvider } from '../offline/cachedImageryProvider';
+import { drawSlowerWhileLoading } from '../viewer/loadingFrameRate';
 import { redrawWhenChanged, stopRedraws } from '../viewer/redrawGlobes';
 import { setActiveCesiumViewer, setPaneCesiumViewer } from '../viewer/registry';
 
@@ -130,6 +131,7 @@ export function useCesium(opts: UseCesiumOptions = {}) {
     }
 
     redrawWhenChanged(viewer);
+    drawSlowerWhileLoading(viewer);
 
     // Add basemap imagery
     const imagery = cesiumImageryProvider(basemap, customBasemap);
