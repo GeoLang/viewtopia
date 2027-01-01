@@ -12,7 +12,6 @@ import {
 } from '@tabler/icons-react';
 import { setPanelDockElement } from '../components/PanelCard';
 import { MeasurementPanel } from '../components/tools/MeasurementPanel';
-import { saveDownloadedFile } from '../features/coordination/api';
 import { useBimModeStore } from '../features/bim/store';
 import { bimStoreys, findStorey, showFloorPlanOf, showStorey } from '../features/bim/storeys';
 import { useElementStore } from '../features/elements/store';
@@ -20,28 +19,29 @@ import { ClippingBoxesOnGlobe } from '../features/scene/ClippingBoxes';
 import { SectionCapsOnGlobe } from '../features/scene/SectionCaps';
 import { TilesetSectionPanel } from '../features/scene/TilesetSectionPanel';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
-import { randomUuid } from '../lib/randomUuid';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
 import { useMeasureStore } from '../store/measure';
 import { useTiles3dLayerStore } from '../store/tiles3dLayers';
-import type { OlderModelState } from './CompareTab';
 import { ElementDetails } from './ElementDetails';
-import { modelElements } from './elementGroups';
 import { ModelPanel } from './ModelPanel';
 import {
-  applyEdit,
+  addPropertyTo,
   changeIssues,
   changeOpenIfc,
+  changePropertyOf,
+  closeOlderIfc,
+  downloadChangedIfc,
   failureText,
   ifcLayerOf,
   openElementsOf,
   openIfcFile,
+  openOlderIfc,
   undoEdit,
   useOpenIfcStore,
 } from './openIfcModels';
 import { ReadingBar } from './ReadingBar';
 import { keepRoomsHidden } from './rooms';
-import { readIfc, readIfcFrom, type ReadIfc, type ReadingProgress } from './readIfc';
+import type { ReadingProgress } from './readIfc';
 import {
   OLDER_SAMPLE_NAME,
   SAMPLE_GROUND_FLOOR,
@@ -62,15 +62,12 @@ type PageState =
   | { kind: 'reading'; name: string; progress: ReadingProgress | null }
   | { kind: 'open'; layerId: string; guidedStart: GuidedStart | null };
 
-const NO_OLDER_MODEL: OlderModelState = { kind: 'none', failure: null };
-
 type Panel = 'cut' | 'measure';
 
 export function IfcPage() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const readingRef = useRef<AbortController | null>(null);
   const [state, setState] = useState<PageState>({ kind: 'start', failure: null });
-  const [older, setOlder] = useState<OlderModelState>(NO_OLDER_MODEL);
   const [modelPanelOpen, setModelPanelOpen] = useState(true);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [resetCount, setResetCount] = useState(0);
@@ -85,17 +82,8 @@ export function IfcPage() {
   useEffect(() => (openElements ? keepRoomsHidden(openElements) : undefined), [openElements]);
   const idsCheck = useIdsCheck(openModel?.idsFile ?? null, openModel?.latestIfc ?? null);
 
-  const closeOlder = () => {
-    if (older.kind === 'open') {
-      useTiles3dLayerStore.getState().removeLayer(older.older.layerId);
-      older.older.model.release();
-    }
-    setOlder(NO_OLDER_MODEL);
-  };
-
   const close = () => {
     readingRef.current?.abort();
-    closeOlder();
     setPanel(null);
     useMeasureStore.getState().clearAll();
     if (openModel) useTiles3dLayerStore.getState().removeLayer(openModel.layerId);
@@ -109,33 +97,8 @@ export function IfcPage() {
     return reading;
   };
 
-  const openOlder = async (
-    name: string,
-    fileOf: (signal: AbortSignal) => Promise<File>,
-    centerOfOtherModel: number[],
-  ) => {
-    const reading = startReading();
-    setOlder({ kind: 'reading', name, progress: null });
-    try {
-      const answer = await readIfc(await fileOf(reading.signal), {
-        signal: reading.signal,
-        onProgress: (progress) => setOlder({ kind: 'reading', name, progress }),
-        centerOfOtherModel,
-      });
-      const model = readIfcFrom(answer);
-      const layer = { id: randomUuid(), name, url: model.tilesetUrl, visible: true };
-      useTiles3dLayerStore.getState().putLayer(layer);
-      setOlder({
-        kind: 'open',
-        older: { name, layerId: layer.id, model, listed: modelElements(model.elements.byId.values()) },
-      });
-    } catch (failure) {
-      if (reading.signal.aborted) return;
-      setOlder({ kind: 'none', failure: `${name}: ${failureText(failure)}` });
-    }
-  };
-  const openOlderSample = (model: ReadIfc) =>
-    openOlder(OLDER_SAMPLE_NAME, (signal) => fetchSample(OLDER_SAMPLE_NAME, signal), model.center);
+  const openOlderSample = (layerId: string) =>
+    openOlderIfc(layerId, OLDER_SAMPLE_NAME, (signal) => fetchSample(OLDER_SAMPLE_NAME, signal));
 
   const openSampleIds = (layerId: string) => {
     fetchSample(SAMPLE_IDS_NAME)
@@ -173,7 +136,7 @@ export function IfcPage() {
       useTiles3dLayerStore.getState().putLayer(layer);
       openElementsOf(opened, layer);
       setState({ kind: 'open', layerId: layer.id, guidedStart });
-      if (guidedStart === 'compare') await openOlderSample(opened.model);
+      if (guidedStart === 'compare') await openOlderSample(layer.id);
       if (guidedStart === 'ids') openSampleIds(layer.id);
     } catch (failure) {
       if (reading.signal.aborted) return;
@@ -270,7 +233,7 @@ export function IfcPage() {
                   size="xs"
                   color="green"
                   leftSection={<IconDownload size={14} />}
-                  onClick={async () => saveDownloadedFile({ name: openModel.name, blob: await openModel.edited.file() })}
+                  onClick={() => void downloadChangedIfc(openModel)}
                 >
                   Download the changed IFC
                 </Button>
@@ -303,25 +266,21 @@ export function IfcPage() {
           center={openModel.model.center}
           issues={openModel.issues}
           onChangeIssues={(issues) => changeIssues(openModel.layerId, issues)}
-          older={older}
-          onOpenOlder={(file) => void openOlder(file.name, async () => file, openModel.model.center)}
+          older={openModel.older}
+          onOpenOlder={(file) => void openOlderIfc(openModel.layerId, file.name, async () => file)}
           onOpenOlderSample={
-            openModel.name === SAMPLE_NAME ? () => void openOlderSample(openModel.model) : null
+            openModel.name === SAMPLE_NAME ? () => void openOlderSample(openModel.layerId) : null
           }
-          onCloseOlder={closeOlder}
-          onAddProperty={(chosen, key, value) =>
-            applyEdit(openModel.layerId, { kind: 'add', expressIds: chosen.map((element) => element.expressId), key, value })
-          }
+          onCloseOlder={() => closeOlderIfc(openModel.layerId)}
+          onAddProperty={(chosen, key, value) => addPropertyTo(openModel.layerId, chosen, key, value)}
           onClose={() => setModelPanelOpen(false)}
         />
       )}
       {openModel && (
         <ElementDetails
           elements={openModel.model.elements}
-          older={older.kind === 'open' ? older.older : null}
-          onChangeProperty={(element, key, value) =>
-            applyEdit(openModel.layerId, { kind: 'change', expressIds: [element.expressId], key, value })
-          }
+          older={openModel.older}
+          onChangeProperty={(element, key, value) => changePropertyOf(openModel.layerId, element, key, value)}
         />
       )}
       {openModel && panel === 'cut' && <TilesetSectionPanel onlyLayerId={openLayerId} onClose={() => setPanel(null)} />}

@@ -6,7 +6,7 @@ import { placementFrame } from '../../viewer/modelPlacement';
 
 type MapConversion = Extract<FilePlace, { kind: 'mapConversion' }>;
 
-function placementBeside(origin: ModelPlacement, [x, y]: number[]): ModelPlacement {
+export function placementBeside(origin: ModelPlacement, [x, y]: number[]): ModelPlacement {
   const shift = Matrix4.fromTranslation(new Cartesian3(x, y, 0));
   const frame = Matrix4.multiply(placementFrame(origin), shift, new Matrix4());
   const { longitude, latitude, height } = Cartographic.fromCartesian(

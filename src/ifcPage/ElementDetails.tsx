@@ -4,20 +4,20 @@ import { IconBuilding } from '@tabler/icons-react';
 import { PanelCard, PanelHeader } from '../components/PanelCard';
 import { PropertyValueEditor } from '../features/elements/PropertyValueEditor';
 import { useElementStore } from '../features/elements/store';
-import type { OlderModel } from './CompareTab';
+import type { OlderModelState } from './CompareTab';
 import type { IfcElement, IfcElements } from './ifcElements';
 import { isReadFromTheIfc } from './propertySets';
 
 type ChangeProperty = (element: IfcElement, key: string, value: string | number | boolean) => Promise<void>;
 
-export function ElementFacts({
+function ElementFacts({
   element,
   onChangeProperty,
   children,
 }: {
   element: IfcElement;
   onChangeProperty: ChangeProperty | null;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   const selected = useElementStore((state) => state.selected);
   const { hideElements, isolateElements, clearSelection } = useElementStore.getState();
@@ -87,44 +87,70 @@ export function ElementFacts({
   );
 }
 
+export function shownElementOf(elements: IfcElements, older: OlderModelState, id: string) {
+  const current = elements.byId.get(id);
+  if (current) return { element: current, onlyInOlder: null };
+  if (older.kind !== 'open') return null;
+  const element = older.older.model.elements.byId.get(id);
+  return element ? { element, onlyInOlder: older.older.name } : null;
+}
+
+export function EditableElement({
+  element,
+  onlyInOlder,
+  editing,
+  onEditing,
+  onChangeProperty,
+}: {
+  element: IfcElement;
+  onlyInOlder: string | null;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
+  onChangeProperty: ChangeProperty;
+}) {
+  return (
+    <>
+      {onlyInOlder !== null && (
+        <Text size="xs" c="red">
+          Only in {onlyInOlder}.
+        </Text>
+      )}
+      <ElementFacts element={element} onChangeProperty={editing && onlyInOlder === null ? onChangeProperty : null}>
+        <Switch
+          size="xs"
+          label="Edit properties, Enter saves"
+          checked={editing}
+          disabled={onlyInOlder !== null}
+          onChange={(event) => onEditing(event.currentTarget.checked)}
+        />
+      </ElementFacts>
+    </>
+  );
+}
+
 export function ElementDetails({
   elements,
   older,
   onChangeProperty,
 }: {
   elements: IfcElements;
-  older: OlderModel | null;
+  older: OlderModelState;
   onChangeProperty: ChangeProperty;
 }) {
   const focused = useElementStore((state) => state.focused);
   const [editing, setEditing] = useState(false);
-  if (!focused) return null;
-  const current = elements.byId.get(focused.id);
-  const element = current ?? older?.model.elements.byId.get(focused.id);
-  if (!element) return null;
+  const shown = focused && shownElementOf(elements, older, focused.id);
+  if (!shown) return null;
 
   return (
     <PanelCard width={340} testId="ifc-element">
       <PanelHeader
         icon={<IconBuilding size={16} />}
-        title={element.label || element.ifcClass}
+        title={shown.element.label || shown.element.ifcClass}
         onClose={useElementStore.getState().clearSelection}
       />
       <Stack gap="xs" mah="55vh" style={{ overflowY: 'auto' }}>
-        {!current && (
-          <Text size="xs" c="red">
-            Only in {older?.name}.
-          </Text>
-        )}
-        <ElementFacts element={element} onChangeProperty={editing && current ? onChangeProperty : null}>
-          <Switch
-            size="xs"
-            label="Edit properties, Enter saves"
-            checked={editing}
-            disabled={!current}
-            onChange={(event) => setEditing(event.currentTarget.checked)}
-          />
-        </ElementFacts>
+        <EditableElement {...shown} editing={editing} onEditing={setEditing} onChangeProperty={onChangeProperty} />
       </Stack>
     </PanelCard>
   );

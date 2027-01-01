@@ -24,6 +24,7 @@ import { GisProjectReport } from './features/gisProject/GisProjectReport';
 import { AreaTableDialog } from './features/areaTable/AreaTableDialog';
 import { LayerChoiceDialog } from './features/geodatabase/LayerChoiceDialog';
 import { LocalIfcReading } from './features/localIfc/LocalIfcReading';
+import { LocalIfcUploadOffer } from './features/localIfc/LocalIfcUploadOffer';
 import { RasterUploadOffer } from './features/localRasters/RasterUploadOffer';
 import { TilesetOffer } from './features/tilesets/TilesetOffer';
 import { FirstRunOverlay } from './onboarding/FirstRunOverlay';
@@ -333,6 +334,7 @@ export function App() {
             {!viewOnly && <AreaTableDialog />}
             {!viewOnly && <LayerChoiceDialog />}
             {!embed && !viewOnly && <RasterUploadOffer />}
+            {!embed && !viewOnly && <LocalIfcUploadOffer />}
             {!embed && !viewOnly && <GisProjectReport />}
             {!chromeHidden && <FirstRunOverlay />}
             {!chromeHidden && <TourOverlay />}

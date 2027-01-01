@@ -4,6 +4,7 @@ import {
   Cesium3DTileFeature,
   HeadingPitchRange,
   Matrix4,
+  PerspectiveFrustum,
   Ray,
   SceneMode,
   Transforms,
@@ -93,6 +94,7 @@ export function enterBimMode({
       ...readCameraSettings(viewer),
       constrainedAxis: camera.constrainedAxis,
       edgeDisplayMode: tileset.edgeDisplayMode,
+      fieldOfView: camera.frustum instanceof PerspectiveFrustum ? camera.frustum.fov : undefined,
     },
   };
   // cesium never draws closer than frustum.near, whose default of one metre cuts a wall beside the camera
@@ -132,6 +134,8 @@ export function leaveBimMode(): void {
     if (planViewIsOn(viewer)) leavePlanView(viewer);
     releaseOrbitPoint(session);
     restoreCameraSettings(viewer, settingsBefore);
+    const { frustum } = viewer.camera;
+    if (frustum instanceof PerspectiveFrustum) frustum.fov = settingsBefore.fieldOfView;
     restoreGroundSettings(viewer, 'bim');
   }
   useBimModeStore.setState(BIM_MODE_OFF);

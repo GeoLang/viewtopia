@@ -1,31 +1,39 @@
-import { useEffect, useRef } from 'react';
-import { Box, Button, Divider, Stack, Tabs, Text } from '@mantine/core';
-import { CountTab } from '../../ifcPage/CountTab';
-import { ElementFacts } from '../../ifcPage/ElementDetails';
-import { CLASS_KEY } from '../../ifcPage/elementGroups';
-import { FindTab } from '../../ifcPage/FindTab';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Button, Divider, Group, Stack, Text } from '@mantine/core';
+import { IconArrowBackUp, IconDownload } from '@tabler/icons-react';
+import { EditableElement, shownElementOf } from '../../ifcPage/ElementDetails';
 import { IfcTree } from '../../ifcPage/IfcTree';
-import type { OpenIfcModel } from '../../ifcPage/openIfcModels';
-import { useModelTab } from '../../ifcPage/useModelTab';
+import { ModelTabs } from '../../ifcPage/ModelTabs';
+import {
+  addPropertyTo,
+  changeIssues,
+  changeOpenIfc,
+  changePropertyOf,
+  closeOlderIfc,
+  downloadChangedIfc,
+  openOlderIfc,
+  undoEdit,
+  type OpenIfcModel,
+} from '../../ifcPage/openIfcModels';
+import { useIdsCheck } from '../../ifcPage/useIdsCheck';
 import { useTiles3dLayerStore } from '../../store/tiles3dLayers';
 import { useElementStore } from '../elements/store';
 import { LocalIfcPlace } from './LocalIfcPlace';
 
-const COUNT_BY_CLASS = { groupBy: CLASS_KEY, sumKey: null };
-
-export function LocalIfcElements({ open }: { open: OpenIfcModel }) {
-  const { layerId, listed, notice, model } = open;
-  const { tab, openTab } = useModelTab('tree');
+export function LocalIfcElements({ open, bimControls }: { open: OpenIfcModel; bimControls: ReactNode }) {
+  const { layerId, listed, notice, model, older, editCount } = open;
   const placement = useTiles3dLayerStore(({ layers }) => layers.find(({ id }) => id === layerId)?.placement);
   const focused = useElementStore((state) => state.focused);
   const hasHiddenElements = useElementStore((state) => state.hidden.size > 0 || state.isolated !== null);
-  const element = focused && model.elements.byId.get(focused.id);
+  const idsCheck = useIdsCheck(open.idsFile, open.latestIfc);
+  const [editing, setEditing] = useState(false);
+  const shown = focused && shownElementOf(model.elements, older, focused.id);
   const detailsRef = useRef<HTMLDivElement | null>(null);
   const note = notice ?? model.missingGeometry;
 
   useEffect(
     () => () => {
-      // Find and Count colour the model, and another model can be the open one by now
+      // the tabs colour the model, and another model can be the open one by now
       const elements = useElementStore.getState();
       if (elements.model?.layerId === layerId) elements.setColorById(null);
     },
@@ -38,7 +46,6 @@ export function LocalIfcElements({ open }: { open: OpenIfcModel }) {
 
   return (
     <Stack gap="xs">
-      {placement && <LocalIfcPlace open={open} placement={placement} />}
       {note && (
         <Text size="xs" c="dimmed">
           {note}
@@ -56,28 +63,62 @@ export function LocalIfcElements({ open }: { open: OpenIfcModel }) {
           Show everything
         </Button>
       )}
-      <Tabs value={tab} onChange={openTab} keepMounted={false}>
-        <Tabs.List grow mb="xs">
-          <Tabs.Tab value="tree">Tree</Tabs.Tab>
-          <Tabs.Tab value="find">Find</Tabs.Tab>
-          <Tabs.Tab value="count">Count</Tabs.Tab>
-        </Tabs.List>
-        <Box mah="40vh" style={{ overflowY: 'auto' }}>
-          <Tabs.Panel value="tree">
+      {editCount > 0 && (
+        <Group gap="xs" wrap="nowrap">
+          <Button
+            size="compact-xs"
+            variant="light"
+            leftSection={<IconArrowBackUp size={12} />}
+            onClick={() => undoEdit(layerId)}
+          >
+            Undo edit
+          </Button>
+          <Button
+            size="compact-xs"
+            color="green"
+            flex={1}
+            leftSection={<IconDownload size={12} />}
+            onClick={() => void downloadChangedIfc(open)}
+          >
+            Download the changed IFC
+          </Button>
+        </Group>
+      )}
+      <ModelTabs
+        elements={model.elements}
+        listed={listed}
+        guidedStart={null}
+        idsCheck={idsCheck}
+        onOpenIds={(idsFile) => changeOpenIfc(layerId, { idsFile })}
+        onOpenSampleIds={null}
+        modelName={open.name}
+        center={model.center}
+        issues={open.issues}
+        onChangeIssues={(issues) => changeIssues(layerId, issues)}
+        older={older}
+        onOpenOlder={(file) => void openOlderIfc(layerId, file.name, async () => file)}
+        onOpenOlderSample={null}
+        onCloseOlder={() => closeOlderIfc(layerId)}
+        onAddProperty={(chosen, key, value) => addPropertyTo(layerId, chosen, key, value)}
+        tree={
+          <Stack gap="xs">
+            {bimControls}
+            {placement && <LocalIfcPlace open={open} placement={placement} />}
             <IfcTree elements={model.elements} />
-          </Tabs.Panel>
-          <Tabs.Panel value="find">
-            <FindTab elements={listed} />
-          </Tabs.Panel>
-          <Tabs.Panel value="count">
-            <CountTab elements={listed} firstGrouping={COUNT_BY_CLASS} />
-          </Tabs.Panel>
-        </Box>
-      </Tabs>
-      {element && (
+          </Stack>
+        }
+        tabStyle={{ paddingInline: 4, fontSize: 'var(--mantine-font-size-xs)' }}
+        maxHeight="55vh"
+      />
+      {shown && (
         <Stack ref={detailsRef} gap="xs" data-testid="local-ifc-element">
-          <Divider label={element.label || element.ifcClass} labelPosition="left" />
-          <ElementFacts element={element} onChangeProperty={null} />
+          <Divider label={shown.element.label || shown.element.ifcClass} labelPosition="left" />
+          <EditableElement
+            {...shown}
+            editing={editing}
+            onEditing={setEditing}
+            onChangeProperty={(element, key, value) => changePropertyOf(layerId, element, key, value)}
+          />
         </Stack>
       )}
     </Stack>

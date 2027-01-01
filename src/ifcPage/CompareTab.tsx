@@ -4,7 +4,6 @@ import { IconDownload, IconFolderOpen } from '@tabler/icons-react';
 import { CHANGE_GROUPS, CHANGE_GROUP_ORDER, SEE_THROUGH, type ChangeGroup } from '../features/elements/changeColors';
 import { withMesh } from '../features/elements/elementService';
 import { ElementRowButton } from '../features/elements/ElementTree';
-import { flyToElements } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
 import { mirrorTilesetSection } from '../features/scene/tilesetSection';
 import { downloadFile } from '../features/spacetime/analysis/export';
@@ -12,6 +11,7 @@ import { useTiles3dLayerStore } from '../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../viewer/registry';
 import { setTilesetStyleInputs } from '../viewer/tilesetStyle';
 import { changesCsv, compareModels, type ElementChange } from './compareModels';
+import { flyToIfcElements } from './flyToIfcElements';
 import type { IfcElement } from './ifcElements';
 import { ReadingBar } from './ReadingBar';
 import type { ReadIfc, ReadingProgress } from './readIfc';
@@ -78,7 +78,7 @@ function ChangeList({ changes }: { changes: ElementChange[] }) {
     } else {
       elements.selectElement(element.id, { additive, fromScene: false });
     }
-    if (withMesh([element]).length > 0) flyToElements([element]);
+    if (withMesh([element]).length > 0) flyToIfcElements([element]);
   };
 
   return (

@@ -111,6 +111,8 @@ export default defineConfig(({ mode }) => ({
   worker: { format: 'es' },
   optimizeDeps: {
     exclude: ['@panoramax/web-viewer'],
+    // vite finds the imports of a worker when it starts, and reloads the page for new packages
+    include: ['@xmldom/xmldom', '@ifc-lite/ids', '@ifc-lite/ids/bridge', '@ifc-lite/parser'],
   },
   resolve: {
     alias: {

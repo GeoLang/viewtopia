@@ -302,9 +302,14 @@ Drop an `.ifc` file on the map or pick it under Data Sources > Files. The browse
 
 - A file with map coordinates (`IfcMapConversion`) or with a longitude and latitude on its site stands there. For a file without coordinates, or with ones that cannot be used, click the map where the middle of the model belongs.
 - The middle of the model is placed exactly and the rest rigidly. On a building of 600 m the ends are 0.16 m off, on a bridge of 25 km 16.5 m.
-- Heights in an IFC are usually above sea level and those of the globe above the ellipsoid, so a model can stand too low or too high. Put on the ground, in Model Elements, moves its lowest point to the ground. Change the place sets longitude, latitude, height and rotation, or picks another place on the map.
-- Model Elements has the tabs Tree, Find and Count for it, and a click on an element shows its properties. BIM mode, storeys, floor plans and Model Section with filled cuts work as for a model from Assets.
-- The file and the chosen place stay in this browser. After a reload, open it again from the list under Data Sources > Files, which it shares with the IFC page.
+- Heights in an IFC are usually above sea level and those of the globe above the ellipsoid, so a model can stand too low or too high. Put on the ground, in the Tree tab of Model Elements, moves its lowest point to the ground. Change the place sets longitude, latitude, height and rotation, or picks another place on the map.
+- Model Elements has the tabs Tree, Find, Count, Check, Issues and Compare for it, and a click on an element shows its properties. BIM mode, storeys, floor plans and Model Section with filled cuts work as for a model from Assets.
+- Edit properties, below a clicked element, changes values in the file. Undo edit takes back the last one, and Download the changed IFC saves the file.
+- Check compares the model with the rules of an IDS file, or lists the elements without one property. Failed rules can become issues.
+- Issues keep a view, the selection, hidden elements and cuts. They are saved and downloaded as BCF in the coordinates of the IFC, so a view still fits after the model is moved. Opening an issue turns BIM mode on.
+- Compare draws an older version of the file at the place of the open one and lists what was added, removed and changed.
+- Upload in its row in the Layers panel stores the file with its edits under Assets, and the layer from there replaces it when the tiles are ready. The server keeps the place, height and rotation you chose. Issues are not uploaded.
+- The file, its edits, issues and the chosen place stay in this browser. After a reload, open it again from the list under Data Sources > Files, which it shares with the IFC page.
 - Projects and live maps leave the layer out. Undo does not bring back a removed one, open it from the list instead.
 
 ### File geodatabases

@@ -25,13 +25,14 @@ import {
 } from '../../src/features/localIfc/localIfc';
 import { serializeProject } from '../../src/features/project/projectFile';
 import { describedLayers } from '../../src/features/twinPage/layerSources';
-import { useOpenIfcStore } from '../../src/ifcPage/openIfcModels';
+import { closeOlderIfc, openOlderIfc, useOpenIfcStore } from '../../src/ifcPage/openIfcModels';
+import { useIfcUploadStore, offerIfcUpload, uploadedPlaceOf } from '../../src/features/localIfc/uploadLocalIfc';
 import { readIfc } from '../../src/ifcPage/readIfc';
 import { deleteSavedModel, loadSavedModel, savedKeyOf } from '../../src/ifcPage/savedModels';
 import { startDocumentBridge } from '../../src/live/documentBridge';
 import { useLiveStore } from '../../src/live/liveStore';
 import { changeLayers, useLayerHistoryStore } from '../../src/store/layerHistory';
-import { useTiles3dLayerStore, type ModelPlacement } from '../../src/store/tiles3dLayers';
+import { placementOf, useTiles3dLayerStore, type ModelPlacement } from '../../src/store/tiles3dLayers';
 import { ifcFixture } from './local-ifc-setup';
 import { FakeAgoraServer } from './stubs/fakeAgoraServer';
 
@@ -175,4 +176,50 @@ describe('an IFC opened in the viewer', () => {
     useLiveStore.getState().disconnect();
     server.restore();
   });
+
+  it('has the older version of a comparison at its place, and releases both together', async () => {
+    const placed = await placedBoxes();
+    const { layerId } = onlyModel();
+    await openOlderIfc(layerId, 'older.ifc', async () => ifcFixture(BOXES));
+    const olderPlacement = () => placementOf(models().layers[1], models().layers);
+    expect(olderPlacement()).toEqual(placed);
+    moveLocalIfc(layerId, { ...placed, height: 40 });
+    expect(olderPlacement()).toEqual({ ...placed, height: 40 });
+
+    closeOlderIfc(layerId);
+    expect(models().layers).toHaveLength(1);
+    await openOlderIfc(layerId, 'older.ifc', async () => ifcFixture(BOXES));
+    const { url } = models().layers[1];
+    models().removeLayer(layerId);
+    expect(models().layers).toEqual([]);
+    expect(revoked).toContain(url);
+  });
+
+  it('is offered for upload at the place in the file until it is moved', async () => {
+    await openLocalIfc(ifcFixture(ROOMS));
+    const offered = async () => {
+      await offerIfcUpload(models().layers[0]);
+      return useIfcUploadStore.getState().offer!.place;
+    };
+    expect(await offered()).toBeNull();
+
+    const placement = models().layers[0].placement!;
+    moveLocalIfc(onlyModel().layerId, { ...placement, height: 20 });
+    expect((await offered())?.height).toBeCloseTo(20, 3);
+    moveLocalIfc(onlyModel().layerId, { ...placement, rotationDegrees: placement.rotationDegrees + 30 });
+    expect((await offered())?.rotation).toBeCloseTo(placement.rotationDegrees + 30, 3);
+  });
+});
+
+it('the server gets the origin of a moved model, whose middle then stands at the chosen place', () => {
+  const place = uploadedPlaceOf(
+    { longitude: 10, latitude: 0, height: 80, rotationDegrees: 90 },
+    { longitude: 9, latitude: 0, height: 0, rotationDegrees: 15 },
+    [100, 0],
+  );
+  // the x axis points north, so the origin is 100 m south of the middle
+  expect(place?.longitude).toBeCloseTo(10, 7);
+  expect(place?.latitude).toBeCloseTo(-100 / 110574, 6);
+  expect(place?.height).toBeCloseTo(80, 2);
+  expect(place?.rotation).toBeCloseTo(90, 5);
 });

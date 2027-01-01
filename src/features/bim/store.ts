@@ -13,6 +13,7 @@ export type StoreyScope = (typeof STOREY_SCOPES)[number];
 export interface ViewerSettingsBeforeBim extends CameraSettings {
   constrainedAxis: Cartesian3 | undefined;
   edgeDisplayMode: EdgeDisplayMode;
+  fieldOfView: number | undefined;
 }
 
 export interface StoreyContents {

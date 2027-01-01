@@ -27,8 +27,10 @@ function PlaceField({
   const shown = Number(value.toFixed(decimals));
   const [draft, setDraft] = useState<string | number>(shown);
   const save = () => {
-    if (typeof draft !== 'number') setDraft(shown);
-    else if (draft !== shown) onSave(draft);
+    // mantine passes a number with a trailing zero as text
+    const typed = draft === '' ? Number.NaN : Number(draft);
+    if (!Number.isFinite(typed)) setDraft(shown);
+    else if (typed !== shown) onSave(typed);
   };
   return (
     <NumberInput

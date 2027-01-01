@@ -3,7 +3,7 @@ import { Text } from '@mantine/core';
 import type { Cesium3DTileset } from 'cesium';
 import { create } from 'zustand';
 import { appearanceOf, elementSetsOf, tiletopiaAssetId, useElementStore, type BrowserModel } from '../elements/store';
-import { useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
+import { placementOf, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { getActiveCesiumViewer } from '../../viewer/registry';
 import { elementIsShown } from '../../viewer/tilesetStyle';
 import { fetchSectionCut, sectionCapPrimitives, type CutHalfSpace, type CutPlane, type SectionCut } from './sectionCut';
@@ -205,7 +205,7 @@ export function SectionCapsOnGlobe() {
         if (planes.length === 0) return null;
         return planes.map((plane) => (
           <ModelSectionCaps
-            key={`${layer.id}:${plane.id}:${JSON.stringify(layer.placement)}`}
+            key={`${layer.id}:${plane.id}:${JSON.stringify(placementOf(layer, layers))}`}
             layer={layer}
             tileset={tileset}
             plane={plane}

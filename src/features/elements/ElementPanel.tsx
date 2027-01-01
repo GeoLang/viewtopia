@@ -443,7 +443,10 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
     () => layers.filter((layer) => tiletopiaAssetId(layer.url) !== null),
     [layers],
   );
-  const modelLayers = useMemo(() => [...assetLayers, ...layers.filter(isLocalIfcLayer)], [assetLayers, layers]);
+  const modelLayers = useMemo(
+    () => [...assetLayers, ...layers.filter((layer) => isLocalIfcLayer(layer) && !layer.olderVersionOf)],
+    [assetLayers, layers],
+  );
   const model = useElementStore((s) => s.model);
   const localIfc = useOpenIfcStore(({ models }) => models.find(({ layerId }) => layerId === model?.layerId));
   const showsAllModels = useElementStore((s) => s.showsAllModels) && assetLayers.length > 1;
@@ -555,7 +558,7 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             Cesium only: switch renderer to CesiumJS to see selections in the model.
           </Text>
         )}
-        {onCesium && model && !showsAllModels && <BimModeControls model={model} tileset={tileset} />}
+        {onCesium && model && !localIfc && !showsAllModels && <BimModeControls model={model} tileset={tileset} />}
         {error && (
           <Text size="xs" c="red" data-testid="elements-error">
             {error}
@@ -608,7 +611,13 @@ export function ElementPanel({ onClose }: { onClose: () => void }) {
             )}
           </Tabs>
         )}
-        {localIfc && !showsAllModels && <LocalIfcElements key={localIfc.layerId} open={localIfc} />}
+        {localIfc && !showsAllModels && (
+          <LocalIfcElements
+            key={localIfc.layerId}
+            open={localIfc}
+            bimControls={onCesium && model && <BimModeControls model={model} tileset={tileset} />}
+          />
+        )}
         {model && !localIfc && !showsAllModels && assetId === null && (
           <Text size="xs" c="dimmed" data-testid="elements-not-tiletopia">
             {model.name} is not a tiletopia asset, so it has no element tree or properties.

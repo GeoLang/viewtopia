@@ -1,12 +1,15 @@
 import { parseARGBColor, type BCFViewpoint } from '@ifc-lite/bcf';
 import { BoundingSphere, Cartesian3, Math as CesiumMath, PerspectiveFrustum, Transforms } from 'cesium';
 import { showOrthographically } from '../features/bim/planView';
-import { requireBimSession, type BimSession } from '../features/bim/store';
+import { enterBimMode } from '../features/bim/bimMode';
+import { requireBimSession, useBimModeStore, type BimSession } from '../features/bim/store';
 import type { BcfComponent, BcfViewpoint } from '../features/coordination/api';
 import { captureViewpoint, restoreViewpoint } from '../features/coordination/viewpoint';
 import { withMesh } from '../features/elements/elementService';
 import { boundingSphereOf } from '../features/elements/flyToElements';
 import { useElementStore } from '../features/elements/store';
+import { useTiles3dLayerStore } from '../store/tiles3dLayers';
+import { getActiveCesiumViewer } from '../viewer/registry';
 import { SEE_THROUGH } from '../features/elements/changeColors';
 import { isRoom, type IfcElements } from './ifcElements';
 import { horizontalDegrees, sceneViewpointOf, storedViewpointOf } from './issues';
@@ -16,6 +19,23 @@ import { orbitAroundSphere, resetModelView } from './useModelViewer';
 export interface IssueScene {
   elements: IfcElements;
   center: number[];
+}
+
+type ModelOnGlobe = Pick<BimSession, 'viewer' | 'tileset' | 'model'>;
+
+function modelOnGlobe(): ModelOnGlobe {
+  const { model } = useElementStore.getState();
+  const tileset = model && useTiles3dLayerStore.getState().loaded[model.layerId];
+  const viewer = getActiveCesiumViewer();
+  if (!tileset || !viewer) throw new Error('The model is not on the CesiumJS globe.');
+  return { viewer, tileset, model };
+}
+
+function startFromWholeModel(): BimSession {
+  const onGlobe = modelOnGlobe();
+  if (useBimModeStore.getState().session?.tileset !== onGlobe.tileset) enterBimMode({ ...onGlobe, navigation: 'orbit' });
+  resetModelView();
+  return requireBimSession();
 }
 
 const SNAPSHOT_LONGEST_SIDE_PIXELS = 1500;
@@ -33,13 +53,18 @@ function pngOf(canvas: HTMLCanvasElement): string {
 
 // cesium starts loading the tiles of a moved camera in the first frame after the move
 const FRAMES_BEFORE_PICTURE = 2;
+// a map service that does not answer keeps cesium's globe from ever being loaded
+const LONGEST_WAIT_FOR_MAP_MS = 10_000;
 
-function pictureOnceLoaded({ viewer: { scene }, tileset }: BimSession): Promise<string> {
+function pictureOnceLoaded({ viewer: { scene }, tileset }: ModelOnGlobe): Promise<string> {
   return new Promise((resolve, reject) => {
     let frames = 0;
+    const started = Date.now();
     const stop = scene.postRender.addEventListener(() => {
       frames += 1;
-      if (frames < FRAMES_BEFORE_PICTURE || !tileset.tilesLoaded) {
+      const isMapReady =
+        !scene.globe.show || scene.globe.tilesLoaded || Date.now() - started > LONGEST_WAIT_FOR_MAP_MS;
+      if (frames < FRAMES_BEFORE_PICTURE || !tileset.tilesLoaded || !isMapReady) {
         scene.requestRender();
         return;
       }
@@ -56,15 +81,15 @@ function pictureOnceLoaded({ viewer: { scene }, tileset }: BimSession): Promise<
 }
 
 export function sceneAspectRatio(): number {
-  const { clientWidth, clientHeight } = requireBimSession().viewer.scene.canvas;
+  const { clientWidth, clientHeight } = modelOnGlobe().viewer.scene.canvas;
   return clientWidth / clientHeight;
 }
 
 export async function captureIssueView({ elements, center }: IssueScene): Promise<BCFViewpoint> {
-  const session = requireBimSession();
-  const captured = { ...captureViewpoint(session), visibility: visibilityWithRooms(elements) };
+  const onGlobe = modelOnGlobe();
+  const captured = { ...captureViewpoint(onGlobe), visibility: visibilityWithRooms(elements) };
   const viewpoint = storedViewpointOf(captured, center);
-  return { ...viewpoint, snapshot: await pictureOnceLoaded(session) };
+  return { ...viewpoint, snapshot: await pictureOnceLoaded(onGlobe) };
 }
 
 function showColoring(coloring: BcfViewpoint['coloring'], elements: IfcElements): void {
@@ -84,11 +109,11 @@ const FAILED_ELEMENT_ARGB = 'FFE03131';
 const SMALLEST_SHOWN_RADIUS_METRES = 15;
 
 export async function captureFailingElements(failing: BcfComponent[], { elements, center }: IssueScene): Promise<BCFViewpoint> {
-  resetModelView();
-  const session = requireBimSession();
+  const session = startFromWholeModel();
   const drawn = withMesh(failing.flatMap(({ ifcGuid }) => (ifcGuid === null ? [] : (elements.byId.get(ifcGuid) ?? []))));
   if (drawn.length > 0) {
-    const { center: middle, radius } = boundingSphereOf(drawn);
+    const inReader = boundingSphereOf(drawn);
+    const { center: middle, radius } = BoundingSphere.transform(inReader, session.tileset.modelMatrix);
     const shownRadius = Math.max(radius, Math.min(session.tileset.boundingSphere.radius, SMALLEST_SHOWN_RADIUS_METRES));
     orbitAroundSphere(session.viewer, new BoundingSphere(middle, shownRadius));
   }
@@ -122,8 +147,7 @@ export async function showIssueView(stored: BCFViewpoint, { elements, center }: 
   const viewpoint = sceneViewpointOf(stored, center);
   const { camera, selection, coloring } = viewpoint;
   if (!camera) throw new Error('This view is only a picture, with no camera to move to.');
-  resetModelView();
-  const session = requireBimSession();
+  const session = startFromWholeModel();
   const { viewer, tileset } = session;
   const colored = new Set(coloring.flatMap(({ components }) => components.map(({ ifcGuid }) => ifcGuid)));
   const { notInModel } = await restoreViewpoint({

@@ -36,7 +36,7 @@ import {
   type FeatureProp,
 } from '../store/featurePicker';
 import { useMeasureStore } from '../store/measure';
-import { useTiles3dLayerStore } from '../store/tiles3dLayers';
+import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
 import { tileHighlightColor } from '../viewer/tilesetStyle';
 
 const HIGHLIGHT_COLOR = tileHighlightColor();
@@ -80,13 +80,18 @@ function dataSourceName(entity: Entity): string {
   return 'name' in owner ? owner.name : '';
 }
 
+// opening the older version of a comparison as a model closes the comparison
+function selectElementOf(layer: Tiles3dLayer, elementId: string, additive: boolean): void {
+  const elements = useElementStore.getState();
+  if (!layer.olderVersionOf) elements.openModel(layer);
+  elements.selectElement(elementId, { additive, fromScene: true });
+}
+
 function pickTileFeature(picked: Cesium3DTileFeature, additive: boolean): void {
   const elementId = elementIdOf(picked);
   const layer = layerDrawing(picked.tileset);
   if (elementId !== undefined && layer) {
-    const elements = useElementStore.getState();
-    elements.openModel(layer);
-    elements.selectElement(elementId, { additive, fromScene: true });
+    selectElementOf(layer, elementId, additive);
   } else {
     colorBeforeHighlight = picked.color ? Color.clone(picked.color) : null;
     picked.color = HIGHLIGHT_COLOR;
@@ -100,9 +105,7 @@ function pickTileFeature(picked: Cesium3DTileFeature, additive: boolean): void {
 function pickSectionCap({ tileset, elementId }: SectionCapPick, additive: boolean): void {
   const layer = layerDrawing(tileset);
   if (!layer) throw new Error(`A section cap of element ${elementId} is drawn on a tileset no layer draws.`);
-  const elements = useElementStore.getState();
-  elements.openModel(layer);
-  elements.selectElement(elementId, { additive, fromScene: true });
+  selectElementOf(layer, elementId, additive);
   if (useAppStore.getState().activePanel === 'modelElements') return;
   useFeaturePickerStore
     .getState()

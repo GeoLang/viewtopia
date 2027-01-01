@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- 2026-12-31: **IFC files on the globe without an account.** Drop an `.ifc` on the map. The browser reads it and draws it at its coordinates, or where you click, with its tree, search, counts, properties, storeys and sections. The place can be changed and is kept in the browser with the file.
+- 2026-12-31: **IFC files on the globe without an account.** Drop an `.ifc` on the map. The browser reads it and draws it at its coordinates, or where you click, with its tree, search, counts, properties, storeys and sections. The place can be changed and is kept in the browser with the file. It can be checked against an IDS, edited, compared with an older version, given BCF issues and uploaded to Assets.
 - 2026-12-31: **Public page of a project.** An owner publishes the project's catalogue at `/twin/<address>`, with a logo, an introduction and an embed code. Everyone opens it without an account and adds its layers to the map. Publishing lists the private entries first, and Take down ends the page within a minute. It needs a ptolemy with public pages.
 - 2026-12-31: **ArcGIS file geodatabases without an account.** A `.gdb` folder or a zip of it, dropped or in a project, is read in the browser, up to 160 MB per layer. When its layers have over 50 MB together, a list with their sizes asks which ones to open.
 - 2026-12-31: **Raster files and 16 raster tools without an account.** GeoTIFFs and the rasters of QGIS and ArcGIS projects are drawn from the file. Slope, hillshade, contour lines, viewshed, flood depth, drainage basins, band math and more are computed on them in the browser.

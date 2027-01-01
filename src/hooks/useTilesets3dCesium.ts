@@ -14,7 +14,7 @@ import { joinTilesets, moveTileset } from '../features/scene/tilesetSection';
 import { applyVoxelStyle, isVoxelTileset, loadVoxelPrimitive } from '../features/voxels/voxelPrimitive';
 import type { VoxelStyle } from '../features/voxels/voxelStyle';
 import { useLayerLoadErrorStore } from '../store/layerLoadErrors';
-import { useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
+import { placementOf, useTiles3dLayerStore, type Tiles3dLayer } from '../store/tiles3dLayers';
 import { matrixToPlacement } from '../viewer/modelPlacement';
 import {
   REPLACE_TILE_COLOR_UNIFORM,
@@ -139,7 +139,8 @@ export function useTilesets3dCesium(viewerRef: MutableRefObject<Viewer | null>) 
     const drawn = drawnRef.current;
     if (!viewer || viewer.isDestroyed()) return;
 
-    const placeTileset = ({ placement }: Tiles3dLayer, tileset: Cesium3DTileset) => {
+    const placeTileset = (layer: Tiles3dLayer, tileset: Cesium3DTileset) => {
+      const placement = placementOf(layer, useTiles3dLayerStore.getState().layers);
       if (placement) moveTileset(tileset, matrixToPlacement(placement), () => viewer.scene.requestRender());
     };
 

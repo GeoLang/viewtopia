@@ -180,7 +180,7 @@ export function TilesetSectionPanel({ onlyLayerId = null, onClose }: { onlyLayer
   const layers = useTiles3dLayerStore((s) => s.layers);
   const loaded = useTiles3dLayerStore((s) => s.loaded);
   const models = layers.filter(
-    (layer) => loaded[layer.id] && (onlyLayerId === null || layer.id === onlyLayerId),
+    (layer) => loaded[layer.id] && !layer.olderVersionOf && (onlyLayerId === null || layer.id === onlyLayerId),
   );
   const [layerId, setLayerId] = useState<string | null>(null);
   const chosenId = layerId ?? models[0]?.id ?? null;

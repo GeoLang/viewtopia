@@ -42,6 +42,7 @@ import { shownFeatures } from '../../features/featureDisplay/featureFilter';
 import { LiveFeedStatus } from '../../features/liveFeeds/LiveFeedStatus';
 import { SymbologyEditor } from '../../features/symbology/SymbologyEditor';
 import { LineHeightsEditor } from '../../features/lineHeights/LineHeightsEditor';
+import { offerIfcUpload } from '../../features/localIfc/uploadLocalIfc';
 import { localRasterIn } from '../../features/localRasters/drawLocalRaster';
 import { localRaster } from '../../features/localRasters/localRasters';
 import { offerUpload } from '../../features/localRasters/uploadOffer';
@@ -498,11 +499,13 @@ function Tiles3dLayerRow({
   layer,
   expanded,
   onExpand,
+  onUpload,
   onRemove,
 }: {
   layer: Tiles3dLayer;
   expanded: boolean;
   onExpand: () => void;
+  onUpload?: () => void;
   onRemove: () => void;
 }) {
   const voxels = useTiles3dLayerStore((s) => s.loadedVoxels[layer.id]);
@@ -555,18 +558,31 @@ function Tiles3dLayerRow({
         </Box>
       )}
       {expanded && (
-        <Button
-          size="xs"
-          mt="xs"
-          variant="subtle"
-          color="red"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-        >
-          Remove
-        </Button>
+        <Group gap="xs" mt="xs">
+          {onUpload && (
+            <Button
+              size="xs"
+              variant="subtle"
+              onClick={(e) => {
+                e.stopPropagation();
+                onUpload();
+              }}
+            >
+              Upload
+            </Button>
+          )}
+          <Button
+            size="xs"
+            variant="subtle"
+            color="red"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+          >
+            Remove
+          </Button>
+        </Group>
       )}
     </Paper>
   );
@@ -576,7 +592,8 @@ export function useLayerRows() {
   const layers = useAppStore((s) => s.layers);
   const agentLayers = useAgentLayerStore((s) => s.layers);
   const rasterLayers = useAgentLayerStore((s) => s.rasterLayers);
-  const tiles3dLayers = useTiles3dLayerStore((s) => s.layers);
+  const models = useTiles3dLayerStore((s) => s.layers);
+  const tiles3dLayers = models.filter(({ olderVersionOf }) => !olderVersionOf);
   const services = useOgcLayerStore((s) => s.layers);
   // the features of a wfs layer have a row as an agent layer
   const serviceLayers = services.filter(({ type }) => type !== 'wfs');
@@ -705,6 +722,7 @@ export function LayerManager() {
               key={layer.id}
               layer={layer}
               {...expansion(layer.id)}
+              onUpload={HAS_SERVER && isLocalIfcLayer(layer) ? () => void offerIfcUpload(layer) : undefined}
               onRemove={() =>
                 changeLayers(() => {
                   removeTiles3dLayer(layer.id);

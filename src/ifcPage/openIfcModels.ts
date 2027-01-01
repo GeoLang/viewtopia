@@ -1,8 +1,10 @@
 import type { BCFTopic } from '@ifc-lite/bcf';
 import { create } from 'zustand';
+import { saveDownloadedFile } from '../features/coordination/api';
 import { useElementStore } from '../features/elements/store';
 import { randomUuid } from '../lib/randomUuid';
 import { useTiles3dLayerStore, type ModelPlacement, type Tiles3dLayer } from '../store/tiles3dLayers';
+import type { OlderModelState } from './CompareTab';
 import { EditedIfc } from './editedIfc';
 import { modelElements } from './elementGroups';
 import type { IfcElement } from './ifcElements';
@@ -30,9 +32,12 @@ export interface OpenIfcModel {
   latestIfc: Promise<File>;
   idsFile: File | null;
   issues: BCFTopic[];
+  older: OlderModelState;
   listed: IfcElement[];
   notice: string | null;
 }
+
+const NO_OLDER_MODEL: OlderModelState = { kind: 'none', failure: null };
 
 export const useOpenIfcStore = create<{ models: OpenIfcModel[] }>(() => ({ models: [] }));
 
@@ -87,6 +92,7 @@ export async function openIfcFile(
     latestIfc: edited.file(),
     idsFile: null,
     issues,
+    older: NO_OLDER_MODEL,
     listed: modelElements(model.elements.byId.values()),
     notice,
   };
@@ -106,7 +112,51 @@ export function openElementsOf({ model: { elements, solidCuts } }: OpenIfcModel,
   });
 }
 
+const olderReadings = new Map<string, AbortController>();
+
+export async function openOlderIfc(
+  layerId: string,
+  name: string,
+  fileOf: (signal: AbortSignal) => Promise<File>,
+): Promise<void> {
+  closeOlderIfc(layerId);
+  const reading = new AbortController();
+  olderReadings.set(layerId, reading);
+  const { signal } = reading;
+  const showOlder = (older: OlderModelState) => changeOpenIfc(layerId, { older });
+  showOlder({ kind: 'reading', name, progress: null });
+  try {
+    const answer = await readIfc(await fileOf(signal), {
+      signal,
+      onProgress: (progress) => showOlder({ kind: 'reading', name, progress }),
+      centerOfOtherModel: requireOpenIfc(layerId).model.center,
+    });
+    signal.throwIfAborted();
+    const model = readIfcFrom(answer);
+    const layer = { id: randomUuid(), name, url: model.tilesetUrl, visible: true, olderVersionOf: layerId };
+    useTiles3dLayerStore.getState().putLayer(layer);
+    showOlder({
+      kind: 'open',
+      older: { name, layerId: layer.id, model, listed: modelElements(model.elements.byId.values()) },
+    });
+  } catch (failure) {
+    if (signal.aborted) return;
+    showOlder({ kind: 'none', failure: `${name}: ${failureText(failure)}` });
+  }
+}
+
+export function closeOlderIfc(layerId: string): void {
+  olderReadings.get(layerId)?.abort();
+  olderReadings.delete(layerId);
+  const { older } = requireOpenIfc(layerId);
+  changeOpenIfc(layerId, { older: NO_OLDER_MODEL });
+  if (older.kind !== 'open') return;
+  older.older.model.release();
+  useTiles3dLayerStore.getState().removeLayer(older.older.layerId);
+}
+
 export function closeOpenIfc(layerId: string): void {
+  closeOlderIfc(layerId);
   requireOpenIfc(layerId).model.release();
   useOpenIfcStore.setState(({ models }) => ({ models: models.filter((open) => open.layerId !== layerId) }));
   useElementStore.getState().closeModel(layerId);
@@ -115,7 +165,11 @@ export function closeOpenIfc(layerId: string): void {
 useTiles3dLayerStore.subscribe(({ layers }, { layers: layersBefore }) => {
   if (layers === layersBefore) return;
   const removed = layersBefore.filter(({ id }) => !layers.some((layer) => layer.id === id));
-  for (const { id } of removed) if (findOpenIfc(id)) closeOpenIfc(id);
+  for (const { id, olderVersionOf } of removed) {
+    if (findOpenIfc(id)) closeOpenIfc(id);
+    const newer = olderVersionOf && findOpenIfc(olderVersionOf);
+    if (newer && newer.older.kind === 'open' && newer.older.older.layerId === id) closeOlderIfc(newer.layerId);
+  }
 });
 
 async function changeEdits(layerId: string, change: (edited: EditedIfc) => Promise<void>): Promise<void> {
@@ -132,7 +186,17 @@ async function changeEdits(layerId: string, change: (edited: EditedIfc) => Promi
   );
 }
 
-export const applyEdit = (layerId: string, edit: PropertyEdit) => changeEdits(layerId, (edited) => edited.apply(edit));
+const applyEdit = (layerId: string, edit: PropertyEdit) => changeEdits(layerId, (edited) => edited.apply(edit));
+
+export const addPropertyTo = (layerId: string, elements: IfcElement[], key: string, value: PropertyEdit['value']) =>
+  applyEdit(layerId, { kind: 'add', expressIds: elements.map(({ expressId }) => expressId), key, value });
+
+export const changePropertyOf = (layerId: string, element: IfcElement, key: string, value: PropertyEdit['value']) =>
+  applyEdit(layerId, { kind: 'change', expressIds: [element.expressId], key, value });
+
+export async function downloadChangedIfc({ name, edited }: OpenIfcModel): Promise<void> {
+  saveDownloadedFile({ name, blob: await edited.file() });
+}
 
 export function undoEdit(layerId: string): void {
   changeEdits(layerId, (edited) => edited.undo()).catch((failure: unknown) =>

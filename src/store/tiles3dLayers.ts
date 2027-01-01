@@ -26,10 +26,16 @@ export interface Tiles3dLayer {
   /** set once someone changes how a voxel tileset is drawn */
   voxelStyle?: VoxelStyle;
   placement?: ModelPlacement;
+  // the layer an older version of an ifc is compared with, whose placement it has
+  olderVersionOf?: string;
 }
 
 // other browsers cannot load a blob url, and it is gone after a reload
 export const isLocalIfcLayer = ({ url }: Tiles3dLayer) => url.startsWith('blob:');
+
+export function placementOf(layer: Tiles3dLayer, layers: Tiles3dLayer[]): ModelPlacement | undefined {
+  return layers.find(({ id }) => id === layer.olderVersionOf)?.placement ?? layer.placement;
+}
 
 interface Tiles3dLayerState {
   layers: Tiles3dLayer[];
