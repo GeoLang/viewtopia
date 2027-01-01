@@ -89,7 +89,7 @@
     ]
   },
   "no-layer.sld": {
-    "error": "invalid request: no NamedLayer in SLD document"
+    "error": "no NamedLayer in SLD document"
   },
   "not-carried.sld": {
     "layer": "places",
@@ -135,7 +135,7 @@
     ]
   },
   "not-xml.sld": {
-    "error": "invalid request: no NamedLayer in SLD document"
+    "error": "no NamedLayer in SLD document"
   },
   "rules.sld": {
     "layer": "roads",
@@ -173,7 +173,7 @@
     ]
   },
   "truncated.sld": {
-    "error": "invalid request: the SLD is not readable XML: the document ends inside an element"
+    "error": "the SLD is not readable XML: the document ends inside an element"
   },
   "two-layers.sld": {
     "layer": "landuse",
@@ -202,6 +202,6 @@
     ]
   },
   "unknown-mark.sld": {
-    "error": "invalid request: WellKnownName in the SLD must be one of square, circle, triangle, star, cross, x, got hexagon"
+    "error": "WellKnownName in the SLD must be one of square, circle, triangle, star, cross, x, got hexagon"
   }
 }

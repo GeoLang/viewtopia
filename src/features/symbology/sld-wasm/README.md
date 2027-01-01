@@ -1,6 +1,6 @@
 # fenestra SLD wasm (vendored)
 
-Built artifact of GeoLang/fenestra `crates/fenestra-sld-wasm` at 6b60412, committed so the
+Built artifact of GeoLang/fenestra `crates/fenestra-sld-wasm` at 70d5bc1, committed so the
 app builds without a Rust toolchain.
 
 Regenerate after changing fenestra, and update the commit above:
