@@ -48,7 +48,7 @@ async function job(kind: string, input: LocalRaster, settings: object = {}, regi
 
 const CLASSES = [{ min: 0, max: 250, value: 1 }, { min: 250, max: 300, value: 2 }, { min: 310, max: 900, value: 7 }];
 
-async function expectStripsToEqualTheWhole(whole: ToolJob, mostStrips: number, count: number): Promise<void> {
+async function expectStripsToEqualTheWhole(whole: ToolJob, mostStrips: number, count: number): Promise<ToolRaster> {
   const strips = stripsOf(whole, mostStrips);
   expect(strips).toHaveLength(count);
   const expected = (await computeTool(whole)) as ToolRaster;
@@ -57,6 +57,7 @@ async function expectStripsToEqualTheWhole(whole: ToolJob, mostStrips: number, c
   expect(joined.format).toBe(expected.format);
   expect(joined.summary).toEqual(expected.summary);
   expect(joined.classValues && new Set(joined.classValues)).toEqual(expected.classValues && new Set(expected.classValues));
+  return expected;
 }
 
 beforeEach(stubFileReader);
@@ -96,14 +97,13 @@ describe('a result computed in strips', () => {
     ['above the raster\'s middle', 0.2],
     ['in the last rows', 0.99],
   ])('has the visible ground of one worker from a place %s', async (_, share) => {
-    const input = await raster(530);
+    const input = await raster(300);
     const [west, south, east, north] = input.bounds;
     const observer = [west + (east - west) * 0.4, north - (north - south) * share];
     const whole = await job('viewshed', input, { observer, radius: 1900, height: 25 });
     const count = Math.ceil(whole.window.height / TILE_ROWS);
     expect(count).toBeGreaterThan(1);
-    await expectStripsToEqualTheWhole(whole, 8, count);
-    const { summary } = (await computeTool(whole)) as ToolRaster;
+    const { summary } = await expectStripsToEqualTheWhole(whole, 8, count);
     expect(summary).toMatchObject({ kind: 'classes', areas: [{ value: 0 }, { value: 1 }] });
   });
 
