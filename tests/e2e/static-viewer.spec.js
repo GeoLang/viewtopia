@@ -4,6 +4,7 @@ import { allowConsoleError, test as guardedTest, expect } from './console-guard'
 import { clickElement, clickPlace, dropIfc, expectModelAt, WITH_COORDINATES, WITHOUT_COORDINATES } from './local-ifc-helpers';
 import { PANEL, openMapCardTab, openPreference, openTool } from './panel-helpers';
 import { expectDrawnFills, importSld, LAND_USE, LAND_USE_COLOURS, sldFixture } from './sld-helpers';
+import { chooseSamples, SOIL } from './surface-helpers';
 import { TOOL_MENU_GROUPS } from '../../src/components/toolMenus';
 
 /** The build of `pnpm build:static` on a plain file server, under a sub-path and without any service. */
@@ -223,6 +224,25 @@ test('an SLD file colours a layer, and a file that is no SLD is refused', async 
 
   await importSld(page, sldFixture('not-xml.sld'));
   await expect(page.getByTestId('sld-error')).toContainText('no NamedLayer in SLD document');
+});
+
+test('a surface is made from a file of points, and the limit of the browser is named', async ({ page }) => {
+  await openViewer(page);
+  await browseFiles(page, { name: 'soil.geojson', mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify(SOIL)) });
+  await expect(page.getByTestId('import-status')).toContainText('61 features', { timeout: 30000 });
+  const panel = await chooseSamples(page, 'soil.geojson');
+  await expect(panel).toContainText('For 10 to 2,000 points.');
+  await panel.getByRole('button', { name: 'Make the surface' }).click();
+  await expect(panel.getByTestId('surface-quality')).toContainText('60 points', { timeout: 60000 });
+  await expect(panel.getByTestId('variogram')).toBeVisible();
+  await openMapCardTab(page, 'Layers');
+  await expect(layerCard(page).getByText('Kriging of lead, soil.geojson', { exact: true })).toBeVisible();
+
+  await panel.getByLabel('Cell size, m').fill('0.5');
+  await panel.getByRole('button', { name: 'Make the surface' }).click();
+  const failure = panel.getByTestId('raster-tools-failure');
+  await expect(failure.getByRole('alert')).toHaveText(/takes too long\. The finest cell size that fits is [\d.]+ m\. That is the limit in the browser\.$/);
+  await expect(failure.getByRole('button', { name: /^Use cells of/ })).toBeVisible();
 });
 
 test('an IFC without coordinates is placed on a first visit, and opens again after a reload', async ({ page }) => {

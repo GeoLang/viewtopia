@@ -1,18 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from './console-guard';
-import { openTool } from './panel-helpers';
+import { MAP_CARD, openMapCardTab } from './panel-helpers';
+import { chooseSamples, SOIL } from './surface-helpers';
+import { serveEmptyServices } from './terrain-heights';
 
 const BOOT_TIMEOUT = 60_000;
 const TILE_KEY = 'a'.repeat(32);
 const TILE = readFileSync(new URL('fixtures/assets_orthophoto.png', import.meta.url));
-const SAMPLES = {
-  type: 'FeatureCollection',
-  features: [[7.6, 12], [7.61, 80], [7.62, 'below 5']].map(([longitude, lead]) => ({
-    type: 'Feature',
-    geometry: { type: 'Point', coordinates: [longitude, 46.6] },
-    properties: { lead },
-  })),
-};
 const SUMMARY = {
   kind: 'values',
   bands: [{ lowest: 13, highest: 79, mean: 41.5 }],
@@ -34,7 +28,48 @@ const SUMMARY = {
 const json = (route, body, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-test('a surface is made from a point layer and drawn with its variogram', async ({ page }) => {
+async function openSoil(page) {
+  await page.goto('/');
+  await page.waitForFunction(() => !!window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: BOOT_TIMEOUT });
+  await page.evaluate(
+    (geojson) => window.__viewtopiaRunAction({ name: 'data.add_geojson', args: { geojson, layer_name: 'Soil' } }),
+    SOIL,
+  );
+}
+
+test('every method computes a surface in the browser without an account, from the panel and the chat', async ({ page }, testInfo) => {
+  const sent = [];
+  await serveEmptyServices(page);
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/tiles/v1/surfaces')) sent.push(request.url());
+  });
+  await openSoil(page);
+  const panel = await chooseSamples(page, 'Soil');
+  await expect(panel.getByTestId('surface-left-out')).toContainText('1 of 61 points');
+  const result = panel.getByTestId('raster-tools-result');
+  for (const method of ['Kriging', 'Kriging variance', 'Inverse distance', 'Smooth spline']) {
+    await panel.getByRole('combobox', { name: 'Method' }).click();
+    await page.getByRole('option', { name: method, exact: true }).click();
+    await panel.getByRole('button', { name: 'Make the surface' }).click();
+    await expect(result).toContainText(`${method} of lead, Soil`, { timeout: 60000 });
+    await expect(result.getByTestId('surface-quality')).toContainText('Typical error');
+    await expect(panel.getByTestId('variogram')).toHaveCount(method.startsWith('Kriging') ? 1 : 0);
+  }
+  const download = page.waitForEvent('download');
+  await result.getByRole('button', { name: 'Download GeoTIFF' }).click();
+  expect((await download).suggestedFilename()).toBe('Smooth spline of lead, Soil.tif');
+
+  await page.evaluate(() =>
+    window.__viewtopiaRunAction({ name: 'analysis.surface', args: { layer: 'Soil', column: 'lead', cell_size_m: 50 } }),
+  );
+  await expect(result).toContainText('Kriging of lead, Soil', { timeout: 60000 });
+  await openMapCardTab(page, /^Layers/);
+  await expect(page.locator(MAP_CARD).getByTestId('ordered-layer')).toHaveCount(6);
+  await page.screenshot({ path: testInfo.outputPath('surfaces.png') });
+  expect(sent).toEqual([]);
+});
+
+test('a surface over the limit of the browser is made on the server and drawn with its variogram', async ({ page }) => {
   const seen = { surfaces: [], tileKeys: [] };
   await page.route(
     (url) => /^\/(agora|agent|tiles|api)\//.test(url.pathname),
@@ -67,26 +102,15 @@ test('a surface is made from a point layer and drawn with its variogram', async 
     const token = `header.${btoa(JSON.stringify({ sub: 'ada' }))}.signature`;
     localStorage.setItem('viewtopia_auth', JSON.stringify({ user: { name: 'ada' }, token }));
   });
-  await page.goto('/');
-  await page.waitForFunction(() => !!window.__viewtopiaMap?.isStyleLoaded(), null, { timeout: BOOT_TIMEOUT });
-  await page.evaluate(
-    (geojson) => window.__viewtopiaRunAction({ name: 'data.add_geojson', args: { geojson, layer_name: 'Soil' } }),
-    SAMPLES,
-  );
-  await openTool(page, 'Analysis', 'Surface from points');
-  const panel = page.getByTestId('surface-panel');
-  await panel.getByRole('combobox', { name: 'Layer with points' }).click();
-  await page.getByRole('option', { name: 'Soil' }).click();
-  await panel.getByRole('combobox', { name: 'Column with the values' }).click();
-  await page.getByRole('option', { name: 'lead' }).click();
-  await expect(panel.getByTestId('surface-left-out')).toContainText('1 of 3 points');
+  await openSoil(page);
+  const panel = await chooseSamples(page, 'Soil');
+  await panel.getByLabel('Cell size, m').fill('0.5');
   await panel.getByRole('button', { name: 'Make the surface' }).click();
 
   await expect(panel.getByTestId('surface-quality')).toContainText('Typical error 23.125');
   await expect(panel.getByTestId('variogram').locator('path')).toBeVisible();
-  expect(seen.surfaces).toEqual([
-    { points: [[7.6, 46.6, 12], [7.61, 46.6, 80]], method: 'kriging', name: 'Kriging of lead, Soil' },
-  ]);
+  expect(seen.surfaces).toMatchObject([{ method: 'kriging', cell_size: 0.5, name: 'Kriging of lead, Soil' }]);
+  expect(seen.surfaces[0].points).toHaveLength(60);
   await expect.poll(() => seen.tileKeys.length).toBeGreaterThan(0);
   expect(new Set(seen.tileKeys)).toEqual(new Set([TILE_KEY]));
 });

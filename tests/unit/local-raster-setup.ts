@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 
-export const projicioWasm = async (original: () => Promise<typeof import('../../src/overlay/wasm/projicio_wasm')>) => {
+type WasmModule = { initSync: (module: { module: Uint8Array }) => unknown };
+
+export const wasmOfFile = async <Module extends WasmModule>(original: () => Promise<Module>, path: string) => {
   const wasm = await original();
-  const bytes = readFileSync('src/overlay/wasm/projicio_wasm_bg.wasm');
-  return { ...wasm, default: async () => wasm.initSync({ module: bytes }) };
+  return { ...wasm, default: async () => wasm.initSync({ module: readFileSync(path) }) };
 };
+
+export const projicioWasm = (original: () => Promise<typeof import('../../src/overlay/wasm/projicio_wasm')>) =>
+  wasmOfFile(original, 'src/overlay/wasm/projicio_wasm_bg.wasm');
 
 export const workerInThisThread = async () => {
   const { rasterOperations } = await import('../../src/features/localRasters/rasterOperations');

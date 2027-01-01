@@ -153,7 +153,6 @@ export const ANALYSIS_MENU: ToolMenuItem[][] = [
       panel: 'surfaces',
       label: 'Surface from points',
       icon: IconGrain,
-      service: 'tiletopia',
       keywords: ['kriging', 'variogram', 'interpolate', 'inverse distance', 'idw', 'spline', 'samples', 'soil', 'groundwater'],
     },
     {

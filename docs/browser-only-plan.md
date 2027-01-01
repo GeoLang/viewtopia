@@ -21,6 +21,7 @@ How to read the evidence: "tested" means I ran it in a browser on 2026-12-31, "c
 | projicio | Coordinate systems, Image Overlay, Survey, import of files in another CRS | `src/overlay/wasm`, 11.1 MB (3.0 MB) |
 | jung-classification | Class breaks | `src/features/symbology/class-breaks-wasm`, 30 kB |
 | fenestra-sld | SLD import | `src/features/symbology/sld-wasm`, 180 kB (78 kB compressed) |
+| nubis-surfaces | Surface from points | `src/features/surfaces/browser/surfaces-wasm`, 357 kB (141 kB compressed), in the worker of the raster tools |
 | tiletopia-wasm | IFC page only: read, tile, cut, edit | `src/ifcPage/wasm`, 8.3 MB |
 | tiletopia-scan-wasm | Scan page only: read, place, tile, slice LAS and LAZ | `src/scanPage/wasm`, 11.3 MB (2.9 MB from GitHub Pages, checked) |
 | DuckDB with spatial | GeoPackage, Shapefile, FlatGeobuf, GeoParquet, SQL, Convert, SQL cells | npm package and `public/duckdb-extensions`, 14.7 MB compressed on first use (tested) |
@@ -49,7 +50,7 @@ Paths are below `src/`, `features/` left out where it is clear. "crate" means it
 | 7 | Rasters of a dropped QGIS or ArcGIS project: GeoTIFF, JPEG, PNG with world file, .asc, .flt | `features/gisProject/rasterUpload.ts:18,81` tiletopia `POST /assets`, then image tiles | Tiles, reprojection and project colours (geoplumb, terrano) | Tiles for files of any size | write | geotiff.js, projicio wasm and `raster/renderer.ts` are in the viewer. The missing part draws tiles from a local file and applies the project colours |
 | 8 | JPEG 2000 files (project rasters, Assets) | Same upload | excalibur | The same | crate | excalibur-wasm. The only one besides projicio with a wasm build in CI. Its threaded build cannot run on GitHub Pages, the plain build can |
 | 9 | Data Table > Rasters, Inspect > values under a click | `features/rasterValues/rasterValues.ts:52` tiletopia `POST /raster-values`, `/raster-statistics` | Cells at points and statistics per polygon (geoplumb, terrano) | The raster is in the account | crate | For a local file: geotiff.js for points, `rasterize` and `zonalStats` of terrano-wasm for polygons. Uploaded rasters stay on the server |
-| 10 | Analysis > Surface from points, chat `analysis.surface` | `rasterOps.ts:305` tiletopia `POST /surfaces` | nubis-core for inverse distance and spline, tiletopia `kriging.rs` (442 lines) for kriging | Long runs, GeoTIFF stored in the account | crate | nubis-core. Move `kriging.rs` to nubis and add a wasm crate beside nubis-statistics-wasm. One thread: lower the limits of 2,000 and 10,000 points |
+| 10 | Analysis > Surface from points, chat `analysis.surface` | tiletopia `POST /surfaces` only over the limits, `features/surfaces/browser/surfaceRun.ts` | `nubis-surfaces-wasm`, the same crate as in tiletopia | Runs over the limits: 2,000 points for kriging, 1,500 for its variance, 10,000 for the others, 60 seconds on one processor | done | 357 kB, 141 kB compressed |
 | 11 | Style Editor > SLD import | None, `features/symbology/sldConversion.ts` | `fenestra-sld-wasm`, XML to classes and colours | Done, in the browser | done | 180 kB, 78 kB compressed. The viewer does not call fenestra `POST /sld/symbology` any more |
 | 12 | File geodatabase (.gdb), dropped or in a project | `features/gisProject/dataFiles.ts:128` tiletopia `POST /geodatabases/geopackage` | `geoplumb-filegdb-wasm`, gives features as GeoJSON | Done, in the browser | done | Up to 160 MB per layer |
 | 13 | Assets: IFC upload, Model Elements tree, properties, property edit, section fill, drawing | `AssetsPanel.tsx:78`, `elements/elementService.ts:147`, `elements/elementEdits.ts:81`, `scene/sectionCut.ts:78`, `scene/DrawingView.tsx:28` | tiletopia-ingest with ifc-lite, tiles and an element table in SQLite | Large models, sharing, versions | crate | tiletopia-wasm. The IFC page already opens, tiles, cuts, edits and saves an IFC with no server. Blocker: the main viewer reads elements by asset id over HTTP, the page from memory |
@@ -100,7 +101,8 @@ Paths are below `src/`, `features/` left out where it is clear. "crate" means it
 | terrano-wasm | It did, the viewer had its build until 2026-12-30. Not in CI | 12 functions left: `applyUnary`, `applyBinary` and `fillSinks` were deleted as unused in f58dbdf. Rayon runs on one thread, and `solar.rs` has a branch for wasm |
 | topoi-wasm, nubis-statistics-wasm, jung-classification-wasm | Yes, vendored. Not in CI | Nothing |
 | tiletopia-wasm, tiletopia-scan-wasm | Yes, vendored. Not in CI. Need clang | Nothing |
-| nubis-core | Not known. `las` with LAZ does build, in the scan crate | Files by path, the `laz-parallel` feature |
+| nubis-surfaces-wasm | Yes, vendored. Not in CI | Nothing. It compiles all of nubis-core, whose readers the optimizer removes |
+| nubis-core | Yes, inside nubis-surfaces-wasm | For scans: files by path. Its parallel LAZ reading was not run in a browser |
 | fenestra-sld-wasm | Yes, vendored. Not in CI | Nothing. fenestra-core with tiny-skia and png compiles, and the optimizer removes the renderer |
 | geoplumb | No, inferred | libjpeg-turbo in C, bundled SQLite, a PostgreSQL client, blocking HTTP, a tokio runtime with threads, memory maps |
 | itinera-core, -graph | Not known | Size of the graph, not the code. itinera-osm reads by path |
@@ -127,7 +129,7 @@ Groups of the website: P is questions about a place, G is GIS and environmental 
 | 4 | IFC in the main viewer | 13, 14 | rare | rare | often | some | M |
 | 5 | File geodatabase | 12 | some | often | some | some | M |
 | 6 | SLD import | 11 | rare | some | rare | some | S, done |
-| 7 | Surface from points | 10 | some | some | rare | rare | S to M |
+| 7 | Surface from points | 10 | some | some | rare | rare | S to M, done |
 | 8 | Scans to look at in the main viewer | 16 | rare | some | often | some | M |
 | 9 | Chat tools on layers | 24 | often | some | rare | some | L |
 | 10 | JPEG 2000 | 8 | rare | some | rare | rare | S after rank 2 |

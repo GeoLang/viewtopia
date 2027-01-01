@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - 2026-12-31: **Files in the catalogue.** An editor adds a GeoJSON, CSV or PDF file of up to 24 MB, a drawing, or a result of the chat. Visitors of the public page add it to the map or download the PDF. Publishing such a page needs a ptolemy that accepts files.
+- 2026-12-31: **Surface from points without an account.** Kriging, its variance, inverse distance and the spline are computed in the browser, also in the viewer without a server. Runs with more points or cells than the browser takes go to the server when you are signed in.
 - 2026-12-31: **SLD styles without an account.** Style Editor > Import SLD reads the file in the browser, also in the viewer without a server.
 - 2026-12-31: **Portals and whole services in the catalogue.** An editor adds a CKAN, Socrata, CSW or ArcGIS portal, or all layers of a map service, as one entry. It opens like a folder, and its rows are read from the portal at that moment. Publishing such a page needs a ptolemy that accepts portals.
 - 2026-12-31: **IFC files on the globe without an account.** Drop an `.ifc` on the map. The browser reads it and draws it at its coordinates, or where you click, with its tree, search, counts, properties, storeys and sections. The place can be changed and is kept in the browser with the file. It can be checked against an IDS, edited, compared with an older version, given BCF issues and uploaded to Assets. The viewer without a server has all of it except the upload.

@@ -22,6 +22,9 @@ import {
   zonalStats,
 } from './terrano-wasm/terrano_wasm';
 
+export const MOST_SIDE = 4096;
+export const MOST_CELLS = MOST_SIDE * MOST_SIDE;
+
 export interface ToolSettings {
   unit: 'degrees' | 'percent';
   azimuth: number;

@@ -7,7 +7,7 @@ export const LONGEST_NAME = 200;
 export const SURFACE_METHODS: Record<SurfaceMethod, { title: string; description: string }> = {
   kriging: {
     title: 'Kriging',
-    description: 'Weighs the points by how much values differ over distance. For 10 to 2,000 points.',
+    description: 'Weighs the points by how much values differ over distance.',
   },
   kriging_variance: {
     title: 'Kriging variance',
@@ -16,12 +16,12 @@ export const SURFACE_METHODS: Record<SurfaceMethod, { title: string; description
   },
   inverse_distance: {
     title: 'Inverse distance',
-    description: 'The mean of all points, where near points count most. For 3 to 10,000 points.',
+    description: 'The mean of all points, where near points count most.',
   },
   spline: {
     title: 'Smooth spline',
     description:
-      'A smooth surface that passes close to the points. Between them it can go below the lowest value or above the highest, so a concentration can come out negative. For 3 to 10,000 points.',
+      'A smooth surface that passes close to the points. Between them it can go below the lowest value or above the highest, so a concentration can come out negative.',
   },
 };
 

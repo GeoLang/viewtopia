@@ -1,4 +1,6 @@
-import { startSurface, type SurfaceMethod } from '../features/rasterTools/rasterOps';
+import type { SurfaceMethod } from '../features/rasterTools/rasterOps';
+import { useRasterOpRunStore } from '../features/rasterTools/runStore';
+import { followSurface } from '../features/surfaces/browser/surfaceRun';
 import {
   SURFACE_METHODS,
   columnPoints,
@@ -8,7 +10,7 @@ import {
 } from '../features/surfaces/surface';
 import { numberText } from '../lib/numberText';
 import { useAgentLayerStore } from '../store/agentLayers';
-import { finishedRasterRun } from './rasterRun';
+import { checkThatNoneRuns, failureOf } from './rasterRun';
 import { ActionError, registerAction } from './registry';
 import { resolveOne } from './resolve';
 
@@ -43,15 +45,18 @@ registerAction({
       ...(args.cell_size_m === undefined ? {} : { cell_size: args.cell_size_m as number }),
       name: suggestedName(method, column, layer.name),
     };
-    const run = await finishedRasterRun('a surface', () => startSurface(request));
-    if (run.summary.kind !== 'values') throw new Error(`${run.started.name} has no numbers`);
-    const { bands, surface } = run.summary;
-    const [band] = bands;
-    if (!band || !surface) throw new Error(`${run.started.name} has no numbers`);
+    checkThatNoneRuns();
+    await followSurface(request);
+    const { run } = useRasterOpRunStore.getState();
+    if (run?.phase !== 'computed' && run?.phase !== 'done') throw failureOf(run, 'a surface');
+    const { summary } = run;
+    const surface = summary.kind === 'values' ? summary.surface : undefined;
+    const band = summary.kind === 'values' ? summary.bands[0] : null;
+    if (!band || !surface) throw new Error(`${request.name} has no numbers`);
     const { root_mean_square_error: typicalError } = surface.leave_one_out;
     return {
       text: [
-        `Drew "${run.started.name}" from ${surface.points} points.`,
+        `Drew "${request.name}" from ${surface.points} points.`,
         `Its cells run from ${numberText(band.lowest)} to ${numberText(band.highest)}, mean ${numberText(band.mean)}.`,
         `Typical error at a point left out: ${numberText(typicalError)}, in the unit of the column.`,
         withoutNumberText(values),

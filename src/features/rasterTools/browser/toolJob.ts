@@ -7,12 +7,10 @@ import { cellsAt, positionOf, type LocalRaster } from '../../localRasters/localR
 import { rasterFiles, type RasterDescription } from '../../localRasters/openRaster';
 import type { LonLat, RasterOp } from '../rasterOps';
 import type { ValuedShape } from '../layerShapes';
-import { bandsOfFormula, type ToolJob, type ToolSettings } from './computeTool';
+import { bandsOfFormula, MOST_CELLS, MOST_SIDE, type ToolJob, type ToolSettings } from './computeTool';
 
 export const OR_ON_THE_SERVER = HAS_SERVER ? ' Upload the raster to compute it on the server.' : '';
 
-const MOST_SIDE = 4096;
-export const MOST_CELLS = MOST_SIDE * MOST_SIDE;
 const WEB_MERCATOR = 'EPSG:3857';
 
 export interface BrowserRun {

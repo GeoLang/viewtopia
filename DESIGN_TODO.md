@@ -62,6 +62,8 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
    layers are not saved in projects. geoplumb has a second copy of the band math and gdaldem code of terrano. Terrain heights
    are done. Open in them: profiles read no finer terrain of the server, relief in MapLibre is not corrected for the Arctic, and
    heights can be off by up to 70 m where a tile mixes ArcticDEM with another source.
+   Surface from points is done. Open in it: a result of the browser is not stored in the account, and Firefox, Safari and
+   phones were not tried.
    The viewer without an install is at <https://geolang.github.io/viewtopia/app/>. Open in it: a try in Safari, on phones and
    with an ArcGIS project.
 10. [ ] **Images for ARM,** see "Self-host preview release, follow-ups".
