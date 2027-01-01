@@ -40,6 +40,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 2027-01-01: **Plugin panels on a phone.** Survey, Street View, Coordinate Tools and the other plugins fit the width of the screen and no longer cover the toolbar. They have a close button at every screen size. Space-Time no longer covers the toolbar either, and the line list of Terrain Profile can be read.
 - 2026-12-31: The viewer starts offline again. A few pictures it needs at the start were not kept in the browser.
 - 2026-12-31: Fly to place, Route and Search take typed coordinates without the place search, and a missing service is named as missing instead of with a number.
 - 2026-12-31: The Weather and Wind panels credit Open-Meteo and say that its free service is for non-commercial use only.

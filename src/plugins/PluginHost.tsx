@@ -9,7 +9,8 @@
  */
 
 import { useMemo } from 'react';
-import { PANEL_TOP, PANEL_Z_INDEX } from '../components/PanelCard';
+import { createPortal } from 'react-dom';
+import { PANEL_TOP, PANEL_Z_INDEX, PanelCloseButton, usePanelDock } from '../components/PanelCard';
 import { useAppStore } from '../store/app';
 import { flyToBounds } from '../lib/flyToBounds';
 import { addGeoJsonLayer, removeGeoJsonLayer } from '../lib/mapLayers';
@@ -27,6 +28,7 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
   const plugin = getPlugin(pluginId);
   const store = useAppStore();
   const flyTo = useSpaceTimeStore((s) => s.flyTo);
+  const { dock, isPhone } = usePanelDock();
 
   const ctx: PluginContext = useMemo(() => {
     const mapCtx: PluginMapContext = {
@@ -100,10 +102,20 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
   }
 
   const { Panel } = plugin;
+  const panel = (
+    <>
+      <div className="plugin-panel-bar">
+        <PanelCloseButton onClose={onClose} />
+      </div>
+      <Panel ctx={ctx} />
+    </>
+  );
+  if (isPhone && dock) return createPortal(<div className="plugin-panel">{panel}</div>, dock);
   // float like the built-in tool panels: plugins render plain Papers and would
   // otherwise join AppShell.Main's flex column and push the map out of view
   return (
     <div
+      className="plugin-panel"
       style={{
         position: 'absolute',
         top: PANEL_TOP,
@@ -114,7 +126,7 @@ export function PluginPanel({ pluginId, onClose }: PluginPanelProps) {
         overflowY: 'auto',
       }}
     >
-      <Panel ctx={ctx} />
+      {panel}
     </div>
   );
 }

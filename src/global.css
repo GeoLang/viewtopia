@@ -152,6 +152,17 @@
   flex-shrink: 0;
 }
 
+.plugin-panel-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 4px 0;
+  background: var(--mantine-color-body);
+}
+
+.plugin-panel > * {
+  max-width: 100%;
+}
+
 /* The layers and legend card, and the button it folds to */
 .map-card,
 .map-card-button {

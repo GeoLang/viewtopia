@@ -2,8 +2,10 @@ import { createContext, useContext, useEffect, useId, useRef, useSyncExternalSto
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ActionIcon, Box, Group, Paper, Text } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { IconChevronDown, IconChevronUp, IconX } from '@tabler/icons-react';
 import { useAppStore } from '../store/app';
+import { MOBILE_QUERY } from '../theme';
 
 export const PANEL_TOP = 'max(60px, calc(var(--app-shell-header-offset, 0px) + 12px))';
 const PANEL_SIDE = 16;
@@ -39,6 +41,12 @@ function subscribeToPanelDock(listener: () => void) {
   };
 }
 
+export function usePanelDock(): { dock: HTMLDivElement | null; isPhone: boolean } {
+  const dock = useSyncExternalStore(subscribeToPanelDock, () => panelDockElement);
+  const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false });
+  return { dock, isPhone };
+}
+
 /** the enclosing card's id, null for a header rendered without one (no minimize, no drag) */
 const PanelCardId = createContext<string | null>(null);
 
@@ -60,13 +68,13 @@ export const PANEL_CARD_STYLE: CSSProperties = {
 
 /** the tool-panel chrome: dark card, docked right or floating left/center */
 export function PanelCard({ width, anchor = 'right', maxHeight, testId, children }: PanelCardProps) {
-  const dock = useSyncExternalStore(subscribeToPanelDock, () => panelDockElement);
+  const { dock, isPhone } = usePanelDock();
   const cardId = useId();
   const cardPlacement = useAppStore((s) => s.panelPlacements[cardId]);
   const forgetPlacement = useAppStore((s) => s.forgetPanelPlacement);
   const minimized = cardPlacement?.minimized ?? false;
   const position = cardPlacement?.position ?? null;
-  const docked = anchor === 'right' && dock !== null;
+  const docked = (anchor === 'right' || isPhone) && dock !== null;
 
   // the space-time card opens and closes on its own, outside the one-panel-at-a-time
   // rule the store's reset follows

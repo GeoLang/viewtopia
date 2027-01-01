@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
 import { PluginPanel } from '../../src/plugins/PluginHost';
 import { pluginRegistry } from '../../src/plugins/registry';
 import type { PluginContext } from '../../src/plugins/sdk';
@@ -46,7 +47,11 @@ const square = (lon: number): GeoJSON.FeatureCollection => ({
 });
 
 function pluginCtx(): PluginContext {
-  render(<PluginPanel pluginId="layer-test" onClose={vi.fn()} />);
+  render(
+    <MantineProvider>
+      <PluginPanel pluginId="layer-test" onClose={vi.fn()} />
+    </MantineProvider>,
+  );
   if (!captured) throw new Error('plugin panel did not render');
   return captured;
 }

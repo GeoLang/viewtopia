@@ -108,7 +108,7 @@ export function TerrainProfilePanel({ onClose }: { onClose: () => void }) {
           <Select
             size="xs"
             label="Profile Line"
-            flex={1}
+            flex="1 1 160px"
             placeholder={lineFeatures.length ? 'Latest drawn line' : 'No drawn lines yet'}
             data={lineFeatures.map((f, i) => ({ value: f.id, label: `Drawn line #${i + 1}` }))}
             value={activeLine?.id ?? null}

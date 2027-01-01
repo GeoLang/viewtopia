@@ -243,27 +243,29 @@ export function SpaceTimePanel() {
         icon={<IconClock size={16} />}
         title="Space-Time Intelligence"
         onClose={togglePanel}
-        actions={
-          <>
+        badge={
+          <Group gap={4} wrap="nowrap">
             <Badge size="xs" variant="light" color="violet">
               {entities.size} entities
             </Badge>
             <Badge size="xs" variant="light" color="blue">
               {tracks.length} tracks
             </Badge>
-            <Tooltip label={cubeView ? 'Leave cube view' : 'Cube view'} withArrow>
-              <ActionIcon
-                size="sm"
-                variant={cubeView ? 'filled' : 'subtle'}
-                color="violet"
-                aria-label="Toggle cube view"
-                data-active={cubeView ? '' : undefined}
-                onClick={toggleCubeView}
-              >
-                <IconCube size={14} />
-              </ActionIcon>
-            </Tooltip>
-          </>
+          </Group>
+        }
+        actions={
+          <Tooltip label={cubeView ? 'Leave cube view' : 'Cube view'} withArrow>
+            <ActionIcon
+              size="sm"
+              variant={cubeView ? 'filled' : 'subtle'}
+              color="violet"
+              aria-label="Toggle cube view"
+              data-active={cubeView ? '' : undefined}
+              onClick={toggleCubeView}
+            >
+              <IconCube size={14} />
+            </ActionIcon>
+          </Tooltip>
         }
       />
 

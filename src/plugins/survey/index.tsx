@@ -451,30 +451,32 @@ function SurveyPanel({ ctx }: { ctx: PluginContext }) {
           </Button>
         </Group>
 
-        <Table verticalSpacing={4} horizontalSpacing={4}>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th w={20}>#</Table.Th>
-              <Table.Th w={125}>Course</Table.Th>
-              <Table.Th>Direction</Table.Th>
-              <Table.Th w={95}>Distance</Table.Th>
-              <Table.Th w={30} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {deed.courses.map((course, index) => (
-              <CourseFields
-                key={course.id}
-                course={course}
-                number={index + 1}
-                onChange={(changes) => changeCourse(course.id, changes)}
-                onRemove={() =>
-                  change({ courses: deed.courses.filter(({ id }) => id !== course.id) })
-                }
-              />
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table.ScrollContainer minWidth={430}>
+          <Table verticalSpacing={4} horizontalSpacing={4}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={20}>#</Table.Th>
+                <Table.Th w={125}>Course</Table.Th>
+                <Table.Th>Direction</Table.Th>
+                <Table.Th w={95}>Distance</Table.Th>
+                <Table.Th w={30} />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {deed.courses.map((course, index) => (
+                <CourseFields
+                  key={course.id}
+                  course={course}
+                  number={index + 1}
+                  onChange={(changes) => changeCourse(course.id, changes)}
+                  onRemove={() =>
+                    change({ courses: deed.courses.filter(({ id }) => id !== course.id) })
+                  }
+                />
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
 
         <Group grow>
           <Button
