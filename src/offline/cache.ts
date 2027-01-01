@@ -256,7 +256,7 @@ export async function cacheTilesForArea(
       const url = tileUrlFromTemplate(tileUrlTemplate, z, x, y);
 
       try {
-        const resp = await fetch(url);
+        const resp = await fetch(url, { signal: AbortSignal.timeout(LONGEST_TILE_DOWNLOAD_MILLISECONDS) });
         if (resp.ok) {
           const blob = await resp.arrayBuffer();
           await tileCache.put({

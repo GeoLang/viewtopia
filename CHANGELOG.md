@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- 2027-01-01: **A basemap image that never arrives no longer keeps the globe drawing.** A basemap image without an answer after 10 s counts as failed, or comes from the offline copy. CesiumJS asks for at most 18 basemap images at a time, where it asked for over 1000.
+- 2027-01-01: **A basemap image that never arrives no longer keeps the globe drawing.** A basemap image without an answer after 10 s counts as failed, or comes from the offline copy. The download of an area for offline use skips such an image. CesiumJS asks for at most 18 basemap images at a time, where it asked for over 1000.
 - 2027-01-01: **Less work for the graphics card while 3D tiles load.** CesiumJS draws a still view 30 times a second until its tiles are there. A view that moves is drawn at full speed. The report of an opened ArcGIS scene says that its 3D layers are drawn in CesiumJS only.
 - 2027-01-01: **Locks on tools that need an account.** Logged out, twelve tools such as Assets, Lidar and Satellite images have a lock. A click opens the login, and the tool opens after it. Assets, Export, Indoor, Field Data and Collaborate have a login button when the session ends. The viewer says "Log in" everywhere, no longer "Sign in".
 - 2027-01-01: **Viewshed and kriging on several processor cores.** In the browser a viewshed over 1500 cells takes 5 s where it took 22 s, and kriging from 200 points onto 2048 x 2048 cells 5 s where it took 37 s, with the same cells. Kriging and inverse distance take finer cells before they need the server.

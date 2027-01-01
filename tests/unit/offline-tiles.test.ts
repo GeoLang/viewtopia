@@ -252,6 +252,26 @@ describe('offline tile cache across renderers', () => {
     timeout.mockRestore();
   });
 
+  it('skips a tile the server never answers when an area is downloaded', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(
+      AbortSignal.abort(new DOMException('timed out', 'TimeoutError')),
+    );
+    vi.stubGlobal('fetch', vi.fn((_: string, options?: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        if (options?.signal.aborted) reject(options.signal.reason);
+      }),
+    ));
+
+    const result = await cacheTilesForArea(
+      TEMPLATE,
+      { west: -45.1, south: 39.9, east: -45, north: 40 },
+      { min: 2, max: 2 },
+    );
+    timeout.mockRestore();
+
+    expect(result).toEqual({ cached: 0, total: 1, bytes: 0 });
+  });
+
   it('keys a y/x template by z/x/y all the same', async () => {
     const bytes = new Uint8Array([9]).buffer;
     const fetchMock = respondWith(bytes);
