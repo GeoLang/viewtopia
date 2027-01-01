@@ -106,7 +106,7 @@ function addSource(entry: CatalogueEntry): Promise<string> {
   }
 }
 
-export async function addEntryToMap(entry: CatalogueEntry): Promise<string> {
+async function addNewEntry(entry: CatalogueEntry): Promise<string> {
   if (layerWithSource(describedLayers(), entry.source)) return `${entry.name} is on the map already.`;
   const outcome = await addSource(entry);
   const drawn = layerWithSource(describedLayers(), entry.source);
@@ -117,4 +117,14 @@ export async function addEntryToMap(entry: CatalogueEntry): Promise<string> {
     addLayer(withDrawnFeatures({ ...features, ...style }), false);
   }
   return outcome;
+}
+
+const entriesBeingAdded = new Map<string, Promise<string>>();
+
+export function addEntryToMap(entry: CatalogueEntry): Promise<string> {
+  const known = entriesBeingAdded.get(entry.id);
+  if (known) return known;
+  const adding = addNewEntry(entry).finally(() => entriesBeingAdded.delete(entry.id));
+  entriesBeingAdded.set(entry.id, adding);
+  return adding;
 }

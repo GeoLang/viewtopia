@@ -7,6 +7,7 @@ import { canEdit } from '../../projects/types';
 import { CatalogueTab } from './CatalogueTab';
 import { PageTab } from './PageTab';
 import { PublishTab } from './PublishTab';
+import { StoriesTab } from './StoriesTab';
 import { useTwinDraft } from './useTwinDraft';
 
 function PageEditor({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
@@ -24,6 +25,7 @@ function PageEditor({ projectId, isOwner }: { projectId: string; isOwner: boolea
       <Tabs.List mb="xs" grow>
         <Tabs.Tab value="page">Page</Tabs.Tab>
         <Tabs.Tab value="catalogue">Catalogue</Tabs.Tab>
+        <Tabs.Tab value="stories">Stories</Tabs.Tab>
         <Tabs.Tab value="publish">Publish</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="page">
@@ -31,6 +33,9 @@ function PageEditor({ projectId, isOwner }: { projectId: string; isOwner: boolea
       </Tabs.Panel>
       <Tabs.Panel value="catalogue">
         <CatalogueTab projectId={projectId} content={content} isSaving={isSaving} save={save} />
+      </Tabs.Panel>
+      <Tabs.Panel value="stories">
+        <StoriesTab content={content} isSaving={isSaving} save={save} />
       </Tabs.Panel>
       <Tabs.Panel value="publish" keepMounted={false}>
         <PublishTab projectId={projectId} isOwner={isOwner} content={content} updatedAt={isSaving ? null : updatedAt} />

@@ -7,9 +7,12 @@ import {
   type CatalogueFolder,
   type CatalogueItem,
   type EntrySource,
+  type Story,
+  type StoryStep,
   type TwinPageContent,
 } from '../../src/features/twinPage/content';
 import { serviceOfSource, sourceOfService } from '../../src/features/twinPage/layerSources';
+import { changeStep, changeStory, moveStep, removeStep, removeStory } from '../../src/features/twinPage/storyEdits';
 
 const id = (number: number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const WMS: EntrySource = { kind: 'service', type: 'wms', url: 'https://maps.example/wms?map=city', layer: 'trees' };
@@ -39,6 +42,19 @@ const start = (entries: string[]) => ({
   entries,
 });
 
+const step = (number: number, entries: string[], changes: object = {}): StoryStep => ({
+  id: id(number),
+  title: `Step ${number}`,
+  text: '**Built** in 1900',
+  notes: 'Pause here',
+  renderer: 'maplibre',
+  camera: start([]).camera,
+  entries,
+  ...changes,
+});
+const story = (number: number, steps: StoryStep[]): Story => ({ id: id(number), title: `Story ${number}`, steps });
+const withStep = (source: object, changes: object = {}) => ({ ...withSource(source), stories: [story(50, [step(51, [id(1)], changes)])] });
+
 describe('the content of a twin page', () => {
   it('is read back as it was written, with every kind of source', () => {
     const style = {
@@ -60,13 +76,13 @@ describe('the content of a twin page', () => {
         ),
         ...(['geojson', 'csv', 'pdf'] as const).map((format, index) => entry(11 + index, { source: { kind: 'file', file_id: id(93), format } })),
       ],
-      { start: start([id(2)]), logo: id(92) },
+      { start: start([id(2)]), logo: id(92), stories: [story(50, [step(51, [id(2), id(11)]), step(52, [])])] },
     );
     expect(parseTwinPage(JSON.parse(JSON.stringify(content)))).toEqual(content);
   });
 
   it.each([
-    ['an unknown field', page([], { stories: [] }), 'stories'],
+    ['an unknown field', page([], { visitors: [] }), 'visitors'],
     ['an unknown field deep in a folder', page([folder(1, [entry(2, { features: [] })])]), 'features'],
     ['an unknown source', withSource({ kind: 'result', file_id: id(9) }), 'source.kind'],
     ['a file of another format', withSource({ kind: 'file', file_id: id(9), format: 'html' }), 'source.format'],
@@ -96,11 +112,27 @@ describe('the content of a twin page', () => {
     ['a key in a description', page([entry(1, { description: '[x](https://a.example/t?tile_key=abc)' })]), 'access key'],
     ['the same id twice', page([entry(1), folder(2, [entry(1)])]), 'same id'],
     ['an unknown entry in the start view', page([entry(1)], { start: start([id(7)]) }), 'start view'],
+    ['an unknown entry in a step', withStep(WMS, { entries: [id(1), id(7)] }), 'Step 51: The step has an entry that is not a layer'],
+    ['a portal in a step', withStep(CKAN), 'not a layer'],
+    ['a PDF file in a step', withStep({ kind: 'file', file_id: id(9), format: 'pdf' }), 'not a layer'],
+    ['a step without a title', withStep(WMS, { title: ' ' }), 'title is missing'],
+    ['a key in the speaker notes', withStep(WMS, { notes: 'https://a.example/?token=abc' }), 'access key'],
+    ['an unknown field in a step', withStep(WMS, { picture: 'a.png' }), 'picture'],
+    ['a story without steps', page([], { stories: [story(50, [])] }), 'no steps'],
+    ['two steps with the same id', page([], { stories: [story(50, [step(51, []), step(51, [])])] }), 'same id'],
     ['six levels of folders', page([folder(1, [folder(2, [folder(3, [folder(4, [folder(5, [folder(6, [])])])])])])]), '5 levels'],
     ['501 entries', page(Array.from({ length: 501 }, (_, index) => entry(index))), '500 entries'],
     ['more than a megabyte', page([entry(1, { description: 'é'.repeat(600_000) })]), '1 MB'],
   ])('is refused with %s', (_what, content, reason) => {
     expect(() => parseTwinPage(content)).toThrow(reason);
+  });
+});
+
+describe('a published page', () => {
+  it('has stories without speaker notes, or no stories', () => {
+    const { notes: _leftOut, ...published } = step(51, []);
+    expect(parseTwinPage(page([], { stories: [{ ...story(50, []), steps: [published] }] })).stories[0].steps[0]).toEqual({ ...published, notes: '' });
+    expect(parseTwinPage({ organisation: '', title: '', introduction: '', catalogue: [] }).stories).toEqual([]);
   });
 });
 
@@ -134,8 +166,9 @@ describe('edits of the catalogue', () => {
     expect(() => moveItem(nested, id(1), { folderId: id(2), beforeId: null })).toThrow('into itself');
   });
 
-  it('take the entries of a removed folder out of the start view', () => {
-    const { catalogue, start: view } = removeItem(content, id(1));
+  it('take the entries of a removed folder out of the start view and the stories', () => {
+    const { catalogue, start: view, stories } = removeItem({ ...content, stories: [story(50, [step(51, [id(3), id(4)]), step(52, [id(2)])])] }, id(1));
+    expect(stories[0].steps.map(({ entries }) => entries)).toEqual([[id(4)], []]);
     expect(shape(catalogue)).toEqual(['Entry 4']);
     expect(view?.entries).toEqual([id(4)]);
   });
@@ -146,5 +179,23 @@ describe('edits of the catalogue', () => {
     expect(() => changeItemTexts(theirs, id(2), mine)).toThrow(EditConflict);
     const other = changeItemTexts(theirs, id(2), { before: { credit: '' }, after: { credit: 'City' } });
     expect(other.catalogue[0]).toMatchObject({ children: [{ name: 'Parcels', credit: 'City' }, {}] });
+  });
+});
+
+describe('edits of a story', () => {
+  const content = page([], { stories: [story(50, [step(51, []), step(52, []), step(53, [])]), story(60, [step(61, [])])] });
+  const titles = ({ stories }: TwinPageContent) => stories.map(({ steps }) => steps.map(({ title }) => title));
+
+  it('move and remove a step inside its story', () => {
+    expect(titles(moveStep(content, id(53), -1))).toEqual([['Step 51', 'Step 53', 'Step 52'], ['Step 61']]);
+    expect(titles(moveStep(content, id(51), -1))).toEqual(titles(content));
+    expect(titles(removeStep(content, id(51)))).toEqual([['Step 52', 'Step 53'], ['Step 61']]);
+    expect(titles(removeStory(content, id(50)))).toEqual([['Step 61']]);
+  });
+
+  it('refuse to remove the only step, or to change a removed one', () => {
+    expect(() => removeStep(content, id(61))).toThrow(EditConflict);
+    expect(() => changeStep(removeStep(content, id(51)), id(51), (changed) => changed)).toThrow(EditConflict);
+    expect(() => changeStory(removeStory(content, id(50)), id(50), (changed) => changed)).toThrow(EditConflict);
   });
 });

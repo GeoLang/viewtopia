@@ -83,10 +83,13 @@ export function moveItem(content: TwinPageContent, id: string, place: ItemPlace)
 export function removeItem(content: TwinPageContent, id: string): TwinPageContent {
   requiredItem(content.catalogue, id);
   const catalogue = withoutItem(content.catalogue, id);
+  const withRemainingEntries = <View extends { entries: string[] }>(view: View): View => ({
+    ...view,
+    entries: view.entries.filter((entryId) => findItem(catalogue, entryId)),
+  });
   const { start } = content;
-  if (!start) return { ...content, catalogue };
-  const entries = start.entries.filter((entryId) => findItem(catalogue, entryId));
-  return { ...content, catalogue, start: { ...start, entries } };
+  const stories = content.stories.map((story) => ({ ...story, steps: story.steps.map(withRemainingEntries) }));
+  return { ...content, catalogue, stories, ...(start ? { start: withRemainingEntries(start) } : {}) };
 }
 
 export function replaceFile(content: TwinPageContent, id: string, source: FileSource): TwinPageContent {
@@ -103,7 +106,7 @@ export interface TextEdits<Texts> {
   after: Partial<Texts>;
 }
 
-function withChangedTexts<Texts extends object>(current: Texts, { before, after }: TextEdits<Texts>): Texts {
+export function withChangedTexts<Texts extends object>(current: Texts, { before, after }: TextEdits<Texts>): Texts {
   const changed = Object.keys(after) as (keyof Texts)[];
   if (changed.some((field) => current[field] !== before[field] && current[field] !== after[field])) {
     throw new EditConflict('Another editor changed the same text. Your text is still in the form, and saving it again replaces theirs.');

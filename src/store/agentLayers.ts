@@ -10,6 +10,7 @@ import {
   withDrawnFeatures,
 } from '../features/symbology/symbology';
 import { asColor } from '../lib/color';
+import { isViewHeld } from '../lib/heldView';
 import type { LineHeights } from '../features/lineHeights/lineHeights';
 import type { Corners } from '../overlay/georeference';
 import { randomUuid } from '../lib/randomUuid';
@@ -337,12 +338,13 @@ export const useAgentLayerStore = create<AgentLayerState>((set) => ({
     set((s) => {
       const clean = sanitizeLayers([layer]);
       const known = s.layers.some((l) => l.id === layer.id);
+      const isFramed = fit && !isViewHeld();
       return {
         layers: known
           ? s.layers.flatMap((l) => (l.id === layer.id ? clean : [l]))
           : [...s.layers, ...clean],
-        generation: fit ? s.generation + 1 : s.generation,
-        frame: fit ? agentLayersBounds(clean) : s.frame,
+        generation: isFramed ? s.generation + 1 : s.generation,
+        frame: isFramed ? agentLayersBounds(clean) : s.frame,
       };
     }),
   addLayers: (layers) =>

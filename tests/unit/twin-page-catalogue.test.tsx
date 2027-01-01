@@ -91,7 +91,7 @@ const parcelEntry: CatalogueEntry = {
   style: { color: '#ff0000', symbology: { kind: 'categorized', field: 'zone', categories: [{ value: 'R', color: '#00ff00' }] } },
   source: { kind: 'dataset', dataset_id: DATASET_ID },
 };
-const pageWith = (...catalogue: CatalogueEntry[]): TwinPageContent => ({ organisation: '', title: '', introduction: '', catalogue });
+const pageWith = (...catalogue: CatalogueEntry[]): TwinPageContent => ({ organisation: '', title: '', introduction: '', catalogue, stories: [] });
 
 const messages = () => notificationsStore.getState().notifications.map(({ message, title }) => `${title} ${message}`).join('\n');
 
@@ -258,9 +258,9 @@ describe('two editors', () => {
   });
 
   it('do not overwrite a page that this version cannot read', async () => {
-    store({ ...pageWith(), stories: [] } as TwinPageContent);
+    store({ ...pageWith(), visitors: [] } as TwinPageContent);
     openPanel('editor');
-    expect(await screen.findByText(/The page could not be read/)).toHaveTextContent('stories');
+    expect(await screen.findByText(/The page could not be read/)).toHaveTextContent('visitors');
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 });

@@ -15,9 +15,11 @@ import { useAppStore } from '../../store/app';
 import { useFeaturePickerStore } from '../../store/featurePicker';
 import { MOBILE_QUERY, theme } from '../../theme';
 import { Catalogue } from './Catalogue';
-import { parseTwinPage, type TwinPageContent } from './content';
+import { parseTwinPage, type Story, type StoryStep, type TwinPageContent } from './content';
 import { MarkdownText } from './MarkdownText';
-import { showStartView } from './startView';
+import { SOME_LAYERS_NOT_AVAILABLE } from './notAvailableText';
+import { showStartView } from './savedViews';
+import { StoryList, StoryPlayer, useStepOnMap } from './StoryPlayer';
 
 const NOT_FOUND = 404;
 
@@ -88,7 +90,7 @@ function useStartView(content: TwinPageContent): void {
     isShown.current = true;
     void showStartView(content, content.start).then((problems) => {
       if (problems.length === 0) return;
-      notifications.show({ title: 'Some layers are not available at the moment', message: problems.join(' '), color: 'yellow' });
+      notifications.show({ title: SOME_LAYERS_NOT_AVAILABLE, message: problems.join(' '), color: 'yellow' });
     });
   }, [content]);
 }
@@ -97,9 +99,23 @@ function PageOnMap({ address, content }: { address: string; content: TwinPageCon
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false });
   const [isCatalogueOpen, setIsCatalogueOpen] = useState(true);
   const [isIntroductionOpen, setIsIntroductionOpen] = useState(content.introduction.trim() !== '');
+  const [story, setStory] = useState<Story | null>(null);
+  const { shown, show } = useStepOnMap(content);
+  const side = useRef<HTMLDivElement>(null);
   const togglePanel = useAppStore((s) => s.togglePanel);
   const isEmbedded = isEmbedRequested();
   useStartView(content);
+
+  const goTo = (step: StoryStep) => {
+    void show(step);
+    side.current?.scrollTo({ top: 0 });
+  };
+  const play = (chosen: Story) => {
+    setStory(chosen);
+    goTo(chosen.steps[0]);
+  };
+  const playing = story && shown ? { story, shown } : null;
+  const sideTitle = playing ? 'Story' : 'Catalogue';
 
   useEffect(() => useFeaturePickerStore.getState().setEnabled(true), []);
 
@@ -109,21 +125,35 @@ function PageOnMap({ address, content }: { address: string; content: TwinPageCon
       <Flex direction={isPhone ? 'column-reverse' : 'row'} flex={1} mih={0}>
         {isCatalogueOpen && (
           <Box
+            ref={side}
             component="aside"
-            aria-label="Catalogue"
+            aria-label={sideTitle}
             p="sm"
             style={{ overflowY: 'auto', flexShrink: 0, ...(isPhone ? { height: '45%' } : { width: 320 }) }}
           >
             <Group justify="space-between" mb="xs">
               <Text fw={600} size="sm">
-                Catalogue
+                {sideTitle}
               </Text>
-              <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Close the catalogue" onClick={() => setIsCatalogueOpen(false)}>
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                color="gray"
+                aria-label={playing ? 'Close the story' : 'Close the catalogue'}
+                onClick={() => (playing ? setStory(null) : setIsCatalogueOpen(false))}
+              >
                 <IconX size={14} />
               </ActionIcon>
             </Group>
-            {isIntroductionOpen && <Introduction text={content.introduction} onClose={() => setIsIntroductionOpen(false)} />}
-            <Catalogue content={content} emptyText="There is nothing in the catalogue at the moment." />
+            {playing ? (
+              <StoryPlayer {...playing} onGoTo={goTo} />
+            ) : (
+              <>
+                {isIntroductionOpen && <Introduction text={content.introduction} onClose={() => setIsIntroductionOpen(false)} />}
+                <StoryList stories={content.stories} onPlay={play} />
+                <Catalogue content={content} emptyText="There is nothing in the catalogue at the moment." />
+              </>
+            )}
           </Box>
         )}
         <Flex component="main" direction="column" flex={1} miw={0} mih={0} pos="relative">

@@ -5,7 +5,7 @@ import { changePageTexts, type PageTexts } from './catalogueEdits';
 import type { TwinPageContent } from './content';
 import { MARKDOWN_HINT } from './ItemForm';
 import { LogoField } from './LogoField';
-import { currentStartView } from './startView';
+import { currentStartView } from './savedViews';
 import { useTextEdits } from './useTextEdits';
 import type { SavePage } from './useTwinDraft';
 

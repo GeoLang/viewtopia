@@ -27,6 +27,8 @@ export function captureCameraState(viewer: Viewer): CameraState | null {
   };
 }
 
+export const CAMERA_FLIGHT_SECONDS = 1.5;
+
 export function flyToCameraState(
   viewer: Viewer,
   cam: CameraState,
@@ -39,6 +41,6 @@ export function flyToCameraState(
       pitch: CesiumMath.toRadians(cam.pitch),
       roll: CesiumMath.toRadians(cam.roll),
     },
-    duration: opts.reduceMotion ? 0 : 1.5,
+    duration: opts.reduceMotion ? 0 : CAMERA_FLIGHT_SECONDS,
   });
 }

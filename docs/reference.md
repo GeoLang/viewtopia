@@ -422,6 +422,7 @@ Editors fill it in under **Public page** in the project menu. Members open it un
 |---|---|
 | Page | Organisation, title, introduction, logo, and the start view: renderer, built-in basemap, camera and the catalogue entries on the map |
 | Catalogue | Folders and entries. Each entry has a name, a description, a credit and a licence |
+| Stories | Steps with a title, a text, speaker notes, a view and the catalogue layers that are on, see [Stories of a catalogue](#stories-of-a-catalogue) |
 | Publish | The address of the public page and the check of what visitors can open |
 
 - Entries come from the layers on the map, published datasets, assets, the live layers of the server, the address of a WMS, WFS, WMTS, ArcGIS or tile service, an open data portal, or a file. Select a folder first to add into it.
@@ -465,6 +466,23 @@ An editor adds one under Add entries, and it is saved with its address and searc
 - Drawn circles are saved as polygons, and all drawn shapes get the colour and width of the first one.
 - Publishing deletes uploaded files and logos that the page does not use any more. Those uploaded less than ten minutes before the last change are kept until the next publishing.
 
+#### Stories of a catalogue
+
+Visitors of the public page play them with **Next** and **Back**.
+
+1. Turn on layers of the catalogue and move the map or the globe to the view you want.
+2. Under **Public page** > Stories, press **New story**. Its first step is the current view.
+3. Open the step for its title, text, speaker notes and layers, and press **Add a step with the current view** for each further one.
+
+- A step has the renderer, the camera and the catalogue layers that were on. **Use the current view** replaces all three, and the list of layers can be changed by hand.
+- **Show on the map** draws the step for you as visitors get it.
+- **Copy from the Stories panel** makes a story from the steps of Tools > Stories in this browser, with the layers that are on now.
+- Speaker notes are saved in the project only. ptolemy leaves them out when the page is published.
+- Portals and PDF files cannot be part of a step. A layer that is removed from the catalogue leaves the steps too, and a dataset that is made private leaves the published ones.
+- A step turns its layers on and the other layers of the catalogue off. Layers from a portal keep their state. A step with a 3D model is drawn on the globe.
+- The camera flies to a step, and jumps when the step has another renderer.
+- A layer that is not available is named in the step, and the story goes on.
+
 ### Public page of a project
 
 An owner of a project publishes its catalogue at `/twin/<address>`, where everyone opens it without an account.
@@ -477,6 +495,7 @@ An owner of a project publishes its catalogue at `/twin/<address>`, where everyo
 - The checks are repeated in ptolemy when a page is published, except the ones for assets and outside servers. Files are checked only there: each one has to belong to the project and have the content of its format.
 - An entry whose dataset is made private or deleted leaves the public page within a minute. An entry whose asset, service or portal is gone stays, and says that it is not available when it is added or opened.
 - The page does not use the session, settings or annotations of a person who is signed in, and stores nothing in the browser.
+- Stories are listed above the catalogue. A story takes the place of the catalogue until it is closed, also on a phone and with `?embed=1`.
 - `?embed=1` shows the page without its header. Every page has the link "Made with GeoLang".
 - An entry's server gets no request before a visitor adds the entry or opens the portal, unless it is on the map at the start. That server then sees the visitor's IP address.
 - A server administrator takes a page down with `ptolemy twin-page remove <address>`. An owner can publish it again.

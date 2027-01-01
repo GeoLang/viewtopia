@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2026-12-31: **Stories on the public page.** An editor makes steps with a text, a view and the catalogue layers that are on, and visitors play them with Next and Back, also on a phone and in an embedded page. Speaker notes are not published. Publishing a story needs a ptolemy that accepts stories. The presenter window has Back instead of Previous.
 - 2026-12-31: **Files in the catalogue.** An editor adds a GeoJSON, CSV or PDF file of up to 24 MB, a drawing, or a result of the chat. Visitors of the public page add it to the map or download the PDF. Publishing such a page needs a ptolemy that accepts files.
 - 2026-12-31: **Surface from points without an account.** Kriging, its variance, inverse distance and the spline are computed in the browser, also in the viewer without a server. Runs with more points or cells than the browser takes go to the server when you are signed in.
 - 2026-12-31: **SLD styles without an account.** Style Editor > Import SLD reads the file in the browser, also in the viewer without a server.

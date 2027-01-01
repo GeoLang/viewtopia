@@ -1,10 +1,12 @@
 import type { LayerBounds } from '../hooks/agentLayerBounds';
 import { useSpaceTimeStore } from '../features/spacetime/store';
+import { isViewHeld } from './heldView';
 import { getViewBounds } from './viewBounds';
 
 const CLOSEST_ZOOM = 18;
 
 export function flyToBounds([west, south, east, north]: LayerBounds): void {
+  if (isViewHeld()) return;
   // most screens are wider than high
   const span = Math.max(east - west, (north - south) * 2);
   const zoom = Math.min(Math.log2(360 / span), CLOSEST_ZOOM);

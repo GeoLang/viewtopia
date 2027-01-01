@@ -25,7 +25,8 @@ import { layerOrder, useLayerOrderStore } from '../../store/layerOrder';
 import { isFromLocalFile, useOgcLayerStore, loadPmtilesLayer, type OGCLayer } from '../../store/ogcLayers';
 import { isLocalIfcLayer, useTiles3dLayerStore, type Tiles3dLayer } from '../../store/tiles3dLayers';
 import { useSplitViewStore, asPaneRenderer, type Pane } from '../../store/splitView';
-import { captureCameraState, flyToCameraState, type CameraState } from '../../store/cameraViews';
+import { reduceMotionEnabled } from '../../store/accessibility';
+import { CAMERA_FLIGHT_SECONDS, captureCameraState, flyToCameraState, type CameraState } from '../../store/cameraViews';
 import { getActiveCesiumViewer, getActiveMapLibre } from '../../viewer/registry';
 import { getSharedCamera, setSharedCamera } from '../../hooks/sharedCamera';
 import { readDeal, type Deal } from '../deals/deal';
@@ -320,6 +321,13 @@ export async function restoreImageOverlays(
   }
 }
 
+const mapLibreCamera = ({ lng, lat, height, heading, pitch }: CameraState) => ({
+  center: [lng, lat] as [number, number],
+  zoom: zoomFromHeight(height),
+  bearing: heading || 0,
+  pitch: (pitch || 0) + 90,
+});
+
 /**
  * Seed the shared camera, move a MapLibre map that is already on screen, then
  * fly the Cesium viewer once it exists.
@@ -336,12 +344,7 @@ export function applyCamera(cam: CameraState): void {
     bearing: cam.heading || 0,
     pitch: (cam.pitch || 0) + 90,
   });
-  getActiveMapLibre()?.jumpTo({
-    center: [cam.lng, cam.lat],
-    zoom: zoomFromHeight(cam.height),
-    bearing: cam.heading || 0,
-    pitch: (cam.pitch || 0) + 90,
-  });
+  getActiveMapLibre()?.jumpTo(mapLibreCamera(cam));
   let tries = 0;
   const timer = setInterval(() => {
     const viewer = getActiveCesiumViewer();
@@ -352,6 +355,15 @@ export function applyCamera(cam: CameraState): void {
       clearInterval(timer);
     }
   }, 100);
+}
+
+export function flyToCamera(camera: CameraState): void {
+  const globe = getActiveCesiumViewer();
+  const map = getActiveMapLibre();
+  const reduceMotion = reduceMotionEnabled();
+  if (!globe && !map) applyCamera(camera);
+  if (globe) flyToCameraState(globe, camera, { reduceMotion });
+  map?.flyTo({ ...mapLibreCamera(camera), duration: reduceMotion ? 0 : CAMERA_FLIGHT_SECONDS * 1000 });
 }
 
 /**

@@ -7,12 +7,12 @@ import { hasEveryWord } from '../dataSources/serviceListing';
 import { addEntryToMap } from './addEntry';
 import { readCatalogueFile } from './catalogueFiles';
 import { catalogueRows, type CatalogueRow } from './catalogueEdits';
-import { isFolder, type CatalogueEntry, type CatalogueFolder, type CatalogueItem, type FileSource, type TwinPageContent } from './content';
+import { isFolder, isLayerEntry, type CatalogueEntry, type CatalogueFolder, type CatalogueItem, type FileSource, type TwinPageContent } from './content';
 import { layerWithSource, useDescribedLayers } from './layerSources';
 import { MarkdownText } from './MarkdownText';
 import { notAvailableText } from './notAvailableText';
 import { PortalContent } from './PortalContent';
-import { showStartView } from './startView';
+import { showStartView } from './savedViews';
 
 const LEVEL_INDENT = 16;
 const NO_FOLDERS: ReadonlySet<string> = new Set();
@@ -100,7 +100,7 @@ function EntryDetails({ entry, isOnMap }: { entry: CatalogueEntry; isOnMap: bool
         </div>
       )}
       {isPdf && <DownloadPdf name={name} source={source} />}
-      {source.kind !== 'portal' && !isPdf && <AddToMap entry={entry} isOnMap={isOnMap} />}
+      {isLayerEntry(entry) && <AddToMap entry={entry} isOnMap={isOnMap} />}
     </Stack>
   );
 }

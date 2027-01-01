@@ -6,6 +6,7 @@ import { rasterTileTemplate, wfsFeatureUrl } from '../../store/ogcLayers';
 import { BRANCH_TILES_NOTE } from '../scenario/branchLayer';
 import type { CatalogueEntry, EntrySource, ServiceSource } from './content';
 import { serviceOfSource } from './layerSources';
+import { NO_ANSWER } from './notAvailableText';
 import { openPortal } from './openPortal';
 
 type SourceOf<Kind extends EntrySource['kind']> = Extract<EntrySource, { kind: Kind }>;
@@ -20,7 +21,6 @@ export interface CheckedEntry {
 }
 
 const NOT_FOUND = 404;
-const NO_ANSWER = 'The server does not answer, or it does not allow requests from other websites.';
 
 const asVisitor = (address: string, headers?: HeadersInit) => fetch(address, { credentials: 'omit', headers });
 

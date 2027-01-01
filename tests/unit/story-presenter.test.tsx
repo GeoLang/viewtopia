@@ -133,7 +133,7 @@ describe('the presenter window', () => {
     const viewer = openPresenter();
     act(() => viewer.send({ type: 'state', index: 0, playing: false }));
 
-    fireEvent.click(screen.getByTestId('presenter-next'));
+    fireEvent.click(screen.getByTestId('story-next'));
     expect(viewer.received).toContainEqual({ type: 'goto', index: 1 });
 
     act(() => viewer.send({ type: 'state', index: 1, playing: true }));

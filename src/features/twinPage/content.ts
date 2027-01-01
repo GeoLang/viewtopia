@@ -160,14 +160,24 @@ const folder = z.strictObject({ id, name, description: text, children: z.array(i
 // the self-hosted basemap is an address in the settings of one browser
 export const START_BASEMAPS = ['liberty', 'bright', 'positron', 'dark', 'osm', 'satellite', 'topo'] as const;
 
-const start = z.strictObject({
-  renderer: z.enum(['cesium', 'maplibre']),
-  basemap: z.enum(START_BASEMAPS),
-  camera: z.strictObject({ lng: number, lat: number, height: number, heading: number, pitch: number, roll: number }),
-  entries: z.array(id),
-});
+const camera = z.strictObject({ lng: number, lat: number, height: number, heading: number, pitch: number, roll: number });
+
+const view = { renderer: z.enum(['cesium', 'maplibre']), camera, entries: z.array(id) };
+const start = z.strictObject({ ...view, basemap: z.enum(START_BASEMAPS) });
 
 export type StartView = z.infer<typeof start>;
+
+const title = text.refine((value) => value.trim() !== '', 'A title is missing.');
+// ptolemy leaves the notes out of the published copy
+const storyStep = z.strictObject({ id, title, text, notes: text.default(''), ...view });
+const story = z.strictObject({ id, title, steps: z.array(storyStep).min(1, 'A story has no steps.') });
+
+export type StoryStep = z.infer<typeof storyStep>;
+export type CatalogueView = Pick<StoryStep, keyof typeof view>;
+export type Story = z.infer<typeof story>;
+
+export const isLayerEntry = ({ source }: CatalogueEntry) =>
+  source.kind !== 'portal' && !(source.kind === 'file' && source.format === 'pdf');
 
 export function entriesIn(items: CatalogueItem[]): CatalogueEntry[] {
   return items.flatMap((child) => (isFolder(child) ? entriesIn(child.children) : [child]));
@@ -181,14 +191,23 @@ function folderLevels(items: CatalogueItem[]): number {
   return Math.max(0, ...items.filter(isFolder).map(({ children }) => 1 + folderLevels(children)));
 }
 
-function contentProblem({ catalogue, start: startView }: TwinPageContent): string | null {
+function storiesProblem({ catalogue, stories }: TwinPageContent): string | null {
+  const layerIds = entriesIn(catalogue).filter(isLayerEntry).map((child) => child.id);
+  const ids = stories.flatMap(({ id: storyId, steps }) => [storyId, ...steps.map((step) => step.id)]);
+  if (new Set(ids).size < ids.length) return 'Two stories or steps have the same id.';
+  const wrongStep = stories.flatMap(({ steps }) => steps).find(({ entries }) => entries.some((entryId) => !layerIds.includes(entryId)));
+  return wrongStep ? `${wrongStep.title}: The step has an entry that is not a layer of the catalogue.` : null;
+}
+
+function contentProblem(page: TwinPageContent): string | null {
+  const { catalogue, start: startView } = page;
   const entryIds = entriesIn(catalogue).map((child) => child.id);
   const ids = [...entryIds, ...foldersIn(catalogue).map((child) => child.id)];
   if (entryIds.length > MOST_ENTRIES) return `The catalogue has more than ${MOST_ENTRIES} entries.`;
   if (folderLevels(catalogue) > MOST_FOLDER_LEVELS) return `Folders can be ${MOST_FOLDER_LEVELS} levels deep at most.`;
   if (new Set(ids).size < ids.length) return 'Two items of the catalogue have the same id.';
   if (startView?.entries.some((entryId) => !entryIds.includes(entryId))) return 'The start view has an entry that is not in the catalogue.';
-  return null;
+  return storiesProblem(page);
 }
 
 const content = z.strictObject({
@@ -198,11 +217,12 @@ const content = z.strictObject({
   logo: id.optional(),
   start: start.optional(),
   catalogue: z.array(item),
+  stories: z.array(story).default([]),
 });
 
 export type TwinPageContent = z.infer<typeof content>;
 
-export const EMPTY_TWIN_PAGE: TwinPageContent = { organisation: '', title: '', introduction: '', catalogue: [] };
+export const EMPTY_TWIN_PAGE: TwinPageContent = { organisation: '', title: '', introduction: '', catalogue: [], stories: [] };
 
 export function parseTwinPage(value: unknown): TwinPageContent {
   const parsed = content.safeParse(value);

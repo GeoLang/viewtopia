@@ -58,6 +58,7 @@ export default defineConfig({
     'project-catalogue.spec.js',
     'public-page.spec.js',
     'public-page-files.spec.js',
+    'public-page-stories.spec.js',
     'public-page-portals.spec.js',
     'terrain-without-server.spec.js',
     'local-ifc.spec.js',

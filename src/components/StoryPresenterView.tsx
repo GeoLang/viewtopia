@@ -11,8 +11,8 @@ import {
   Stack,
   Text,
 } from '@mantine/core';
-import { IconPlayerTrackNext, IconPlayerTrackPrev } from '@tabler/icons-react';
 import { theme } from '../theme';
+import { StoryNavigation } from './StoryNavigation';
 import {
   loadStorySteps,
   openStoryPresenterChannel,
@@ -158,30 +158,7 @@ function PresenterBody() {
         )}
       </Paper>
 
-      <Group gap="xs">
-        <Button
-          variant="light"
-          color="violet"
-          leftSection={<IconPlayerTrackPrev size={16} />}
-          onClick={() => goTo(index - 1)}
-          disabled={index <= 0}
-          data-testid="presenter-prev"
-          flex={1}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="light"
-          color="violet"
-          leftSection={<IconPlayerTrackNext size={16} />}
-          onClick={() => goTo(index + 1)}
-          disabled={index >= steps.length - 1}
-          data-testid="presenter-next"
-          flex={1}
-        >
-          Next
-        </Button>
-      </Group>
+      <StoryNavigation index={index} stepCount={steps.length} onGoTo={goTo} />
 
       <ScrollArea flex={1}>
         <Stack gap={4}>
