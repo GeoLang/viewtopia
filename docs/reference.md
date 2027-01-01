@@ -354,7 +354,7 @@ Drop the project on the map or pick it under Data Sources > Files, together with
 | **Arc Diagrams** | Origin-destination arcs. The `add_arcs` viewer command has no catalogue action, so the agent cannot reach it, and no panel offers it |
 | **Scatter Plots** | Point-based scatter, from the chat or the Wind and Space-Time panels |
 | **Density Grid** | Square aggregation grid in the Spatial Stats panel |
-| **Style Editor** | Color by property/height/classification |
+| **Style Editor** | Color by property/height/classification. Reads SLD, QGIS `.qml` and Mapbox styles in the browser and lists what it could not take over. From an SLD it takes the colours of the first style, from rules that compare one column with one value, and ranges when every rule is a range of the same column |
 | **Feature info** | Click a feature to list its attributes, each label above its value |
 | **Annotations** | Click-to-annotate with pins |
 | **Bookmarks** | Save & restore camera positions |
@@ -1242,7 +1242,7 @@ hosts, and saves the map as a project file.
   Fly to place and Route take a latitude and a longitude. Route asks the public OSRM server.
 - The basemaps are OpenFreeMap, OpenStreetMap and OpenTopoMap. A Carto key in the environment is
   not put into the build.
-- File geodatabases, raster files and IFC models are read in the browser. IFC layers have no Upload. Raster tools has the tools that the browser computes.
+- File geodatabases, raster files, IFC models and SLD styles are read in the browser. IFC layers have no Upload. Raster tools has the tools that the browser computes.
 - `pnpm test:e2e:static` serves `dist-static/` under `/viewtopia/app/`, opens every tool, and fails
   on a request that leaves this path.
 

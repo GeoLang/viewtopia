@@ -1,0 +1,207 @@
+{
+  "categorized.sld": {
+    "layer": "landuse",
+    "style": "by-type",
+    "symbology": {
+      "categories": [
+        {
+          "color": "#1B7837",
+          "value": "forest"
+        },
+        {
+          "color": "#2166AC",
+          "value": "water"
+        }
+      ],
+      "field": "type",
+      "kind": "categorized"
+    },
+    "unsupported": []
+  },
+  "graduated-with-gap.sld": {
+    "layer": "counties",
+    "style": "population",
+    "symbology": {
+      "breaks": [
+        1000.0,
+        9000.0
+      ],
+      "colors": [
+        "#EDF8B1",
+        "#2C7FB8"
+      ],
+      "field": "pop",
+      "kind": "graduated",
+      "method": "equal",
+      "ramp": "viridis"
+    },
+    "unsupported": [
+      {
+        "construct": "PropertyIsBetween",
+        "detail": "the ranges do not meet end to end; a value in a gap takes the colour of the class below it",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "PropertyIsBetween",
+        "detail": "the outer bounds are open: a value below 1000 or above 20000 takes the nearest class colour",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "UserStyle",
+        "detail": "an SLD states no break method or colour ramp, so method equal and ramp viridis are placeholders; the listed colours are what render",
+        "rule_index": null,
+        "rule_name": null
+      }
+    ]
+  },
+  "graduated.sld": {
+    "layer": "counties",
+    "style": "population",
+    "symbology": {
+      "breaks": [
+        1000.0,
+        5000.0
+      ],
+      "colors": [
+        "#EDF8B1",
+        "#2C7FB8"
+      ],
+      "field": "pop",
+      "kind": "graduated",
+      "method": "equal",
+      "ramp": "viridis"
+    },
+    "unsupported": [
+      {
+        "construct": "PropertyIsBetween",
+        "detail": "the outer bounds are open: a value below 1000 or above 20000 takes the nearest class colour",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "UserStyle",
+        "detail": "an SLD states no break method or colour ramp, so method equal and ramp viridis are placeholders; the listed colours are what render",
+        "rule_index": null,
+        "rule_name": null
+      }
+    ]
+  },
+  "no-layer.sld": {
+    "error": "invalid request: no NamedLayer in SLD document"
+  },
+  "not-carried.sld": {
+    "layer": "places",
+    "style": "mixed",
+    "symbology": null,
+    "unsupported": [
+      {
+        "construct": "ScaleDenominator",
+        "detail": "rule big-towns draws only at scale denominators 1000 to 500000; symbology has no scale range",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "TextSymbolizer",
+        "detail": "labels are dropped: symbology sets colour only",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "Stroke",
+        "detail": "stroke width, opacity and dash pattern are dropped: symbology sets colour only",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "Graphic",
+        "detail": "mark shape, size and rotation are dropped: symbology sets colour only",
+        "rule_index": null,
+        "rule_name": null
+      },
+      {
+        "construct": "And",
+        "detail": "rule dropped: a symbology rule tests one property against one literal",
+        "rule_index": 0,
+        "rule_name": "big-towns"
+      },
+      {
+        "construct": "ElseFilter",
+        "detail": "rule dropped: a feature no rule matches keeps the layer colour",
+        "rule_index": 1,
+        "rule_name": "rest"
+      }
+    ]
+  },
+  "not-xml.sld": {
+    "error": "invalid request: no NamedLayer in SLD document"
+  },
+  "rules.sld": {
+    "layer": "roads",
+    "style": "by-speed",
+    "symbology": {
+      "kind": "rules",
+      "rules": [
+        {
+          "color": "#D73027",
+          "field": "speed",
+          "op": ">",
+          "value": "80"
+        },
+        {
+          "color": "#8C510A",
+          "field": "surface",
+          "op": "==",
+          "value": "gravel"
+        }
+      ]
+    },
+    "unsupported": []
+  },
+  "single-colour.sld": {
+    "layer": "buildings",
+    "style": "plain",
+    "symbology": null,
+    "unsupported": [
+      {
+        "construct": "Rule",
+        "detail": "rule dropped: it has no filter, so it paints every feature #FF0000; use it as the layer colour",
+        "rule_index": 0,
+        "rule_name": null
+      }
+    ]
+  },
+  "truncated.sld": {
+    "error": "invalid request: the SLD is not readable XML: the document ends inside an element"
+  },
+  "two-layers.sld": {
+    "layer": "landuse",
+    "style": "by-type",
+    "symbology": {
+      "categories": [
+        {
+          "color": "#1B7837",
+          "value": "forest"
+        },
+        {
+          "color": "#2166AC",
+          "value": "water"
+        }
+      ],
+      "field": "type",
+      "kind": "categorized"
+    },
+    "unsupported": [
+      {
+        "construct": "NamedLayer",
+        "detail": "the document holds 2 named layers and only landuse converted",
+        "rule_index": null,
+        "rule_name": null
+      }
+    ]
+  },
+  "unknown-mark.sld": {
+    "error": "invalid request: WellKnownName in the SLD must be one of square, circle, triangle, star, cross, x, got hexagon"
+  }
+}

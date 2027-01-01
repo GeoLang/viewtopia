@@ -12,10 +12,6 @@ import {
 
 const ACCEPT = '.sld,.xml,application/xml,text/xml';
 
-/**
- * Load an SLD file onto this layer. fenestra does the conversion, and what it
- * could not carry is listed under the button rather than dropped quietly.
- */
 export function SldImport({ layer }: { layer: AgentLayer }) {
   const setSymbology = useAgentLayerStore((s) => s.setSymbology);
   const [conversion, setConversion] = useState<SldConversion | null>(null);

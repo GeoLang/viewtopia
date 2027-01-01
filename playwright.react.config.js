@@ -43,6 +43,7 @@ export default defineConfig({
     'raw-scenes.spec.js',
     'geodatabase.spec.js',
     'gis-project.spec.js',
+    'sld-import.spec.js',
     'walk-on-globe.spec.js',
     'statistics-offices.spec.js',
     'layer-order.spec.js',

@@ -3,6 +3,7 @@ import { test as unguardedTest } from '@playwright/test';
 import { allowConsoleError, test as guardedTest, expect } from './console-guard';
 import { clickElement, clickPlace, dropIfc, expectModelAt, WITH_COORDINATES, WITHOUT_COORDINATES } from './local-ifc-helpers';
 import { PANEL, openMapCardTab, openPreference, openTool } from './panel-helpers';
+import { expectDrawnFills, importSld, LAND_USE, LAND_USE_COLOURS, sldFixture } from './sld-helpers';
 import { TOOL_MENU_GROUPS } from '../../src/components/toolMenus';
 
 /** The build of `pnpm build:static` on a plain file server, under a sub-path and without any service. */
@@ -207,6 +208,21 @@ test('a file geodatabase opens', async ({ page }) => {
   await browseFiles(page, [GEODATABASE]);
   await expect(page.getByTestId('import-status')).toHaveText('parcels: 3 features, roads: 1 features', { timeout: 30000 });
   await expect(layerCard(page).getByText('parcels', { exact: true })).toBeVisible();
+});
+
+test('an SLD file colours a layer, and a file that is no SLD is refused', async ({ page }) => {
+  await openViewer(page);
+  await browseFiles(page, { name: 'land-use.geojson', mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify(LAND_USE)) });
+  await expect(page.getByTestId('import-status')).toContainText('2 features', { timeout: 30000 });
+  await openMapCardTab(page, 'Layers');
+  await layerCard(page).getByText('land-use.geojson', { exact: true }).click();
+
+  await importSld(page, sldFixture('categorized.sld'));
+  await expect(page.getByTestId('sld-applied')).toHaveText('categorized symbology from landuse / by-type');
+  await expectDrawnFills(page, LAND_USE_COLOURS);
+
+  await importSld(page, sldFixture('not-xml.sld'));
+  await expect(page.getByTestId('sld-error')).toContainText('no NamedLayer in SLD document');
 });
 
 test('an IFC without coordinates is placed on a first visit, and opens again after a reload', async ({ page }) => {

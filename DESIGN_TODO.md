@@ -111,7 +111,7 @@ Built on 2026-12-31 in `src/features/gisProject/`, see "Projects of other GIS pr
   inside a GeoPackage or a geodatabase.
 - [ ] Labels with rules or expressions.
 - [ ] Symbol sizes in map units or by a column, QGIS SVG markers and ArcGIS proportional symbols. An imported SLD has no
-  sizes, because the answer of fenestra is read for colours only.
+  sizes, because fenestra's reader returns colours only.
 - [ ] WMTS by its capabilities, vector tile styles and ArcGIS map image services.
 - [ ] Not compared with a picture from QGIS or ArcGIS Pro. No `.aprx` with vector layers was found to test with.
 

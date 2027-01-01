@@ -904,7 +904,7 @@ service, reached at one prefix (§2.2 says what each service is):
 | field forms, submissions and attachments | collecta | `/collecta/api/v1/*` (`src/lib/collecta.ts`) |
 | indoor venues, levels and indoor routes | interiora | `/api/indoor/*` (`src/lib/indoorMaps.ts`) |
 | geocoding and routing when the platform serves them | geokode, itinera | `/api/geocode/*`, `/api/route`, `/api/isochrone` |
-| WMS, WFS and WMTS the platform serves | fenestra | `/ogc/*`, which the viewer asks itself only for SLD conversion (`/ogc/sld/symbology`) |
+| WMS, WFS and WMTS the platform serves | fenestra | `/ogc/*`, only for layers the user adds by address |
 | a WMS, WFS, WMTS, XYZ or PMTiles URL the user typed | whichever host that URL names | as typed |
 | basemaps | the configured tile host (`src/hooks/basemapTiles.ts`) | as configured |
 | elevation profiles and cross sections | the public terrain tiles of the `elevation-tiles-prod` bucket | `src/features/terrain/publicHeights.ts`, no account |
@@ -1115,17 +1115,17 @@ Every registry panel is always shown, and there are no dead buttons in the defau
   `completeFeatures`, or the hidden ones are lost. Projects and live maps save `sourceGeojson` and the
   filter. Site ranking ignores conditions on `rank` and `total_score`, which it writes itself.
 - A layer's symbology exchanges with three foreign style formats, all per layer from the
-  symbology editor. SLD import posts the document to fenestra's `/sld/symbology`; SLD export,
-  Mapbox style JSON both ways and QGIS `.qml` both ways are client-side in
-  `features/symbology/`. QML is the only one of the three that carries the single colour, the
+  symbology editor. SLD import is fenestra's reader, compiled to wasm in
+  `features/symbology/sld-wasm/`; SLD export, Mapbox style JSON both ways and QGIS `.qml` both ways
+  are written in `features/symbology/`. QML is the only one of the three that carries the single colour, the
   layer opacity and the zoom range, because it is the only one whose format has a place for
   them: SLD export writes the classes alone and its button is disabled without symbology.
   A symbology holds colour per class and nothing else, so every importer reports what it could
-  not carry in the same `unsupported` shape fenestra answers with, and the panel lists it.
+  not carry in the same `unsupported` shape fenestra's reader returns, and the panel lists it.
   Exports report the same way, because an expression renderer is continuous and only a Mapbox
   style has an interpolate to hold that: SLD and QML take it as five classes and say so, and
   the point sizes reach SLD as a per-class graphic size but reach QML not at all. Only SLD
-  import is blind to all this, since it is fenestra's conversion rather than this viewer's.
+  import is blind to all this, since fenestra's reader returns colours only.
 - WMTS (REST template) and WFS (GeoJSON → agent layers) are verified against fenestra.
 - `lib/platformToken.ts` decides which layer requests carry the platform token: only `/martin/`,
   `/ogc/` and ptolemy's branch tiles, `/api/v1/branches/{id}/tiles/`, on the viewer's own origin, with

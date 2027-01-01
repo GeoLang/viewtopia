@@ -20,6 +20,7 @@ How to read the evidence: "tested" means I ran it in a browser on 2026-12-31, "c
 | nubis-statistics | Regression, Moran, LISA, hot spots | `src/toolbox/statistics-wasm`, 0.3 MB, same worker |
 | projicio | Coordinate systems, Image Overlay, Survey, import of files in another CRS | `src/overlay/wasm`, 11.1 MB (3.0 MB) |
 | jung-classification | Class breaks | `src/features/symbology/class-breaks-wasm`, 30 kB |
+| fenestra-sld | SLD import | `src/features/symbology/sld-wasm`, 180 kB (78 kB compressed) |
 | tiletopia-wasm | IFC page only: read, tile, cut, edit | `src/ifcPage/wasm`, 8.3 MB |
 | tiletopia-scan-wasm | Scan page only: read, place, tile, slice LAS and LAZ | `src/scanPage/wasm`, 11.3 MB (2.9 MB from GitHub Pages, checked) |
 | DuckDB with spatial | GeoPackage, Shapefile, FlatGeobuf, GeoParquet, SQL, Convert, SQL cells | npm package and `public/duckdb-extensions`, 14.7 MB compressed on first use (tested) |
@@ -27,7 +28,7 @@ How to read the evidence: "tested" means I ran it in a browser on 2026-12-31, "c
 
 How our crates are packaged: a small `*-wasm` crate with wasm-bindgen, built by `wasm-pack build --target web --release`, and the result committed in the viewer with a README that names the commit. A worker loads it. No Rust is needed to build the viewer. All of them use one thread, and nothing in `src/` uses shared memory.
 
-Menu tools without a server: Draw, Annotate, Bookmarks, GeoJSON Editor, Style Editor except SLD, Clip, Model Section without its fill, Heatmap, Shadows, Volume, Statistics, Lighting, Offline, Drone, A11y, Flythrough, Walk, Charts, Split View, Stories, Timeline, Data Table without Rasters, Print Layout, Project file, glTF Models, Vector Tiles, Image Overlay, Geoprocessing, Convert, Tracks without roads, Data Sources, Share Link, Tour, Plugin Manager, Notebooks with SQL.
+Menu tools without a server: Draw, Annotate, Bookmarks, GeoJSON Editor, Style Editor, Clip, Model Section without its fill, Heatmap, Shadows, Volume, Statistics, Lighting, Offline, Drone, A11y, Flythrough, Walk, Charts, Split View, Stories, Timeline, Data Table without Rasters, Print Layout, Project file, glTF Models, Vector Tiles, Image Overlay, Geoprocessing, Convert, Tracks without roads, Data Sources, Share Link, Tour, Plugin Manager, Notebooks with SQL.
 
 With an outside service: Buildings and OSM Downloader (Overpass), Weather and Wind (Open-Meteo), Traffic, Photo, STAC Browser, Cesium Ion, Google 3D, Street View and Panoramax, ArcGIS and Open data tabs.
 
@@ -49,7 +50,7 @@ Paths are below `src/`, `features/` left out where it is clear. "crate" means it
 | 8 | JPEG 2000 files (project rasters, Assets) | Same upload | excalibur | The same | crate | excalibur-wasm. The only one besides projicio with a wasm build in CI. Its threaded build cannot run on GitHub Pages, the plain build can |
 | 9 | Data Table > Rasters, Inspect > values under a click | `features/rasterValues/rasterValues.ts:52` tiletopia `POST /raster-values`, `/raster-statistics` | Cells at points and statistics per polygon (geoplumb, terrano) | The raster is in the account | crate | For a local file: geotiff.js for points, `rasterize` and `zonalStats` of terrano-wasm for polygons. Uploaded rasters stay on the server |
 | 10 | Analysis > Surface from points, chat `analysis.surface` | `rasterOps.ts:305` tiletopia `POST /surfaces` | nubis-core for inverse distance and spline, tiletopia `kriging.rs` (442 lines) for kriging | Long runs, GeoTIFF stored in the account | crate | nubis-core. Move `kriging.rs` to nubis and add a wasm crate beside nubis-statistics-wasm. One thread: lower the limits of 2,000 and 10,000 points |
-| 11 | Style Editor > SLD import | `features/symbology/sldConversion.ts:151` fenestra `POST /sld/symbology` | XML to classes and colours, fenestra-core `sld.rs` and `symbology.rs`, 1,900 lines | The SLD reader was in fenestra | crate | fenestra-core. Needs a wasm crate. No blocker in its default dependencies, not compiled by me |
+| 11 | Style Editor > SLD import | None, `features/symbology/sldConversion.ts` | `fenestra-sld-wasm`, XML to classes and colours | Done, in the browser | done | 180 kB, 78 kB compressed. The viewer does not call fenestra `POST /sld/symbology` any more |
 | 12 | File geodatabase (.gdb), dropped or in a project | `features/gisProject/dataFiles.ts:128` tiletopia `POST /geodatabases/geopackage` | `geoplumb-filegdb-wasm`, gives features as GeoJSON | Done, in the browser | done | Up to 160 MB per layer |
 | 13 | Assets: IFC upload, Model Elements tree, properties, property edit, section fill, drawing | `AssetsPanel.tsx:78`, `elements/elementService.ts:147`, `elements/elementEdits.ts:81`, `scene/sectionCut.ts:78`, `scene/DrawingView.tsx:28` | tiletopia-ingest with ifc-lite, tiles and an element table in SQLite | Large models, sharing, versions | crate | tiletopia-wasm. The IFC page already opens, tiles, cuts, edits and saves an IFC with no server. Blocker: the main viewer reads elements by asset id over HTTP, the page from memory |
 | 14 | Model Elements: IDS check, issues (BCF), comparison of two versions | `coordination/api.ts:300-498` | Python ifctester for IDS, tiletopia `bcf.rs` and `change_reports.rs` | Issues are shared by a team | crate | Code of the IFC page: `checkIds.ts`, `issues.ts`, `compareModels.ts`. Team issues and stored reports stay on the server |
@@ -100,7 +101,7 @@ Paths are below `src/`, `features/` left out where it is clear. "crate" means it
 | topoi-wasm, nubis-statistics-wasm, jung-classification-wasm | Yes, vendored. Not in CI | Nothing |
 | tiletopia-wasm, tiletopia-scan-wasm | Yes, vendored. Not in CI. Need clang | Nothing |
 | nubis-core | Not known. `las` with LAZ does build, in the scan crate | Files by path, the `laz-parallel` feature |
-| fenestra-core | Not known | No wasm crate. tiny-skia and png come with it |
+| fenestra-sld-wasm | Yes, vendored. Not in CI | Nothing. fenestra-core with tiny-skia and png compiles, and the optimizer removes the renderer |
 | geoplumb | No, inferred | libjpeg-turbo in C, bundled SQLite, a PostgreSQL client, blocking HTTP, a tokio runtime with threads, memory maps |
 | itinera-core, -graph | Not known | Size of the graph, not the code. itinera-osm reads by path |
 | dgn-read | Its README says yes | No wasm crate |
@@ -125,7 +126,7 @@ Groups of the website: P is questions about a place, G is GIS and environmental 
 | 3 | Raster tools up to 4096 × 4096 cells | 1, 2 | some | often | some | rare | M for the first set with viewshed, flood and water, L for all |
 | 4 | IFC in the main viewer | 13, 14 | rare | rare | often | some | M |
 | 5 | File geodatabase | 12 | some | often | some | some | M |
-| 6 | SLD import | 11 | rare | some | rare | some | S |
+| 6 | SLD import | 11 | rare | some | rare | some | S, done |
 | 7 | Surface from points | 10 | some | some | rare | rare | S to M |
 | 8 | Scans to look at in the main viewer | 16 | rare | some | often | some | M |
 | 9 | Chat tools on layers | 24 | often | some | rare | some | L |
@@ -166,7 +167,7 @@ I served the build of worktree viewtopia-usability with a plain static server th
 | Dataset Editor, Networks, Datasets | "ptolemy GET /datasets failed with 404: not found", for Datasets with the address of the search |
 | Run History, Timelapse | "The pipeline runner answered HTTP 404", "the layer list came back HTTP 404" |
 | Raster tools, Viewshed, Flood, Solar, Surface, Satellite images, Lidar, Raw scene, Assets, Export, Indoor, Field Data, Collaborate, Model Elements | "Sign in", which leads to the login form that cannot work |
-| Scenario, Travel Time, Section, Profile, Region Watch, Dashboards, SLD import | Open as usual and fail or stay empty on use (use not tested) |
+| Scenario, Travel Time, Section, Profile, Region Watch, Dashboards | Open as usual and fail or stay empty on use (use not tested) |
 | Live, Share, Chat, Log in | Shown in the header, no function |
 
 ### Under `/<repo>/` (tested, and read)

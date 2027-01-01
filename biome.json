@@ -15,6 +15,7 @@
 			"!src/features/rasterTools/browser/terrano-wasm",
 			"!src/toolbox/statistics-wasm",
 			"!src/features/symbology/class-breaks-wasm",
+			"!src/features/symbology/sld-wasm",
 			"!src/overlay/wasm"
 		]
 	},
