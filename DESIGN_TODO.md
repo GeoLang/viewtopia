@@ -54,8 +54,7 @@ The owner approved items 2 to 6 on 2026-12-31, after a comparison with TerriaJS.
 9. [ ] **As much as possible in the browser alone,** owner 2026-12-31: whatever can be computed locally is computed locally, and
    the server is for what the browser cannot do, such as accounts, sharing, large files and long jobs. The list of every tool
    that needs a server, why, and the order to move them is in [docs/browser-only-plan.md](docs/browser-only-plan.md). IFC files
-   open in the main viewer. Next the static viewer, slice 4 of
-   [docs/ifc-in-viewer-plan.md](docs/ifc-in-viewer-plan.md). The Upload button was not tried against a real server, only its fields, nor the BCF in another program. A place changed right before a reload can be lost. File geodatabases are done. Open in them: the
+   are done, [docs/ifc-in-viewer-plan.md](docs/ifc-in-viewer-plan.md). Open in them: the Upload button was not tried against a real server, only its fields, nor the BCF in another program. A place changed right before a reload can be lost. File geodatabases are done. Open in them: the
    layers of a project are opened without a look at their size, so several large ones can fill the memory of the tab. Domains show codes, relationships are not
    read, the layers are no SQL tables, and Firefox, Safari and the globe were not tried. tiletopia's `/geodatabases/geopackage`
    has no caller left here. Raster files and 16 raster tools are done. Open in them: cells that are not

@@ -1242,7 +1242,7 @@ hosts, and saves the map as a project file.
   Fly to place and Route take a latitude and a longitude. Route asks the public OSRM server.
 - The basemaps are OpenFreeMap, OpenStreetMap and OpenTopoMap. A Carto key in the environment is
   not put into the build.
-- File geodatabases and raster files are read in the browser, and Raster tools has the tools that the browser computes.
+- File geodatabases, raster files and IFC models are read in the browser. IFC layers have no Upload. Raster tools has the tools that the browser computes.
 - `pnpm test:e2e:static` serves `dist-static/` under `/viewtopia/app/`, opens every tool, and fails
   on a request that leaves this path.
 

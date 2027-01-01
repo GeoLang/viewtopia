@@ -1,6 +1,7 @@
 import { test, expect } from './console-guard';
 import {
   clickElement,
+  clickPlace,
   dropIfc,
   expectModelAt,
   openMap,
@@ -46,22 +47,7 @@ test('an IFC without coordinates is placed by a click, moved, and opened again a
   await dropIfc(page, WITHOUT_COORDINATES);
 
   await expect(page.getByTestId('local-ifc-place-notice')).toHaveText('The file has no coordinates.', { timeout: 60000 });
-  const clicked = await page.evaluate(() => {
-    const { scene, camera, canvas } = window.__viewtopiaViewer;
-    const { ellipsoid } = scene.globe;
-    const radians = Math.PI / 180;
-    camera.cancelFlight();
-    camera.setView({
-      destination: ellipsoid.cartographicToCartesian({ longitude: 11.5 * radians, latitude: 48.1 * radians, height: 400 }),
-    });
-    scene.render();
-    const { left, top } = canvas.getBoundingClientRect();
-    const pixel = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
-    return { x: pixel.x + left, y: pixel.y + top };
-  });
-  await page.waitForFunction(() => window.__viewtopiaViewer.scene.globe.tilesLoaded, null, { timeout: 60000 });
-  await expect(page.getByTestId('window-drop-overlay')).toHaveCount(0);
-  await page.mouse.click(clicked.x, clicked.y);
+  await clickPlace(page);
 
   const place = page.getByTestId('local-ifc-place');
   await expect(place).toContainText('At 11.500000, 48.100000, height 0.0 m', { timeout: 30000 });

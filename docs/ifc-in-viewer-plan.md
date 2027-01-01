@@ -1,8 +1,8 @@
 # IFC files in the main viewer
 
 Part of "As much as possible in the browser alone" in `DESIGN_TODO.md`. The IFC page (`src/ifcPage`) reads, checks, edits and
-compares a model without a server. Slices 1 to 3 are built: the main viewer opens, places,
-inspects, checks, edits, compares and uploads a dropped `.ifc`.
+compares a model without a server. All four slices are built: the main viewer opens, places,
+inspects, checks, edits, compares and uploads a dropped `.ifc`, and the static viewer does the same without the upload.
 
 ## What is there
 

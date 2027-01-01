@@ -63,7 +63,7 @@ Its wasm comes from tiletopia's `scripts/build-wasm.sh`. Raise `READ_ANSWER_VERS
 
 ## Static viewer
 
-`pnpm build:static` builds the viewer without a server into `dist-static`, for files and QGIS or ArcGIS projects.
+`pnpm build:static` builds the viewer without a server into `dist-static`, for files, IFC models and QGIS or ArcGIS projects.
 Any file server can serve it under any path, see the [reference](docs/reference.md#static-viewer).
 
 ## Documentation

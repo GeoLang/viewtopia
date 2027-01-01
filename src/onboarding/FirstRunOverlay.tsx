@@ -4,6 +4,7 @@ import { notifications } from '@mantine/notifications';
 import { type Icon, IconBroadcast, IconFileImport, IconFolders } from '@tabler/icons-react';
 import { PANEL_Z_INDEX } from '../components/PanelCard';
 import { useAuthStore } from '../features/auth/store';
+import { useOpenIfcStore } from '../ifcPage/openIfcModels';
 import { HAS_SERVER, QUICK_START_URL } from '../lib/deployment';
 import { useLiveStore } from '../live/liveStore';
 import { useProjectsStore } from '../projects/projectsStore';
@@ -55,7 +56,7 @@ const SERVERLESS_ENTRY_ACTIONS: EntryAction[] = [
   {
     icon: IconFileImport,
     title: 'Import data',
-    detail: 'Drop a shapefile, GeoPackage, ArcGIS geodatabase, GeoJSON, CSV or image, or a QGIS or ArcGIS project with its files.',
+    detail: 'Drop a shapefile, GeoPackage, ArcGIS geodatabase, GeoJSON, CSV, image or IFC model, or a QGIS or ArcGIS project with its files.',
     testId: 'first-run-import',
     act: openImportPanel,
   },
@@ -76,7 +77,8 @@ export function FirstRunOverlay() {
   const vectorLayerCount = useAgentLayerStore((state) => state.layers.length);
   const rasterLayerCount = useAgentLayerStore((state) => state.rasterLayers.length);
   const ogcLayerCount = useOgcLayerStore((state) => state.layers.length);
-  const layerCount = vectorLayerCount + rasterLayerCount + ogcLayerCount;
+  const openIfcCount = useOpenIfcStore((state) => state.models.length);
+  const layerCount = vectorLayerCount + rasterLayerCount + ogcLayerCount + openIfcCount;
   const activeProjectId = useProjectsStore((state) => state.activeProjectId);
   const liveDocumentId = useLiveStore((state) => state.documentId);
   const signedIn = useAuthStore((state) => state.loggedIn);

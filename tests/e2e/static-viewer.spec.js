@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { test as unguardedTest } from '@playwright/test';
 import { allowConsoleError, test as guardedTest, expect } from './console-guard';
-import { PANEL, openPreference, openTool } from './panel-helpers';
+import { clickElement, clickPlace, dropIfc, expectModelAt, WITH_COORDINATES, WITHOUT_COORDINATES } from './local-ifc-helpers';
+import { PANEL, openMapCardTab, openPreference, openTool } from './panel-helpers';
 import { TOOL_MENU_GROUPS } from '../../src/components/toolMenus';
 
 /** The build of `pnpm build:static` on a plain file server, under a sub-path and without any service. */
@@ -206,6 +207,48 @@ test('a file geodatabase opens', async ({ page }) => {
   await browseFiles(page, [GEODATABASE]);
   await expect(page.getByTestId('import-status')).toHaveText('parcels: 3 features, roads: 1 features', { timeout: 30000 });
   await expect(layerCard(page).getByText('parcels', { exact: true })).toBeVisible();
+});
+
+test('an IFC without coordinates is placed on a first visit, and opens again after a reload', async ({ page }) => {
+  allowConsoleError(page, OUTSIDE_HOST_REFUSED);
+  await openViewer(page, { firstVisit: true });
+  await expect(page.getByTestId('first-run-overlay')).toBeVisible();
+  await dropIfc(page, WITHOUT_COORDINATES);
+  await expect(page.getByTestId('local-ifc-place-notice')).toHaveText('The file has no coordinates.', { timeout: 60000 });
+  await expect(page.getByTestId('first-run-overlay')).toHaveCount(0);
+  await clickPlace(page);
+  await expectModelAt(page, '11.50000, 48.10000, 1.0 m');
+
+  await page.reload();
+  await openTool(page, 'Data', 'Data Sources');
+  await page.getByRole('tab', { name: 'Files' }).click();
+  await page.getByTestId('ifc-saved').getByText(WITHOUT_COORDINATES).click();
+  await expectModelAt(page, '11.50000, 48.10000, 1.0 m');
+});
+
+test('an IFC is edited and downloaded, and its layer has no Upload', async ({ page }) => {
+  allowConsoleError(page, OUTSIDE_HOST_REFUSED);
+  await openViewer(page);
+  await dropIfc(page, WITH_COORDINATES);
+  await expectModelAt(page, '-71.25799, 42.41491, 1.5 m');
+  const panel = page.getByTestId('element-panel');
+  await expect(panel.getByRole('tab')).toHaveText(['Tree', 'Find', 'Count', 'Check', 'Issues', 'Compare']);
+
+  await clickElement(page);
+  const element = page.getByTestId('local-ifc-element');
+  await expect(element).toContainText('IfcWall');
+  await element.getByRole('switch', { name: 'Edit properties, Enter saves' }).click({ force: true });
+  await element.getByLabel('Pset_WallCommon.Reference').fill('Changed without a server');
+  await element.getByLabel('Pset_WallCommon.Reference').press('Enter');
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Download the changed IFC' }).click({ timeout: 30000 });
+  expect(await readFile(await (await download).path(), 'utf8')).toContain('Changed without a server');
+
+  await openMapCardTab(page, 'Layers');
+  const row = page.getByTestId('tiles3d-layer-row');
+  await row.click();
+  await expect(row.getByRole('button', { name: 'Remove' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Upload' })).toHaveCount(0);
 });
 
 // a service worker gets no requests while playwright answers the ones of the page
